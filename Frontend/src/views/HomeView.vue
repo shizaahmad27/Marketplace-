@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import TheWelcome from '../components/TheWelcome.vue'
 import Navbar from "@/components/Navbar.vue";
+import Searchbar from "@/components/Searchbar.vue";
 </script>
 
 <template>
-  <main>
-    <Navbar />
-    <TheWelcome />
-  </main>
+  <div>
+    <Searchbar />
+  </div>
 </template>

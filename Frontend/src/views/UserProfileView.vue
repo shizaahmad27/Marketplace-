@@ -3,12 +3,9 @@ import Navbar from "../components/Navbar.vue";
 </script>
 
 <template>
-  <main>
-    <Navbar />
-    <div class="about">
+    <div>
       <h1>User profile page</h1>
     </div>
-  </main>
 </template>
 
 <style>
