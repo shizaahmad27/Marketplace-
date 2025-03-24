@@ -26,7 +26,7 @@ public class User {
   @Schema(description = "The users email address")
   private String email;
   @Schema(description = "The users role")
-  private Enum role;
+  private Role role;
 
   /**
    * The constructor for the user with default values
@@ -46,7 +46,7 @@ public class User {
    * @param role      the role
    */
   public User(Long id, String firstname, String lastname, String username,
-              String password,  String email, Enum role) {
+              String password,  String email, Role role) {
     this.id = id;
     this.firstname = firstname;
     this.lastname = lastname;
@@ -170,7 +170,7 @@ public class User {
    *
    * @return the role
    */
-  public Enum getRole() {
+  public Role getRole() {
     return role;
   }
 
@@ -179,7 +179,7 @@ public class User {
    *
    * @param role the role
    */
-  public void setRole(Enum role) {
+  public void setRole(Role role) {
     this.role = role;
   }
 }
