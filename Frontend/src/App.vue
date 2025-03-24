@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { RouterLink, RouterView } from 'vue-router'
-import HomeView from "@/views/HomeView.vue";
 import Navbar from "@/components/Navbar.vue";
 </script>
 
@@ -29,9 +28,6 @@ import Navbar from "@/components/Navbar.vue";
     padding-right: calc(var(--section-gap) / 2);
   }
 
-  .logo {
-    margin: 0 2rem 0 0;
-  }
 
   header .wrapper {
     display: flex;
