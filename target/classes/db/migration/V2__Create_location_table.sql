@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS location (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    longitude DECIMAL(10,8) NOT NULL,
+    latitude DECIMAL(10,8) NOT NULL
+    );
