@@ -3,13 +3,14 @@ import api from "@/services/api/api.ts";
 import userService from "@/services/user/userService.ts";
 
 interface User {
-  name: string;
   email: string;
+  password: string;
 }
 
 interface AuthResponse {
   token: string;
   user: User;
+  message: string;
 }
 
 export const useAuthStore = defineStore("auth", {
@@ -23,15 +24,18 @@ export const useAuthStore = defineStore("auth", {
     authError: null,
     authChecked: false,
     verified2fa: false,
-    tempUsername: null,
     username: null,
   }),
 
   actions: {
-    async register(userData: { name: string; email: string; password: string }) {
+    async register(userData: { email: string; password: string }) {
       try {
         const response = await api.post<AuthResponse>("/register", userData);
-        return response.data;
+        if (response.data.message === "Registration initiated successfully.") {
+          return response.data;
+        } else {
+          throw new Error("Registrering feilet");
+        }
       } catch (error: any) {
         this.authError = error;
         throw error.response?.data?.message || "Registrering feilet";
