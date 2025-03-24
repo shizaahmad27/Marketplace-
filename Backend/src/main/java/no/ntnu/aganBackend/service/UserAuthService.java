@@ -1,5 +1,6 @@
 package no.ntnu.aganBackend.service;
 
+import no.ntnu.aganBackend.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
