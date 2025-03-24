@@ -4,6 +4,9 @@ import RegisterView from "@/views/RegisterView.vue";
 import LoginView from "@/views/LoginView.vue";
 import { useAuthStore } from "@/stores/auth.ts";
 import AboutView from "@/views/AboutView.vue";
+import NewItemView from "@/views/NewItemView.vue";
+import MessageView from "@/views/MessageView.vue";
+import UserProfileView from "@/views/UserProfileView.vue";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -39,6 +42,11 @@ const router = createRouter({
       name: 'login',
       component: LoginView,
     },
+    {
+      path: '/register',
+      name: 'register',
+      component: RegisterView,
+    }
   ],
 })
 
