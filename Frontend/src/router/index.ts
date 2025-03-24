@@ -17,15 +17,22 @@ const router = createRouter({
     {
       path: '/about',
       name: 'about',
-      // route level code-splitting
-      // this generates a separate chunk (About.[hash].js) for this route
-      // which is lazy-loaded when the route is visited.
       component: AboutView,
     },
     {
-      path: '/register',
-      name: 'register',
-      component: RegisterView,
+      path: '/new-item',
+      name: 'new-item',
+      component: NewItemView,
+    },
+    {
+      path: '/message',
+      name: 'message',
+      component: MessageView,
+    },
+    {
+      path: '/user-profile',
+      name: 'user-profile',
+      component: UserProfileView,
     },
     {
       path: '/login',
