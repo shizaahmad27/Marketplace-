@@ -7,7 +7,7 @@ WORKDIR /app
 # Copy the Maven project files including Maven wrapper
 COPY mvnw .
 COPY .mvn ./.mvn
-COPY pom.xml .
+COPY ../pom.xml .
 COPY src ./src
 
 # Make the Maven wrapper executable
