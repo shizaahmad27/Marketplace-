@@ -1,22 +1,16 @@
 <script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterView } from 'vue-router'
 import Navbar from "@/components/Navbar.vue";
 </script>
 
 <template>
-  <header>
-
-    <div class="wrapper">
-      <Navbar />
-
-      <nav>
-
-
-      </nav>
+  <div id="app">
+    <Navbar />
+    <div class="content-wrapper">
+      <!-- Router view or other content goes here -->
+      <RouterView />
     </div>
-  </header>
-
-  <RouterView />
+  </div>
 </template>
 
 <style>
@@ -27,21 +21,10 @@ import Navbar from "@/components/Navbar.vue";
     place-items: center;
     padding-right: calc(var(--section-gap) / 2);
   }
-
-
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  nav {
-    text-align: left;
-    margin-left: -1rem;
-    font-size: 1rem;
-
-    padding: 1rem 0;
-    margin-top: 1rem;
+  .content-wrapper {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 2rem;
   }
 }
 </style>

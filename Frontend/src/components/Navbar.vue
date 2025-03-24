@@ -45,11 +45,11 @@ const goToUserProfilePage = () => {
 
     <!-- Mobile menu toggle button with prominent icon -->
     <button class="menu-toggle" @click="toggleMenu">
-      <div class="hamburger-icon">
+      <span class="hamburger-icon">
         <span class="bar"></span>
         <span class="bar"></span>
         <span class="bar"></span>
-      </div>
+      </span>
     </button>
 
     <!-- Desktop navbar - right side items -->
@@ -106,6 +106,8 @@ const goToUserProfilePage = () => {
   padding: 1rem;
   background-color: var(--color-background);
   position: relative;
+  width: 100%;      /* Ensure it takes full width */
+  box-sizing: border-box;
 }
 
 .navbar-left {
@@ -173,7 +175,9 @@ const goToUserProfilePage = () => {
   background-color: var(--color-background);
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   flex-direction: column;
+  max-height: none;
   z-index: 10;
+  overflow-y: visible;
 }
 
 .mobile-menu .nav-button {
@@ -198,6 +202,10 @@ const goToUserProfilePage = () => {
 
   .mobile-menu.menu-open {
     display: flex;
+    height: auto;
+    position: absolute; /* Ensure it's positioned properly */
+    width: 100%; /* Full width */
+    top: 100%; /* Position right below navbar */
   }
 }
 
