@@ -38,7 +38,7 @@
 </template>
 
 <script setup lang="ts">
-import {computed, onMounted, reactive, ref} from 'vue';
+import {computed, onMounted, ref} from 'vue';
 import { useRouter } from "vue-router";
 import { useAuthStore } from '@/stores/auth';
 import InputComponent from '@/components/input/InputComponent.vue';
