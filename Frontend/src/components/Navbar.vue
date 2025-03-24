@@ -38,7 +38,6 @@ const goToUserProfilePage = () => {
   <nav class="navbar">
     <div class="navbar-left">
       <button class="nav-button" @click="goToHomePage">
-        <i class="fas fa-house"></i>
         <span class="button-text">Home</span>
       </button>
     </div>
@@ -74,10 +73,6 @@ const goToUserProfilePage = () => {
 
     <!-- Mobile dropdown menu -->
     <div class="mobile-menu" :class="{ 'menu-open': isMenuOpen }">
-      <button class="nav-button" @click="goToHomePage">
-        <i class="fas fa-house"></i>
-        <span class="button-text">Home</span>
-      </button>
       <button class="nav-button">
         <i class="fas fa-bell"></i>
         <span>Notifications</span>
