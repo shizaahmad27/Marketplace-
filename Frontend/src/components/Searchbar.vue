@@ -1,7 +1,6 @@
 <template>
   <div class="search-container">
     <div class="search-bar">
-      <i class="search-icon fas fa-search"></i>
       <input
         type="text"
         v-model="searchQuery"
