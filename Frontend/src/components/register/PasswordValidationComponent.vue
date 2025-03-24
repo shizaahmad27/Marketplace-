@@ -8,7 +8,7 @@
 </template>
 
 <script setup lang="ts">
-import {defineProps, defineEmits, computed, watch} from 'vue';
+import { computed, watch} from 'vue';
 
 interface Props {
   isVisible: boolean;
