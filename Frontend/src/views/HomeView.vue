@@ -6,6 +6,5 @@ import Navbar from "@/components/Navbar.vue";
 <template>
   <main>
     <Navbar />
-    <TheWelcome />
   </main>
 </template>
