@@ -1,7 +1,8 @@
 CREATE TABLE IF NOT EXISTS items (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
-    description TEXT,
+    brief_description TEXT,
+    full_description TEXT,
     price DECIMAL(10,2),
     category_id INT NOT NULL,
     location_id INT NOT NULL,

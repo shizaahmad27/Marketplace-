@@ -6,22 +6,38 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+
 import no.ntnu.aganBackend.model.Role;
 import no.ntnu.aganBackend.model.User;
 import no.ntnu.aganBackend.utils.JdbcKeyUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
 
 
 /**
+ * <h3>User Repository</h3>
+ *
  * A repository class for managing User entities in the database.
+ *
+ * @see User
+ * @see Role
+ * @see JdbcKeyUtil
+
  */
+
 @Repository
 public class UserRepository {
-  private static final String URL = "jdbc:mysql://mysql.stud.ntnu.no:3306/shizaa_FinnProject";
-  private static final String USER = "shizaa_shiza";
-  private static final String PASS = "addielarue";
+
+  @Value("${spring.datasource.url}")
+  private String dbUrl;
+
+  @Value("${spring.datasource.username}")
+  private String dbUsername;
+
+  @Value("${spring.datasource.password}")
+  private String dbPassword;
   private static final Logger logger = LoggerFactory.getLogger(UserRepository.class);
 
   /**
@@ -41,7 +57,7 @@ public class UserRepository {
   public Long saveUser(User user) {
     String sql =
         "INSERT INTO users (firstname, lastname, username, email, password, role) VALUES (?, ?, ?, ?, ?, ?)";
-    try (Connection conn = DriverManager.getConnection(URL, USER, PASS);
+    try (Connection conn = DriverManager.getConnection(dbUrl, dbUsername, dbPassword);
          PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
 
       stmt.setString(1, user.getFirstname());
@@ -51,7 +67,6 @@ public class UserRepository {
       stmt.setString(5, user.getPassword());
       stmt.setString(6, user.getRole().toString());
 
-      // Use the utility method to get the generated key
       return JdbcKeyUtil.executeUpdateAndReturnKey(conn, stmt);
     } catch (SQLException e) {
       logger.error("Error saving user: {}", user.getEmail(), e);
@@ -67,7 +82,7 @@ public class UserRepository {
    */
   public User findUserById(Long id) {
     String statement = "SELECT * FROM users WHERE id = ?; ";
-    try (Connection conn = DriverManager.getConnection(URL, USER, PASS);) {
+    try (Connection conn = DriverManager.getConnection(dbUrl, dbUsername, dbPassword);) {
       PreparedStatement ps = conn.prepareStatement(statement);
       ps.setLong(1, id);
 
@@ -90,7 +105,7 @@ public class UserRepository {
    */
   public User findUserByUsername(String username) {
     String statement = "SELECT * FROM users WHERE username = ?; ";
-    try (Connection conn = DriverManager.getConnection(URL, USER, PASS);) {
+    try (Connection conn = DriverManager.getConnection(dbUrl, dbUsername, dbPassword);) {
       PreparedStatement ps = conn.prepareStatement(statement);
       ps.setString(1, username);
 
@@ -114,7 +129,7 @@ public class UserRepository {
    */
   public User findUserByEmail(String email) {
     String statement = "SELECT * FROM users WHERE email = ?; ";
-    try (Connection conn = DriverManager.getConnection(URL, USER, PASS);) {
+    try (Connection conn = DriverManager.getConnection(dbUrl, dbUsername, dbPassword);) {
       PreparedStatement ps = conn.prepareStatement(statement);
       ps.setString(1, email);
 
