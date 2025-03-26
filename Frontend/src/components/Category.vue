@@ -18,6 +18,7 @@ const goToCategory = (categorySlug) => {
 
 <template>
   <div class="category-list">
+    <h2>Kategorier</h2>
     <div class="buttons">
       <button
         v-for="category in categoryStore.categories"
