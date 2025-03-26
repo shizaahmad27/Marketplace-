@@ -2,64 +2,34 @@ image: node:18
 
 stages:
   - build
+  - test
 
 variables:
-    SPRING_DATASOURCE_URL: dbc:mysql://mysql.stud.ntnu.no:3306/shizaa_FinnProject
-    SPRING_DATASOURCE_USERNAME: shizaa_shiza
-    SPRING_DATASOURCE_PASSWORD: addielarue
-# ----------------------
+  SPRING_DATASOURCE_URL: dbc:mysql://mysql.stud.ntnu.no:3306/shizaa_FinnProject
+  SPRING_DATASOURCE_USERNAME: shizaa_shiza
+  SPRING_DATASOURCE_PASSWORD: addielarue
+
 # Frontend Build Job
-# ----------------------
+frontend_build:
+  stage: build
+  script:
+    - cd Frontend
+    - npm install
+    - npm run build
+  artifacts:
+    paths:
+      - Frontend/dist
 
-build:
-    stage: build
-    script:
-        - cd Frontend
-        - npm install
-        - npm run build
-    artifacts:
-        paths:
-        - Frontend/dist
-
-# For når det blir relevant (må nok endres litt)
-#   lint:
-#     defaults:
-#       run:
-#         working-directory: frontend
-#     runs-on: ubuntu-latest
-#     steps:
-#       - uses: actions/checkout@v4
-#       - name: Cache node modules
-#         uses: actions/cache@v4
-#         with:
-#           path: frontend/node_modules
-#           key: ${{ runner.os }}-node-${{ hashFiles('frontend/package-lock.json') }}
-#       - run: npm install
-#       - run: npm run lint:check
-
-#   vitest:
-#     defaults:
-#       run:
-#         working-directory: frontend
-#     runs-on: ubuntu-latest
-#     steps:
-#       - uses: actions/checkout@v4
-#       - name: Cache node modules
-#         uses: actions/cache@v4
-#         with:
-#           path: frontend/node_modules
-#           key: ${{ runner.os }}-node-${{ hashFiles('frontend/package-lock.json') }}
-#       - run: npm install
-#       - run: npm run test:unit -- --run
-
-#   cypress:
-#     name: integration tests
-#     runs-on: ubuntu-latest
-#     steps:
-#       - uses: actions/checkout@v4
-#       - name: Cypress run
-#         uses: cypress-io/github-action@v6
-#         with:
-#           working-directory: frontend
-#           build: npm run build
-#           start: npm run preview
+# Backend Test Job with Maven and Jacoco Coverage
+backend_tests:
+  stage: test
+  image: maven:3.8.6-openjdk-17
+  script:
+    - mvn clean verify
+  artifacts:
+    reports:
+      junit: target/surefire-reports/*.xml
+    paths:
+      - target/site/jacoco
+  # Coverage extraction: Adjust the regex to match your Maven output if needed.
+  coverage: '/Total Coverage: (\d+\.\d+)%/'
