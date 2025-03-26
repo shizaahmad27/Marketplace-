@@ -23,14 +23,13 @@ frontend_build:
 # Backend Test Job with Maven and Jacoco Coverage
 backend_tests:
   stage: test
-  image: maven:3.9.4-eclipse-temurin-17
+  image: maven:3.9.4-eclipse-temurin-21
   script:
     - cd Backend
     - mvn clean verify
   artifacts:
     reports:
-      junit: target/surefire-reports/*.xml
+      junit: Backend/target/surefire-reports/*.xml
     paths:
       - Backend/target/site/jacoco
-  # Coverage extraction: Adjust the regex to match your Maven output if needed.
   coverage: '/Total Coverage: (\d+\.\d+)%/'
