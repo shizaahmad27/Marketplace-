@@ -23,7 +23,7 @@ frontend_build:
 # Backend Test Job with Maven and Jacoco Coverage
 backend_tests:
   stage: test
-  image: maven:3.8.6-openjdk-17
+  image: maven:3.9.4-eclipse-temurin-17
   script:
     - mvn clean verify
   artifacts:
