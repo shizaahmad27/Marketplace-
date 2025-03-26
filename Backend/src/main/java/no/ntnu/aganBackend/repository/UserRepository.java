@@ -30,15 +30,6 @@ public class UserRepository {
   private static final Logger logger = LoggerFactory.getLogger(UserRepository.class);
   @Autowired
   private JdbcTemplate template;
-  private final RowMapper<User> userRowMapper = (rs, rowNum) -> new User(
-      rs.getLong("id"),
-      rs.getString("firstname"),
-      rs.getString("lastname"),
-      rs.getString("username"),
-      rs.getString("password"),
-      rs.getString("email"),
-      Role.valueOf(rs.getString("role"))
-  );
 
   /**
    * Saves the user to the database.
