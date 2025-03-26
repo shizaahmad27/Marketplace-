@@ -32,6 +32,11 @@ const goToUserProfilePage = () => {
   router.push({ name: 'user-profile' });
   isMenuOpen.value = false;
 };
+
+const goToLoginPage = () => {
+  router.push({ name: 'login' });
+  isMenuOpen.value = false;
+};
 </script>
 
 <template>
@@ -69,6 +74,10 @@ const goToUserProfilePage = () => {
         <i class="fas fa-user"></i>
         <span class="button-text">Profile</span>
       </button>
+      <button class="nav-button" @click="goToLoginPage">
+        <i class="fas fa-sign-in-alt"></i>
+        <span>Login</span>
+      </button>
     </div>
 
     <!-- Mobile dropdown menu -->
@@ -88,6 +97,10 @@ const goToUserProfilePage = () => {
       <button class="nav-button" @click="goToUserProfilePage">
         <i class="fas fa-user"></i>
         <span>Profile</span>
+      </button>
+      <button class="nav-button" @click="goToLoginPage">
+        <i class="fas fa-sign-in-alt"></i>
+        <span>Login</span>
       </button>
     </div>
   </nav>
