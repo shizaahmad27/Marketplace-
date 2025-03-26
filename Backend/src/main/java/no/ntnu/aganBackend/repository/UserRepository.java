@@ -1,20 +1,22 @@
 package no.ntnu.aganBackend.repository;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
 import java.sql.PreparedStatement;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-
+import java.util.List;
+import java.util.Map;
+import java.util.NoSuchElementException;
+import javax.sql.RowSet;
 import no.ntnu.aganBackend.model.Role;
 import no.ntnu.aganBackend.model.User;
-import no.ntnu.aganBackend.utils.JdbcKeyUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
-
 
 /**
  * <h3>User Repository</h3>
@@ -23,29 +25,21 @@ import org.springframework.stereotype.Repository;
  *
  * @see User
  * @see Role
- * @see JdbcKeyUtil
-
  */
-
 @Repository
 public class UserRepository {
-
-  @Value("${spring.datasource.url}")
-  private String dbUrl;
-
-  @Value("${spring.datasource.username}")
-  private String dbUsername;
-
-  @Value("${spring.datasource.password}")
-  private String dbPassword;
   private static final Logger logger = LoggerFactory.getLogger(UserRepository.class);
-
-  /**
-   * Default constructor for UserRepository.
-   */
-
-  public UserRepository() {
-  }
+  @Autowired
+  private JdbcTemplate template;
+  private final RowMapper<User> userRowMapper = (rs, rowNum) -> new User(
+      rs.getLong("id"),
+      rs.getString("firstname"),
+      rs.getString("lastname"),
+      rs.getString("username"),
+      rs.getString("password"),
+      rs.getString("email"),
+      Role.valueOf(rs.getString("role"))
+  );
 
   /**
    * Saves the user to the database.
@@ -57,22 +51,29 @@ public class UserRepository {
   public Long saveUser(User user) {
     String sql =
         "INSERT INTO users (firstname, lastname, username, email, password, role) VALUES (?, ?, ?, ?, ?, ?)";
-    try (Connection conn = DriverManager.getConnection(dbUrl, dbUsername, dbPassword);
-         PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+    KeyHolder keyHolder = new GeneratedKeyHolder();
 
-      stmt.setString(1, user.getFirstname());
-      stmt.setString(2, user.getLastname());
-      stmt.setString(3, user.getUsername());
-      stmt.setString(4, user.getEmail());
-      stmt.setString(5, user.getPassword());
-      stmt.setString(6, user.getRole().toString());
+    try {
+      template.update(connection -> {
+        PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+        ps.setString(1, user.getFirstname());
+        ps.setString(2, user.getLastname());
+        ps.setString(3, user.getUsername());
+        ps.setString(4, user.getEmail());
+        ps.setString(5, user.getPassword());
+        ps.setString(6, user.getRole().toString());
+        return ps;
+      }, keyHolder);
 
-      return JdbcKeyUtil.executeUpdateAndReturnKey(conn, stmt);
-    } catch (SQLException e) {
+      Number key = keyHolder.getKey();
+      logger.info("User with email {} is saved with ID {}!", user.getEmail(), key.longValue());
+      return key.longValue();
+    } catch (Exception e) {
       logger.error("Error saving user: {}", user.getEmail(), e);
       return null;
     }
   }
+
 
   /**
    * Finds a user in the database matching the given ID.
@@ -81,18 +82,17 @@ public class UserRepository {
    * @return the User entity, or null if not found.
    */
   public User findUserById(Long id) {
-    String statement = "SELECT * FROM users WHERE id = ?; ";
-    try (Connection conn = DriverManager.getConnection(dbUrl, dbUsername, dbPassword);) {
-      PreparedStatement ps = conn.prepareStatement(statement);
-      ps.setLong(1, id);
+    String sql = "SELECT * FROM users WHERE id = ?; ";
+    try {
+      List<Map<String, Object>> result = template.queryForList(sql,id);
 
-      ResultSet rs = ps.executeQuery();
+      System.out.println(result.getFirst().get("username").toString());
 
-      rs.next();
+
 
       logger.info("User with id {} is retrieved!", id);
-      return returnUserByResultSet(rs);
-    } catch (SQLException e) {
+      return returnUserByList(result);
+    } catch (Exception e) {
       logger.error("Could not find user with id: {}", id);
       return null;
     }
@@ -104,21 +104,18 @@ public class UserRepository {
    * @return the User entity, or null iif none is found.
    */
   public User findUserByUsername(String username) {
-    String statement = "SELECT * FROM users WHERE username = ?; ";
-    try (Connection conn = DriverManager.getConnection(dbUrl, dbUsername, dbPassword);) {
-      PreparedStatement ps = conn.prepareStatement(statement);
-      ps.setString(1, username);
+    String sql = "SELECT * FROM users WHERE username = ?; ";
+    try {
+      List<Map<String, Object>> result = template.queryForList(sql,username);
+      logger.info("Retrieving user with username {}", username);
 
-      ResultSet rs = ps.executeQuery();
-
-      rs.next();
-
-      logger.info("User with username {} is retrieved!", username);
-      return returnUserByResultSet(rs);
-    } catch (SQLException e) {
-      logger.error("Could not find user with username: {}", username);
-      return null;
+      return returnUserByList(result);
+    } catch (NoSuchElementException ne) {
+      logger.error("User {} does not exist", username);
+    } catch (SQLException se) {
+      logger.error("Error retrieving user from database", se);
     }
+    return null;
   }
 
   /**
@@ -128,21 +125,17 @@ public class UserRepository {
    * @return the User entity, or null if none is found.
    */
   public User findUserByEmail(String email) {
-    String statement = "SELECT * FROM users WHERE email = ?; ";
-    try (Connection conn = DriverManager.getConnection(dbUrl, dbUsername, dbPassword);) {
-      PreparedStatement ps = conn.prepareStatement(statement);
-      ps.setString(1, email);
+    String sql = "SELECT * FROM users WHERE email = ?; ";
+    try {
+      List<Map<String, Object>> result = template.queryForList(sql,email);
 
-      ResultSet rs = ps.executeQuery();
-
-      rs.next();
-
-      logger.info("User with email {} is retrieved!", email);
-      return returnUserByResultSet(rs);
+      return returnUserByList(result);
+    } catch (NoSuchElementException ne) {
+      logger.error("User with email {} does not exist", email);
     } catch (SQLException e) {
-      logger.error("Could not find user with email: {}", email);
-      return null;
+      throw new RuntimeException(e);
     }
+    return null;
   }
 
   /**
@@ -155,22 +148,23 @@ public class UserRepository {
     return !(findUserByEmail(email) == null);
   }
 
-  /**
-   * Translates a ResultSet to a User entity.
-   *
-   * @param rs the ResultSet
-   * @return User the user described in the result set
-   */
+/**
+ * Translates a list of maps to a User entity.
+ *
+ * @param list the list of maps containing user data
+ * @return User the user described in the list
+ * @throws SQLException if a database access error occurs
+ */
 
-  private User returnUserByResultSet(ResultSet rs) throws SQLException {
+  private User returnUserByList(List<Map<String, Object>> list) throws SQLException {
     return new User(
-        rs.getLong("id"),
-        rs.getString("firstname"),
-        rs.getString("lastname"),
-        rs.getString("username"),
-        rs.getString("password"),
-        rs.getString("email"),
-        Role.valueOf(rs.getString("role"))
+        Long.parseLong(list.getFirst().get("id").toString()),
+        list.getFirst().get("firstname").toString(),
+        list.getFirst().get("lastname").toString(),
+        list.getFirst().get("username").toString(),
+        list.getFirst().get("password").toString(),
+        list.getFirst().get("email").toString(),
+        Role.valueOf(list.getFirst().get("role").toString())
     );
   }
 }
