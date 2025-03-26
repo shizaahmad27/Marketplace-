@@ -22,6 +22,8 @@ public class Item {
   private String fullDescription;
   @Schema(description = "The price of the item")
   private double price;
+  @Schema(description = "The status of the item")
+  private Status status;
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "category_id", nullable = false)
   @Schema(description = "The category this item belongs to")
@@ -36,20 +38,34 @@ public class Item {
   @JoinColumn(name = "seller_id", nullable = false)
   @Schema(description = "The seller of this item")
   private User seller;
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "buyer_id")
+  @Schema(description = "The seller of this item")
+  private User buyer;
 
   public Item() {
   }
 
-  public Item(Long id, String name, String description, double price, Category category,
-              Location location, User seller) {
+  public Item(Long id, String name, String briefDescription, String fullDescription, double price,
+              Category category,
+              Location location, User seller, User buyer) {
     this.id = id;
     this.name = name;
-    this.briefDescription = description;
-    this.fullDescription = description;
+    this.briefDescription = briefDescription;
+    this.fullDescription = fullDescription;
     this.price = price;
     this.category = category;
     this.seller = seller;
     this.location = location;
+    this.buyer = buyer;
+  }
+
+  public User getBuyer() {
+    return buyer;
+  }
+
+  public void setBuyer(User buyer) {
+    this.buyer = buyer;
   }
 
   public double getPrice() {
@@ -92,6 +108,7 @@ public class Item {
   public void setPrice(double price) {
     this.price = price;
   }
+
   public Category getCategory() {
     return category;
   }
