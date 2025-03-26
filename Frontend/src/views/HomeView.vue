@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import Navbar from "@/components/Navbar.vue";
+import Searchbar from "@/components/Searchbar.vue";
 </script>
 
 <template>
-  <main>
-    <Navbar />
-  </main>
+  <div>
+    <Searchbar />
+  </div>
 </template>
