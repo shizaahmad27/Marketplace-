@@ -1,0 +1,128 @@
+package no.ntnu.aganBackend.repository;
+
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
+
+import no.ntnu.aganBackend.model.Bookmark;
+import no.ntnu.aganBackend.model.Item;
+import no.ntnu.aganBackend.model.User;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
+import org.springframework.stereotype.Repository;
+
+/**
+ * The type Bookmark repository.
+ */
+@Repository
+public class BookmarkRepository {
+
+  private static final Logger LOGGER = LoggerFactory.getLogger(BookmarkRepository.class);
+
+  @Autowired
+  private JdbcTemplate template;
+
+
+  /**
+   * Add bookmark long.
+   *
+   * @param bookmark the bookmark
+   * @return the long
+   */
+
+  public Long addBookmark(Bookmark bookmark) {
+    String sql = "INSERT INTO bookmarks (user_id, item_id) VALUES (?, ?)";
+    KeyHolder keyHolder = new GeneratedKeyHolder();
+    template.update(connection -> {
+      PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+      ps.setLong(1, bookmark.getUser().getId());
+      ps.setLong(2, bookmark.getItem().getId());
+      return ps;
+    }, keyHolder);
+    return Objects.requireNonNull(keyHolder.getKey()).longValue();
+  }
+
+  /**
+   * Remove bookmark boolean.
+   *
+   * @param bookmarkId the bookmark id
+   * @return the boolean
+   */
+  public boolean removeBookmark(Long bookmarkId) {
+    String sql = "DELETE FROM bookmarks WHERE id = ?";
+    int rowsAffected = template.update(sql, bookmarkId);
+    return rowsAffected > 0;
+  }
+
+  /**
+   * Find bookmarks by user id list.
+   *
+   * @param userId the user id
+   * @return the list
+   */
+
+  public List<Bookmark> findBookmarksByUserId(Long userId) {
+    String sql = "SELECT * FROM bookmarks WHERE user_id = ?";
+    return template.query(sql, new Object[]{userId}, createBookmarkRowMapper());
+  }
+
+  /**
+   * Returns a list of bookmarks belonging to a user with the given email address.
+   *
+   * @param email the email address of the user whose bookmarks to retrieve
+   * @return a list of bookmarks belonging to the user with the given email address
+   */
+  public List<Bookmark> findByUserEmail(String email) {
+    String sql = "SELECT b.id, b.user_id, b.item_id " +
+            "FROM bookmarks b " +
+            "JOIN users u ON b.user_id = u.id " +
+            "WHERE u.email = ?";
+    return template.query(sql, new Object[]{email}, createBookmarkRowMapper());
+  }
+  /**
+   * Creates a row mapper for mapping database records to Bookmark objects.
+   *
+   * @return RowMapper for Bookmark objects
+   */
+  private RowMapper<Bookmark> createBookmarkRowMapper() {
+    return (rs, rowNum) -> {
+      Bookmark bookmark = new Bookmark();
+      bookmark.setId(rs.getLong("id"));
+      bookmark.setUser(createUserWithId(rs.getLong("user_id")));
+      bookmark.setItem(createItemWithId(rs.getLong("item_id")));
+      return bookmark;
+    };
+  }
+
+  /**
+   * Creates a User object with only the ID set.
+   *
+   * @param userId the user ID
+   * @return User object with ID set
+   */
+  private User createUserWithId(Long userId) {
+    User user = new User();
+    user.setId(userId);
+    return user;
+  }
+
+  /**
+   * Creates an Item object with only the ID set.
+   *
+   * @param itemId the item ID
+   * @return Item object with ID set
+   */
+  private Item createItemWithId(Long itemId) {
+    Item item = new Item();
+    item.setId(itemId);
+    return item;
+  }
+}
