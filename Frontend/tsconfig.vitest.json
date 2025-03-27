@@ -1,9 +1,12 @@
 {
-  "extends": "./tsconfig.app.json",
-  "include": ["vitest.config.ts"],
+  "extends": "./tsconfig.json",
   "compilerOptions": {
     "composite": true,
-    "lib": [],
-    "types": ["node", "vitest/globals"]
-  }
+    "lib": ["ES2021", "DOM"],
+    "types": ["vitest/globals"]
+  },
+  "include": [
+    "vite.config.ts",
+    "vitest.config.ts"
+  ]
 }
