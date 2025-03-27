@@ -10,31 +10,5 @@
     {
       "path": "./tsconfig.vitest.json"
     }
-  ],
-  "extends": "./tsconfig.node.json",
-  "compilerOptions": {
-    "composite": true,
-    "skipLibCheck": true,
-    "target": "esnext",
-    "module": "esnext",
-    "strict": true,
-    "jsx": "preserve",
-    "importHelpers": true,
-    "moduleResolution": "node",
-    "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
-    "sourceMap": true,
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["src/*"]
-    },
-    "lib": ["esnext", "dom", "dom.iterable", "scripthost"]
-  },
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.tsx",
-    "src/**/*.vue",
-    "src/**/*.d.ts"
-  ],
-  "exclude": ["node_modules"]
+  ]
 }
