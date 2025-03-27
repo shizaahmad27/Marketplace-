@@ -6,7 +6,6 @@ import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
-import javax.sql.RowSet;
 import no.ntnu.aganBackend.model.Role;
 import no.ntnu.aganBackend.model.User;
 import org.slf4j.Logger;
@@ -31,15 +30,6 @@ public class UserRepository {
   private static final Logger logger = LoggerFactory.getLogger(UserRepository.class);
   @Autowired
   private JdbcTemplate template;
-  private final RowMapper<User> userRowMapper = (rs, rowNum) -> new User(
-      rs.getLong("id"),
-      rs.getString("firstname"),
-      rs.getString("lastname"),
-      rs.getString("username"),
-      rs.getString("password"),
-      rs.getString("email"),
-      Role.valueOf(rs.getString("role"))
-  );
 
   /**
    * Saves the user to the database.
@@ -84,10 +74,9 @@ public class UserRepository {
   public User findUserById(Long id) {
     String sql = "SELECT * FROM users WHERE id = ?; ";
     try {
-      List<Map<String, Object>> result = template.queryForList(sql,id);
+      List<Map<String, Object>> result = template.queryForList(sql, id);
 
       System.out.println(result.getFirst().get("username").toString());
-
 
 
       logger.info("User with id {} is retrieved!", id);
@@ -99,23 +88,122 @@ public class UserRepository {
   }
 
   /**
-   * Finds a User in the database with a given username.
-   * @param username of the User to be found.
-   * @return the User entity, or null iif none is found.
+   * Finds a user in the database matching the given username.
+   *
+   * @param userId      the ID of the User to be found.
+   * @param newUsername the new username to be set.
+   * @return true if the operation was successful, and false otherwise.
    */
-  public User findUserByUsername(String username) {
-    String sql = "SELECT * FROM users WHERE username = ?; ";
-    try {
-      List<Map<String, Object>> result = template.queryForList(sql,username);
-      logger.info("Retrieving user with username {}", username);
 
-      return returnUserByList(result);
-    } catch (NoSuchElementException ne) {
-      logger.error("User {} does not exist", username);
-    } catch (SQLException se) {
-      logger.error("Error retrieving user from database", se);
+  public Boolean editUsernameById(Long userId, String newUsername) {
+    String sql = "UPDATE users SET username = ? WHERE id = ?; ";
+    try {
+      template.update(sql, newUsername, userId);
+      logger.info("Username for user with id {} is updated to {}!", userId, newUsername);
+      return true;
+    } catch (Exception e) {
+      logger.error("Could not update username for user with id: {}", userId);
+      return false;
     }
-    return null;
+  }
+
+  /**
+   * Edits password of a User with a given ID.
+   *
+   * @param userId      the ID of the User to be found.
+   * @param newPassword the new password to be set.
+   * @return true if the operation was successful, and false otherwise.
+   */
+
+  public Boolean editPasswordById(Long userId, String newPassword) {
+    String sql = "UPDATE users SET password = ? WHERE id = ?; ";
+    try {
+      template.update(sql, newPassword, userId);
+      logger.info("Password for user with id {} is updated!", userId);
+      return true;
+    } catch (Exception e) {
+      logger.error("Could not update password for user with id: {}", userId);
+      return false;
+    }
+  }
+
+  /**
+   * Edits email of a User with a given ID.
+   *
+   * @param userId   the ID of the User to be found.
+   * @param newEmail the new email to be set.
+   * @return true if the operation was successful, and false otherwise.
+   */
+
+  public Boolean editEmailByID(Long userId, String newEmail) {
+    String sql = "UPDATE users SET email = ? WHERE id = ?; ";
+    try {
+      template.update(sql, newEmail, userId);
+      logger.info("Email for user with id {} is updated to {}!", userId, newEmail);
+      return true;
+    } catch (Exception e) {
+      logger.error("Could not update email for user with id: {}", userId);
+      return false;
+    }
+  }
+
+  /**
+   * Edits firstname of a User with a given ID.
+   *
+   * @param userId       the ID of the User to be found.
+   * @param newFirstname the new firstname to be set.
+   * @return true if the operation was successful, and false otherwise.
+   */
+
+  public Boolean editFirstnameByID(Long userId, String newFirstname) {
+    String sql = "UPDATE users SET firstname = ? WHERE id = ?; ";
+    try {
+      template.update(sql, newFirstname, userId);
+      logger.info("Firstname for user with id {} is updated to {}!", userId, newFirstname);
+      return true;
+    } catch (Exception e) {
+      logger.error("Could not update firstname for user with id: {}", userId);
+      return false;
+    }
+  }
+
+  /**
+   * Edits lastname of a User with a given ID.
+   *
+   * @param userId      the ID of the User to be found.
+   * @param newLastName the new lastname to be set.
+   * @return true if the operation was successful, and false otherwise.
+   */
+
+  public Boolean editLastNameByID(Long userId, String newLastName) {
+    String sql = "UPDATE users SET lastname = ? WHERE id = ?; ";
+    try {
+      template.update(sql, newLastName, userId);
+      logger.info("Lastname for user with id {} is updated to {}!", userId, newLastName);
+      return true;
+    } catch (Exception e) {
+      logger.error("Could not update lastname for user with id: {}", userId);
+      return false;
+    }
+  }
+
+  /**
+   * Edits role of a User with a given ID.
+   *
+   * @param userId the ID of the User to be found.
+   * @param newRole the new role to be set.
+   * @return true if the operation was successful, and false otherwise.
+   */
+  public Boolean editRoleByID(Long userId, Role newRole) {
+    String sql = "UPDATE users SET role = ? WHERE id = ?; ";
+    try {
+      template.update(sql, newRole.toString(), userId);
+      logger.info("Role for user with id {} is updated to {}!", userId, newRole);
+      return true;
+    } catch (Exception e) {
+      logger.error("Could not update role for user with id: {}", userId);
+      return false;
+    }
   }
 
   /**
@@ -127,7 +215,7 @@ public class UserRepository {
   public User findUserByEmail(String email) {
     String sql = "SELECT * FROM users WHERE email = ?; ";
     try {
-      List<Map<String, Object>> result = template.queryForList(sql,email);
+      List<Map<String, Object>> result = template.queryForList(sql, email);
 
       return returnUserByList(result);
     } catch (NoSuchElementException ne) {
@@ -148,13 +236,13 @@ public class UserRepository {
     return !(findUserByEmail(email) == null);
   }
 
-/**
- * Translates a list of maps to a User entity.
- *
- * @param list the list of maps containing user data
- * @return User the user described in the list
- * @throws SQLException if a database access error occurs
- */
+  /**
+   * Translates a list of maps to a User entity.
+   *
+   * @param list the list of maps containing user data
+   * @return User the user described in the list
+   * @throws SQLException if a database access error occurs
+   */
 
   private User returnUserByList(List<Map<String, Object>> list) throws SQLException {
     return new User(

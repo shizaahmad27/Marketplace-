@@ -55,22 +55,6 @@ class UserRepositoryTest {
   }
 
   @Test
-  void findUserByUsernameShouldReturnUser() {
-    Long generatedId = userRepository.saveUser(testUser);
-    User user = userRepository.findUserByUsername(testUser.getUsername());
-
-    assertNotNull(user, "User should be retrievable by username");
-    assertEquals(testUser.getUsername(), user.getUsername());
-    assertEquals(generatedId, user.getId());
-  }
-
-  @Test
-  void findUserByUsernameShouldReturnNullForNonExistentUsername() {
-    User user = userRepository.findUserByUsername("nonexistent");
-    assertNull(user, "User should be null for non-existent username");
-  }
-
-  @Test
   void findUserByEmailShouldReturnUser() {
     Long generatedId = userRepository.saveUser(testUser);
     User user = userRepository.findUserByEmail(testUser.getEmail());

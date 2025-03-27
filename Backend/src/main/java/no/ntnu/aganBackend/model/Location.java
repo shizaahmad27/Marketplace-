@@ -9,18 +9,34 @@ import jakarta.persistence.Table;
 public class Location {
   @Id
   private Long id;
-  private String name;
-  private String description;
+  private String longitude;
+  private String latitude;
 
   public Location() {
   }
 
-  public Location(Long id, String name, String description) {
+  public Location(Long id, String longitude, String latitude) {
     this.id = id;
-    this.name = name;
-    this.description = description;
+    this.longitude = longitude;
+    this.latitude = latitude;
   }
 
+
+  public String getLongitude() {
+    return longitude;
+  }
+
+  public void setLongitude(String longitude) {
+    this.longitude = longitude;
+  }
+
+  public String getLatitude() {
+    return latitude;
+  }
+
+  public void setLatitude(String latitude) {
+    this.latitude = latitude;
+  }
   public Long getId() {
     return id;
   }
@@ -29,19 +45,4 @@ public class Location {
     this.id = id;
   }
 
-  public String getName() {
-    return name;
-  }
-
-  public void setName(String name) {
-    this.name = name;
-  }
-
-  public String getDescription() {
-    return description;
-  }
-
-  public void setDescription(String description) {
-    this.description = description;
-  }
 }
