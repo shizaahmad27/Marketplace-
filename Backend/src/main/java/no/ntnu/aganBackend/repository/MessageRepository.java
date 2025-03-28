@@ -13,6 +13,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
+/**
+ * The type Message repository.
+ */
 @Repository
 public class MessageRepository {
   private static final Logger logger = LoggerFactory.getLogger(UserRepository.class);
@@ -34,6 +37,12 @@ public class MessageRepository {
     }
   };
 
+  /**
+   * Add message boolean.
+   *
+   * @param message the message
+   * @return the boolean
+   */
   public Boolean addMessage(Message message) {
     String sql = "INSERT INTO messages (sender_id, receiver_id, message, timestamp) VALUES (?, ?, ?, ?)";
     Timestamp timestamp = message.getTimestamp() != null ? new Timestamp(message.getTimestamp().getTime()) : null;
@@ -48,17 +57,36 @@ public class MessageRepository {
     }
   }
 
-  public List<Message> getMessagesReceivedByUser(String fromEmail) {
+  /**
+   * Gets messages sent by.
+   *
+   * @param fromEmail the from email
+   * @return the messages sent by
+   */
+  public List<Message> getMessagesSentBy(String fromEmail) {
     String sql = "SELECT * FROM messages WHERE receiver_id = ?";
     return template.query(sql, messageRowMapper, userRepository.findUserByEmail(fromEmail).getId());
   }
 
-  public List<Message> getMessagesSentByUser(String toEmail) {
+  /**
+   * Gets messages received by.
+   *
+   * @param toEmail the to email
+   * @return the messages received by
+   */
+  public List<Message> getMessagesReceivedBy(String toEmail) {
     String sql = "SELECT * FROM messages WHERE sender_id = ?";
     return template.query(sql, messageRowMapper, userRepository.findUserByEmail(toEmail).getId());
   }
 
-  public List<Message> getMessagesBetweenUsers(String fromEmail, String toEmail) {
+  /**
+   * Gets messages between.
+   *
+   * @param fromEmail the from email
+   * @param toEmail   the to email
+   * @return the messages between
+   */
+  public List<Message> getMessagesBetween(String fromEmail, String toEmail) {
     String sql = "SELECT * FROM messages WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)";
     User fromUser = userRepository.findUserByEmail(fromEmail);
     User toUser = userRepository.findUserByEmail(toEmail);
