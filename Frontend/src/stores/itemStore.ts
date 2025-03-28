@@ -45,18 +45,16 @@ export const useItemsStore = defineStore('items', () => {
     loading.value = true
     console.log('Simulerer API-kall for items...')
 
-    // Simulerer forsinkelse før dataen blir lastet
     setTimeout(() => {
-      items.value = testItems // Setter testdata som om det var hentet fra et API
+      items.value = testItems
       loading.value = false
       console.log('Items lastet:', items.value)
-    }, 1000) // Forsinkelse på 1 sekund
+    }, 1000)
   }
 
-  // Hent items basert på kategori (bruker slug)
-  const fetchItemsByCategory = async (categorySlug: string): Promise<void> => {
-    loading.value = true
-    console.log(`Simulerer API-kall for items med kategori: ${categorySlug}...`)
+  const fetchItemsByCategory = async (categoryId: number): Promise<void> => {
+    loading.value = true;
+    console.log(`Simulerer API-kall for items med kategoriId: ${categoryId}...`);
 
     setTimeout(() => {
       items.value = testItems.filter(item => item.category_slug === categorySlug)
