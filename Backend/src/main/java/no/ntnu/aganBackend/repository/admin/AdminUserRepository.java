@@ -27,7 +27,11 @@ public class AdminUserRepository {
   public Boolean deleteUserById(Long userId) {
     String sql = "DELETE FROM users WHERE id = ?; ";
     try {
-      template.update(sql, userId);
+      int rowsAffected = template.update(sql, userId);
+      if (rowsAffected == 0) {
+        logger.info("No user found with id {}", userId);
+        return false;
+      }
       logger.info("User with id {} is deleted!", userId);
       return true;
     } catch (Exception e) {
