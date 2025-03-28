@@ -57,16 +57,24 @@ export const useItemsStore = defineStore('items', () => {
     console.log(`Simulerer API-kall for items med kategoriId: ${categoryId}...`);
 
     setTimeout(() => {
-      items.value = testItems.filter(item => item.category_slug === categorySlug)
-      loading.value = false
-      console.log(`Items for kategori '${categorySlug}' lastet:`, items.value)
-    }, 1000) // Forsinkelse på 1 sekund
+      items.value = testItems.filter(item => item.categoryId === categoryId); // Sørg for at du filtrerer på categoryId
+      loading.value = false;
+      console.log(`Items for kategoriId '${categoryId}' lastet:`, items.value);
+    }, 1000);
+  };
+
+  const addItem = (newItem: Omit<Item, 'id'>) => {
+    const id = items.value.length > 0 ? items.value[items.value.length - 1].id + 1 : 1
+    const itemToAdd = { id, ...newItem }
+    items.value.push(itemToAdd)
+    console.log('Nytt item lagt til:', itemToAdd)
   }
 
   return {
     items,
     loading,
     fetchItems,
-    fetchItemsByCategory
+    fetchItemsByCategory,
+    addItem
   }
 })
