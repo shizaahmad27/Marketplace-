@@ -10,9 +10,9 @@ interface Category {
 
 export const useCategoryStore = defineStore('category', () => {
   const categories = ref<Category[]>([
-    { id: 1, name: 'Elektronikk', slug: 'elektronikk' },
-    { id: 2, name: 'Biler og motor', slug: 'biler-og-motor' },
-    { id: 3, name: 'Møbler & interiør', slug: 'mobler-interior' },
+    { id: 1, name: 'Mobiltelefon', slug: 'mobiltelefoner' },
+    { id: 2, name: 'Datamaskiner', slug: 'datamaskiner' },
+    { id: 3, name: 'Spillkonsoller', slug: 'spillkonsoller' },
     { id: 4, name: 'Sport og friluft', slug: 'sport-friluft' }
   ])
 
