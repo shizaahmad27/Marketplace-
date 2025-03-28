@@ -1,8 +1,11 @@
 package no.ntnu.aganBackend.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import no.ntnu.aganBackend.model.Item;
+import no.ntnu.aganBackend.model.Status;
 import no.ntnu.aganBackend.service.ItemService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -65,6 +68,68 @@ public class ItemController {
       return ResponseEntity.ok("Item marked as sold successfully");
     }
     return ResponseEntity.badRequest().body("Failed to mark item as sold");
+  }
+
+  @Operation(summary = "Reserve an item", description = "Reserves an item for a user")
+  @ApiResponses({
+          @ApiResponse(responseCode = "200", description = "Item reserved successfully"),
+          @ApiResponse(responseCode = "400", description = "Failed to reserve item - may already be reserved or sold")
+  })
+  @PostMapping("/{id}/reserve")
+  public ResponseEntity<String> reserveItem(@PathVariable("id") Long id,
+                                            @RequestParam("userId") Long userId) {
+    boolean success = itemService.reserveItem(id, userId);
+    if (success) {
+      return ResponseEntity.ok("Item reserved successfully");
+    }
+    return ResponseEntity.badRequest().body("Failed to reserve item");
+  }
+
+  @Operation(summary = "Cancel a reservation", description = "Cancels a reservation and makes the item available again")
+  @ApiResponses({
+          @ApiResponse(responseCode = "200", description = "Reservation canceled successfully"),
+          @ApiResponse(responseCode = "400", description = "Failed to cancel reservation - item may not be reserved")
+  })
+  @PostMapping("/{id}/cancelReservation")
+  public ResponseEntity<String> cancelReservation(@PathVariable("id") Long id) {
+    boolean success = itemService.cancelReservation(id);
+    if (success) {
+      return ResponseEntity.ok("Reservation canceled successfully");
+    }
+    return ResponseEntity.badRequest().body("Failed to cancel reservation");
+  }
+
+  @Operation(summary = "Get available items", description = "Returns a list of all available items")
+  @GetMapping("/available")
+  public ResponseEntity<List<Item>> getAvailableItems() {
+    List<Item> items = itemService.getAvailableItems();
+    return ResponseEntity.ok(items);
+  }
+
+  @Operation(summary = "Get reserved items", description = "Returns a list of all reserved items")
+  @GetMapping("/reserved")
+  public ResponseEntity<List<Item>> getReservedItems() {
+    List<Item> items = itemService.getReservedItems();
+    return ResponseEntity.ok(items);
+  }
+
+  @Operation(summary = "Get sold items", description = "Returns a list of all sold items")
+  @GetMapping("/sold")
+  public ResponseEntity<List<Item>> getSoldItems() {
+    List<Item> items = itemService.getSoldItems();
+    return ResponseEntity.ok(items);
+  }
+
+  @Operation(summary = "Get items by status", description = "Returns a list of items with the specified status")
+  @GetMapping("/status/{status}")
+  public ResponseEntity<List<Item>> getItemsByStatus(@PathVariable("status") String statusStr) {
+    try {
+      Status status = Status.valueOf(statusStr.toUpperCase());
+      List<Item> items = itemService.getItemsByStatus(status);
+      return ResponseEntity.ok(items);
+    } catch (IllegalArgumentException e) {
+      return ResponseEntity.badRequest().build();
+    }
   }
 
   @Operation(summary = "Get items by seller ID", description = "Returns a list of items for a given seller")
