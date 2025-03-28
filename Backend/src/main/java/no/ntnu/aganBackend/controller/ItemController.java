@@ -1,0 +1,162 @@
+package no.ntnu.aganBackend.controller;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import no.ntnu.aganBackend.model.Item;
+import no.ntnu.aganBackend.model.Status;
+import no.ntnu.aganBackend.service.ItemService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@Tag(name = "Item", description = "Endpoints for managing items")
+@RestController
+@RequestMapping("/items")
+public class ItemController {
+
+  @Autowired
+  private ItemService itemService;
+
+  @Operation(summary = "Retrieve all items", description = "Gets a list of all available items")
+  @GetMapping
+  public ResponseEntity<List<Item>> getAllItems() {
+    List<Item> items = itemService.getAllItems();
+    return ResponseEntity.ok(items);
+  }
+
+  @Operation(summary = "Add a new item", description = "Creates a new item and adds it to the database")
+  @PostMapping
+  public ResponseEntity<String> addItem(@RequestBody Item item) {
+    boolean success = itemService.addItem(item);
+    if (success) {
+      return ResponseEntity.ok("Item added successfully");
+    }
+    return ResponseEntity.badRequest().body("Failed to add item");
+  }
+
+  @Operation(summary = "Update an existing item", description = "Updates an item with the provided information")
+  @PutMapping("/{id}")
+  public ResponseEntity<String> updateItem(@PathVariable("id") Long id, @RequestBody Item item) {
+    item.setId(id);
+    boolean success = itemService.updateItem(item);
+    if (success) {
+      return ResponseEntity.ok("Item updated successfully");
+    }
+    return ResponseEntity.badRequest().body("Failed to update item");
+  }
+
+  @Operation(summary = "Delete an item", description = "Deletes an item by its ID")
+  @DeleteMapping("/{id}")
+  public ResponseEntity<String> deleteItem(@PathVariable("id") Long id) {
+    boolean success = itemService.deleteItem(id);
+    if (success) {
+      return ResponseEntity.ok("Item deleted successfully");
+    }
+    return ResponseEntity.badRequest().body("Failed to delete item");
+  }
+
+  @Operation(summary = "Mark an item as sold", description = "Marks an item as sold by setting a buyer")
+  @PostMapping("/{id}/markSold")
+  public ResponseEntity<String> markItemAsSold(@PathVariable("id") Long id,
+                                               @RequestParam("buyerId") Long buyerId) {
+    boolean success = itemService.markItemAsSold(id, buyerId);
+    if (success) {
+      return ResponseEntity.ok("Item marked as sold successfully");
+    }
+    return ResponseEntity.badRequest().body("Failed to mark item as sold");
+  }
+
+  @Operation(summary = "Reserve an item", description = "Reserves an item for a user")
+  @ApiResponses({
+          @ApiResponse(responseCode = "200", description = "Item reserved successfully"),
+          @ApiResponse(responseCode = "400", description = "Failed to reserve item - may already be reserved or sold")
+  })
+  @PostMapping("/{id}/reserve")
+  public ResponseEntity<String> reserveItem(@PathVariable("id") Long id,
+                                            @RequestParam("userId") Long userId) {
+    boolean success = itemService.reserveItem(id, userId);
+    if (success) {
+      return ResponseEntity.ok("Item reserved successfully");
+    }
+    return ResponseEntity.badRequest().body("Failed to reserve item");
+  }
+
+  @Operation(summary = "Cancel a reservation", description = "Cancels a reservation and makes the item available again")
+  @ApiResponses({
+          @ApiResponse(responseCode = "200", description = "Reservation canceled successfully"),
+          @ApiResponse(responseCode = "400", description = "Failed to cancel reservation - item may not be reserved")
+  })
+  @PostMapping("/{id}/cancelReservation")
+  public ResponseEntity<String> cancelReservation(@PathVariable("id") Long id) {
+    boolean success = itemService.cancelReservation(id);
+    if (success) {
+      return ResponseEntity.ok("Reservation canceled successfully");
+    }
+    return ResponseEntity.badRequest().body("Failed to cancel reservation");
+  }
+
+  @Operation(summary = "Get available items", description = "Returns a list of all available items")
+  @GetMapping("/available")
+  public ResponseEntity<List<Item>> getAvailableItems() {
+    List<Item> items = itemService.getAvailableItems();
+    return ResponseEntity.ok(items);
+  }
+
+  @Operation(summary = "Get reserved items", description = "Returns a list of all reserved items")
+  @GetMapping("/reserved")
+  public ResponseEntity<List<Item>> getReservedItems() {
+    List<Item> items = itemService.getReservedItems();
+    return ResponseEntity.ok(items);
+  }
+
+  @Operation(summary = "Get sold items", description = "Returns a list of all sold items")
+  @GetMapping("/sold")
+  public ResponseEntity<List<Item>> getSoldItems() {
+    List<Item> items = itemService.getSoldItems();
+    return ResponseEntity.ok(items);
+  }
+
+  @Operation(summary = "Get items by status", description = "Returns a list of items with the specified status")
+  @GetMapping("/status/{status}")
+  public ResponseEntity<List<Item>> getItemsByStatus(@PathVariable("status") String statusStr) {
+    try {
+      Status status = Status.valueOf(statusStr.toUpperCase());
+      List<Item> items = itemService.getItemsByStatus(status);
+      return ResponseEntity.ok(items);
+    } catch (IllegalArgumentException e) {
+      return ResponseEntity.badRequest().build();
+    }
+  }
+
+  @Operation(summary = "Get items by seller ID", description = "Returns a list of items for a given seller")
+  @GetMapping("/seller/{sellerId}")
+  public ResponseEntity<List<Item>> getItemsBySellerId(@PathVariable("sellerId") Long sellerId) {
+    List<Item> items = itemService.getItemsBySellerId(sellerId);
+    return ResponseEntity.ok(items);
+  }
+
+  @Operation(summary = "Get items by category ID", description = "Returns a list of items for a given category")
+  @GetMapping("/category/{categoryId}")
+  public ResponseEntity<List<Item>> getItemsByCategoryId(@PathVariable("categoryId") Long categoryId) {
+    List<Item> items = itemService.getItemsByCategoryId(categoryId);
+    return ResponseEntity.ok(items);
+  }
+
+  @Operation(summary = "Get items by location ID", description = "Returns a list of items for a given location")
+  @GetMapping("/location/{locationId}")
+  public ResponseEntity<List<Item>> getItemsByLocationId(@PathVariable("locationId") Long locationId) {
+    List<Item> items = itemService.getItemsByLocationId(locationId);
+    return ResponseEntity.ok(items);
+  }
+
+  @Operation(summary = "Search items by name", description = "Returns a list of items that match the search term")
+  @GetMapping("/search")
+  public ResponseEntity<List<Item>> searchItemsByName(@RequestParam("query") String query) {
+    List<Item> items = itemService.searchItemsByName(query);
+    return ResponseEntity.ok(items);
+  }
+}

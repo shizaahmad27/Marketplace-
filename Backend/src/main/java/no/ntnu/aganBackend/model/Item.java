@@ -23,6 +23,8 @@ public class Item {
   @Schema(description = "The price of the item")
   private double price;
   @Schema(description = "The status of the item")
+
+
   private Status status;
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "category_id", nullable = false)
@@ -68,7 +70,7 @@ public class Item {
     this.buyer = buyer;
   }
 
-  public double getPrice() {
+  public Double getPrice() {
     return price;
   }
 
@@ -88,6 +90,10 @@ public class Item {
     return name;
   }
 
+  public Status getStatus() {
+        return status;
+    }
+
   public void setBriefDescription(String briefDescription) {
     this.briefDescription = briefDescription;
   }
@@ -96,6 +102,10 @@ public class Item {
   public void setId(Long id) {
     this.id = id;
   }
+
+  public void setStatus(Status status) {
+            this.status = status;
+        }
 
   public void setFullDescription(String fullDescription) {
     this.fullDescription = fullDescription;

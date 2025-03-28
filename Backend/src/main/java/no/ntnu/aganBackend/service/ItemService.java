@@ -1,0 +1,206 @@
+package no.ntnu.aganBackend.service;
+
+import no.ntnu.aganBackend.model.*;
+import no.ntnu.aganBackend.repository.ItemRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+
+/**
+ * Service class for handling business logic related to Items
+ */
+@Service
+public class ItemService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(ItemService.class);
+
+    @Autowired
+    private ItemRepository itemRepository;
+
+    /**
+     * Retrieves all items from the database
+     *
+     * @return List of all items
+     */
+    public List<Item> getAllItems() {
+        LOGGER.info("Fetching all items");
+        return itemRepository.getAllItems();
+    }
+
+    /**
+     * Deletes an item by its ID
+     *
+     * @param itemId the ID of the item to delete
+     * @return true if item was successfully deleted, false otherwise
+     */
+    public boolean deleteItem(Long itemId) {
+        LOGGER.info("Deleting item with ID: {}", itemId);
+        return itemRepository.deleteItemById(itemId);
+    }
+
+    /**
+     * Updates an existing item in the database
+     *
+     * @param item the item with updated information
+     * @return true if item was successfully updated, false otherwise
+     */
+    public boolean updateItem(Item item) {
+        if (item == null || item.getId() == null) {
+            LOGGER.error("Cannot update item: item or item ID is null");
+            return false;
+        }
+
+        LOGGER.info("Updating item with ID: {}", item.getId());
+        return itemRepository.updateItem(item);
+    }
+
+    /**
+     * Finds items by seller ID
+     *
+     * @param sellerId the ID of the seller
+     * @return list of items sold by the specified seller
+     */
+    public List<Item> getItemsBySellerId(Long sellerId) {
+        LOGGER.info("Fetching items for seller ID: {}", sellerId);
+        List<Item> allItems = itemRepository.getAllItems();
+        return allItems.stream()
+                .filter(item -> item.getSeller().getId().equals(sellerId))
+                .toList();
+    }
+
+    /**
+     * Finds items by category ID
+     *
+     * @param categoryId the ID of the category
+     * @return list of items in the specified category
+     */
+    public List<Item> getItemsByCategoryId(Long categoryId) {
+        LOGGER.info("Fetching items for category ID: {}", categoryId);
+        List<Item> allItems = itemRepository.getAllItems();
+        return allItems.stream()
+                .filter(item -> item.getCategory().getId().equals(categoryId))
+                .toList();
+    }
+
+    /**
+     * Finds items by location ID
+     *
+     * @param locationId the ID of the location
+     * @return list of items at the specified location
+     */
+    public List<Item> getItemsByLocationId(Long locationId) {
+        LOGGER.info("Fetching items for location ID: {}", locationId);
+        List<Item> allItems = itemRepository.getAllItems();
+        return allItems.stream()
+                .filter(item -> item.getLocation().getId().equals(locationId))
+                .toList();
+    }
+
+    /**
+     * Searches for items by name (partial match)
+     *
+     * @param searchTerm the search term to match against item names
+     * @return list of items matching the search term
+     */
+    public List<Item> searchItemsByName(String searchTerm) {
+        LOGGER.info("Searching items with term: {}", searchTerm);
+        List<Item> allItems = itemRepository.getAllItems();
+        return allItems.stream()
+                .filter(item -> item.getName().toLowerCase().contains(searchTerm.toLowerCase()))
+                .toList();
+    }
+
+    /**
+     * Adds a new item to the database.
+     *
+     * @param item the item to be added
+     * @return true if the item was successfully added, false otherwise
+     */
+    public boolean addItem(Item item) {
+        if (item == null) {
+            LOGGER.error("Cannot add item: item is null");
+            return false;
+        }
+        LOGGER.info("Adding new item: {}", item.getName());
+        return itemRepository.addItem(item);
+    }
+
+    /**
+     * Reserves an item for a user
+     *
+     * @param itemId the ID of the item to reserve
+     * @param userId the ID of the user reserving the item
+     * @return true if the item was successfully reserved, false otherwise
+     */
+    public boolean reserveItem(Long itemId, Long userId) {
+        LOGGER.info("Reserving item ID {} for user ID {}", itemId, userId);
+        return itemRepository.reserveItem(itemId, userId);
+    }
+
+    /**
+     * Marks an item as sold by setting a buyer and updating status
+     *
+     * @param itemId the ID of the item
+     * @param buyerId the ID of the buyer
+     * @return true if the item was successfully marked as sold, false otherwise
+     */
+    public boolean markItemAsSold(Long itemId, Long buyerId) {
+        LOGGER.info("Marking item ID {} as sold to buyer ID {}", itemId, buyerId);
+        return itemRepository.markItemAsSold(itemId, buyerId);
+    }
+
+    /**
+     * Cancels a reservation for an item
+     *
+     * @param itemId the ID of the item
+     * @return true if the reservation was successfully canceled, false otherwise
+     */
+    public boolean cancelReservation(Long itemId) {
+        LOGGER.info("Canceling reservation for item ID {}", itemId);
+        return itemRepository.cancelReservation(itemId);
+    }
+
+    /**
+     * Gets all items with a specific status
+     *
+     * @param status the status to filter by
+     * @return list of items with the specified status
+     */
+    public List<Item> getItemsByStatus(Status status) {
+        LOGGER.info("Fetching items with status: {}", status);
+        return itemRepository.getItemsByStatus(status);
+    }
+
+    /**
+     * Gets all available items
+     *
+     * @return list of available items
+     */
+    public List<Item> getAvailableItems() {
+        LOGGER.info("Fetching all available items");
+        return getItemsByStatus(Status.AVAILABLE);
+    }
+
+    /**
+     * Gets all reserved items
+     *
+     * @return list of reserved items
+     */
+    public List<Item> getReservedItems() {
+        LOGGER.info("Fetching all reserved items");
+        return getItemsByStatus(Status.RESERVED);
+    }
+
+    /**
+     * Gets all sold items
+     *
+     * @return list of sold items
+     */
+    public List<Item> getSoldItems() {
+        LOGGER.info("Fetching all sold items");
+        return getItemsByStatus(Status.SOLD);
+    }
+}
