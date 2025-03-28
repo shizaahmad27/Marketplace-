@@ -16,14 +16,19 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class ItemRepository {
-  private static final Logger logger = LoggerFactory.getLogger(UserRepository.class);
+  private static final Logger logger = LoggerFactory.getLogger(ItemRepository.class);
 
   @Autowired
   private JdbcTemplate template;
-  private LocationRepository locationRepository;
-  private CategoryRepository categoryRepository;
-  private UserRepository userRepository;
 
+  @Autowired
+  private LocationRepository locationRepository;
+
+  @Autowired
+  private CategoryRepository categoryRepository;
+
+  @Autowired
+  private UserRepository userRepository;
   /**
    * Gets all items.
    *
@@ -133,24 +138,47 @@ public class ItemRepository {
    * @return the boolean
    */
   public boolean addItem(Item item) {
-    // Default status to AVAILABLE if not set
-    Status status = item.getStatus() != null ? item.getStatus() : Status.AVAILABLE;
+    try {
+      // Get the next available ID
+      Long nextId = getNextItemId();
 
-    String sql = "INSERT INTO items (name, brief_description, full_description, price, status, category_id, location_id, seller_id, buyer_id) " +
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+      // Set status to AVAILABLE if not already set
+      Status status = item.getStatus() != null ? item.getStatus() : Status.AVAILABLE;
 
-    int rowsAffected = template.update(sql,
-            item.getName(),
-            item.getBriefDescription(),
-            item.getFullDescription(),
-            item.getPrice(),
-            status.toString(),
-            item.getCategory().getId(),
-            item.getLocation().getId(),
-            item.getSeller().getId(),
-            (item.getBuyer() != null ? item.getBuyer().getId() : null));
+      String sql = "INSERT INTO items (id, name, brief_description, full_description, price, status, " +
+              "category_id, location_id, seller_id, buyer_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
-    return rowsAffected > 0;
+      int rowsAffected = template.update(sql,
+              nextId,  // Use the next available ID
+              item.getName(),
+              item.getBriefDescription(),
+              item.getFullDescription(),
+              item.getPrice(),
+              status.toString(),
+              item.getCategory().getId(),
+              item.getLocation().getId(),
+              item.getSeller().getId(),
+              item.getBuyer() != null ? item.getBuyer().getId() : null
+      );
+
+      // Set the generated ID back to the item object
+      item.setId(nextId);
+
+      return rowsAffected > 0;
+    } catch (Exception e) {
+      logger.error("Failed to add item: {}", e.getMessage());
+      return false;
+    }
+  }
+
+  private Long getNextItemId() {
+    try {
+      Long maxId = template.queryForObject("SELECT MAX(id) FROM items", Long.class);
+      return (maxId != null) ? maxId + 1 : 1L;
+    } catch (Exception e) {
+      logger.error("Failed to get next item ID: {}", e.getMessage());
+      return 1L;
+    }
   }
 
   /**
