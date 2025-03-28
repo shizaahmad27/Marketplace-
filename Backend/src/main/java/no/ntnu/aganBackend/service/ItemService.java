@@ -1,9 +1,6 @@
 package no.ntnu.aganBackend.service;
 
-import no.ntnu.aganBackend.model.Category;
-import no.ntnu.aganBackend.model.Item;
-import no.ntnu.aganBackend.model.Location;
-import no.ntnu.aganBackend.model.User;
+import no.ntnu.aganBackend.model.*;
 import no.ntnu.aganBackend.repository.ItemRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -11,7 +8,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 
 /**
  * Service class for handling business logic related to Items
@@ -59,34 +55,6 @@ public class ItemService {
 
         LOGGER.info("Updating item with ID: {}", item.getId());
         return itemRepository.updateItem(item);
-    }
-
-
-    /**
-     * Marks an item as sold by setting a buyer
-     *
-     * @param itemId the ID of the item
-     * @param buyerId the ID of the buyer
-     * @return true if the item was successfully marked as sold, false otherwise
-     */
-    public boolean markItemAsSold(Long itemId, Long buyerId) {
-        try {
-            List<Item> items = itemRepository.getAllItems();
-            Item item = items.stream()
-                    .filter(i -> i.getId().equals(itemId))
-                    .findFirst()
-                    .orElseThrow(() -> new NoSuchElementException("Item not found with ID: " + itemId));
-
-            User buyer = new User();
-            buyer.setId(buyerId);
-            item.setBuyer(buyer);
-
-            LOGGER.info("Marking item ID {} as sold to buyer ID {}", itemId, buyerId);
-            return itemRepository.updateItem(item);
-        } catch (NoSuchElementException e) {
-            LOGGER.error("Failed to mark item as sold: {}", e.getMessage());
-            return false;
-        }
     }
 
     /**
@@ -160,4 +128,79 @@ public class ItemService {
         return itemRepository.addItem(item);
     }
 
+    /**
+     * Reserves an item for a user
+     *
+     * @param itemId the ID of the item to reserve
+     * @param userId the ID of the user reserving the item
+     * @return true if the item was successfully reserved, false otherwise
+     */
+    public boolean reserveItem(Long itemId, Long userId) {
+        LOGGER.info("Reserving item ID {} for user ID {}", itemId, userId);
+        return itemRepository.reserveItem(itemId, userId);
+    }
+
+    /**
+     * Marks an item as sold by setting a buyer and updating status
+     *
+     * @param itemId the ID of the item
+     * @param buyerId the ID of the buyer
+     * @return true if the item was successfully marked as sold, false otherwise
+     */
+    public boolean markItemAsSold(Long itemId, Long buyerId) {
+        LOGGER.info("Marking item ID {} as sold to buyer ID {}", itemId, buyerId);
+        return itemRepository.markItemAsSold(itemId, buyerId);
+    }
+
+    /**
+     * Cancels a reservation for an item
+     *
+     * @param itemId the ID of the item
+     * @return true if the reservation was successfully canceled, false otherwise
+     */
+    public boolean cancelReservation(Long itemId) {
+        LOGGER.info("Canceling reservation for item ID {}", itemId);
+        return itemRepository.cancelReservation(itemId);
+    }
+
+    /**
+     * Gets all items with a specific status
+     *
+     * @param status the status to filter by
+     * @return list of items with the specified status
+     */
+    public List<Item> getItemsByStatus(Status status) {
+        LOGGER.info("Fetching items with status: {}", status);
+        return itemRepository.getItemsByStatus(status);
+    }
+
+    /**
+     * Gets all available items
+     *
+     * @return list of available items
+     */
+    public List<Item> getAvailableItems() {
+        LOGGER.info("Fetching all available items");
+        return getItemsByStatus(Status.AVAILABLE);
+    }
+
+    /**
+     * Gets all reserved items
+     *
+     * @return list of reserved items
+     */
+    public List<Item> getReservedItems() {
+        LOGGER.info("Fetching all reserved items");
+        return getItemsByStatus(Status.RESERVED);
+    }
+
+    /**
+     * Gets all sold items
+     *
+     * @return list of sold items
+     */
+    public List<Item> getSoldItems() {
+        LOGGER.info("Fetching all sold items");
+        return getItemsByStatus(Status.SOLD);
+    }
 }
