@@ -13,7 +13,7 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class CategoryRepository {
-  private static final Logger logger = LoggerFactory.getLogger(UserRepository.class);
+  private static final Logger logger = LoggerFactory.getLogger(CategoryRepository.class);
   @Autowired
   private JdbcTemplate template;
 
@@ -22,15 +22,19 @@ public class CategoryRepository {
     try {
       List<Map<String, Object>> result = template.queryForList(sql, id);
 
-      System.out.println(result.getFirst().get("username").toString());
+      if (result.isEmpty()) {
+        logger.error("No category found with id: {}", id);
+        return null;
+      }
 
+      System.out.println("Category data: " + result.getFirst());
 
-      logger.info("Location with id {} is retrieved!", id);
+      logger.info("Category with id {} is retrieved!", id);
       return new Category(id,
-          result.getFirst().get("name").toString(),
-          result.getFirst().get("description").toString());
+              result.getFirst().get("name").toString(),
+              result.getFirst().get("description").toString());
     } catch (Exception e) {
-      logger.error("Could not find user with location: {}", id);
+      logger.error("Could not find category with id: {}", id, e);
       return null;
     }
   }
