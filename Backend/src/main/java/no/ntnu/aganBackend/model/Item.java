@@ -68,7 +68,7 @@ public class Item {
     this.buyer = buyer;
   }
 
-  public double getPrice() {
+  public Double getPrice() {
     return price;
   }
 
