@@ -1,48 +1,90 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useCategoryStore } from '@/stores/categoryStore'
+import { useItemsStore } from '@/stores/itemStore'
+
+const itemStore = useItemsStore()
+const categoryStore = useCategoryStore()
 
 const itemTitle = ref('')
 const itemDescription = ref('')
-const itemPrice = ref<string>('')
+const itemPrice = ref<number | null>(null)
 const itemLong = ref('')
 const itemLat = ref('')
-
-const selectedImage = ref<string | null>(null)
-const imageFile = ref<File | null>(null)
-
-const categoryStore = useCategoryStore()
 const selectedCategory = ref<number | null>(null)
+
+const selectedImage = ref<string | null>(null) // Forhåndsvisning av bildet
+const imageFile = ref<File | null>(null) // Lagre filen
+
 const categories = computed(() => categoryStore.categories)
 
 const handleImageUpload = (event: Event) => {
   const file = (event.target as HTMLInputElement).files?.[0]
   if (file) {
     imageFile.value = file
-    selectedImage.value = URL.createObjectURL(file) // Genererer forhåndsvisning
+    selectedImage.value = URL.createObjectURL(file) // Forhåndsvisning
+
+    // Konverter fil til Base64 for å lagre i store
+    const reader = new FileReader()
+    reader.readAsDataURL(file)
+    reader.onload = () => {
+      selectedImage.value = reader.result as string
+    }
   }
 }
+
 const removeImage = () => {
   selectedImage.value = null
   imageFile.value = null
 }
+
+// Sørger for at prisen kun inneholder tall
 const formatPrice = () => {
-  itemPrice.value = itemPrice.value.replace(/\D/g, '') // Fjerner alt som ikke er et tall
+  if (itemPrice.value !== null) {
+    itemPrice.value = Number(itemPrice.value.toString().replace(/\D/g, ''))
+  }
 }
+
+// Utvider tekstfeltet dynamisk basert på innhold
 const adjustHeight = (event: Event) => {
   const textarea = event.target as HTMLTextAreaElement
-  textarea.style.height = 'auto' // Reset høyden for å beregne riktig størrelse
-  textarea.style.height = `${textarea.scrollHeight}px` // Sett høyden til innholdets høyde
+  textarea.style.height = 'auto'
+  textarea.style.height = `${textarea.scrollHeight}px`
 }
 
+// Post item til store
 const postItem = () => {
-  console.log('Posting item')
+  if (!itemTitle.value || !itemDescription.value || itemPrice.value === null || !selectedCategory.value || !selectedImage.value) {
+    alert('Vennligst fyll inn alle feltene!')
+    return
+  }
+
+  itemStore.addItem({
+    title: itemTitle.value,
+    description: itemDescription.value,
+    price: itemPrice.value,
+    imageUrl: selectedImage.value, // Lagrer Base64-strengen
+    categoryId: selectedCategory.value
+  })
+
+  alert('Annonse opprettet!')
+
+  itemTitle.value = ''
+  itemDescription.value = ''
+  itemPrice.value = null
+  selectedCategory.value = null
+  selectedImage.value = null
 }
 
-//TODO: Fullføre metoden å kunne preview en item
-
+// TODO: Implementer forhåndsvisning av annonsen
 const previewItem = () => {
-  console.log('Previewing item')
+  console.log({
+    title: itemTitle.value,
+    description: itemDescription.value,
+    price: itemPrice.value,
+    imageUrl: selectedImage.value,
+    categoryId: selectedCategory.value
+  })
 }
 </script>
 
@@ -59,22 +101,12 @@ const previewItem = () => {
 
   <div class="input-container">
     <label for="title-input">Title</label>
-    <input
-        id="title-input"
-        v-model="itemTitle"
-        type="text"
-        class="input-field"
-    />
+    <input id="title-input" v-model="itemTitle" type="text" class="input-field" />
   </div>
 
   <div class="description-container">
     <label for="description-input">Description</label>
-    <textarea
-        id="ad-description"
-        v-model="itemDescription"
-        @input="adjustHeight"
-        class="description-textarea"
-    ></textarea>
+    <textarea id="ad-description" v-model="itemDescription" @input="adjustHeight" class="description-textarea"></textarea>
   </div>
 
   <div class="category-select">
@@ -89,36 +121,19 @@ const previewItem = () => {
   <div class="price-input-container">
     <label for="price">Price</label>
     <div class="price-wrapper">
-      <input
-          id="price"
-          v-model="itemPrice"
-          @input="formatPrice"
-          type="text"
-          placeholder="0"
-          class="price-input"
-      />
+      <input id="price" v-model="itemPrice" @input="formatPrice" type="text" placeholder="0" class="price-input" />
       <span class="currency">kr</span>
     </div>
   </div>
 
   <div class="input-container">
     <label for="long-input">Longitude</label>
-    <input
-        id="long-input"
-        v-model="itemLong"
-        type="text"
-        class="input-field"
-    />
+    <input id="long-input" v-model="itemLong" type="text" class="input-field" />
   </div>
 
   <div class="input-container">
     <label for="lat-input">Latitude</label>
-    <input
-        id="lat-input"
-        v-model="itemLat"
-        type="text"
-        class="input-field"
-    />
+    <input id="lat-input" v-model="itemLat" type="text" class="input-field" />
   </div>
 
   <div class="button-container">

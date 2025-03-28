@@ -24,7 +24,7 @@ const props = defineProps<{
     </div>
   </div>
 
-  <p v-else>Ingen items funnet i denne kategorien.</p>
+  <p v-else>No items found in this category.</p>
 </template>
 
 <style scoped>
