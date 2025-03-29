@@ -13,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
+import java.util.Random;
 
 import java.util.List;
 
@@ -44,36 +45,42 @@ class BookmarkRepositoryTest {
       // Ignore errors if tables don't exist or have additional constraints
     }
 
-    // Insert a test user
+    // Use random IDs to avoid conflicts when running multiple test classes
+    long userId = 10000 + new Random().nextInt(10000);
+    long categoryId = 30000 + new Random().nextInt(10000);
+    long locationId = 40000 + new Random().nextInt(10000);
+    long itemId = 50000 + new Random().nextInt(10000);
+
+    // Insert a test user with random ID
     jdbcTemplate.update(
             "INSERT INTO users (id, firstname, lastname, username, password, email, role) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            1L, "Ola", "Nordmann", "ola123", "hash123", "ola@nordmann.com", Role.USER.toString()
+            userId, "Ola", "Nordmann", "ola123", "hash123", "ola@nordmann.com", Role.USER.toString()
     );
 
-    // Insert a test category (needed for item)
+    // Insert a test category with random ID
     jdbcTemplate.update(
             "INSERT INTO categories (id, name, description) VALUES (?, ?, ?)",
-            1L, "Test Category", "Test Category Description"
+            categoryId, "Test Category", "Test Category Description"
     );
 
-    // Insert a test location (needed for item)
+    // Insert a test location with random ID
     jdbcTemplate.update(
             "INSERT INTO location (id, longitude, latitude) VALUES (?, ?, ?)",
-            1L, 10.123456, 60.123456
+            locationId, 10.123456, 60.123456
     );
 
-    // Insert a test item (now with valid foreign keys)
+    // Insert a test item with random ID
     jdbcTemplate.update(
             "INSERT INTO items (id, name, brief_description, full_description, price, category_id, location_id, seller_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            1L, "Test Item", "Brief desc", "Detailed desc", 100.0, 1L, 1L, 1L
+            itemId, "Test Item", "Brief desc", "Detailed desc", 100.0, categoryId, locationId, userId
     );
 
     // Create model objects for tests
     testUser = new User();
-    testUser.setId(1L);
+    testUser.setId(userId);
 
     testItem = new Item();
-    testItem.setId(1L);
+    testItem.setId(itemId);
 
     testBookmark = new Bookmark();
     testBookmark.setUser(testUser);
@@ -119,10 +126,10 @@ class BookmarkRepositoryTest {
 
   @Test
   void findBookmarksByUserIdShouldReturnEmptyListForUserWithNoBookmarks() {
-    User userWithNoBookmarks = new User();
-    userWithNoBookmarks.setId(2L);
+    // Create a random user ID that doesn't exist in the database
+    long nonExistentUserId = 60000 + new Random().nextInt(10000);
 
-    List<Bookmark> bookmarks = bookmarkRepository.findBookmarksByUserId(userWithNoBookmarks.getId());
+    List<Bookmark> bookmarks = bookmarkRepository.findBookmarksByUserId(nonExistentUserId);
 
     assertNotNull(bookmarks, "Bookmarks list should not be null even when empty");
     assertTrue(bookmarks.isEmpty(), "Bookmarks list should be empty for user with no bookmarks");
@@ -151,9 +158,12 @@ class BookmarkRepositoryTest {
 
   @Test
   void findByUserEmailShouldReturnEmptyListForUserWithNoBookmarks() {
+    // Create a random user ID for a user with no bookmarks
+    long userWithNoBookmarksId = 70000 + new Random().nextInt(10000);
+
     jdbcTemplate.update(
             "INSERT INTO users (id, firstname, lastname, username, password, email, role) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            2L, "Per", "Persen", "per123", "hash456", "per@persen.com", Role.USER.toString()
+            userWithNoBookmarksId, "Per", "Persen", "per123", "hash456", "per@persen.com", Role.USER.toString()
     );
 
     List<Bookmark> bookmarks = bookmarkRepository.findByUserEmail("per@persen.com");

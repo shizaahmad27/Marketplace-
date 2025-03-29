@@ -1,7 +1,6 @@
 package no.ntnu.aganBackend.repository;
 
 import java.sql.PreparedStatement;
-import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
@@ -12,7 +11,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
@@ -201,8 +199,6 @@ public class UserRepository {
       return returnUserByList(result);
     } catch (NoSuchElementException ne) {
       logger.error("User with email {} does not exist", email);
-    } catch (SQLException e) {
-      throw new RuntimeException(e);
     }
     return null;
   }
@@ -222,10 +218,9 @@ public class UserRepository {
    *
    * @param list the list of maps containing user data
    * @return User the user described in the list
-   * @throws SQLException if a database access error occurs
    */
 
-  private User returnUserByList(List<Map<String, Object>> list) throws SQLException {
+  private User returnUserByList(List<Map<String, Object>> list)  {
     return new User(
         Long.parseLong(list.getFirst().get("id").toString()),
         list.getFirst().get("firstname").toString(),
