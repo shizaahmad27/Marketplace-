@@ -29,6 +29,7 @@ public class ItemRepository {
 
   @Autowired
   private UserRepository userRepository;
+
   /**
    * Gets all items.
    *
@@ -44,15 +45,19 @@ public class ItemRepository {
 
     for (Map<String, Object> row : rows) {
       Item item = new Item(
-              Long.parseLong(String.valueOf(row.get("id"))),
-              String.valueOf(row.get("name")),
-              String.valueOf(row.get("brief_description")),
-              String.valueOf(row.get("detailed_description")),
-              Double.parseDouble(String.valueOf(row.get("price"))),
-              categoryRepository.findCategoryById(Long.parseLong(String.valueOf(row.get("category_id")))),
-              locationRepository.findLocationById(Long.parseLong(String.valueOf(row.get("location_id")))),
-              userRepository.findUserById(Long.parseLong(String.valueOf(row.get("seller_id")))),
-              row.get("buyer_id") != null ? userRepository.findUserById(Long.parseLong(String.valueOf(row.get("buyer_id")))) : null
+          Long.parseLong(String.valueOf(row.get("id"))),
+          String.valueOf(row.get("name")),
+          String.valueOf(row.get("brief_description")),
+          String.valueOf(row.get("detailed_description")),
+          Double.parseDouble(String.valueOf(row.get("price"))),
+          categoryRepository.findCategoryById(
+              Long.parseLong(String.valueOf(row.get("category_id")))),
+          locationRepository.findLocationById(
+              Long.parseLong(String.valueOf(row.get("location_id")))),
+          userRepository.findUserById(Long.parseLong(String.valueOf(row.get("seller_id")))),
+          row.get("buyer_id") != null ?
+              userRepository.findUserById(Long.parseLong(String.valueOf(row.get("buyer_id")))) :
+              null
       );
 
       if (row.get("status") != null) {
@@ -92,35 +97,40 @@ public class ItemRepository {
 
       // Prepare update parameters: use new values if set, otherwise existing values
       String name = item.getName() != null ? item.getName() : (String) existingItemData.get("name");
-      String briefDesc = item.getBriefDescription() != null ? item.getBriefDescription() : (String) existingItemData.get("brief_description");
-      String fullDesc = item.getFullDescription() != null ? item.getFullDescription() : (String) existingItemData.get("detailed_description");
-      Double price = item.getPrice() != null ? item.getPrice() : (Double) existingItemData.get("price");
+      String briefDesc = item.getBriefDescription() != null ? item.getBriefDescription() :
+          (String) existingItemData.get("brief_description");
+      String fullDesc = item.getFullDescription() != null ? item.getFullDescription() :
+          (String) existingItemData.get("detailed_description");
+      Double price =
+          item.getPrice() != null ? item.getPrice() : (Double) existingItemData.get("price");
 
       // Handle status with default to existing value
       Status status = item.getStatus() != null ? item.getStatus() :
-              (existingItemData.get("status") != null ?
-                      Status.valueOf((String) existingItemData.get("status")) :
-                      Status.AVAILABLE);
+          (existingItemData.get("status") != null ?
+              Status.valueOf((String) existingItemData.get("status")) :
+              Status.AVAILABLE);
 
       Long categoryId = (item.getCategory() != null && item.getCategory().getId() != null) ?
-              item.getCategory().getId() : ((Number) existingItemData.get("category_id")).longValue();
+          item.getCategory().getId() : ((Number) existingItemData.get("category_id")).longValue();
 
       Long locationId = (item.getLocation() != null && item.getLocation().getId() != null) ?
-              item.getLocation().getId() : ((Number) existingItemData.get("location_id")).longValue();
+          item.getLocation().getId() : ((Number) existingItemData.get("location_id")).longValue();
 
       Long sellerId = (item.getSeller() != null && item.getSeller().getId() != null) ?
-              item.getSeller().getId() : ((Number) existingItemData.get("seller_id")).longValue();
+          item.getSeller().getId() : ((Number) existingItemData.get("seller_id")).longValue();
 
       Long buyerId = (item.getBuyer() != null && item.getBuyer().getId() != null) ?
-              item.getBuyer().getId() : (existingItemData.get("buyer_id") != null ? ((Number) existingItemData.get("buyer_id")).longValue() : null);
+          item.getBuyer().getId() : (existingItemData.get("buyer_id") != null ?
+          ((Number) existingItemData.get("buyer_id")).longValue() : null);
 
       // Execute update with merged data
-      String updateSql = "UPDATE items SET name = ?, brief_description = ?, full_description = ?, price = ?, " +
+      String updateSql =
+          "UPDATE items SET name = ?, brief_description = ?, full_description = ?, price = ?, " +
               "status = ?, category_id = ?, location_id = ?, seller_id = ?, buyer_id = ? WHERE id = ?";
 
       int rowsAffected = template.update(updateSql,
-              name, briefDesc, fullDesc, price, status.toString(),
-              categoryId, locationId, sellerId, buyerId, item.getId());
+          name, briefDesc, fullDesc, price, status.toString(),
+          categoryId, locationId, sellerId, buyerId, item.getId());
 
       logger.info("Updated item with ID: {}", item.getId());
       return rowsAffected > 0;
@@ -144,20 +154,21 @@ public class ItemRepository {
       // Set status to AVAILABLE if not already set
       Status status = item.getStatus() != null ? item.getStatus() : Status.AVAILABLE;
 
-      String sql = "INSERT INTO items (id, name, brief_description, full_description, price, status, " +
+      String sql =
+          "INSERT INTO items (id, name, brief_description, full_description, price, status, " +
               "category_id, location_id, seller_id, buyer_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
       int rowsAffected = template.update(sql,
-              nextId,  // Use the next available ID
-              item.getName(),
-              item.getBriefDescription(),
-              item.getFullDescription(),
-              item.getPrice(),
-              status.toString(),
-              item.getCategory().getId(),
-              item.getLocation().getId(),
-              item.getSeller().getId(),
-              item.getBuyer() != null ? item.getBuyer().getId() : null
+          nextId,  // Use the next available ID
+          item.getName(),
+          item.getBriefDescription(),
+          item.getFullDescription(),
+          item.getPrice(),
+          status.toString(),
+          item.getCategory().getId(),
+          item.getLocation().getId(),
+          item.getSeller().getId(),
+          item.getBuyer() != null ? item.getBuyer().getId() : null
       );
 
       // Set the generated ID back to the item object
@@ -191,10 +202,10 @@ public class ItemRepository {
     String sql = "UPDATE items SET status = ?, buyer_id = ? WHERE id = ? AND status = ?";
     try {
       int rowsAffected = template.update(sql,
-              Status.RESERVED.toString(),
-              userId,
-              itemId,
-              Status.AVAILABLE.toString());
+          Status.RESERVED.toString(),
+          userId,
+          itemId,
+          Status.AVAILABLE.toString());
 
       if (rowsAffected > 0) {
         logger.info("Item with ID {} reserved by user {}", itemId, userId);
@@ -217,20 +228,22 @@ public class ItemRepository {
    * @return true if successful, false otherwise
    */
   public boolean markItemAsSold(Long itemId, Long buyerId) {
-    String sql = "UPDATE items SET status = ?, buyer_id = ? WHERE id = ? AND (status = ? OR status = ?)";
+    String sql =
+        "UPDATE items SET status = ?, buyer_id = ? WHERE id = ? AND (status = ? OR status = ?)";
     try {
       int rowsAffected = template.update(sql,
-              Status.SOLD.toString(),
-              buyerId,
-              itemId,
-              Status.AVAILABLE.toString(),
-              Status.RESERVED.toString());
+          Status.SOLD.toString(),
+          buyerId,
+          itemId,
+          Status.AVAILABLE.toString(),
+          Status.RESERVED.toString());
 
       if (rowsAffected > 0) {
         logger.info("Item with ID {} marked as sold to user {}", itemId, buyerId);
         return true;
       } else {
-        logger.warn("Failed to mark item with ID {} as sold: item may not be available or reserved", itemId);
+        logger.warn("Failed to mark item with ID {} as sold: item may not be available or reserved",
+            itemId);
         return false;
       }
     } catch (Exception e) {
@@ -249,20 +262,65 @@ public class ItemRepository {
     String sql = "UPDATE items SET status = ?, buyer_id = NULL WHERE id = ? AND status = ?";
     try {
       int rowsAffected = template.update(sql,
-              Status.AVAILABLE.toString(),
-              itemId,
-              Status.RESERVED.toString());
+          Status.AVAILABLE.toString(),
+          itemId,
+          Status.RESERVED.toString());
 
       if (rowsAffected > 0) {
         logger.info("Reservation cancelled for item with ID {}", itemId);
         return true;
       } else {
-        logger.warn("Failed to cancel reservation for item with ID {}: item may not be reserved", itemId);
+        logger.warn("Failed to cancel reservation for item with ID {}: item may not be reserved",
+            itemId);
         return false;
       }
     } catch (Exception e) {
       logger.error("Failed to cancel reservation for item with ID {}: {}", itemId, e.getMessage());
       return false;
+    }
+  }
+
+  /**
+   * Get items by category
+   *
+   * @param categoryId the category id to filter by
+   * @return list of items within the specified category
+   */
+  public List<Item> getItemsByCategory(Long categoryId) {
+    String sql = "SELECT * FROM items WHERE category_id = ?";
+    return returnItemsByList(template.queryForList(sql, categoryId));
+  }
+
+  /**
+   * Get items by location, filter by a location radius.
+   * Using Haversine formula to calculate distance between two points on the Earth.
+   *
+   * @param location the location id to filter by
+   * @param radiusKM the radius in kilometers to search within
+   * @return list of items within the specified radius of the location
+   */
+  public List<Item> getItemsByLocation(Location location, int radiusKM) {
+    String sql = """
+            SELECT i.* FROM items i
+            JOIN location l1 ON i.location_id = l1.id
+            JOIN location l2 ON l2.id = ?
+            WHERE (
+                6371 * acos(
+                    cos(radians(l2.latitude)) * cos(radians(l1.latitude)) *
+                    cos(radians(l1.longitude) - radians(l2.longitude)) +
+                    sin(radians(l2.latitude)) * sin(radians(l1.latitude))
+                )
+            ) <= ?
+        """;
+    try {
+      int rowsAffected = template.update(sql, location.getId(), radiusKM);
+      if (rowsAffected == 0) {
+        return null;
+      }
+      return returnItemsByList(template.queryForList(sql, location.getId(), radiusKM));
+    } catch (Exception e) {
+      logger.error("Failed to get items by location: {}", e.getMessage());
+      return null;
     }
   }
 

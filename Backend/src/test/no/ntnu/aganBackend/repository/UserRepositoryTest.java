@@ -23,6 +23,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.util.ReflectionTestUtils;
 
+/**
+ * The type User repository test.
+ */
 @SpringBootTest
 @ActiveProfiles("test")
 public class UserRepositoryTest {
@@ -37,6 +40,9 @@ public class UserRepositoryTest {
   private long buyerId;
   private User testUser; // For saveUser and existsByEmail tests
 
+  /**
+   * Sets up.
+   */
   @BeforeEach
   void setUp() {
     // Clean up existing data

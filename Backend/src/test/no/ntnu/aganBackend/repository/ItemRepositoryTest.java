@@ -25,26 +25,26 @@ import java.util.Random;
 @ActiveProfiles("test")
 public class ItemRepositoryTest {
 
-    @Autowired
-    private ItemRepository itemRepository;
+  @Autowired
+  private ItemRepository itemRepository;
 
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
+  @Autowired
+  private JdbcTemplate jdbcTemplate;
 
-    @Autowired
-    private UserRepository userRepository;
+  @Autowired
+  private UserRepository userRepository;
 
-    @Autowired
-    private CategoryRepository categoryRepository;
+  @Autowired
+  private CategoryRepository categoryRepository;
 
-    @Autowired
-    private LocationRepository locationRepository;
+  @Autowired
+  private LocationRepository locationRepository;
 
-    private User testSeller;
-    private User testBuyer;
-    private Category testCategory;
-    private Location testLocation;
-    private Item testItem;
+  private User testSeller;
+  private User testBuyer;
+  private Category testCategory;
+  private Location testLocation;
+  private Item testItem;
 
     private long sellerId;
     private long buyerId;

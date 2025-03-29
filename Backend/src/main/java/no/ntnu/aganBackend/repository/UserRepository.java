@@ -186,25 +186,6 @@ public class UserRepository {
   }
 
   /**
-   * Edits role of a User with a given ID.
-   *
-   * @param userId the ID of the User to be found.
-   * @param newRole the new role to be set.
-   * @return true if the operation was successful, and false otherwise.
-   */
-  public Boolean editRoleByID(Long userId, Role newRole) {
-    String sql = "UPDATE users SET role = ? WHERE id = ?; ";
-    try {
-      template.update(sql, newRole.toString(), userId);
-      logger.info("Role for user with id {} is updated to {}!", userId, newRole);
-      return true;
-    } catch (Exception e) {
-      logger.error("Could not update role for user with id: {}", userId);
-      return false;
-    }
-  }
-
-  /**
    * Finds a user that matches a given email.
    *
    * @param email the email of the user to be found.

@@ -1,40 +1,36 @@
--- First drop tables with foreign key dependencies
 DROP TABLE IF EXISTS bookmarks;
 DROP TABLE IF EXISTS messages;
 DROP TABLE IF EXISTS items;
-
--- Then drop the tables they depend on
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS categories;
 DROP TABLE IF EXISTS location;
 
--- Now create tables in the right order (dependencies first)
 CREATE TABLE users (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     firstname VARCHAR(255) NOT NULL,
     lastname VARCHAR(255) NOT NULL,
-    username VARCHAR(255) NOT NULL UNIQUE,
-    email VARCHAR(255) NOT NULL UNIQUE,
+    username VARCHAR(255) UNIQUE NOT NULL,
     password VARCHAR(255) NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
     role VARCHAR(50) NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS location (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    longitude DECIMAL(10,8) NOT NULL,
-    latitude DECIMAL(10,8) NOT NULL
+CREATE TABLE categories (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) UNIQUE NOT NULL,
+    description TEXT
 );
 
-CREATE TABLE IF NOT EXISTS categories (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    description VARCHAR(255) NOT NULL
+CREATE TABLE location (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    longitude DOUBLE NOT NULL,
+    latitude DOUBLE NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS items (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL,
-    brief_description TEXT,
+CREATE TABLE items (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    brief_description VARCHAR(255) NOT NULL,
     full_description TEXT,
     price DECIMAL(10,2),
     status ENUM('SOLD', 'AVAILABLE', 'RESERVED') DEFAULT 'AVAILABLE',
