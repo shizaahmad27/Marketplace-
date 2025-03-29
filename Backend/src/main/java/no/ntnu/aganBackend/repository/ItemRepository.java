@@ -3,8 +3,8 @@ package no.ntnu.aganBackend.repository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import no.ntnu.aganBackend.model.Item;
-import no.ntnu.aganBackend.model.Status;
+
+import no.ntnu.aganBackend.model.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,7 +55,6 @@ public class ItemRepository {
               row.get("buyer_id") != null ? userRepository.findUserById(Long.parseLong(String.valueOf(row.get("buyer_id")))) : null
       );
 
-      // Set status - default to AVAILABLE if null in database
       if (row.get("status") != null) {
         item.setStatus(Status.valueOf(String.valueOf(row.get("status"))));
       } else {
@@ -277,4 +276,99 @@ public class ItemRepository {
     String sql = "SELECT * FROM items WHERE status = ?";
     return returnItemsByList(template.queryForList(sql, status.toString()));
   }
+
+
+  /**
+   * Finds an item in the database matching the given ID.
+   *
+   * @param id the ID of the Item to be found.
+   * @return the Item entity, or null if not found.
+   */
+  public Item getItemById(long id) {
+    String sql = "SELECT * FROM items WHERE id = ?; ";
+    try {
+      List<Map<String, Object>> result = template.queryForList(sql, id);
+
+      if (result.isEmpty()) {
+        logger.info("No item found with id: {}", id);
+        return null;
+      }
+
+      logger.info("Item with id {} is retrieved!", id);
+      return returnItemByMap(result.getFirst());
+    } catch (Exception e) {
+      logger.error("Could not find item with id: {}", id, e);
+      return null;
+    }
+  }
+
+  /**
+   * Finds all items in the database belonging to a specific seller.
+   *
+   * @param sellerId the ID of the seller.
+   * @return a list of Item entities, or an empty list if none found.
+   */
+  public List<Item> findItemsBySellerId(Long sellerId) {
+    String sql = "SELECT * FROM items WHERE seller_id = ?; ";
+    try {
+      List<Map<String, Object>> results = template.queryForList(sql, sellerId);
+
+      List<Item> items = new ArrayList<>();
+      for (Map<String, Object> row : results) {
+        items.add(returnItemByMap(row));
+      }
+
+      logger.info("Found {} items for seller with id {}", items.size(), sellerId);
+      return items;
+    } catch (Exception e) {
+      logger.error("Could not find items for seller with id: {}", sellerId, e);
+      return new ArrayList<>();
+    }
+  }
+
+  /**
+   * Translates a map to an Item entity.
+   *
+   * @param itemMap the map containing item data
+   * @return Item the item described in the map
+   */
+  private Item returnItemByMap(Map<String, Object> itemMap) {
+    Item item = new Item();
+    item.setId(((Number) itemMap.get("id")).longValue());
+    item.setName(itemMap.get("name").toString());
+    item.setBriefDescription(itemMap.get("brief_description") != null ?
+            itemMap.get("brief_description").toString() : null);
+    item.setFullDescription(itemMap.get("full_description") != null ?
+            itemMap.get("full_description").toString() : null);
+    item.setPrice(((Number) itemMap.get("price")).doubleValue());
+    item.setStatus(Status.valueOf(itemMap.get("status").toString()));
+
+    if (itemMap.get("category_id") != null) {
+      Category category = categoryRepository.findCategoryById(
+              ((Number) itemMap.get("category_id")).longValue());
+      item.setCategory(category);
+    }
+
+    if (itemMap.get("location_id") != null) {
+      Location location = locationRepository.findLocationById(
+              ((Number) itemMap.get("location_id")).longValue());
+      item.setLocation(location);
+    }
+
+    if (itemMap.get("seller_id") != null) {
+      User seller = userRepository.findUserById(
+              ((Number) itemMap.get("seller_id")).longValue());
+      item.setSeller(seller);
+    }
+
+    if (itemMap.get("buyer_id") != null) {
+      User buyer = userRepository.findUserById(
+              ((Number) itemMap.get("buyer_id")).longValue());
+      item.setBuyer(buyer);
+    }
+
+    return item;
+  }
+
+
 }

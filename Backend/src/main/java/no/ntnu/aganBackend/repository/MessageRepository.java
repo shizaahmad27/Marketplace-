@@ -3,6 +3,7 @@ package no.ntnu.aganBackend.repository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.util.ArrayList;
 import java.util.List;
 import no.ntnu.aganBackend.model.Message;
 import no.ntnu.aganBackend.model.User;
@@ -58,14 +59,20 @@ public class MessageRepository {
   }
 
   /**
-   * Gets messages sent by.
+   * Gets messages sent by a user with the given email.
    *
-   * @param fromEmail the from email
-   * @return the messages sent by
+   * @param fromEmail the email of the sender
+   * @return the messages sent by the user
    */
   public List<Message> getMessagesSentBy(String fromEmail) {
-    String sql = "SELECT * FROM messages WHERE receiver_id = ?";
-    return template.query(sql, messageRowMapper, userRepository.findUserByEmail(fromEmail).getId());
+    User user = userRepository.findUserByEmail(fromEmail);
+    if (user == null) {
+      logger.error("User with email {} not found", fromEmail);
+      return new ArrayList<>(); // Return empty list if user not found
+    }
+
+    String sql = "SELECT * FROM messages WHERE sender_id = ?";
+    return template.query(sql, messageRowMapper, user.getId());
   }
 
   /**
@@ -74,9 +81,16 @@ public class MessageRepository {
    * @param toEmail the to email
    * @return the messages received by
    */
+
   public List<Message> getMessagesReceivedBy(String toEmail) {
-    String sql = "SELECT * FROM messages WHERE sender_id = ?";
-    return template.query(sql, messageRowMapper, userRepository.findUserByEmail(toEmail).getId());
+    User user = userRepository.findUserByEmail(toEmail);
+    if (user == null) {
+      logger.error("User with email {} not found", toEmail);
+      return new ArrayList<>(); // Return empty list if user not found
+    }
+
+    String sql = "SELECT * FROM messages WHERE receiver_id = ?";
+    return template.query(sql, messageRowMapper, user.getId());
   }
 
   /**
@@ -87,9 +101,15 @@ public class MessageRepository {
    * @return the messages between
    */
   public List<Message> getMessagesBetween(String fromEmail, String toEmail) {
-    String sql = "SELECT * FROM messages WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)";
     User fromUser = userRepository.findUserByEmail(fromEmail);
     User toUser = userRepository.findUserByEmail(toEmail);
+
+    if (fromUser == null || toUser == null) {
+      logger.error("One or both users not found: from={}, to={}", fromEmail, toEmail);
+      return new ArrayList<>(); // Return empty list if either user not found
+    }
+
+    String sql = "SELECT * FROM messages WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)";
     return template.query(sql, messageRowMapper, fromUser.getId(), toUser.getId(), toUser.getId(), fromUser.getId());
   }
 

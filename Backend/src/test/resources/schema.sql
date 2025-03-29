@@ -1,5 +1,6 @@
 -- First drop tables with foreign key dependencies
 DROP TABLE IF EXISTS bookmarks;
+DROP TABLE IF EXISTS messages;
 DROP TABLE IF EXISTS items;
 
 -- Then drop the tables they depend on
@@ -36,7 +37,7 @@ CREATE TABLE IF NOT EXISTS items (
     brief_description TEXT,
     full_description TEXT,
     price DECIMAL(10,2),
-    status VARCHAR(50) DEFAULT 'AVAILABLE',
+    status ENUM('SOLD', 'AVAILABLE', 'RESERVED') DEFAULT 'AVAILABLE',
     category_id INT NOT NULL,
     location_id INT NOT NULL,
     seller_id INT NOT NULL,
@@ -53,4 +54,16 @@ CREATE TABLE IF NOT EXISTS bookmarks (
     user_id INT NOT NULL,
     FOREIGN KEY (item_id) REFERENCES items(id),
     FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE IF NOT EXISTS messages
+(
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    message     VARCHAR(255) NOT NULL,
+    timestamp   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    sender_id   INT          NOT NULL,
+    receiver_id INT          NOT NULL,
+
+    FOREIGN KEY (sender_id) REFERENCES users (id),
+    FOREIGN KEY (receiver_id) REFERENCES users (id)
 );
