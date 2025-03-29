@@ -1,0 +1,144 @@
+package no.ntnu.aganBackend.service;
+
+import no.ntnu.aganBackend.model.Item;
+import no.ntnu.aganBackend.repository.ArchivedItemRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+public class ArchivedItemServiceTest {
+
+  @Mock
+  private ArchivedItemRepository archivedItemRepository;
+
+  @InjectMocks
+  private ArchivedItemService archivedItemService;
+
+  private Item testItem;
+  private final Long itemId = 1L;
+  private final Long sellerId = 2L;
+
+  @BeforeEach
+  void setUp() {
+    testItem = new Item();
+    testItem.setId(itemId);
+    testItem.setName("Test Item");
+  }
+
+  @Nested
+  @DisplayName("archiveItem Tests")
+  class ArchiveItemTests {
+    @Test
+    @DisplayName("Positive: successfully archives an item")
+    void positive() {
+      when(archivedItemRepository.archiveItem(itemId)).thenReturn(true);
+
+      boolean result = archivedItemService.archiveItem(itemId);
+
+      assertTrue(result);
+      verify(archivedItemRepository).archiveItem(itemId);
+    }
+
+    @Test
+    @DisplayName("Negative: fails to archive an item")
+    void negative() {
+      when(archivedItemRepository.archiveItem(itemId)).thenReturn(false);
+
+      boolean result = archivedItemService.archiveItem(itemId);
+
+      assertFalse(result);
+      verify(archivedItemRepository).archiveItem(itemId);
+    }
+  }
+
+  @Nested
+  @DisplayName("unarchiveItem Tests")
+  class UnarchiveItemTests {
+    @Test
+    @DisplayName("Positive: successfully unarchives an item")
+    void positive() {
+      when(archivedItemRepository.unarchiveItem(itemId)).thenReturn(true);
+
+      boolean result = archivedItemService.unarchiveItem(itemId);
+
+      assertTrue(result);
+      verify(archivedItemRepository).unarchiveItem(itemId);
+    }
+
+    @Test
+    @DisplayName("Negative: fails to unarchive an item")
+    void negative() {
+      when(archivedItemRepository.unarchiveItem(itemId)).thenReturn(false);
+
+      boolean result = archivedItemService.unarchiveItem(itemId);
+
+      assertFalse(result);
+      verify(archivedItemRepository).unarchiveItem(itemId);
+    }
+  }
+
+  @Nested
+  @DisplayName("getArchivedItemsBySellerId Tests")
+  class GetArchivedItemsBySellerIdTests {
+    @Test
+    @DisplayName("Positive: returns list of items")
+    void positive() {
+      List<Item> expectedItems = List.of(testItem);
+      when(archivedItemRepository.getArchivedItemsBySellerId(sellerId)).thenReturn(expectedItems);
+
+      List<Item> result = archivedItemService.getArchivedItemsBySellerId(sellerId);
+
+      assertEquals(expectedItems, result);
+      verify(archivedItemRepository).getArchivedItemsBySellerId(sellerId);
+    }
+
+    @Test
+    @DisplayName("Positive: returns empty list when no items found")
+    void positive_emptyList() {
+      when(archivedItemRepository.getArchivedItemsBySellerId(sellerId)).thenReturn(new ArrayList<>());
+
+      List<Item> result = archivedItemService.getArchivedItemsBySellerId(sellerId);
+
+      assertTrue(result.isEmpty());
+      verify(archivedItemRepository).getArchivedItemsBySellerId(sellerId);
+    }
+  }
+
+  @Nested
+  @DisplayName("getArchivedItemById Tests")
+  class GetArchivedItemByIdTests {
+    @Test
+    @DisplayName("Positive: returns item when found")
+    void positive() {
+      when(archivedItemRepository.getArchivedItemById(itemId)).thenReturn(testItem);
+
+      Item result = archivedItemService.getArchivedItemById(itemId);
+
+      assertEquals(testItem, result);
+      verify(archivedItemRepository).getArchivedItemById(itemId);
+    }
+
+    @Test
+    @DisplayName("Negative: returns null when item not found")
+    void negative() {
+      when(archivedItemRepository.getArchivedItemById(itemId)).thenReturn(null);
+
+      Item result = archivedItemService.getArchivedItemById(itemId);
+
+      assertNull(result);
+      verify(archivedItemRepository).getArchivedItemById(itemId);
+    }
+  }
+}
