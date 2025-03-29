@@ -54,16 +54,12 @@ public class ItemRepositoryTest {
 
     @BeforeEach
     void setUp() {
-        // Clean up tables
-        try {
             jdbcTemplate.update("DELETE FROM bookmarks");
             jdbcTemplate.update("DELETE FROM items");
             jdbcTemplate.update("DELETE FROM users");
             jdbcTemplate.update("DELETE FROM categories");
             jdbcTemplate.update("DELETE FROM location");
-        } catch (Exception e) {
-            // Ignore cleanup exceptions
-        }
+
 
         // Generate random IDs to avoid conflicts with other test classes
         Random random = new Random();

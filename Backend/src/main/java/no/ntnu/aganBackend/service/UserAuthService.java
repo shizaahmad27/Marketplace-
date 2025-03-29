@@ -49,27 +49,27 @@ public class UserAuthService {
    * @param firstname the user's first name
    * @param lastname  the user's last name
    * @param username  the user's chosen username
-   * @param email     the user's email address
    * @param password  the user's raw password
+   * @param email     the user's email address
    * @param role      the user's role
    * @throws IllegalArgumentException if the email is already in use.
    */
   @Transactional
-  public void registerUser(String firstname, String lastname, String username, String email, String password, Role role) {
+  public void registerUser(String firstname, String lastname, String username, String password, String email, Role role) {
     existsByEmail(email);
 
     String hashedPassword = passwordEncoder.encode(password);
 
-    User user = new User(null, firstname, lastname, username, email, hashedPassword, role);
+    User user = new User(null, firstname, lastname, username, hashedPassword, email, role);
 
     Long generatedId = userRepository.saveUser(user);
 
     if (generatedId == null) {
-      logger.error("User registration failed for email: {}", email);
+      logger.error("User registration failed for email: {}", password);
       throw new IllegalStateException("User registration failed");
     } else {
       user.setId(generatedId);
-      logger.info("User registered successfully with id: {} for email: {}", generatedId, email);
+      logger.info("User registered successfully with id: {} for email: {}", generatedId, password);
     }
 
   }
