@@ -110,10 +110,10 @@ public class AdminCategoryRepository {
         return ps;
       }, keyHolder);
 
-      logger.info("Category with name {} is saved!", category.getName());
+      logger.info("Category with name {}, and description {} is saved!", category.getName(), category.getDescription());
       return keyHolder.getKey().longValue();
     } catch (Exception e) {
-      logger.error("Could not save category");
+      logger.error("Could not save category; {}", e.getMessage());
       return null;
     }
   }

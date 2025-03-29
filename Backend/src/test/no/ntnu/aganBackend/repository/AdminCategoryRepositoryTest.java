@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import no.ntnu.aganBackend.model.Category;
 import no.ntnu.aganBackend.repository.admin.AdminCategoryRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,14 +34,20 @@ public class AdminCategoryRepositoryTest {
     category.setId(adminCategoryRepository.saveCategory(category));
   }
 
+  @AfterEach
+  void tearDown() {
+    adminCategoryRepository.deleteCategoryById(category.getId());
+  }
+
   /**
    * Save category should return an id.
    */
-  @Test
-  void saveCategoryShouldReturnId() {
-    Long categoryId = adminCategoryRepository.saveCategory(category);
+@Test
+void saveCategoryShouldReturnId() {
+    Category newCategory = new Category(null, "electronics", "Electronic devices");
+    Long categoryId = adminCategoryRepository.saveCategory(newCategory);
     assertNotNull(categoryId);
-  }
+}
 
   /**
    * Edit name by id should return true.
