@@ -386,11 +386,14 @@ public class ItemRepository {
 
   /**
    * Translates a map to an Item entity.
+   * Method made publid because it is needed in extracted archive class.
    *
+   * @see no.ntnu.aganBackend.repository.ArchivedItemRepository
    * @param itemMap the map containing item data
    * @return Item the item described in the map
    */
-  private Item returnItemByMap(Map<String, Object> itemMap) {
+
+  public Item returnItemByMap(Map<String, Object> itemMap) {
     Item item = new Item();
     item.setId(((Number) itemMap.get("id")).longValue());
     item.setName(itemMap.get("name").toString());
