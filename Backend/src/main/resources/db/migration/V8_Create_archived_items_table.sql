@@ -1,4 +1,4 @@
-CREATE TABLE archived_items (
+CREATE TABLE IF NOT EXISTS archived_items (
     id INT PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     brief_description VARCHAR(255),
