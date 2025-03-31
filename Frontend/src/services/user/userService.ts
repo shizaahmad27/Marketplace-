@@ -1,4 +1,4 @@
-import api from "@/services/api/api.ts";
+import api from "@/services/baseService.ts";
 import { AxiosError } from "axios";
 
 interface User {
