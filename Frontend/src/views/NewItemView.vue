@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useCategoryStore } from '@/stores/categoryStore'
-import { useItemsStore } from '@/stores/itemStore'
+import { useItemStore } from '@/stores/itemStore'
+import type { Item } from "@/types/types";
 
-const itemStore = useItemsStore()
+const itemStore = useItemStore()
 const categoryStore = useCategoryStore()
 
 const itemTitle = ref('')
 const itemDescription = ref('')
 const itemPrice = ref<number | null>(null)
-const itemLong = ref('')
-const itemLat = ref('')
+const itemLong = ref()
+const itemLat = ref()
 const selectedCategory = ref<number | null>(null)
 
 const selectedImage = ref<string | null>(null) // Forhåndsvisning av bildet
@@ -59,13 +60,17 @@ const postItem = () => {
     return
   }
 
-  itemStore.addItem({
+  const item: Item = {
     title: itemTitle.value,
     description: itemDescription.value,
     price: itemPrice.value,
-    imageUrl: selectedImage.value, // Lagrer Base64-strengen
-    categoryId: selectedCategory.value
-  })
+    imageUrl: selectedImage.value,
+    categoryId: selectedCategory.value,
+    long: itemLong.value,
+    lat: itemLat.value
+  }
+
+  itemStore.addItem({item})
 
   alert('Annonse opprettet!')
 
