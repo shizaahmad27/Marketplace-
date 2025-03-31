@@ -113,9 +113,10 @@ const goToLoginPage = () => {
   align-items: center;
   padding: 1rem;
   background-color: var(--color-background);
-  position: relative;
+  position: fixed;
   width: 100%;      /* Ensure it takes full width */
   box-sizing: border-box;
+
 }
 
 .navbar-left {
