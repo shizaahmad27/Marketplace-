@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 import { ref } from 'vue';
+import NotificationList from './NotificationList.vue';
 
 defineOptions({
   name: 'Navbar',
@@ -8,9 +9,14 @@ defineOptions({
 
 const router = useRouter();
 const isMenuOpen = ref(false);
+const isNotificationsVisible = ref(false);
 
 const toggleMenu = () => {
   isMenuOpen.value = !isMenuOpen.value;
+};
+
+const toggleNotifications = () => {
+  isNotificationsVisible.value = !isNotificationsVisible.value;
 };
 
 const goToHomePage = () => {
@@ -58,7 +64,7 @@ const goToLoginPage = () => {
 
     <!-- Desktop navbar - right side items -->
     <div class="desktop-menu">
-      <button class="nav-button">
+      <button class="nav-button" @click="toggleNotifications">
         <i class="fas fa-bell"></i>
         <span class="button-text">Notifications</span>
       </button>
@@ -82,7 +88,7 @@ const goToLoginPage = () => {
 
     <!-- Mobile dropdown menu -->
     <div class="mobile-menu" :class="{ 'menu-open': isMenuOpen }">
-      <button class="nav-button">
+      <button class="nav-button" @click="toggleNotifications">
         <i class="fas fa-bell"></i>
         <span>Notifications</span>
       </button>
@@ -104,6 +110,8 @@ const goToLoginPage = () => {
       </button>
     </div>
   </nav>
+
+  <NotificationList v-if="isNotificationsVisible" @close="isNotificationsVisible = false" />
 </template>
 
 <style scoped>
