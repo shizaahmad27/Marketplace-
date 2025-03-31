@@ -60,7 +60,7 @@ const postItem = () => {
     return
   }
 
-  const item: Item = {
+  const newItem: Omit<Item, "id"> = {
     title: itemTitle.value,
     description: itemDescription.value,
     price: itemPrice.value,
@@ -70,7 +70,7 @@ const postItem = () => {
     lat: itemLat.value
   }
 
-  itemStore.addItem({item})
+  itemStore.addItem(newItem)
 
   alert('Annonse opprettet!')
 

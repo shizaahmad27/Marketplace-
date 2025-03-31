@@ -88,8 +88,9 @@ const validateFields = (): boolean => {
 
 const loginUser = async (): Promise<boolean> => {
   try {
-    const loginSuccessful: boolean = await authStore.login({ email: email.value, password: password.value });
-    return loginSuccessful;
+    const response = await authStore.login({ email: email.value, password: password.value });
+    // If login is successful, the response will contain token and user
+    return !!response; // Convert to boolean (true if response exists)
   } catch (error) {
     console.error('Login error:', error);
     handleError(authStore.authError || "En feil oppstod under innloggingen.");
