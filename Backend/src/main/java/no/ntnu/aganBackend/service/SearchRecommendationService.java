@@ -35,7 +35,6 @@ public class SearchRecommendationService {
      */
     public boolean saveSearchQueryAndGenerateRecommendations(Integer userId, String searchQuery) {
         try {
-            // Create and save search history
             UserSearchHistory searchHistory = new UserSearchHistory();
             searchHistory.setUserId(userId);
             searchHistory.setSearchQuery(searchQuery);
@@ -44,7 +43,6 @@ public class SearchRecommendationService {
             Long savedId = searchHistoryRepository.saveSearchHistory(searchHistory);
 
             if (savedId != null) {
-                // Generate recommendations based on the search
                 generateRecommendations(userId, searchQuery);
                 return true;
             }
@@ -63,10 +61,8 @@ public class SearchRecommendationService {
      */
     private void generateRecommendations(Integer userId, String searchQuery) {
         try {
-            // Find items matching the search query
             List<Map<String, Object>> matchingItems = itemRepository.findItemsByDescriptionMatch(searchQuery);
 
-            // Add each matching item to recommendations if not already there
             for (Map<String, Object> item : matchingItems) {
                 Integer itemId = ((Number) item.get("id")).intValue();
 
