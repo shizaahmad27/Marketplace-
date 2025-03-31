@@ -8,7 +8,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -50,7 +49,7 @@ class MessageServiceTest {
         receiver.setEmail(RECEIVER_EMAIL);
 
         testMessage = new Message();
-        testMessage.setMessageId(1L);
+        testMessage.setId(1L);
         testMessage.setSender(sender);
         testMessage.setReceiver(receiver);
         testMessage.setMessage("Test message content");

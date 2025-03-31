@@ -1,15 +1,13 @@
 package no.ntnu.aganBackend.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
  * This class represents a user
  */
 @Entity
-@Table
+@Table ( name = "users")
 public class User {
 
   @Id
@@ -26,6 +24,7 @@ public class User {
   @Schema(description = "The users email address")
   private String email;
   @Schema(description = "The users role")
+  @Enumerated(EnumType.STRING)
   private Role role;
 
   /**
