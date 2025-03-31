@@ -1,7 +1,6 @@
 <template>
   <div class="search-container">
     <div class="search-bar">
-      <i class="search-icon fas fa-search"></i>
       <input
         type="text"
         v-model="searchQuery"
@@ -88,17 +87,18 @@ defineOptions({
   align-items: center;
   gap: 0.5rem;
   width: 100%;
-  max-width: 500px;
+  position: relative;
 }
 
 .search-bar {
   position: relative;
+  width: 100%;
   display: flex;
   align-items: center;
   flex-grow: 1;
   background-color: #f5f5f5;
   border-radius: 8px;
-  overflow: hidden;
+  overflow: visible;
   border: 1px solid #ddd;
   transition: all 0.3s ease;
 }
@@ -106,13 +106,6 @@ defineOptions({
 .search-bar:focus-within {
   border-color: #4a90e2;
   box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.2);
-}
-
-.search-icon {
-  position: absolute;
-  left: 12px;
-  color: #777;
-  font-size: 14px;
 }
 
 .search-input {

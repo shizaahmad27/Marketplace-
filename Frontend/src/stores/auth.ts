@@ -1,86 +1,103 @@
+// useAuthStore.ts
 import { defineStore } from "pinia";
-import api from "@/services/api/api.ts";
-import userService from "@/services/user/userService.ts";
-
-interface User {
-  email: string;
-  password: string;
-}
-
-interface AuthResponse {
-  token: string;
-  user: User;
-  message: string;
-}
+import userService from "@/services/user/userService";
+import type { User, AuthResponse } from "@/types/types";
 
 export const useAuthStore = defineStore("auth", {
   state: () => ({
     user: null as User | null,
-    token: localStorage.getItem("token") || null,
-    isAuthenticated: false,
-    is2FARequired: false, // State to indicate if 2FA is required
+    token: localStorage.getItem("token") || "",
+    isAuthenticated: !!localStorage.getItem("token"),
+    is2FARequired: false,
     isResetCodeVerified: false,
-    userData: null,
-    authError: null,
+    authError: null as string | null,
+    authLoading: false,
     authChecked: false,
     verified2fa: false,
-    username: null,
+    username: null as string | null,
   }),
 
   actions: {
-    async register(userData: { email: string; password: string }) {
+    // Register a new user
+    async register(userData: { email: string; password: string }): Promise<AuthResponse> {
+      this.authLoading = true;
+      this.authError = null;
+
       try {
-        const response = await api.post<AuthResponse>("/register", userData);
-        if (response.data.message === "Registration initiated successfully.") {
-          return response.data;
-        } else {
-          throw new Error("Registrering feilet");
-        }
+        const response = await userService.register(userData);
+        return response;
       } catch (error: any) {
-        this.authError = error;
-        throw error.response?.data?.message || "Registrering feilet";
+        this.authError = error.message || "Registrering feilet";
+        throw error;
+      } finally {
+        this.authLoading = false;
       }
     },
 
-    async login(credentials: { email: string; password: string }): Promise<boolean> {
+    // Log in a user
+    async login(credentials: { email: string; password: string }): Promise<AuthResponse> {
+      this.authLoading = true;
+      this.authError = null;
+
       try {
-        const response = await api.post<AuthResponse>("/login", credentials);
-        this.token = response.data.token;
-        localStorage.setItem("token", this.token);
-        this.isAuthenticated = true;
-        this.user = response.data.user;
-        return true;
+        const response = await userService.login(credentials);
+
+        this.setAuthData(response.token, response.user);
+        return response;
       } catch (error: any) {
-        throw error.response?.data?.message || "Innlogging feilet";
+        this.authError = error.message || "Innlogging feilet";
+        throw error;
+      } finally {
+        this.authLoading = false;
       }
     },
 
-    logout() {
-      this.token = null;
+    // Set authentication data
+    setAuthData(token: string, user: User) {
+      this.token = token;
+      this.user = user;
+      this.isAuthenticated = true;
+      localStorage.setItem("token", token);
+    },
+
+    // Log out the user
+    async logout() {
+      // Optionally call a logout endpoint first
+      // await userService.logout();
+
+      this.clearAuthData();
+    },
+
+    // Clear all authentication data
+    clearAuthData() {
+      this.token = '';
       this.user = null;
       this.isAuthenticated = false;
       localStorage.removeItem("token");
     },
 
-    /**
-     * Checks if the user is authenticated.
-     * @returns {Promise<void>}
-     */
+    // Check if the user is authenticated by validating the token
     async checkAuth(): Promise<void> {
+      if (this.authChecked) return;
+
+      this.authLoading = true;
+
       try {
         if (!this.token) {
-          this.isAuthenticated = false;
-          this.userData = null;
+          this.clearAuthData();
           return;
         }
 
-        this.userData = await userService.getUserProfile(this.token);
+        const userData = await userService.getUserProfile();
+        this.user = userData;
         this.isAuthenticated = true;
       } catch (error: any) {
-        this.isAuthenticated = false;
-        this.userData = null;
-        console.error('checkAuth failed:', error);
+        console.error("Authentication check failed:", error);
+        this.clearAuthData();
+      } finally {
+        this.authLoading = false;
+        this.authChecked = true;
       }
-    }
-  }
+    },
+  },
 });
