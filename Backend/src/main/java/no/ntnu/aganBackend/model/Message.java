@@ -1,18 +1,15 @@
 package no.ntnu.aganBackend.model;
 
-  import jakarta.persistence.FetchType;
-  import jakarta.persistence.JoinColumn;
-  import jakarta.persistence.ManyToOne;
-  import no.ntnu.aganBackend.model.User;
+  import jakarta.persistence.*;
   import io.swagger.v3.oas.annotations.media.Schema;
-  import jakarta.persistence.Entity;
-  import jakarta.persistence.Id;
+
   import java.sql.Timestamp;
 
   /**
    * Entity representing a message.
    */
   @Entity
+  @Table(name = "messages")
   @Schema(description = "Entity representing a message")
   public class Message {
 
@@ -21,7 +18,7 @@ package no.ntnu.aganBackend.model;
      */
     @Id
     @Schema(description = "The unique identifier of the message")
-    Long messageId;
+    Long id;
 
     /**
      * The sender of the message.
@@ -134,8 +131,8 @@ package no.ntnu.aganBackend.model;
      *
      * @return the unique identifier of the message
      */
-    public Long getMessageId() {
-      return messageId;
+    public Long getId() {
+      return id;
     }
 
     /**
@@ -143,21 +140,21 @@ package no.ntnu.aganBackend.model;
      *
      * @param messageId the new unique identifier of the message
      */
-    public void setMessageId(Long messageId) {
-      this.messageId = messageId;
+    public void setId(Long messageId) {
+      this.id = messageId;
     }
 
     /**
      * Constructs a new Message with the specified details.
      *
-     * @param messageId the unique identifier of the message
+     * @param id the unique identifier of the message
      * @param sender the sender of the message
      * @param receiver the receiver of the message
      * @param message the content of the message
      * @param timestamp the timestamp of the message
      */
-    public Message(Long messageId, User sender, User receiver, String message, Timestamp timestamp) {
-      this.messageId = messageId;
+    public Message(Long id, User sender, User receiver, String message, Timestamp timestamp) {
+      this.id = id;
       this.message = message;
       this.sender = sender;
       this.receiver = receiver;

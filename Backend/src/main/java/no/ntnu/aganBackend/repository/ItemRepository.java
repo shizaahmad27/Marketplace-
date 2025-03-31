@@ -431,5 +431,18 @@ public class ItemRepository {
     return item;
   }
 
+  public List<Map<String, Object>> findItemsByDescriptionMatch(String searchTerm) {
+    String sql = "SELECT * FROM items WHERE full_description LIKE ? OR brief_description LIKE ?";
+    String wildcardTerm = "%" + searchTerm + "%";
+
+    try {
+        List<Map<String, Object>> results = template.queryForList(sql, wildcardTerm, wildcardTerm);
+        logger.info("Found {} items matching search term: {}", results.size(), searchTerm);
+        return results;
+    } catch (Exception e) {
+        logger.error("Error searching for items with term: {}", searchTerm, e);
+        return new ArrayList<>();
+    }
+}
 
 }

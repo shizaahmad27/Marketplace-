@@ -29,7 +29,7 @@ public class MessageRepository {
     @Override
     public Message mapRow(ResultSet rs, int rowNum) throws SQLException {
       Message message = new Message();
-      message.setMessageId(rs.getLong("id"));
+      message.setId(rs.getLong("id"));
       message.setSender(userRepository.findUserById(rs.getLong("sender_id")));
       message.setReceiver(userRepository.findUserById(rs.getLong("receiver_id")));
       message.setMessage((rs.getString("message")));

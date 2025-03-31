@@ -48,7 +48,7 @@ class MessageControllerTest {
         receiver.setEmail(RECEIVER_EMAIL);
 
         testMessage = new Message();
-        testMessage.setMessageId(1L);
+        testMessage.setId(1L);
         testMessage.setSender(sender);
         testMessage.setReceiver(receiver);
         testMessage.setMessage("Test message content");

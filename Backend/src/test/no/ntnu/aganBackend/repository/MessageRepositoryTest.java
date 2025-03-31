@@ -81,7 +81,7 @@ class MessageRepositoryTest {
               "SELECT * FROM messages WHERE sender_id = ? AND receiver_id = ?",
               (rs, rowNum) -> {
                 Message message = new Message();
-                message.setMessageId(rs.getLong("id"));
+                message.setId(rs.getLong("id"));
                 message.setMessage(rs.getString("message"));
                 message.setTimestamp(rs.getTimestamp("timestamp"));
                 return message;
@@ -231,7 +231,7 @@ class MessageRepositoryTest {
     assertNotNull(messages);
     assertEquals(1, messages.size());
     Message mappedMessage = messages.get(0);
-    assertNotNull(mappedMessage.getMessageId());
+    assertNotNull(mappedMessage.getId());
     assertEquals(sender.getId(), mappedMessage.getSender().getId());
     assertEquals(receiver.getId(), mappedMessage.getReceiver().getId());
     assertEquals("Mapped message", mappedMessage.getMessage());
