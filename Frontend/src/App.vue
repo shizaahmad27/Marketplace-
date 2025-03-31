@@ -26,5 +26,8 @@ import Navbar from "@/components/Navbar.vue";
     margin: 0 auto;
     padding: 2rem;
   }
+  #app{
+    position: relative;
+  }
 }
 </style>

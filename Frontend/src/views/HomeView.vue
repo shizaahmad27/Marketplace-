@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import Searchbar from "@/components/Searchbar.vue";
 import Category from "@/components/Category.vue";
+import {onMounted} from "vue";
+import {useItemStore} from "@/stores/itemStore";
+
+const itemStore = useItemStore()
+
+onMounted(() => {
+  itemStore.fetchItems()
+});
 </script>
 
 <template>

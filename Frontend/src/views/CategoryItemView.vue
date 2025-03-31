@@ -1,51 +1,52 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { useItemsStore } from '@/stores/itemStore'
+import { useItemStore } from '@/stores/itemStore'
 import { useCategoryStore } from '@/stores/categoryStore'
 import ItemList from '@/components/ItemList.vue'
 
 const route = useRoute()
-const itemsStore = useItemsStore()
+const itemsStore = useItemStore()
 const categoryStore = useCategoryStore()
 
-// Bruk slug fra URL for å finne kategoriens ID
 const categorySlug = ref(route.params.slug as string)
 
-// Finn kategori basert på slug
 const category = computed(() => {
   return categoryStore.categories.find(cat => cat.slug === categorySlug.value);
 });
 
-onMounted(() => {
-  // Når komponenten er lastet, hent kategoriens ID og fetch items for den kategorien
-  const categoryId = category.value?.id
-  if (categoryId) {
-    console.log(`fetching items: ${categoryId}`)
-    itemsStore.fetchItemsByCategory(categoryId)
-  }
-})
+// Filter items based on category
+const filteredItems = computed(() => {
+  return itemsStore.items.filter(item => item.categoryId === category.value?.id);
+});
+
+// Transform items to match expected type
+const transformedItems = computed(() => {
+  return filteredItems.value
+  .filter((item) => item.id !== undefined && item.imageUrl !== undefined)
+  .map(({ id, title, imageUrl }) => ({ id, title, imageUrl }));
+});
+
+onMounted(async () => {
+  await itemsStore.fetchItems();
+});
 
 watch(
-    () => route.params.slug,
-    (newSlug) => {
-      categorySlug.value = newSlug as string;
-      const categoryId = category.value?.id;
-      if (categoryId) {
-        console.log(`fetching items: ${categoryId}`)
-        itemsStore.fetchItemsByCategory(categoryId); // Kall på riktig kategoriId
-      }
+  () => category.value?.id,
+  async (categoryId) => {
+    if (categoryId) {
+      console.log(`Fetching items: ${categoryId}`);
+      await itemsStore.fetchItems();
     }
+  },
+  { immediate: true }
 );
 </script>
 
 <template>
   <div class="category-item-view">
-    <!-- Bruk kategoriens navn som overskrift -->
     <h1>{{ category?.name || 'Category not found' }}</h1>
-
-    <div v-if="itemsStore.loading">Loading items...</div>
-    <ItemList v-else :items="itemsStore.items.filter(item => item.categoryId === category?.id)" />
+    <ItemList :items="filteredItems.map(({ id = 0, title, imageUrl = '' }) => ({ id, title, imageUrl }))" />
   </div>
 </template>
 
