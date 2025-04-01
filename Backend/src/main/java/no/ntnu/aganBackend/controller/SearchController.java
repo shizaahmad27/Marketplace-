@@ -1,6 +1,5 @@
 package no.ntnu.aganBackend.controller;
 
-import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +23,7 @@ public class SearchController {
     private SearchRecommendationService searchRecommendationService;
 
     /**
-     * Handles a user's search request and generates recommendations.
+     * Handles a user's search request.
      *
      * @param userId ID of the user performing the search
      * @param searchQuery the search term
@@ -44,11 +43,11 @@ public class SearchController {
         }
 
         try {
-            boolean success = searchRecommendationService.saveSearchQueryAndGenerateRecommendations(userId, searchQuery);
+            boolean success = searchRecommendationService.saveSearchQuery(userId, searchQuery);
 
             if (success) {
                 response.put("success", true);
-                response.put("message", "Search recorded and recommendations generated");
+                response.put("message", "Search recorded successfully");
                 return ResponseEntity.ok(response);
             } else {
                 response.put("success", false);
@@ -107,6 +106,29 @@ public class SearchController {
             logger.error("Error retrieving recommendations for user {}: {}", userId, e.getMessage(), e);
             response.put("success", false);
             response.put("message", "Failed to retrieve recommendations");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+        }
+    }
+
+    /**
+     * Clears cached recommendations for a specific user.
+     *
+     * @param userId ID of the user
+     * @return response indicating success or failure
+     */
+    @PostMapping("/recommendations/refresh/{userId}")
+    public ResponseEntity<Map<String, Object>> refreshUserRecommendations(@PathVariable Integer userId) {
+        Map<String, Object> response = new HashMap<>();
+
+        try {
+            searchRecommendationService.clearUserCache(userId);
+            response.put("success", true);
+            response.put("message", "Recommendations refreshed successfully");
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            logger.error("Error refreshing recommendations for user {}: {}", userId, e.getMessage(), e);
+            response.put("success", false);
+            response.put("message", "Failed to refresh recommendations");
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
         }
     }
