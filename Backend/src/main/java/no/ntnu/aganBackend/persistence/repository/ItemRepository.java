@@ -1,16 +1,24 @@
 package no.ntnu.aganBackend.persistence.repository;
 
+import java.sql.PreparedStatement;
+import java.sql.Statement;
 import java.sql.Timestamp;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-
-import no.ntnu.aganBackend.model.*;
+import no.ntnu.aganBackend.model.Category;
+import no.ntnu.aganBackend.model.Item;
+import no.ntnu.aganBackend.model.Location;
+import no.ntnu.aganBackend.model.Status;
+import no.ntnu.aganBackend.model.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -38,7 +46,8 @@ public class ItemRepository {
    * @return the all non-archived items
    */
   public List<Item> getAllItems() {
-    String sql = "SELECT * FROM items WHERE archived = FALSE OR archived IS NULL";
+    String sql = "SELECT * FROM items ";
+//    WHERE archived = FALSE OR archived IS NULL";
     return returnItemsByList(template.queryForList(sql));
   }
 
@@ -129,8 +138,9 @@ public class ItemRepository {
       // Execute update with merged data
       String updateSql =
           "UPDATE items SET name = ?, brief_description = ?, full_description = ?, price = ?, " +
-              "status = ?, category_id = ?, location_id = ?, seller_id = ?, buyer_id = ?, " +
-              "archived = ?, archived_date = ? WHERE id = ?";
+              "status = ?, category_id = ?, location_id = ?, seller_id = ?, buyer_id = ? " +
+              "WHERE id = ?";
+//              "archived = ?, archived_date = ? WHERE id = ?";
 
       int rowsAffected = template.update(updateSql,
           name, briefDesc, fullDesc, price, status.toString(),
@@ -151,41 +161,48 @@ public class ItemRepository {
    * @param item the item
    * @return the boolean
    */
-  public boolean addItem(Item item) {
+  public Long addItem(Item item) {
+    logger.info("name: " + item.getName());
+    logger.info("brieaf desc: " + item.getBriefDescription());
+    logger.info("full desc" + item.getFullDescription());
+    logger.info("price: " + String.valueOf(item.getPrice()));
+    logger.info("location: " + String.valueOf(item.getLocation().getId()));
+    logger.info("category: " + String.valueOf(item.getCategory().getId()));
+    logger.info("seller" + String.valueOf(item.getSeller().getId()));
+    logger.info("status" + item.getStatus().toString());
+    logger.info("archived" + String.valueOf(item.isArchived()));
+    logger.info("archived date" + String.valueOf(item.getArchivedDate()));
+
+
+    logger.info("Repository: adding item to database");
+    String sql = "INSERT INTO items (name, brief_description, full_description, price, location_id, category_id, seller_id, status, archived, archived_date)" +
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?,?)";
+    KeyHolder keyHolder = new GeneratedKeyHolder();
+
     try {
-      // Get the next available ID
-      Long nextId = getNextItemId();
+      template.update(connection -> {
+        PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+        ps.setString(1, item.getName());
+        ps.setString(2, item.getBriefDescription());
+        ps.setString(3, item.getFullDescription());
+        ps.setDouble(4, item.getPrice());
+        ps.setLong(5, item.getLocation().getId());
+        ps.setLong(6, item.getCategory().getId());
+        ps.setLong(7, item.getSeller().getId());
+        ps.setString(8, item.getStatus().toString());
+        ps.setBoolean(9, item.isArchived());
+        ps.setTimestamp(10, item.getArchivedDate());
 
-      // Set status to AVAILABLE if not already set
-      Status status = item.getStatus() != null ? item.getStatus() : Status.AVAILABLE;
 
-      String sql =
-          "INSERT INTO items (id, name, brief_description, full_description, price, status, " +
-              "category_id, location_id, seller_id, buyer_id, archived, archived_date) " +
-              "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+        return ps;
+      }, keyHolder);
 
-      int rowsAffected = template.update(sql,
-          nextId,  // Use the next available ID
-          item.getName(),
-          item.getBriefDescription(),
-          item.getFullDescription(),
-          item.getPrice(),
-          status.toString(),
-          item.getCategory().getId(),
-          item.getLocation().getId(),
-          item.getSeller().getId(),
-          item.getBuyer() != null ? item.getBuyer().getId() : null,
-          item.isArchived(),
-          item.getArchivedDate()
-      );
-
-      // Set the generated ID back to the item object
-      item.setId(nextId);
-
-      return rowsAffected > 0;
-    } catch (Exception e) {
+      Number key = keyHolder.getKey();
+      return key.longValue();
+    } catch (
+        Exception e) {
       logger.error("Failed to add item: {}", e.getMessage());
-      return false;
+      return null;
     }
   }
 
@@ -207,7 +224,9 @@ public class ItemRepository {
    * @return true if successful, false otherwise
    */
   public boolean reserveItem(Long itemId, Long userId) {
-    String sql = "UPDATE items SET status = ?, buyer_id = ? WHERE id = ? AND status = ? AND (archived = FALSE OR archived IS NULL)";
+    String sql =
+        "UPDATE items SET status = ?, buyer_id = ? WHERE id = ? AND status = ?;";
+//             AND (archived = FALSE OR archived IS NULL)";
     try {
       int rowsAffected = template.update(sql,
           Status.RESERVED.toString(),
@@ -237,7 +256,8 @@ public class ItemRepository {
    */
   public boolean markItemAsSold(Long itemId, Long buyerId) {
     String sql =
-        "UPDATE items SET status = ?, buyer_id = ? WHERE id = ? AND (status = ? OR status = ?) AND (archived = FALSE OR archived IS NULL)";
+        "UPDATE items SET status = ?, buyer_id = ? WHERE id = ? AND (status = ? OR status = ?) ";
+//            "AND (archived = FALSE OR archived IS NULL)";
     try {
       int rowsAffected = template.update(sql,
           Status.SOLD.toString(),
@@ -267,7 +287,9 @@ public class ItemRepository {
    * @return true if successful, false otherwise
    */
   public boolean cancelReservation(Long itemId) {
-    String sql = "UPDATE items SET status = ?, buyer_id = NULL WHERE id = ? AND status = ? AND (archived = FALSE OR archived IS NULL)";
+    String sql =
+        "UPDATE items SET status = ?, buyer_id = NULL WHERE id = ? AND status = ? ";
+//            "AND (archived = FALSE OR archived IS NULL)";
     try {
       int rowsAffected = template.update(sql,
           Status.AVAILABLE.toString(),
@@ -295,7 +317,9 @@ public class ItemRepository {
    * @return list of items within the specified category
    */
   public List<Item> getItemsByCategory(Long categoryId) {
-    String sql = "SELECT * FROM items WHERE category_id = ? AND (archived = FALSE OR archived IS NULL)";
+    String sql =
+        "SELECT * FROM items WHERE category_id = ? ";
+//            "AND (archived = FALSE OR archived IS NULL)";
     return returnItemsByList(template.queryForList(sql, categoryId));
   }
 
@@ -307,26 +331,26 @@ public class ItemRepository {
    * @param radiusKM the radius in kilometers to search within
    * @return list of items within the specified radius of the location
    */
-  public List<Item> getItemsByLocation(Location location, int radiusKM) {
-    String sql = """
-            SELECT i.* FROM items i
-            JOIN location l1 ON i.location_id = l1.id
-            JOIN location l2 ON l2.id = ?
-            WHERE (
-                6371 * acos(
-                    cos(radians(l2.latitude)) * cos(radians(l1.latitude)) *
-                    cos(radians(l1.longitude) - radians(l2.longitude)) +
-                    sin(radians(l2.latitude)) * sin(radians(l1.latitude))
-                )
-            ) <= ? AND (i.archived = FALSE OR i.archived IS NULL)
-        """;
-    try {
-      return returnItemsByList(template.queryForList(sql, location.getId(), radiusKM));
-    } catch (Exception e) {
-      logger.error("Failed to get items by location: {}", e.getMessage());
-      return Collections.emptyList();
-    }
-  }
+//  public List<Item> getItemsByLocation(Location location, int radiusKM) {
+//    String sql = """
+//            SELECT i.* FROM items i
+//            JOIN location l1 ON i.location_id = l1.id
+//            JOIN location l2 ON l2.id = ?
+//            WHERE (
+//                6371 * acos(
+//                    cos(radians(l2.latitude)) * cos(radians(l1.latitude)) *
+//                    cos(radians(l1.longitude) - radians(l2.longitude)) +
+//                    sin(radians(l2.latitude)) * sin(radians(l1.latitude))
+//                )
+//            ) <= ? AND (i.archived = FALSE OR i.archived IS NULL)
+//        """;
+//    try {
+//      return returnItemsByList(template.queryForList(sql, location.getId(), radiusKM));
+//    } catch (Exception e) {
+//      logger.error("Failed to get items by location: {}", e.getMessage());
+//      return Collections.emptyList();
+//    }
+//  }
 
   /**
    * Get items by status
@@ -335,7 +359,8 @@ public class ItemRepository {
    * @return list of items with the specified status
    */
   public List<Item> getItemsByStatus(Status status) {
-    String sql = "SELECT * FROM items WHERE status = ? AND (archived = FALSE OR archived IS NULL)";
+    String sql = "SELECT * FROM items WHERE status = ? ";
+//        "AND (archived = FALSE OR archived IS NULL)";
     return returnItemsByList(template.queryForList(sql, status.toString()));
   }
 
@@ -370,7 +395,9 @@ public class ItemRepository {
    * @return a list of non-archived Item entities, or an empty list if none found.
    */
   public List<Item> findItemsBySellerId(Long sellerId) {
-    String sql = "SELECT * FROM items WHERE seller_id = ? AND (archived = FALSE OR archived IS NULL)";
+    String sql =
+        "SELECT * FROM items WHERE seller_id = ?";
+//            " AND (archived = FALSE OR archived IS NULL)";
     try {
       List<Map<String, Object>> results = template.queryForList(sql, sellerId);
 
@@ -403,7 +430,8 @@ public class ItemRepository {
         items.add(returnItemByMap(row));
       }
 
-      logger.info("Found {} total items (including archived) for seller with id {}", items.size(), sellerId);
+      logger.info("Found {} total items (including archived) for seller with id {}", items.size(),
+          sellerId);
       return items;
     } catch (Exception e) {
       logger.error("Could not find items for seller with id: {}", sellerId, e);
@@ -415,42 +443,42 @@ public class ItemRepository {
    * Translates a map to an Item entity.
    * Method made public because it is needed in extracted archive class.
    *
-   * @see ArchivedItemRepository
    * @param itemMap the map containing item data
    * @return Item the item described in the map
+   * @see ArchivedItemRepository
    */
   public Item returnItemByMap(Map<String, Object> itemMap) {
     Item item = new Item();
     item.setId(((Number) itemMap.get("id")).longValue());
     item.setName(itemMap.get("name").toString());
     item.setBriefDescription(itemMap.get("brief_description") != null ?
-            itemMap.get("brief_description").toString() : null);
+        itemMap.get("brief_description").toString() : null);
     item.setFullDescription(itemMap.get("full_description") != null ?
-            itemMap.get("full_description").toString() : null);
+        itemMap.get("full_description").toString() : null);
     item.setPrice(((Number) itemMap.get("price")).doubleValue());
     item.setStatus(Status.valueOf(itemMap.get("status").toString()));
 
     if (itemMap.get("category_id") != null) {
       Category category = categoryRepository.findCategoryById(
-              ((Number) itemMap.get("category_id")).longValue());
+          ((Number) itemMap.get("category_id")).longValue());
       item.setCategory(category);
     }
 
     if (itemMap.get("location_id") != null) {
       Location location = locationRepository.findLocationById(
-              ((Number) itemMap.get("location_id")).longValue());
+          ((Number) itemMap.get("location_id")).longValue());
       item.setLocation(location);
     }
 
     if (itemMap.get("seller_id") != null) {
       User seller = userRepository.findUserById(
-              ((Number) itemMap.get("seller_id")).longValue());
+          ((Number) itemMap.get("seller_id")).longValue());
       item.setSeller(seller);
     }
 
     if (itemMap.get("buyer_id") != null) {
       User buyer = userRepository.findUserById(
-              ((Number) itemMap.get("buyer_id")).longValue());
+          ((Number) itemMap.get("buyer_id")).longValue());
       item.setBuyer(buyer);
     }
 
@@ -472,16 +500,18 @@ public class ItemRepository {
    * @return the list of matching items as maps
    */
   public List<Map<String, Object>> findItemsByDescriptionMatch(String searchTerm) {
-    String sql = "SELECT * FROM items WHERE (full_description LIKE ? OR brief_description LIKE ?) AND (archived = FALSE OR archived IS NULL)";
+    String sql =
+        "SELECT * FROM items WHERE (full_description LIKE ? OR brief_description LIKE ?) ";
+//            "AND (archived = FALSE OR archived IS NULL)";
     String wildcardTerm = "%" + searchTerm + "%";
 
     try {
-        List<Map<String, Object>> results = template.queryForList(sql, wildcardTerm, wildcardTerm);
-        logger.info("Found {} items matching search term: {}", results.size(), searchTerm);
-        return results;
+      List<Map<String, Object>> results = template.queryForList(sql, wildcardTerm, wildcardTerm);
+      logger.info("Found {} items matching search term: {}", results.size(), searchTerm);
+      return results;
     } catch (Exception e) {
-        logger.error("Error searching for items with term: {}", searchTerm, e);
-        return new ArrayList<>();
+      logger.error("Error searching for items with term: {}", searchTerm, e);
+      return new ArrayList<>();
     }
   }
 
@@ -495,17 +525,17 @@ public class ItemRepository {
 
   public List<Item> getItemsByQuery(String sql, Object... params) {
     try {
-        List<Map<String, Object>> results = template.queryForList(sql, params);
-        List<Item> items = new ArrayList<>();
+      List<Map<String, Object>> results = template.queryForList(sql, params);
+      List<Item> items = new ArrayList<>();
 
-        for (Map<String, Object> result : results) {
-            items.add(returnItemByMap(result));
-        }
+      for (Map<String, Object> result : results) {
+        items.add(returnItemByMap(result));
+      }
 
-        return items;
+      return items;
     } catch (Exception e) {
-        logger.error("Error executing custom item query: {}", e.getMessage());
-        return Collections.emptyList();
+      logger.error("Error executing custom item query: {}", e.getMessage());
+      return Collections.emptyList();
     }
   }
 }

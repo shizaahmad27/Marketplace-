@@ -157,7 +157,7 @@ const postItem = async () => {
     fullDescription: itemDescription.value,
     price: itemPrice.value,
     archived: false,
-    status: "available",
+    status: "AVAILABLE",
     category: selectedCategoryObject,
     location: {
       id: 0,

@@ -48,6 +48,11 @@ export interface Item {
   buyer?: User;
 }
 
+export interface Image {
+  id: number;
+  url: string;
+  item: Item;
+}
 export interface RecommendedItem {
   id: number;
   userId: number;
