@@ -3,6 +3,8 @@ package no.ntnu.aganBackend.model;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 
+import java.sql.Timestamp;
+
 @Entity
 @Table(name = "items")
 public class Item {
@@ -19,10 +21,17 @@ public class Item {
   private double price;
 
 
-  @Schema(description = "The status of the item")
+  @Schema(description = "Whether this item is archived")
+  private boolean archived;
 
+  @Schema(description = "The date when this item was archived")
+  private Timestamp archivedDate;
+
+
+  @Schema(description = "The status of the item")
   @Enumerated(EnumType.STRING)
   private Status status;
+
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "category_id", nullable = false)
   @Schema(description = "The category this item belongs to")
@@ -37,10 +46,12 @@ public class Item {
   @JoinColumn(name = "seller_id", nullable = false)
   @Schema(description = "The seller of this item")
   private User seller;
+
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "buyer_id")
   @Schema(description = "The seller of this item")
   private User buyer;
+
 
   public Item() {
   }
@@ -139,5 +150,44 @@ public class Item {
   public void setSeller(User seller) {
     this.seller = seller;
   }
+
+
+
+  /**
+   * Checks if the item is archived
+   *
+   * @return true if the item is archived, false otherwise
+   */
+  public boolean isArchived() {
+    return archived;
+  }
+
+  /**
+   * Sets the archived status of the item
+   *
+   * @param archived the archived status to set
+   */
+  public void setArchived(boolean archived) {
+    this.archived = archived;
+  }
+
+  /**
+   * Gets the date when the item was archived
+   *
+   * @return the archived date
+   */
+  public Timestamp getArchivedDate() {
+    return archivedDate;
+  }
+
+  /**
+   * Sets the date when the item was archived
+   *
+   * @param archivedDate the archived date to set
+   */
+  public void setArchivedDate(Timestamp archivedDate) {
+    this.archivedDate = archivedDate;
+  }
+
 }
 

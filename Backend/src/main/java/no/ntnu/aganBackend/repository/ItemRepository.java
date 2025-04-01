@@ -445,4 +445,20 @@ public class ItemRepository {
     }
 }
 
+public List<Item> getItemsByQuery(String sql, Object... params) {
+    try {
+        List<Map<String, Object>> results = template.queryForList(sql, params);
+        List<Item> items = new ArrayList<>();
+
+        for (Map<String, Object> result : results) {
+            items.add(returnItemByMap(result));
+        }
+
+        return items;
+    } catch (Exception e) {
+        logger.error("Error executing custom item query: {}", e.getMessage());
+        return Collections.emptyList();
+    }
+}
+
 }
