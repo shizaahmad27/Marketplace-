@@ -12,7 +12,7 @@ const toggleLike = () => {
 
 <template>
   <div class="item-view-container">
-    <img :src="item.imageUrl" :alt="item.name" class="item-image" />
+    <!--- <img :src="item.imageUrl" :alt="item.name" class="item-image" /> -->
     <h1 class="item-title">{{ item.name }}</h1>
     <p class="item-description">{{ item.fullDescription }}</p>
     <p class="item-price">{{ item.price.toFixed(2) }} kr</p>
