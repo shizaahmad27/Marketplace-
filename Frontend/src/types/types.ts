@@ -1,7 +1,33 @@
 export interface Category {
-  id: number
-  name: string
-  slug: string
+  id: number;
+  name: string;
+  description: string;
+}
+
+export interface Location {
+  id: number;
+  longitude: string;
+  latitude: string;
+}
+
+export interface User {
+  id: number;
+  username: string;
+  email: string;
+  role: Role;
+}
+
+export enum Role {
+  USER = "USER",
+  ADMIN = "ADMIN"
+}
+
+export interface Message {
+  id: number;
+  sender: User;
+  receiver: User;
+  message: string;
+  timestamp: string; // Using string to represent Timestamp (ISO format recommended)
 }
 
 export interface Item {
@@ -11,26 +37,27 @@ export interface Item {
   fullDescription: string;
   price: number;
   archived: boolean;
-  archivedDate: Date | null;
-  status: Status;
+  archivedDate?: string; // Using string to represent Timestamp (ISO format recommended)
+  status: string;
+  category: Category;
+  location: Location;
+  seller: User;
+  buyer?: User;
 }
 
-export enum Status {
-  AVAILABLE = "AVAILABLE",
-  RESERVED = "RESERVED",
-  SOLD = "SOLD"
-}
-
-export interface User {
-  email: string;
-  password: string;
-  name?: string;
-}
-
-export interface AuthResponse {
-  token: string;
+export interface RecommendedItem {
+  id: number;
+  userId: number;
+  itemId: number;
+  recommendationDate: string; // Using string to represent LocalDateTime (ISO format recommended)
   user: User;
-  message?: string;
+  item: Item;
 }
 
-
+export interface UserSearchHistory {
+  id: number;
+  userId: number;
+  searchQuery: string;
+  searchTimestamp: string; // Using string to represent LocalDateTime (ISO format recommended)
+  user: User;
+}
