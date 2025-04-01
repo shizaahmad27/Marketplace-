@@ -1,44 +1,32 @@
 <script setup lang="ts">
-import { defineProps } from 'vue';
-import { useRouter } from 'vue-router';
-import type { Item } from '@/types/types';
-
 const props = defineProps<{
-  items: Item[];
-}>();
+  items: Array<{ id: number; title: string; }>
+  image: Array<{ itemId: number; imageUrl: string }>
+}>()
 
-const router = useRouter();
+function getImage(itemId: number) {
+  return props.image.find(image => image.itemId === itemId);
+}
 
-const goToItemView = (itemId: number) => {
-  router.push({ name: 'item-view', params: { id: itemId } });
-};
 </script>
 
 <template>
   <div v-if="items.length > 0" class="items-grid">
-    <div
-      v-for="item in items"
-      :key="item.id"
-      class="item-card"
-      @click="goToItemView(item.id)"
-    >
-      <!-- If the image is base64 -->
+    <div v-for="item in items" :key="item.id" class="item-card">
+      <!-- Find the image that matches the item.id -->
       <img
-        v-if="item.imageUrl.startsWith('data:image')"
-        :src="item.imageUrl"
+        v-if="getImage(item.id)?.imageUrl.startsWith('data:image')"
+        :src="getImage(item.id)?.imageUrl"
         alt="Base64 Image"
         class="item-image"
       />
-      <!-- Else, use the regular image -->
       <img
         v-else
-        :src="item.imageUrl"
+        :src="getImage(item.id)?.imageUrl"
         alt="Product Image"
         class="item-image"
       />
       <h2>{{ item.title }}</h2>
-      <p>{{ item.price }} kr</p>
-      <p>{{ item.category.name }}</p> <!-- Example of displaying the category -->
     </div>
   </div>
 
@@ -46,6 +34,7 @@ const goToItemView = (itemId: number) => {
 </template>
 
 <style scoped>
+
 .items-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -59,7 +48,6 @@ const goToItemView = (itemId: number) => {
   border-radius: 8px;
   background: #fff;
   transition: transform 0.2s;
-  cursor: pointer;
 }
 
 .item-card:hover {

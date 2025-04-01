@@ -1,5 +1,6 @@
 package no.ntnu.aganBackend.persistence.repository;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import no.ntnu.aganBackend.model.Category;
@@ -33,6 +34,26 @@ public class CategoryRepository {
               result.getFirst().get("description").toString());
     } catch (Exception e) {
       logger.error("Could not find category with id: {}", id, e);
+      return null;
+    }
+  }
+
+  public List<Category> findAllCategories() {
+    String sql = "SELECT * FROM categories;";
+    try {
+      List<Map<String, Object>> result = template.queryForList(sql);
+      List<Category> categories = new ArrayList<>();
+      for (Map<String, Object> row : result) {
+        categories.add(new Category(
+                Long.parseLong(row.get("id").toString()),
+                row.get("name").toString(),
+                row.get("description").toString()
+        ));
+      }
+      logger.info("All categories are retrieved!");
+      return categories;
+    } catch (Exception e) {
+      logger.error("Could not retrieve categories", e);
       return null;
     }
   }
