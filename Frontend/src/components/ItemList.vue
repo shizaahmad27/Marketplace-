@@ -1,24 +1,30 @@
 <script setup lang="ts">
-
 const props = defineProps<{
-  items: Array<{ id: number; title: string; imageUrl: string }>
+  items: Array<{ id: number; title: string; }>
+  image: Array<{ itemId: number; imageUrl: string }>
 }>()
+
+function getImage(itemId: number) {
+  return props.image.find(image => image.itemId === itemId);
+}
+
 </script>
 
 <template>
   <div v-if="items.length > 0" class="items-grid">
     <div v-for="item in items" :key="item.id" class="item-card">
+      <!-- Find the image that matches the item.id -->
       <img
-          v-if="item.imageUrl.startsWith('data:image')"
-          :src="item.imageUrl"
-          alt="Base64 Image"
-          class="item-image"
+        v-if="getImage(item.id)?.imageUrl.startsWith('data:image')"
+        :src="getImage(item.id)?.imageUrl"
+        alt="Base64 Image"
+        class="item-image"
       />
       <img
-          v-else
-          :src="item.imageUrl"
-          alt="Product Image"
-          class="item-image"
+        v-else
+        :src="getImage(item.id)?.imageUrl"
+        alt="Product Image"
+        class="item-image"
       />
       <h2>{{ item.title }}</h2>
     </div>

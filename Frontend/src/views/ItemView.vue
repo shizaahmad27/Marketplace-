@@ -18,8 +18,8 @@ export default {
 
 <template>
   <div class="item-view-container">
-    <img :src="item.image" :alt="item.title" class="item-image" />
-    <h1 class="item-title">{{ item.title }}</h1>
+    <img :src="item.image" :alt="item.name" class="item-image" />
+    <h1 class="item-title">{{ item.name }}</h1>
     <p class="item-description">{{ item.description }}</p>
     <p class="item-price">${{ item.price }}</p>
     <p class="item-location">📍 {{ item.location }}</p>
