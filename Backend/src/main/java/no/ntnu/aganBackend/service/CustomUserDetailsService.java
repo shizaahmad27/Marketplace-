@@ -1,8 +1,7 @@
 package no.ntnu.aganBackend.service;
 
-import no.ntnu.aganBackend.model.Role;
 import no.ntnu.aganBackend.model.User;
-import no.ntnu.aganBackend.repository.UserRepository;
+import no.ntnu.aganBackend.persistence.repository.UserRepository;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;

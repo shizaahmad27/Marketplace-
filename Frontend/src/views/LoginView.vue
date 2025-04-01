@@ -1,13 +1,13 @@
 <template>
   <div class="login-container">
     <div class="login-form-container">
-      <h1>Logg inn</h1>
+      <h1>Log in</h1>
       <img src="/images/logo/AGAN.jng.webp" alt="Loading" class="spinner-image" ref="spinner">
 
       <form @submit.prevent="onLogin">
         <InputComponent
           field-id="email-field"
-          placeholder="E-post"
+          placeholder="Email"
           v-model="email"
           :isPassword="false"
           :is-valid="isEmailValid"
@@ -15,7 +15,7 @@
         />
         <InputComponent
           field-id="password-field"
-          placeholder="Passord"
+          placeholder="Password"
           v-model="password"
           :isPassword="true"
           :is-valid="isPasswordValid"
@@ -24,13 +24,13 @@
 
         <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
 
-        <button class="login" :disabled="isLoggingIn" type="submit">Logg inn </button>
+        <button class="login" :disabled="isLoggingIn" type="submit">Log in </button>
 
-        <p class="forgot-password-link" @click="onForgotPassword">Glemt passord?</p>
+        <p class="forgot-password-link" @click="onForgotPassword">Forgot password?</p>
 
         <div class="signup-container">
-          <p>Har du ikke en bruker?</p>
-          <p class="login-link" @click="onRegisterUser">Registrer bruker</p>
+          <p>Dont have an account?</p>
+          <p class="login-link" @click="onRegisterUser">Register user</p>
         </div>
       </form>
     </div>
@@ -80,7 +80,7 @@ const handleError = (message: string) => {
 
 const validateFields = (): boolean => {
   if (!email.value.trim() || !password.value.trim()) {
-    handleError("Alle feltene må fylles ut.");
+    handleError("All fields are required");
     return false;
   }
   return true;
@@ -89,24 +89,20 @@ const validateFields = (): boolean => {
 const loginUser = async (): Promise<boolean> => {
   try {
     const response = await authStore.login({ email: email.value, password: password.value });
-    // If login is successful, the response will contain token and user
-    return !!response; // Convert to boolean (true if response exists)
+    return !!response;
   } catch (error) {
     console.error('Login error:', error);
-    handleError(authStore.authError || "En feil oppstod under innloggingen.");
+    handleError(authStore.authError || "An error occurred during login");
     return false;
   }
 };
 
 const handlePostLogin = async (loginSuccessful: boolean): Promise<void> => {
-  if (authStore.is2FARequired) {
-    handleError("2FA verification required");
-    await router.push('/TwoFA');
-  } else if (loginSuccessful) {
+  if (loginSuccessful) {
     await authStore.checkAuth();
     await router.push('/home');
   } else {
-    handleError(authStore.authError || 'Feil ved innnlogging');
+    handleError(authStore.authError || "An error occurred during login");
   }
 }
 

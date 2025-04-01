@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Random;
 import no.ntnu.aganBackend.model.Category;
-import no.ntnu.aganBackend.repository.admin.AdminCategoryRepository;
+import no.ntnu.aganBackend.persistence.repository.admin.AdminCategoryRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

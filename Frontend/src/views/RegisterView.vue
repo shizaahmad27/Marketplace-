@@ -2,28 +2,27 @@
   <div class="wrapper-container">
     <div class="registration-container">
       <h1>Opprett bruker</h1>
-      <img src="/images/logo/AGAN.jng.webp" alt="Loading" class="spinner-image" ref="spinner">
 
       <form @submit.prevent="submitForm">
         <InputComponent
           field-id="first-name-field"
-          placeholder="Fornavn"
-          v-model="user.firstName"
+          placeholder="Firstname"
+          v-model="user.firstname"
           :is-password="false"
-          :isValid="isUsernameValid"
+          :isValid="isFirstnameValid"
           :validationRules="usernameValidationRules"
         />
         <InputComponent
           field-id="last-name-field"
-          placeholder="Etternavn"
-          v-model="user.lastName"
+          placeholder="Lastname"
+          v-model="user.lastname"
           :is-password="false"
-          :isValid="isUsernameValid"
+          :isValid="isLastnameValid"
           :validationRules="usernameValidationRules"
         />
         <InputComponent
-          field-id="first-name-field"
-          placeholder="Brukernavn"
+          field-id="username-field"
+          placeholder="Username"
           v-model="user.username"
           :is-password="false"
           :isValid="isUsernameValid"
@@ -31,7 +30,7 @@
         />
         <InputComponent
           field-id="email-field"
-          placeholder="E-post"
+          placeholder="Email"
           v-model="user.email"
           :is-password="false"
           :isValid="isEmailValid"
@@ -39,7 +38,7 @@
         />
         <InputComponent
           field-id="password-field"
-          placeholder="Passord"
+          placeholder="Password"
           v-model="user.password"
           :isPassword="true"
           :isValid="isPasswordValid"
@@ -47,7 +46,7 @@
         />
         <InputComponent
           field-id="confirm-password-field"
-          placeholder="Bekreft passord"
+          placeholder="Confirm Password"
           v-model="user.confirmPassword"
           :isPassword="true"
           :isValid="isConfirmPasswordValid"
@@ -64,12 +63,12 @@
 
         <button type="submit" class="registration-button" :disabled="loading">
           <span v-if="loading" class="spinner"></span>
-          <span v-else>Register Bruker</span>
+          <span v-else>Register User</span>
         </button>
 
         <div class="alreadyHaveAUser-container">
-          <p class="signup-text">Har du allerede en bruker?</p>
-          <p class="signup-link" @click="navigateToLogin">Logg inn</p>
+          <p class="signup-text">Already signed up?</p>
+          <p class="signup-link" @click="navigateToLogin">Log in</p>
         </div>
       </form>
     </div>
@@ -88,8 +87,8 @@ const router = useRouter();
 const authStore = useAuthStore();
 
 const user = reactive({
-  firstName: '',
-  lastName: '',
+  firstname: '',
+  lastname: '',
   username: '',
   email: '',
   password: '',
@@ -105,61 +104,68 @@ onMounted(() => {
   spinner.value = document.querySelector('.spinner-image');
 });
 
-const isUsernameValid = computed(() => user.firstName.trim().length >= 3);
+const isFirstnameValid = computed(() => user.firstname.trim().length >= 3);
+const isLastnameValid = computed(() => user.lastname.trim().length >= 3);
+const isUsernameValid = computed(() => user.username.trim().length >= 3);
 const isEmailValid = computed(() => /^\S+@\S+\.\S+$/.test(user.email));
 const isPasswordValid = computed(() => user.password.length >= 8 && /[0-9]|[\W]/.test(user.password));
 const isConfirmPasswordValid = computed(() => user.password === user.confirmPassword);
 
 const usernameValidationRules: Record<string, { message: string; validator: (v: string) => boolean }> = {
   required: {
-    message: 'Navn er påkrevd',
+    message: 'Name is required',
     validator: (v: string) => !!v.trim(),
   },
   length: {
-    message: 'Navn må være minst 3 tegn langt',
+    message: 'Name must be at least 3 characters long',
     validator: (v: string) => v.length >= 3,
   },
 };
 
 const emailValidationRules: Record<string, { message: string; validator: (v: string) => boolean }> = {
   required: {
-    message: 'Epost er påkrevd',
+    message: 'Email is required',
     validator: (v: string) => !!v.trim(),
   },
   emailFormat: {
-    message: 'Epost må være gyldig',
+    message: 'Email must be in a valid format',
     validator: (v: string) => /^\S+@\S+\.\S+$/.test(v),
   },
 };
 
 const passwordValidationRules: Record<string, { message: string; validator: (v: string) => boolean }> = {
   required: {
-    message: 'Passord er påkrevd',
+    message: 'Password is required',
     validator: (v: string) => !!v.trim(),
   },
   length: {
-    message: 'Passord må være minst 8 tegn langt',
+    message: 'Password must be at least 8 characters long',
     validator: (v: string) => v.length >= 8,
   },
   symbolOrNumber: {
-    message: 'Passord må inneholde minst ett symbol eller tall',
+    message: 'Password must contain at least one number or special character',
     validator: (v: string) => /[0-9]|[\W]/.test(v),
   },
 };
 
 const confirmPasswordValidationRules: Record<string, { message: string; validator: (v: string) => boolean }> = {
   required: {
-    message: 'Bekreftelse av passord er påkrevd',
+    message: 'Confirm password is required',
     validator: (v: string) => !!v.trim(),
   },
   matchPassword: {
-    message: 'Passordene må være like',
+    message: 'Passwords do not match',
     validator: (v: string) => v === user.password,
   },
 };
 
 const validateForm = () => {
-  return isUsernameValid.value && isEmailValid.value && isPasswordValid.value && isConfirmPasswordValid.value;
+  return isFirstnameValid.value &&
+    isLastnameValid.value &&
+    isUsernameValid.value &&
+    isEmailValid.value &&
+    isPasswordValid.value &&
+    isConfirmPasswordValid.value;
 }
 
 const startLoading = () => {
@@ -173,27 +179,32 @@ const stopLoading = () => {
 }
 
 const handleError = (error: any) => {
-  errorMessage.value = authStore.authError || "En feil oppstod under registreringen. Vennligst prøv igjen.";
+  console.error("Registration error:", error);
+  errorMessage.value = "An error occurred during registration. Please try again.";
 }
 
 const handleSuccess = async () => {
-  await router.push({name: 'TwoFA', query: {context: 'register'}});
+  await router.push('/login');
 }
 
 const submitForm = async () => {
   if (!validateForm()) {
-    errorMessage.value = "Fyll inn alle feltene korrekt.";
+    errorMessage.value = "Please fill out all fields correctly!";
     return;
   }
 
   startLoading();
+  errorMessage.value = '';
 
   try {
     const result = await authStore.register(user);
-    if (result.message === "Registration initiated successfully.") {
+    console.log("Registration response:", result); // Debug the actual response
+
+    if (result && (result.message?.includes("success") || result.status === 200)) {
       await handleSuccess();
     } else {
-      errorMessage.value = "Registreringen feilet. Vennligst prøv igjen.";
+      errorMessage.value = "Registration failed. Please try again.";
+      console.error("Failed with result:", result);
     }
   } catch (error) {
     handleError(error);

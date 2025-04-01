@@ -1,7 +1,7 @@
 package no.ntnu.aganBackend.service;
 
 import no.ntnu.aganBackend.model.Message;
-import no.ntnu.aganBackend.repository.MessageRepository;
+import no.ntnu.aganBackend.persistence.repository.MessageRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
