@@ -1,0 +1,5 @@
+ALTER TABLE items
+    ADD COLUMN archived BOOLEAN DEFAULT FALSE,
+    ADD COLUMN archived_date TIMESTAMP NULL;
+
+DROP TABLE archived_items;
