@@ -1,0 +1,6 @@
+CREATE TABLE IF NOT EXISTS item_images (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    item_id BIGINT NOT NULL,
+    image_data LONGTEXT NOT NULL,
+    FOREIGN KEY (item_id) REFERENCES items (id)
+);
