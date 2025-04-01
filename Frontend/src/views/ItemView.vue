@@ -1,40 +1,36 @@
-<script>
-export default {
-  props: {
-    item: Object,
-  },
-  data() {
-    return {
-      liked: false,
-    };
-  },
-  methods: {
-    toggleLike() {
-      this.liked = !this.liked;
-    },
-  },
+<script setup lang="ts">
+import { ref, defineProps } from "vue";
+import type { Item } from "@/types/types";
+
+const props = defineProps<{ item: Item }>();
+const liked = ref(false);
+
+const toggleLike = () => {
+  liked.value = !liked.value;
 };
 </script>
 
 <template>
   <div class="item-view-container">
-    <img :src="item.image" :alt="item.title" class="item-image" />
-    <h1 class="item-title">{{ item.title }}</h1>
-    <p class="item-description">{{ item.description }}</p>
-    <p class="item-price">${{ item.price }}</p>
-    <p class="item-location">📍 {{ item.location }}</p>
+    <img :src="item.imageUrl" :alt="item.name" class="item-image" />
+    <h1 class="item-title">{{ item.name }}</h1>
+    <p class="item-description">{{ item.fullDescription }}</p>
+    <p class="item-price">{{ item.price.toFixed(2) }} kr</p>
+    <p class="item-location">
+      📍 {{ item.location.latitude }}, {{ item.location.longitude }}
+    </p>
 
     <div class="buttons">
       <button @click="toggleLike" class="like-button">
-        <i :class="liked ? 'fas fa-heart' : 'far fa-heart'"></i>
+        <i :class="liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
         <span v-if="liked"> Liked</span>
         <span v-else> Like</span>
       </button>
       <button class="buy-button">
-        <i class="fas fa-shopping-cart"></i> Buy Now
+        <i class="fa-solid fa-shopping-cart"></i> Buy Now
       </button>
       <button class="message-button">
-        <i class="fas fa-comment-dots"></i> Message Seller
+        <i class="fa-solid fa-comment-dots"></i> Message Seller
       </button>
     </div>
   </div>
