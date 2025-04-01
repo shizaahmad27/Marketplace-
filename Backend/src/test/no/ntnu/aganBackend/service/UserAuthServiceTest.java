@@ -55,7 +55,7 @@ class UserAuthServiceTest {
 
             // Act & Assert
             assertDoesNotThrow(() ->
-                    userAuthService.registerUser(FIRSTNAME, LASTNAME, USERNAME, PASSWORD, EMAIL, ROLE)
+                    userAuthService.registerUser(FIRSTNAME, LASTNAME, USERNAME, PASSWORD, EMAIL)
             );
 
             // Capture and verify the user object passed to saveUser
@@ -85,7 +85,7 @@ class UserAuthServiceTest {
 
             // Act & Assert
             Exception exception = assertThrows(IllegalArgumentException.class, () ->
-                    userAuthService.registerUser(FIRSTNAME, LASTNAME, USERNAME, PASSWORD, EMAIL, ROLE)
+                    userAuthService.registerUser(FIRSTNAME, LASTNAME, USERNAME, PASSWORD, EMAIL)
             );
 
             assertEquals("The email is already in use", exception.getMessage());
@@ -104,7 +104,7 @@ class UserAuthServiceTest {
 
             // Act & Assert
             Exception exception = assertThrows(IllegalStateException.class, () ->
-                    userAuthService.registerUser(FIRSTNAME, LASTNAME, USERNAME, PASSWORD, EMAIL, ROLE)
+                    userAuthService.registerUser(FIRSTNAME, LASTNAME, USERNAME, PASSWORD, EMAIL)
             );
 
             assertEquals("User registration failed", exception.getMessage());
@@ -124,7 +124,7 @@ class UserAuthServiceTest {
 
             // Act & Assert
             assertDoesNotThrow(() ->
-                    userAuthService.registerUser(FIRSTNAME, LASTNAME, USERNAME, PASSWORD, EMAIL, adminRole)
+                    userAuthService.registerUser(FIRSTNAME, LASTNAME, USERNAME, PASSWORD, EMAIL)
             );
 
             // Capture and verify the user object
@@ -166,7 +166,7 @@ class UserAuthServiceTest {
             // Act & Assert
             IllegalArgumentException exception = assertThrows(
                     IllegalArgumentException.class,
-                    () -> userAuthService.registerUser(FIRSTNAME, LASTNAME, USERNAME, PASSWORD, EMAIL, ROLE)
+                    () -> userAuthService.registerUser(FIRSTNAME, LASTNAME, USERNAME, PASSWORD, EMAIL)
             );
 
             assertEquals("The email is already in use", exception.getMessage());

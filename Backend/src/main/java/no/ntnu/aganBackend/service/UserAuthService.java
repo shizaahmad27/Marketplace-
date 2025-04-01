@@ -1,10 +1,11 @@
 package no.ntnu.aganBackend.service;
 
+import no.ntnu.aganBackend.model.Role;
+import no.ntnu.aganBackend.repository.UserRepository;
 import no.ntnu.aganBackend.persistence.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import no.ntnu.aganBackend.model.Role;
 import no.ntnu.aganBackend.model.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -51,16 +52,15 @@ public class UserAuthService {
    * @param username  the user's chosen username
    * @param password  the user's raw password
    * @param email     the user's email address
-   * @param role      the user's role
    * @throws IllegalArgumentException if the email is already in use.
    */
   @Transactional
-  public void registerUser(String firstname, String lastname, String username, String password, String email, Role role) {
+  public void registerUser(String firstname, String lastname, String username, String password, String email) {
     existsByEmail(email);
 
     String hashedPassword = passwordEncoder.encode(password);
 
-    User user = new User(null, firstname, lastname, username, hashedPassword, email, role);
+    User user = new User(null, firstname, lastname, username, hashedPassword, email, Role.USER);
 
     Long generatedId = userRepository.saveUser(user);
 
