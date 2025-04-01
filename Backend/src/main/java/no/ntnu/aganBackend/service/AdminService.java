@@ -167,7 +167,7 @@ public class AdminService {
     }
 
     // Edit role
-    adminUserRepository.editRoleByID(userIdToEdit, newRole);
+    adminUserRepository.editRoleById(userIdToEdit, newRole);
     return userRepository.findUserById(userIdToEdit);
   }
 

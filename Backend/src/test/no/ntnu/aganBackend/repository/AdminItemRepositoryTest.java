@@ -1,5 +1,8 @@
 package no.ntnu.aganBackend.repository;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import no.ntnu.aganBackend.model.Category;
 import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.model.Location;
@@ -8,13 +11,19 @@ import no.ntnu.aganBackend.model.Status;
 import no.ntnu.aganBackend.model.User;
 import no.ntnu.aganBackend.repository.admin.AdminItemRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Description;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 
+/**
+ * The type Admin item repository test.
+ */
 @SpringBootTest
 @ActiveProfiles("test")
 @Sql(scripts = "/schema.sql", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_METHOD)
@@ -34,12 +43,30 @@ public class AdminItemRepositoryTest {
   private LocationRepository locationRepository;
 
 
+  /**
+   * The Test seller.
+   */
   User testSeller;
+  /**
+   * The Test buyer.
+   */
   User testBuyer;
+  /**
+   * The Test category.
+   */
   Category testCategory;
+  /**
+   * The Test location.
+   */
   Location testLocation;
+  /**
+   * The Test item.
+   */
   Item testItem;
 
+  /**
+   * Sets up.
+   */
   @BeforeEach
   void setUp() {
     try {
@@ -96,20 +123,28 @@ public class AdminItemRepositoryTest {
     testItem.setSeller(testSeller);
   }
 
-  @Test
-  void deleteItemByIdReturnsTrue() {
-    assert (adminItemRepository.deleteItemById(testItem.getId()));
+  /**
+   * The type Delete item by id tests.
+   */
+  @Nested
+  @DisplayName("Tests for deleteItemById")
+  class DeleteItemByIdTests {
+    /**
+     * Positive test.
+     */
+    @Test
+    @DisplayName("Positive: deleteItemById returns true for valid ID")
+    void positive() {
+      assertTrue(adminItemRepository.deleteItemById(testItem.getId()));
+    }
+
+    /**
+     * Negative test.
+     */
+    @Test
+    @DisplayName("Negative: deleteItemById returns false for invalid ID")
+    void negative() {
+      assertFalse(adminItemRepository.deleteItemById(999L));
+    }
   }
 }
-
-
-//    this.id = id;
-//    this.name = name;
-//    this.briefDescription = briefDescription;
-//    this.fullDescription = fullDescription;
-//    this.price = price;
-//    this.category = category;
-//    this.seller = seller;
-//    this.location = location;
-//    this.buyer = buyer;
-
