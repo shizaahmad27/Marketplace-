@@ -1,7 +1,7 @@
 package no.ntnu.aganBackend.service;
 
 import no.ntnu.aganBackend.model.Item;
-import no.ntnu.aganBackend.repository.ArchivedItemRepository;
+import no.ntnu.aganBackend.persistence.repository.ArchivedItemRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

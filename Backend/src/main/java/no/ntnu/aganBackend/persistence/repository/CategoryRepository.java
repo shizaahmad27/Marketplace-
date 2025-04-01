@@ -1,10 +1,8 @@
-package no.ntnu.aganBackend.repository;
+package no.ntnu.aganBackend.persistence.repository;
 
 import java.util.List;
 import java.util.Map;
 import no.ntnu.aganBackend.model.Category;
-import no.ntnu.aganBackend.model.Location;
-import no.ntnu.aganBackend.model.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;

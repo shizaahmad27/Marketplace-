@@ -1,4 +1,4 @@
-package no.ntnu.aganBackend.repository;
+package no.ntnu.aganBackend.persistence.repository;
 
 import java.sql.Timestamp;
 import java.util.ArrayList;
@@ -415,7 +415,7 @@ public class ItemRepository {
    * Translates a map to an Item entity.
    * Method made public because it is needed in extracted archive class.
    *
-   * @see no.ntnu.aganBackend.repository.ArchivedItemRepository
+   * @see ArchivedItemRepository
    * @param itemMap the map containing item data
    * @return Item the item described in the map
    */

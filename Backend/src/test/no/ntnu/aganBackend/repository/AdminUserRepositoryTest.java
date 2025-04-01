@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.Random;
 import no.ntnu.aganBackend.model.Role;
 import no.ntnu.aganBackend.model.User;
-import no.ntnu.aganBackend.repository.admin.AdminUserRepository;
+import no.ntnu.aganBackend.persistence.repository.admin.AdminUserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

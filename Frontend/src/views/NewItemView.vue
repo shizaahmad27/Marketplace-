@@ -23,9 +23,9 @@ const handleImageUpload = (event: Event) => {
   const file = (event.target as HTMLInputElement).files?.[0]
   if (file) {
     imageFile.value = file
-    selectedImage.value = URL.createObjectURL(file) // Forhåndsvisning
+    selectedImage.value = URL.createObjectURL(file) // Preview image
 
-    // Konverter fil til Base64 for å lagre i store
+    // Convert file to Base64 for storage
     const reader = new FileReader()
     reader.readAsDataURL(file)
     reader.onload = () => {
@@ -56,23 +56,32 @@ const adjustHeight = (event: Event) => {
 // Post item til store
 const postItem = () => {
   if (!itemTitle.value || !itemDescription.value || itemPrice.value === null || !selectedCategory.value || !selectedImage.value) {
-    alert('Vennligst fyll inn alle feltene!')
+    alert('Please fill out all fields!')
+    return
+  }
+
+  const selectedCategoryObject = categoryStore.categories.find(cat => cat.id === selectedCategory.value)
+
+  if (!selectedCategoryObject) {
+    alert('Ugyldig kategori valgt!')
     return
   }
 
   const newItem: Omit<Item, "id"> = {
-    title: itemTitle.value,
-    description: itemDescription.value,
+    name: itemTitle.value,
+    briefDescription: itemDescription.value,
+    fullDescription: itemDescription.value,
     price: itemPrice.value,
-    imageUrl: selectedImage.value,
-    categoryId: selectedCategory.value,
-    long: itemLong.value,
-    lat: itemLat.value
+    archived: false,
+    status: "available",
+    category: selectedCategoryObject,  // Send the full category object
+    location: { id: 0, longitude: itemLong.value, latitude: itemLat.value },
+    seller: { id: 1, username: "testUser", email: "test@example.com", role: "USER" }
   }
 
-  itemStore.addItem(newItem)
+  itemStore.addItem(newItem);
 
-  alert('Annonse opprettet!')
+  alert('Add posted!')
 
   itemTitle.value = ''
   itemDescription.value = ''

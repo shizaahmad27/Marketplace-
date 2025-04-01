@@ -1,7 +1,7 @@
 package no.ntnu.aganBackend.service;
 
 import no.ntnu.aganBackend.model.*;
-import no.ntnu.aganBackend.repository.ItemRepository;
+import no.ntnu.aganBackend.persistence.repository.ItemRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;

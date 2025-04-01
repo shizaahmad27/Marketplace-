@@ -3,6 +3,8 @@ package no.ntnu.aganBackend.repository;
 import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.model.Role;
 import no.ntnu.aganBackend.model.Status;
+import no.ntnu.aganBackend.persistence.repository.ArchivedItemRepository;
+import no.ntnu.aganBackend.persistence.repository.ItemRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
