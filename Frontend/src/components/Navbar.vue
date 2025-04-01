@@ -2,7 +2,9 @@
 import { useRouter } from 'vue-router';
 import { ref } from 'vue';
 import NotificationList from './NotificationList.vue';
+import { useCategoryStore } from '@/stores/categoryStore';
 
+const categoryStore = useCategoryStore();
 defineOptions({
   name: 'Navbar',
 });
@@ -52,7 +54,16 @@ const goToLoginPage = () => {
         <span class="button-text">Home</span>
       </button>
     </div>
-
+<div class="category-links">
+  <router-link
+    v-for="category in categoryStore.categories"
+    :key="category.id"
+    :to="`/category/${category.slug}`"
+    class="category-link"
+  >
+    {{ category.name }}
+  </router-link>
+</div>
     <!-- Mobile menu toggle button with prominent icon -->
     <button class="menu-toggle" @click="toggleMenu">
       <span class="hamburger-icon">
@@ -120,7 +131,6 @@ const goToLoginPage = () => {
   justify-content: space-between;
   align-items: center;
   padding: 1rem;
-  background-color: var(--color-background);
   position: fixed;
   width: 100%;      /* Ensure it takes full width */
   box-sizing: border-box;
@@ -189,7 +199,6 @@ const goToLoginPage = () => {
   top: 100%;
   right: 0;
   left: 0;
-  background-color: var(--color-background);
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   flex-direction: column;
   max-height: none;
