@@ -47,12 +47,11 @@ public class AdminUserRepository {
    * @param newRole the new role to be set.
    * @return true if the operation was successful, and false otherwise.
    */
-  public Boolean editRoleByID(Long userId, Role newRole) {
+  public Boolean editRoleById(Long userId, Role newRole) {
     String sql = "UPDATE users SET role = ? WHERE id = ?; ";
     try {
-      template.update(sql, newRole.toString(), userId);
       logger.info("Role for user with id {} is updated to {}!", userId, newRole);
-      return true;
+      return template.update(sql, newRole.toString(), userId) > 0;
     } catch (Exception e) {
       logger.error("Could not update role for user with id: {}", userId);
       return false;
