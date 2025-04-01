@@ -1,5 +1,5 @@
 import BaseService from "../baseService";
-import type {Item} from "@/types/types";
+import type { Item } from "@/types/types";
 
 class ItemService extends BaseService {
 
@@ -7,12 +7,12 @@ class ItemService extends BaseService {
     super('items');
   }
 
-  async getItems(): Promise<any> {
+  async getItems(): Promise<Item[]> {
     return await this.get();
   }
 
-  async addItem(newItem: Omit<Item, 'id'>): Promise<any> {
-    console.log('Adding item:', newItem.title);
+  async addItem(newItem: Omit<Item, 'id'>): Promise<Item> {
+    console.log('Adding item:', newItem.name);  // Logging based on the correct property
     return await this.post("add", newItem);
   }
 }
