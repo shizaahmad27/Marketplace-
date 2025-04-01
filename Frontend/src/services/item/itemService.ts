@@ -12,7 +12,8 @@ class ItemService extends BaseService {
   }
 
   async addItem(newItem: Omit<Item, 'id'>): Promise<any> {
-    return await this.post("/", newItem);
+    console.log('Adding item:', newItem.title);
+    return await this.post("add", newItem);
   }
 }
 

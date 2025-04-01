@@ -4,9 +4,12 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.extern.slf4j.Slf4j;
 import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.model.Status;
 import no.ntnu.aganBackend.service.ItemService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -15,11 +18,14 @@ import java.util.List;
 
 @Tag(name = "Item", description = "Endpoints for managing items")
 @RestController
-@RequestMapping("/items")
+@Slf4j
+@RequestMapping("/api/items")
 public class ItemController {
 
   @Autowired
   private ItemService itemService;
+
+  private Logger logger = LoggerFactory.getLogger(ItemController.class);
 
   @Operation(summary = "Retrieve all items", description = "Gets a list of all available items")
   @GetMapping
@@ -29,8 +35,9 @@ public class ItemController {
   }
 
   @Operation(summary = "Add a new item", description = "Creates a new item and adds it to the database")
-  @PostMapping
+  @PostMapping("/add")
   public ResponseEntity<String> addItem(@RequestBody Item item) {
+    logger.info("Adding item: {}", item.getName());
     boolean success = itemService.addItem(item);
     if (success) {
       return ResponseEntity.ok("Item added successfully");
