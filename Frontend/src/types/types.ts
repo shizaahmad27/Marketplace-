@@ -11,10 +11,13 @@ export interface Location {
 }
 
 export interface User {
-  id: number;
+  id?: number;
+  firstname: string;
+  lastname: string;
   username: string;
+  password: string;
   email: string;
-  role: Role;
+  role?: Role;
 }
 
 export enum Role {
