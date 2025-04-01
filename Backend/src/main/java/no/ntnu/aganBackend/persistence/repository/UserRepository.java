@@ -2,6 +2,7 @@ package no.ntnu.aganBackend.persistence.repository;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -250,6 +251,37 @@ public class UserRepository {
         list.getFirst().get("email").toString(),
         Role.valueOf(list.getFirst().get("role").toString())
     );
+  }
+
+  /**
+   * Retrieves all users from the database.
+   *
+   * @return List of all users
+   */
+  public List<User> findAllUsers() {
+    String sql = "SELECT * FROM users;";
+    try {
+      List<Map<String, Object>> rows = template.queryForList(sql);
+      List<User> users = new ArrayList<>();
+
+      for (Map<String, Object> row : rows) {
+        User user = new User(
+            Long.parseLong(row.get("id").toString()),
+            row.get("firstname").toString(),
+            row.get("lastname").toString(),
+            row.get("username").toString(),
+            row.get("password").toString(),
+            row.get("email").toString(),
+            Role.valueOf(row.get("role").toString())
+        );
+        users.add(user);
+      }
+
+      return users;
+    } catch (Exception e) {
+      logger.error("Error retrieving all users: {}", e.getMessage());
+      return new ArrayList<>();
+    }
   }
 }
 

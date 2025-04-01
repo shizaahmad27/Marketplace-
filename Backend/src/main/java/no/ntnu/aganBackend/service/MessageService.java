@@ -4,6 +4,7 @@ import no.ntnu.aganBackend.model.Message;
 import no.ntnu.aganBackend.persistence.repository.MessageRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
 import java.util.List;
@@ -16,7 +17,7 @@ public class MessageService {
 
   /**
    * Sends a new message.
-   *  If no timestamp is provided, use the current system time.
+   * If no timestamp is provided, use the current system time.
    * @param message the message to send
    * @return true if the message was sent successfully, false otherwise
    */
@@ -56,5 +57,32 @@ public class MessageService {
    */
   public List<Message> getMessagesBetween(String fromEmail, String toEmail) {
     return messageRepository.getMessagesBetween(fromEmail, toEmail);
+  }
+
+  /**
+   * Marks all messages from sender to receiver as seen.
+   *
+   * @param fromEmail the email of the sender
+   * @param toEmail the email of the receiver
+   * @return true if operation was successful, false otherwise
+   */
+  @Transactional
+  public boolean markMessagesAsSeen(String fromEmail, String toEmail) {
+    try {
+      messageRepository.markMessagesAsSeen(fromEmail, toEmail);
+      return true;
+    } catch (Exception e) {
+      return false;
+    }
+  }
+
+  /**
+   * Gets the count of unread messages for a user.
+   *
+   * @param email the email of the user
+   * @return count of unread messages
+   */
+  public int getUnreadMessageCount(String email) {
+    return messageRepository.countUnseenMessagesForUser(email);
   }
 }

@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Service class for handling business logic related to Items
@@ -203,4 +204,15 @@ public class ItemService {
         LOGGER.info("Fetching all sold items");
         return getItemsByStatus(Status.SOLD);
     }
+
+  /**
+   * Retrieves the seller of a specific item.
+   *
+   * @param itemId the ID of the item
+   * @return the User who is selling the item, or null if the item doesn't exist
+   */
+  public User getItemSeller(Long itemId) {
+      Item item = itemRepository.getItemById(itemId);
+      return item != null ? item.getSeller() : null;
+  }
 }
