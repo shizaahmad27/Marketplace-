@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS items (
            category_id       BIGINT         NOT NULL,
            location_id       BIGINT         NOT NULL,
            seller_id         BIGINT         NOT NULL,
-           buyer_id          BIGINT,
+           buyer_id          BIGINT DEFAULT NULL,
 
            FOREIGN KEY (category_id) REFERENCES categories (id),
            FOREIGN KEY (location_id) REFERENCES location (id),

@@ -1,23 +1,23 @@
 package no.ntnu.aganBackend.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.model.ItemImage;
-import no.ntnu.aganBackend.model.Status;
 import no.ntnu.aganBackend.service.ItemImageService;
 import no.ntnu.aganBackend.service.ItemService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "Item", description = "Endpoints for managing items")
 @RestController
@@ -35,16 +35,19 @@ public class ItemController {
   @Operation(summary = "Retrieve all items", description = "Gets a list of all available items")
   @GetMapping
   public ResponseEntity<Map<String, Object>> getAllItems() {
+    logger.info("Getting all items");
     List<Item> items = itemService.getAllItems();
     List<ItemImage> images = itemImageService.getAllImages();
-    return ResponseEntity.ok(Map.of("items", items, "images", images));
+    return ResponseEntity.ok(Map.of("items", items)); //, "images", images));
   }
 
   @Operation(summary = "Add a new item", description = "Creates a new item and adds it to the database")
   @PostMapping("/add")
-  public ResponseEntity<Map<String, String>> addItem(@RequestParam("item") Item item, @RequestParam("images") List<ItemImage> images) {
+  public ResponseEntity<Map<String, String>> addItem(@RequestBody Item item) {
     logger.info("Adding item: {}", item.getName());
-    boolean success = itemService.addItem(item) && itemImageService.saveImages(images);
+//    logger.info("Adding image: {}", image.getId());
+    boolean success = itemService.addItem(item) ;
+//        && itemImageService.saveImage(image);
     if (success) {
       return ResponseEntity.ok(Map.of("message", "Item added successfully"));
     }
