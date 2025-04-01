@@ -79,7 +79,7 @@ const postItem = () => {
     seller: { id: 1, username: "testUser", email: "test@example.com", role: "USER" }
   }
 
-  await itemStore.addItem(newItem);
+  itemStore.addItem(newItem);
 
   alert('Add posted!')
 

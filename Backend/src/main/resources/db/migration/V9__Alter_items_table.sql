@@ -1,4 +1,0 @@
-ALTER TABLE items
-    ADD COLUMN archived BOOLEAN DEFAULT FALSE,
-    ADD COLUMN archived_date TIMESTAMP NULL;
-

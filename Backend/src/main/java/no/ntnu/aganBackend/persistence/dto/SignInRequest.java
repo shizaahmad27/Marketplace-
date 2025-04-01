@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
 @Data
-public class SignupRequest {
+public class SignInRequest {
     @NotBlank(message = "First name is required")
     private String firstname;
 

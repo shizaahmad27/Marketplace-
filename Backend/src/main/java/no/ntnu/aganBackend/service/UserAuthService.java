@@ -49,6 +49,12 @@ public class UserAuthService {
   @Transactional
   public void registerUser(String firstname, String lastname, String username, String password,
                            String email) {
+
+    if (firstname == null || lastname == null || username == null ||
+            password == null || email == null) {
+      throw new IllegalArgumentException("All user fields are required");
+    }
+
     existsByEmail(email);
 
     String hashedPassword = passwordEncoder.encode(password);
@@ -58,11 +64,11 @@ public class UserAuthService {
     Long generatedId = userRepository.saveUser(user);
 
     if (generatedId == null) {
-      logger.error("User registration failed for email: {}", password);
+      logger.error("User registration failed for email: {}", email);
       throw new IllegalStateException("User registration failed");
     } else {
       user.setId(generatedId);
-      logger.info("User registered successfully with id: {} for email: {}", generatedId, password);
+      logger.info("User registered successfully with id: {} for email: {}", generatedId, email);
     }
   }
 
@@ -92,7 +98,7 @@ public class UserAuthService {
         throw new IllegalArgumentException("Invalid password");
       }
       if (!userRepository.existsByEmail(email)) {
-        throw new IllegalArgumentException("User with email {} does not exist");
+        throw new IllegalArgumentException("User with email " + email + " does not exist");
       }
       return userRepository.findUserByEmail(email);
     } catch (Exception e) {

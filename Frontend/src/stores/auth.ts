@@ -8,7 +8,6 @@ export const useAuthStore = defineStore("auth", {
     user: null as User | null,
     token: localStorage.getItem("token") || "",
     isAuthenticated: !!localStorage.getItem("token"),
-    is2FARequired: false,
     isResetCodeVerified: false,
     authError: null as string | null,
     authLoading: false,
@@ -18,8 +17,7 @@ export const useAuthStore = defineStore("auth", {
   }),
 
   actions: {
-    // Register a new user
-    async register(userData: { email: string; password: string }): Promise<AuthResponse> {
+    async register(userData: { firstname: string, lastname_email: string; password: string }): Promise<AuthResponse> {
       this.authLoading = true;
       this.authError = null;
 
@@ -34,7 +32,6 @@ export const useAuthStore = defineStore("auth", {
       }
     },
 
-    // Log in a user
     async login(credentials: { email: string; password: string }): Promise<AuthResponse> {
       this.authLoading = true;
       this.authError = null;

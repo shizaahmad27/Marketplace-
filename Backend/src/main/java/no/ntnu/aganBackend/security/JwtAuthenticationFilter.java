@@ -34,10 +34,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
   @Override
   public void doFilterInternal(HttpServletRequest request,
-                                  HttpServletResponse response,
-                                  FilterChain filterChain)
+                               HttpServletResponse response,
+                               FilterChain filterChain)
           throws ServletException, IOException {
 
+    // Skip JWT validation for auth endpoints
+    String path = request.getRequestURI();
+    if (path.startsWith("/api/auth/")) {
+      filterChain.doFilter(request, response);
+      return;
+    }
+
+    // Process JWT token for protected endpoints
     String header = request.getHeader("Authorization");
     if (header != null && header.startsWith("Bearer ")) {
       String token = header.substring(7);

@@ -4,30 +4,27 @@ import type { User, AuthResponse } from "@/types/types";
 
 class UserService extends BaseService {
   constructor() {
-    super('users');
+    super('auth');
   }
 
-  // Register a new user
   async register(userData: { email: string; password: string }): Promise<AuthResponse> {
     try {
-      const response = await this.post("/register", userData);
+      const response = await this.post("signIn", userData);
       return response;
     } catch (error: any) {
       throw new Error(error.response?.data?.message || "Registrering feilet");
     }
   }
 
-  // Login a user
   async login(credentials: { email: string; password: string }): Promise<AuthResponse> {
     try {
-      const response = await this.post("/login", credentials);
+      const response = await this.post("login", credentials);
       return response;
     } catch (error: any) {
       throw new Error(error.response?.data?.message || "Innlogging feilet");
     }
   }
 
-  // Fetch user profile
   async getUserProfile(): Promise<User> {
     const token = localStorage.getItem('token');
     if (!token) {
@@ -44,7 +41,6 @@ class UserService extends BaseService {
     }
   }
 
-  // Update user profile
   async updateUserProfile(updatedUserData: User): Promise<User> {
     const token = localStorage.getItem('token');
     if (!token) {
@@ -61,7 +57,6 @@ class UserService extends BaseService {
     }
   }
 
-  // Optional: Add a logout endpoint call if your API requires it
   async logout(): Promise<void> {
     const token = localStorage.getItem('token');
     if (!token) return;
@@ -72,7 +67,6 @@ class UserService extends BaseService {
       });
     } catch (error) {
       console.error("Logout failed:", error);
-      // Still proceed with local logout even if server logout fails
     }
   }
 }
