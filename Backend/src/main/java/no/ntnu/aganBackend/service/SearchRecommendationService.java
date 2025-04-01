@@ -1,12 +1,13 @@
 package no.ntnu.aganBackend.service;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
+import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.model.UserSearchHistory;
 import no.ntnu.aganBackend.repository.ItemRepository;
-import no.ntnu.aganBackend.repository.RecommendedItemRepository;
 import no.ntnu.aganBackend.repository.UserSearchHistoryRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,24 +17,25 @@ import org.springframework.stereotype.Service;
 @Service
 public class SearchRecommendationService {
     private static final Logger logger = LoggerFactory.getLogger(SearchRecommendationService.class);
+    private static final int MAX_SEARCH_HISTORY = 10; // Limit search history processing
 
     @Autowired
     private UserSearchHistoryRepository searchHistoryRepository;
 
     @Autowired
-    private RecommendedItemRepository recommendedItemRepository;
-
-    @Autowired
     private ItemRepository itemRepository;
 
+    // Cache to store dynamically generated recommendations
+    private final Map<Integer, List<Map<String, Object>>> recommendationsCache = new ConcurrentHashMap<>();
+
     /**
-     * Saves a user's search query and generates recommendations based on it.
+     * Saves a user's search query and invalidates cached recommendations.
      *
      * @param userId the ID of the user
      * @param searchQuery the search query string
      * @return true if operation succeeded, false otherwise
      */
-    public boolean saveSearchQueryAndGenerateRecommendations(Integer userId, String searchQuery) {
+    public boolean saveSearchQuery(Integer userId, String searchQuery) {
         try {
             UserSearchHistory searchHistory = new UserSearchHistory();
             searchHistory.setUserId(userId);
@@ -42,36 +44,15 @@ public class SearchRecommendationService {
 
             Long savedId = searchHistoryRepository.saveSearchHistory(searchHistory);
 
+            // Invalidate cached recommendations when user makes a new search
             if (savedId != null) {
-                generateRecommendations(userId, searchQuery);
+                recommendationsCache.remove(userId);
                 return true;
             }
             return false;
         } catch (Exception e) {
             logger.error("Error processing search for user {}: {}", userId, e.getMessage(), e);
             return false;
-        }
-    }
-
-    /**
-     * Generates item recommendations based on a search query.
-     *
-     * @param userId the ID of the user
-     * @param searchQuery the search query to match against items
-     */
-    private void generateRecommendations(Integer userId, String searchQuery) {
-        try {
-            List<Map<String, Object>> matchingItems = itemRepository.findItemsByDescriptionMatch(searchQuery);
-
-            for (Map<String, Object> item : matchingItems) {
-                Integer itemId = ((Number) item.get("id")).intValue();
-
-                if (!recommendedItemRepository.existsByUserIdAndItemId(userId, itemId)) {
-                    recommendedItemRepository.saveRecommendation(userId, itemId);
-                }
-            }
-        } catch (Exception e) {
-            logger.error("Error generating recommendations for user {}: {}", userId, e.getMessage(), e);
         }
     }
 
@@ -86,12 +67,80 @@ public class SearchRecommendationService {
     }
 
     /**
-     * Gets a user's recommended items.
+     * Gets a user's recommended items, generating them on-demand.
      *
      * @param userId the ID of the user
      * @return list of maps containing recommendation details
      */
     public List<Map<String, Object>> getUserRecommendations(Integer userId) {
-        return recommendedItemRepository.findDetailedRecommendationsForUser(userId);
+        // Check if recommendations are cached
+        if (recommendationsCache.containsKey(userId)) {
+            return recommendationsCache.get(userId);
+        }
+
+        // Generate new recommendations
+        List<Map<String, Object>> recommendations = generateRecommendations(userId);
+
+        // Cache the results
+        recommendationsCache.put(userId, recommendations);
+
+        return recommendations;
+    }
+
+    /**
+     * Generates item recommendations based on user's search history.
+     *
+     * @param userId the ID of the user
+     * @return list of recommended items as maps
+     */
+    private List<Map<String, Object>> generateRecommendations(Integer userId) {
+        try {
+            List<UserSearchHistory> searchHistory = searchHistoryRepository
+                .findByUserIdOrderBySearchTimestampDesc(userId)
+                .stream()
+                .limit(MAX_SEARCH_HISTORY)
+                .collect(Collectors.toList());
+
+            Set<Long> recommendedItemIds = new HashSet<>();
+            List<Map<String, Object>> recommendations = new ArrayList<>();
+
+            for (UserSearchHistory history : searchHistory) {
+                List<Map<String, Object>> matchingItems =
+                    itemRepository.findItemsByDescriptionMatch(history.getSearchQuery());
+
+                for (Map<String, Object> item : matchingItems) {
+                    Long itemId = ((Number) item.get("id")).longValue();
+
+                    // Only add if not already in the recommendations
+                    if (recommendedItemIds.add(itemId)) {
+                        Map<String, Object> recommendation = new HashMap<>(item);
+                        recommendation.put("based_on_search", history.getSearchQuery());
+                        recommendation.put("recommendation_date", LocalDateTime.now());
+                        recommendations.add(recommendation);
+                    }
+                }
+            }
+
+            return recommendations;
+        } catch (Exception e) {
+            logger.error("Error generating recommendations for user {}: {}", userId, e.getMessage(), e);
+            return new ArrayList<>();
+        }
+    }
+
+    /**
+     * Clears cached recommendations for all users.
+     */
+    public void clearAllCache() {
+        recommendationsCache.clear();
+    }
+
+    /**
+     * Clears cached recommendations for a specific user.
+     *
+     * @param userId the ID of the user
+     */
+    public void clearUserCache(Integer userId) {
+        recommendationsCache.remove(userId);
     }
 }
