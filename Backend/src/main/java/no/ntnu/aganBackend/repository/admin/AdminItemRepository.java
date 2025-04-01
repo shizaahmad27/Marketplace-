@@ -26,9 +26,9 @@ public class AdminItemRepository {
     String sql = "DELETE FROM items WHERE id = ?";
 
     try {
-      template.update(sql, id);
+      int rowsAffected = template.update(sql, id);
       logger.info("Item with id {} is deleted!", id);
-      return true;
+      return rowsAffected > 0;
     } catch (Exception e) {
       logger.error("Could not delete item with id: {}", id);
       return false;

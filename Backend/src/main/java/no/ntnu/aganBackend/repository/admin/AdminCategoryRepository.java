@@ -75,14 +75,14 @@ public class AdminCategoryRepository {
   }
 
   @NotNull
-  private Boolean applyChanges(Long id, String newDescription, String sql) {
+  private Boolean applyChanges(Long id, String newValue, String sql) {
     try {
-      int rowsAffected = template.update(sql, newDescription, id);
+      int rowsAffected = template.update(sql, newValue, id);
       if (rowsAffected == 0) {
         logger.info("No category found with id {}", id);
         return false;
       }
-      logger.info("Category with id {} is updated to {}!", id, newDescription);
+      logger.info("Category with id {} is updated to {}!", id, newValue);
       return true;
     } catch (Exception e) {
       logger.error("Could not update category with id: {}", id);
