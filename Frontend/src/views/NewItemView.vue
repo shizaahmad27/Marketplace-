@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useCategoryStore } from '@/stores/categoryStore'
 import { useItemStore } from '@/stores/itemStore'
 import type { Item } from "@/types/types";
@@ -10,22 +10,36 @@ const categoryStore = useCategoryStore()
 const itemTitle = ref('')
 const itemDescription = ref('')
 const itemPrice = ref<number | null>(null)
-const itemLong = ref()
-const itemLat = ref()
-const selectedCategory = ref<number | null>(null)
+const itemLong = ref<number | null>(null)
+const itemLat = ref<number | null>(null)
 
-const selectedImage = ref<string | null>(null) // Forhåndsvisning av bildet
-const imageFile = ref<File | null>(null) // Lagre filen
+// New location fields
+const streetAddress = ref('')
+const postalCode = ref('')
+const city = ref('')
+const country = ref('Norway') // Default to Norway
+
+const selectedCategory = ref<number | null>(null)
+const selectedImage = ref<string | null>(null)
+const imageFile = ref<File | null>(null)
+const locationError = ref('')
+const isAddressConverting = ref(false)
 
 const categories = computed(() => categoryStore.categories)
+
+onMounted(() => {
+  // Load categories if needed
+  if (categories.value.length === 0) {
+    categoryStore.fetchCategories()
+  }
+})
 
 const handleImageUpload = (event: Event) => {
   const file = (event.target as HTMLInputElement).files?.[0]
   if (file) {
     imageFile.value = file
-    selectedImage.value = URL.createObjectURL(file) // Preview image
+    selectedImage.value = URL.createObjectURL(file)
 
-    // Convert file to Base64 for storage
     const reader = new FileReader()
     reader.readAsDataURL(file)
     reader.onload = () => {
@@ -39,31 +53,101 @@ const removeImage = () => {
   imageFile.value = null
 }
 
-// Sørger for at prisen kun inneholder tall
 const formatPrice = () => {
   if (itemPrice.value !== null) {
     itemPrice.value = Number(itemPrice.value.toString().replace(/\D/g, ''))
   }
 }
 
-// Utvider tekstfeltet dynamisk basert på innhold
 const adjustHeight = (event: Event) => {
   const textarea = event.target as HTMLTextAreaElement
   textarea.style.height = 'auto'
   textarea.style.height = `${textarea.scrollHeight}px`
 }
 
-// Post item til store
-const postItem = () => {
+// Convert address to coordinates using Nominatim API (OpenStreetMap)
+const convertAddressToCoordinates = async (): Promise<boolean> => {
+  isAddressConverting.value = true
+  locationError.value = ''
+
+  if (!streetAddress.value || !city.value) {
+    locationError.value = 'Please enter at least street and city'
+    isAddressConverting.value = false
+    return false
+  }
+
+  try {
+    const query = `${streetAddress.value}, ${postalCode.value} ${city.value}, ${country.value}`
+    const encodedQuery = encodeURIComponent(query)
+    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedQuery}&limit=1`
+
+    const response = await fetch(url, {
+      headers: {
+        'Accept': 'application/json',
+        'User-Agent': 'YourApp/1.0' // Required by Nominatim ToS
+      }
+    })
+
+    if (!response.ok) {
+      throw new Error('Network response was not ok')
+    }
+
+    const data = await response.json()
+
+    if (data && data.length > 0) {
+      itemLat.value = parseFloat(data[0].lat)
+      itemLong.value = parseFloat(data[0].lon)
+      isAddressConverting.value = false
+      return true
+    } else {
+      locationError.value = 'Address not found. Please check and try again.'
+      isAddressConverting.value = false
+      return false
+    }
+  } catch (error) {
+    console.error('Error converting address:', error)
+    locationError.value = 'Error converting address to coordinates'
+    isAddressConverting.value = false
+    return false
+  }
+}
+
+const testGeocoding = async () => {
+  // Test with a known address
+  streetAddress.value = "Høgskoleringen 5"
+  postalCode.value = "7034"
+  city.value = "Trondheim"
+  country.value = "Norway"
+
+  const success = await convertAddressToCoordinates()
+
+  if (success) {
+    console.log(" Geocoding works correctly!")
+    console.log(`Address: ${streetAddress.value}, ${postalCode.value} ${city.value}, ${country.value}`)
+    console.log(`Coordinates: ${itemLat.value}, ${itemLong.value}`)
+  } else {
+    console.log(" Geocoding failed")
+    console.log("Error:", locationError.value)
+  }
+}
+
+const postItem = async () => {
   if (!itemTitle.value || !itemDescription.value || itemPrice.value === null || !selectedCategory.value || !selectedImage.value) {
-    alert('Please fill out all fields!')
+    alert('Please fill out all required fields!')
+    return
+  }
+
+  // Convert address to coordinates
+  const locationSuccess = await convertAddressToCoordinates()
+  if (!locationSuccess) {
+    alert('Could not determine location coordinates. Please check the address.')
     return
   }
 
   const selectedCategoryObject = categoryStore.categories.find(cat => cat.id === selectedCategory.value)
 
   if (!selectedCategoryObject) {
-    alert('Ugyldig kategori valgt!')
+    alert('Invalid category selected!')
     return
   }
 
@@ -74,94 +158,144 @@ const postItem = () => {
     price: itemPrice.value,
     archived: false,
     status: "available",
-    category: selectedCategoryObject,  // Send the full category object
-    location: { id: 0, longitude: itemLong.value, latitude: itemLat.value },
+    category: selectedCategoryObject,
+    location: {
+      id: 0,
+      longitude: itemLong.value!,
+      latitude: itemLat.value!
+    },
     seller: { id: 1, username: "testUser", email: "test@example.com", role: "USER" }
   }
 
   itemStore.addItem(newItem);
+  alert('Item posted successfully!')
 
-  alert('Add posted!')
-
+  // Reset form
   itemTitle.value = ''
   itemDescription.value = ''
   itemPrice.value = null
   selectedCategory.value = null
   selectedImage.value = null
+  streetAddress.value = ''
+  postalCode.value = ''
+  city.value = ''
+  itemLong.value = null
+  itemLat.value = null
 }
 
-// TODO: Implementer forhåndsvisning av annonsen
-const previewItem = () => {
+const previewItem = async () => {
+  await convertAddressToCoordinates()
   console.log({
     title: itemTitle.value,
     description: itemDescription.value,
     price: itemPrice.value,
     imageUrl: selectedImage.value,
-    categoryId: selectedCategory.value
+    categoryId: selectedCategory.value,
+    address: `${streetAddress.value}, ${postalCode.value} ${city.value}, ${country.value}`,
+    coordinates: {
+      latitude: itemLat.value,
+      longitude: itemLong.value
+    }
   })
 }
 </script>
 
 <template>
-  <div class="image-upload">
-    <label for="file-input" class="upload-label">Upload image</label>
-    <input id="file-input" type="file" accept="image/*" @change="handleImageUpload" class="file-input" />
+  <div class="form-container">
+    <div class="image-upload">
+      <label for="file-input" class="upload-label">Upload image</label>
+      <input id="file-input" type="file" accept="image/*" @change="handleImageUpload" class="file-input" />
 
-    <div v-if="selectedImage" class="preview-container">
-      <img :src="selectedImage" alt="Preview" class="preview-image" />
-      <button @click="removeImage" class="remove-button">Remove</button>
+      <div v-if="selectedImage" class="preview-container">
+        <img :src="selectedImage" alt="Preview" class="preview-image" />
+        <button @click="removeImage" class="remove-button">Remove</button>
+      </div>
     </div>
-  </div>
 
-  <div class="input-container">
-    <label for="title-input">Title</label>
-    <input id="title-input" v-model="itemTitle" type="text" class="input-field" />
-  </div>
-
-  <div class="description-container">
-    <label for="description-input">Description</label>
-    <textarea id="ad-description" v-model="itemDescription" @input="adjustHeight" class="description-textarea"></textarea>
-  </div>
-
-  <div class="category-select">
-    <label for="category">Category</label>
-    <select id="category" v-model="selectedCategory" class="dropdown">
-      <option v-for="category in categories" :key="category.id" :value="category.id">
-        {{ category.name }}
-      </option>
-    </select>
-  </div>
-
-  <div class="price-input-container">
-    <label for="price">Price</label>
-    <div class="price-wrapper">
-      <input id="price" v-model="itemPrice" @input="formatPrice" type="text" placeholder="0" class="price-input" />
-      <span class="currency">kr</span>
+    <div class="input-container">
+      <label for="title-input">Title*</label>
+      <input id="title-input" v-model="itemTitle" type="text" class="input-field" />
     </div>
-  </div>
 
-  <div class="input-container">
-    <label for="long-input">Longitude</label>
-    <input id="long-input" v-model="itemLong" type="text" class="input-field" />
-  </div>
+    <div class="description-container">
+      <label for="description-input">Description*</label>
+      <textarea id="ad-description" v-model="itemDescription" @input="adjustHeight" class="description-textarea"></textarea>
+    </div>
 
-  <div class="input-container">
-    <label for="lat-input">Latitude</label>
-    <input id="lat-input" v-model="itemLat" type="text" class="input-field" />
-  </div>
+    <div class="category-select">
+      <label for="category">Category*</label>
+      <select id="category" v-model="selectedCategory" class="dropdown">
+        <option value="" disabled selected>Select a category</option>
+        <option v-for="category in categories" :key="category.id" :value="category.id">
+          {{ category.name }}
+        </option>
+      </select>
+    </div>
 
-  <div class="button-container">
-    <button @click="postItem" class="button">Post</button>
-    <button @click="previewItem" class="button">Preview</button>
+    <div class="price-input-container">
+      <label for="price">Price*</label>
+      <div class="price-wrapper">
+        <input id="price" v-model="itemPrice" @input="formatPrice" type="text" placeholder="0" class="price-input" />
+        <span class="currency">kr</span>
+      </div>
+    </div>
+
+    <div class="location-section">
+      <h3>Location</h3>
+
+      <div class="input-container">
+        <label for="street-address">Street Address*</label>
+        <input id="street-address" v-model="streetAddress" type="text" class="input-field" placeholder="Storgata 1" />
+      </div>
+
+      <div class="input-container">
+        <label for="postal-code">Postal Code</label>
+        <input id="postal-code" v-model="postalCode" type="text" class="input-field" placeholder="0157" />
+      </div>
+
+      <div class="input-container">
+        <label for="city">City*</label>
+        <input id="city" v-model="city" type="text" class="input-field" placeholder="Oslo" />
+      </div>
+
+      <div class="input-container">
+        <label for="country">Country</label>
+        <input id="country" v-model="country" type="text" class="input-field" />
+      </div>
+
+      <div v-if="locationError" class="error-message">
+        {{ locationError }}
+      </div>
+
+      <div v-if="itemLat && itemLong" class="coordinates-display">
+        <small>Coordinates: {{ itemLat }}, {{ itemLong }}</small>
+      </div>
+    </div>
+
+    <div class="button-container">
+      <button @click="postItem" class="button post-button" :disabled="isAddressConverting">
+        <span v-if="isAddressConverting">Processing...</span>
+        <span v-else>Post Item</span>
+      </button>
+      <button @click="previewItem" class="button preview-button">Preview</button>
+      <button @click="testGeocoding" class="button test-button">Test Geocoding</button>
+
+    </div>
   </div>
 </template>
 
 <style scoped>
+.form-container {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
 .input-container {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-width: 300px;
+  margin-bottom: 16px;
 }
 
 .input-field {
@@ -175,6 +309,7 @@ const previewItem = () => {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  margin-bottom: 20px;
 }
 
 .upload-label {
@@ -214,25 +349,26 @@ const previewItem = () => {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-width: 400px;
+  margin-bottom: 16px;
 }
 
 .description-textarea {
   width: 100%;
-  min-height: 50px; /* Startstørrelse */
-  max-height: 300px; /* Sett en maksgrense om ønskelig */
+  min-height: 50px;
+  max-height: 300px;
   padding: 10px;
   border: 1px solid #ccc;
   border-radius: 4px;
   font-size: 16px;
-  resize: none; /* Forhindrer manuell justering, siden vi gjør det automatisk */
-  overflow: hidden; /* Skjuler rullefelt inntil det er nødvendig */
+  resize: none;
+  overflow: hidden;
 }
 
 .category-select {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  margin-bottom: 16px;
 }
 
 .dropdown {
@@ -246,7 +382,7 @@ const previewItem = () => {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-width: 200px;
+  margin-bottom: 16px;
 }
 
 .price-wrapper {
@@ -271,5 +407,68 @@ const previewItem = () => {
   font-size: 16px;
   margin-left: 5px;
   color: #333;
+}
+
+.location-section {
+  margin: 20px 0;
+  padding: 15px;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  background-color: #f9f9f9;
+}
+
+.location-section h3 {
+  margin-top: 0;
+  margin-bottom: 15px;
+  color: #333;
+}
+
+.coordinates-display {
+  margin-top: 10px;
+  color: #666;
+}
+
+.error-message {
+  color: red;
+  margin: 10px 0;
+  font-size: 14px;
+}
+
+.button-container {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.post-button {
+  background-color: #4CAF50;
+  color: white;
+}
+
+.post-button:hover {
+  background-color: #45a049;
+}
+
+.post-button:disabled {
+  background-color: #cccccc;
+  cursor: not-allowed;
+}
+
+.preview-button {
+  background-color: #2196F3;
+  color: white;
+}
+
+.preview-button:hover {
+  background-color: #0b7dda;
 }
 </style>
