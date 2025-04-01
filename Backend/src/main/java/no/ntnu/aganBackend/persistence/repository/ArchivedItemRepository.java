@@ -1,4 +1,4 @@
-package no.ntnu.aganBackend.repository;
+package no.ntnu.aganBackend.persistence.repository;
 
 import no.ntnu.aganBackend.model.Item;
 import org.slf4j.Logger;
@@ -7,10 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 
 @Repository
 public class ArchivedItemRepository {

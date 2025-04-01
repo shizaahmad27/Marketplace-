@@ -3,6 +3,8 @@ package no.ntnu.aganBackend.repository;
 import no.ntnu.aganBackend.model.Message;
 import no.ntnu.aganBackend.model.Role;
 import no.ntnu.aganBackend.model.User;
+import no.ntnu.aganBackend.persistence.repository.MessageRepository;
+import no.ntnu.aganBackend.persistence.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

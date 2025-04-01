@@ -5,10 +5,9 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
-import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.model.UserSearchHistory;
-import no.ntnu.aganBackend.repository.ItemRepository;
-import no.ntnu.aganBackend.repository.UserSearchHistoryRepository;
+import no.ntnu.aganBackend.persistence.repository.ItemRepository;
+import no.ntnu.aganBackend.persistence.repository.UserSearchHistoryRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;

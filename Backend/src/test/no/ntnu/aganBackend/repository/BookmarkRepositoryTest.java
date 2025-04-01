@@ -6,6 +6,7 @@ import no.ntnu.aganBackend.model.Bookmark;
 import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.model.Role;
 import no.ntnu.aganBackend.model.User;
+import no.ntnu.aganBackend.persistence.repository.BookmarkRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

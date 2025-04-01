@@ -5,8 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import no.ntnu.aganBackend.model.Role;
 import no.ntnu.aganBackend.model.User;
-import no.ntnu.aganBackend.repository.UserRepository;
-import no.ntnu.aganBackend.service.CustomUserDetailsService;
+import no.ntnu.aganBackend.persistence.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;

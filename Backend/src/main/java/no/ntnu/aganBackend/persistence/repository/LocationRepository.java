@@ -1,4 +1,4 @@
-package no.ntnu.aganBackend.repository;
+package no.ntnu.aganBackend.persistence.repository;
 
 import java.util.List;
 import java.util.Map;

@@ -3,7 +3,7 @@ package no.ntnu.aganBackend.service;
 import no.ntnu.aganBackend.model.Bookmark;
 import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.model.User;
-import no.ntnu.aganBackend.repository.BookmarkRepository;
+import no.ntnu.aganBackend.persistence.repository.BookmarkRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
