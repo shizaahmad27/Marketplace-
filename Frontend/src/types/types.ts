@@ -4,15 +4,21 @@ export interface Category {
   slug: string
 }
 
-export interface Item{
-  id?: number
-  title: string
-  description: string
-  price: number
-  categoryId: number
-  imageUrl?: string
-  long: number
-  lat: number
+export interface Item {
+  id: number;
+  name: string;
+  briefDescription: string;
+  fullDescription: string;
+  price: number;
+  archived: boolean;
+  archivedDate: Date | null;
+  status: Status;
+}
+
+export enum Status {
+  AVAILABLE = "AVAILABLE",
+  RESERVED = "RESERVED",
+  SOLD = "SOLD"
 }
 
 export interface User {
