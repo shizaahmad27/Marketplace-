@@ -70,7 +70,7 @@ const postItem = () => {
     lat: itemLat.value
   }
 
-  itemStore.addItem(newItem)
+  await itemStore.addItem(newItem)
 
   alert('Annonse opprettet!')
 
