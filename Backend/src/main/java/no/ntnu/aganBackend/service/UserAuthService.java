@@ -1,61 +1,54 @@
 package no.ntnu.aganBackend.service;
 
 import no.ntnu.aganBackend.model.Role;
-import no.ntnu.aganBackend.repository.UserRepository;
+import no.ntnu.aganBackend.model.User;
 import no.ntnu.aganBackend.persistence.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import no.ntnu.aganBackend.model.User;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * <h1>UserAuthService</h1>
- *
- * Description:
- *
- * <p>The UserAuthService class handles business logic for user registration and authentication.
- * It provides methods for creating, reading, updating, and deleting users.</p>
- *
+ * The type User auth service.
  */
-
 @Service
 public class UserAuthService {
 
   private static final Logger logger = LoggerFactory.getLogger(UserAuthService.class);
 
-
   private final UserRepository userRepository;
+  private CustomUserDetailsService userDetailsService;
   private final PasswordEncoder passwordEncoder;
 
   /**
-   * Constructs a new UserAuthService with the specified repository and password encoder.
+   * Instantiates a new User auth service.
    *
-   * @param userRepository the user repository for database access.
-   * @param passwordEncoder the password encoder used for hashing passwords.
+   * @param userRepository  the user repository
+   * @param passwordEncoder the password encoder
    */
   @Autowired
   public UserAuthService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
     this.userRepository = userRepository;
     this.passwordEncoder = passwordEncoder;
+
+    this.userDetailsService = new CustomUserDetailsService(userRepository);
   }
 
   /**
-   * Registers a new user if the email is not already in use.
-   * The password is hashed before it is stored in the database.
+   * Register user.
    *
-   * @param firstname the user's first name
-   * @param lastname  the user's last name
-   * @param username  the user's chosen username
-   * @param password  the user's raw password
-   * @param email     the user's email address
-   * @throws IllegalArgumentException if the email is already in use.
+   * @param firstname the firstname
+   * @param lastname  the lastname
+   * @param username  the username
+   * @param password  the password
+   * @param email     the email
    */
   @Transactional
-  public void registerUser(String firstname, String lastname, String username, String password, String email) {
+  public void registerUser(String firstname, String lastname, String username, String password,
+                           String email) {
     existsByEmail(email);
 
     String hashedPassword = passwordEncoder.encode(password);
@@ -71,15 +64,41 @@ public class UserAuthService {
       user.setId(generatedId);
       logger.info("User registered successfully with id: {} for email: {}", generatedId, password);
     }
-
   }
 
+  /**
+   * Checks if the user exists by their email address
+   *
+   * @param email the email of the user.
+   */
   private void existsByEmail(String email) {
     if (userRepository.existsByEmail(email)) {
       logger.warn("Attempted registration with an email already in use: {}", email);
       throw new IllegalArgumentException("The email is already in use");
     }
+  }
 
+  /**
+   * Login user.
+   * @param email the email of the user to  log in
+   * @param password the password of the user
+   * @return the User with full details
+   */
+
+  public User login(String email, String password) {
+    try {
+      UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+      if (!passwordEncoder.matches(password, userDetails.getPassword())) {
+        throw new IllegalArgumentException("Invalid password");
+      }
+      if (!userRepository.existsByEmail(email)) {
+        throw new IllegalArgumentException("User with email {} does not exist");
+      }
+      return userRepository.findUserByEmail(email);
+    } catch (Exception e) {
+      logger.error("Login failed for email: {}", email);
+      throw new IllegalArgumentException("Login failed");
+    }
   }
 
 
