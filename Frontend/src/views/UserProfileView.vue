@@ -1,10 +1,23 @@
 <template>
   <div>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <header>
       <div class="app-name">Your Profile</div>
       <nav>
         <div class="menu-icons">
-          <button class="edit-button" @click="editProfile">Edit Profile</button>
+          <button class="edit-button" @click="showModalFunc">
+            <span class="material-icons">edit</span> Edit Profile</button>
+          <button class="logout-button" @click="logout">
+            <span class="material-icons">exit_to_app</span>
+            Log out
+          </button>
+          <div v-if="showModal" class="modal-backdrop">
+            <edit-user-profile-component
+              @cancel="closeModal"
+              @handleSubmit="handleSubmitfunc"
+              :errorMessage="errorMessage"
+            />
+          </div>
         </div>
       </nav>
     </header>
@@ -25,9 +38,24 @@
           </div>
         </div>
         <aside class="profile-section">
-          <div class="profile-photo"></div>
-          <h3>{{ user.name }}</h3>
-          <p>{{ user.details }}</p>
+          <div>
+            <div class="image-wrapper" @mouseover="hover = true" @mouseleave="hover = false">
+              <img class="img" :src=" '/images/profilePage/profile-pic.jpg'" alt="Profile" @click="triggerFileInput"/>
+              <div class="edit-overlay" v-show="hover && !isUploading" @click="triggerFileInput">Edit</div>
+            </div>
+            <input
+              type="file"
+              ref="fileInput"
+              @change="updateProfilePicture"
+              :disabled="isUploading"
+              style="display: none;"
+              accept="image/png, image/jpeg, image/gif, image/jpg"
+            />
+            <div v-if="isUploading" class="loading-indicator">Laster opp...</div>
+            <h2>Username: </h2>
+            <p>Email: </p>
+            <p>User details: </p>
+          </div>
         </aside>
       </section>
     </main>
