@@ -9,6 +9,15 @@ html, body {
   overflow-y: auto; /* Ensure vertical scrolling works */
 }
 
+.content-wrapper {
+  padding-top: 80px; /* Fixed space for navbar */
+  padding-left: 2rem;
+  padding-right: 2rem;
+  padding-bottom: 2rem;
+  margin: 0 auto;
+}
+
+
 #app {
   width: 100%;
   max-width: 100%;

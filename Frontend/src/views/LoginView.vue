@@ -1,13 +1,13 @@
 <template>
   <div class="login-container">
     <div class="login-form-container">
-      <h1>Log in</h1>
+      <h1>{{ t('auth.login.title') }}</h1>
       <img src="/images/logo/AGAN.jng.webp" alt="Loading" class="spinner-image" ref="spinner">
 
       <form @submit.prevent="onLogin">
         <InputComponent
           field-id="email-field"
-          placeholder="Email"
+          :placeholder="t('auth.login.email')"
           v-model="email"
           :isPassword="false"
           :is-valid="isEmailValid"
@@ -15,7 +15,7 @@
         />
         <InputComponent
           field-id="password-field"
-          placeholder="Password"
+          :placeholder="t('auth.login.password')"
           v-model="password"
           :isPassword="true"
           :is-valid="isPasswordValid"
@@ -24,13 +24,13 @@
 
         <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
 
-        <button class="login" :disabled="isLoggingIn" type="submit">Log in </button>
+        <button class="login" :disabled="isLoggingIn" type="submit">{{ t('auth.login.loginButton') }}</button>
 
-        <p class="forgot-password-link" @click="onForgotPassword">Forgot password?</p>
+        <p class="forgot-password-link" @click="onForgotPassword">{{ t('auth.login.forgotPassword') }}</p>
 
         <div class="signup-container">
-          <p>Dont have an account?</p>
-          <p class="login-link" @click="onRegisterUser">Register user</p>
+          <p>{{ t('auth.login.noAccount') }}</p>
+          <p class="login-link" @click="onRegisterUser">{{ t('auth.login.register') }}</p>
         </div>
       </form>
     </div>
@@ -41,9 +41,11 @@
 import {computed, onMounted, ref} from 'vue';
 import { useRouter } from "vue-router";
 import { useAuthStore } from '@/stores/auth';
+import { useI18n } from 'vue-i18n';
 import InputComponent from '@/components/input/InputComponent.vue';
 import '@/assets/LoginView.css'
 
+const { t } = useI18n();
 const email = ref<string>('');
 const password = ref<string>('');
 const errorMessage = ref<string>('');
@@ -58,14 +60,14 @@ const isPasswordValid = computed(() => password.value.length >= 8 && /[0-9]|[\W]
 const emailValidationRules = computed(() => ({
   pattern: {
     validator: (value: string) => /^\S+@\S+\.\S+$/.test(value),
-    message: 'E-postadressen er ikke gyldig',
+    message: t('auth.validation.emailFormat'),
   }
 }));
 
 const passwordValidationRules = computed(() => ({
   pattern : {
     validator: (value: string) => /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/.test(value),
-    message: 'Passord er påkrevd',
+    message: t('auth.validation.passwordRequired'),
   }
 }));
 
@@ -80,7 +82,7 @@ const handleError = (message: string) => {
 
 const validateFields = (): boolean => {
   if (!email.value.trim() || !password.value.trim()) {
-    handleError("All fields are required");
+    handleError(t('auth.login.allFieldsRequired'));
     return false;
   }
   return true;
@@ -92,7 +94,7 @@ const loginUser = async (): Promise<boolean> => {
     return !!response;
   } catch (error) {
     console.error('Login error:', error);
-    handleError(authStore.authError || "An error occurred during login");
+    handleError(authStore.authError || t('auth.login.loginError'));
     return false;
   }
 };
@@ -102,7 +104,7 @@ const handlePostLogin = async (loginSuccessful: boolean): Promise<void> => {
     await authStore.checkAuth();
     await router.push('/home');
   } else {
-    handleError(authStore.authError || "An error occurred during login");
+    handleError(authStore.authError || t('auth.login.loginError'));
   }
 }
 
@@ -130,6 +132,4 @@ const onForgotPassword = (): void => {
 const onRegisterUser = (): void => {
   router.push('/register');
 };
-
-
 </script>

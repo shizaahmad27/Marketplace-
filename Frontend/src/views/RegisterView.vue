@@ -1,12 +1,12 @@
 <template>
   <div class="wrapper-container">
     <div class="registration-container">
-      <h1>Opprett bruker</h1>
+      <h1>{{ t('auth.register.title') }}</h1>
 
       <form @submit.prevent="submitForm">
         <InputComponent
           field-id="first-name-field"
-          placeholder="Firstname"
+          :placeholder="t('auth.register.firstname')"
           v-model="user.firstname"
           :is-password="false"
           :isValid="isFirstnameValid"
@@ -14,7 +14,7 @@
         />
         <InputComponent
           field-id="last-name-field"
-          placeholder="Lastname"
+          :placeholder="t('auth.register.lastname')"
           v-model="user.lastname"
           :is-password="false"
           :isValid="isLastnameValid"
@@ -22,7 +22,7 @@
         />
         <InputComponent
           field-id="username-field"
-          placeholder="Username"
+          :placeholder="t('auth.register.username')"
           v-model="user.username"
           :is-password="false"
           :isValid="isUsernameValid"
@@ -30,7 +30,7 @@
         />
         <InputComponent
           field-id="email-field"
-          placeholder="Email"
+          :placeholder="t('auth.register.email')"
           v-model="user.email"
           :is-password="false"
           :isValid="isEmailValid"
@@ -38,7 +38,7 @@
         />
         <InputComponent
           field-id="password-field"
-          placeholder="Password"
+          :placeholder="t('auth.register.password')"
           v-model="user.password"
           :isPassword="true"
           :isValid="isPasswordValid"
@@ -46,7 +46,7 @@
         />
         <InputComponent
           field-id="confirm-password-field"
-          placeholder="Confirm Password"
+          :placeholder="t('auth.register.confirmPassword')"
           v-model="user.confirmPassword"
           :isPassword="true"
           :isValid="isConfirmPasswordValid"
@@ -63,12 +63,12 @@
 
         <button type="submit" class="registration-button" :disabled="loading">
           <span v-if="loading" class="spinner"></span>
-          <span v-else>Register User</span>
+          <span v-else>{{ t('auth.register.registerButton') }}</span>
         </button>
 
         <div class="alreadyHaveAUser-container">
-          <p class="signup-text">Already signed up?</p>
-          <p class="signup-link" @click="navigateToLogin">Log in</p>
+          <p class="signup-text">{{ t('auth.register.alreadyUser') }}</p>
+          <p class="signup-link" @click="navigateToLogin">{{ t('auth.register.login') }}</p>
         </div>
       </form>
     </div>
@@ -79,12 +79,14 @@
 import { onMounted, reactive, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import { useI18n } from 'vue-i18n';
 import PasswordValidationComponent from "@/components/register/PasswordValidationComponent.vue";
 import InputComponent from "@/components/input/InputComponent.vue";
 import '@/assets/RegisterView.css';
 
 const router = useRouter();
 const authStore = useAuthStore();
+const { t } = useI18n();
 
 const user = reactive({
   firstname: '',
@@ -111,53 +113,53 @@ const isEmailValid = computed(() => /^\S+@\S+\.\S+$/.test(user.email));
 const isPasswordValid = computed(() => user.password.length >= 8 && /[0-9]|[\W]/.test(user.password));
 const isConfirmPasswordValid = computed(() => user.password === user.confirmPassword);
 
-const usernameValidationRules: Record<string, { message: string; validator: (v: string) => boolean }> = {
+const usernameValidationRules = computed(() => ({
   required: {
-    message: 'Name is required',
+    message: t('auth.validation.nameRequired'),
     validator: (v: string) => !!v.trim(),
   },
   length: {
-    message: 'Name must be at least 3 characters long',
+    message: t('auth.validation.nameLength'),
     validator: (v: string) => v.length >= 3,
   },
-};
+}));
 
-const emailValidationRules: Record<string, { message: string; validator: (v: string) => boolean }> = {
+const emailValidationRules = computed(() => ({
   required: {
-    message: 'Email is required',
+    message: t('auth.validation.emailRequired'),
     validator: (v: string) => !!v.trim(),
   },
   emailFormat: {
-    message: 'Email must be in a valid format',
+    message: t('auth.validation.emailFormat'),
     validator: (v: string) => /^\S+@\S+\.\S+$/.test(v),
   },
-};
+}));
 
-const passwordValidationRules: Record<string, { message: string; validator: (v: string) => boolean }> = {
+const passwordValidationRules = computed(() => ({
   required: {
-    message: 'Password is required',
+    message: t('auth.validation.passwordRequired'),
     validator: (v: string) => !!v.trim(),
   },
   length: {
-    message: 'Password must be at least 8 characters long',
+    message: t('auth.validation.passwordLength'),
     validator: (v: string) => v.length >= 8,
   },
   symbolOrNumber: {
-    message: 'Password must contain at least one number or special character',
+    message: t('auth.validation.passwordCharacters'),
     validator: (v: string) => /[0-9]|[\W]/.test(v),
   },
-};
+}));
 
-const confirmPasswordValidationRules: Record<string, { message: string; validator: (v: string) => boolean }> = {
+const confirmPasswordValidationRules = computed(() => ({
   required: {
-    message: 'Confirm password is required',
+    message: t('auth.validation.confirmPasswordRequired'),
     validator: (v: string) => !!v.trim(),
   },
   matchPassword: {
-    message: 'Passwords do not match',
+    message: t('auth.validation.passwordsMatch'),
     validator: (v: string) => v === user.password,
   },
-};
+}));
 
 const validateForm = () => {
   return isFirstnameValid.value &&
@@ -180,7 +182,7 @@ const stopLoading = () => {
 
 const handleError = (error: any) => {
   console.error("Registration error:", error);
-  errorMessage.value = "An error occurred during registration. Please try again.";
+  errorMessage.value = t('auth.register.registrationError');
 }
 
 const handleSuccess = async () => {
@@ -189,7 +191,7 @@ const handleSuccess = async () => {
 
 const submitForm = async () => {
   if (!validateForm()) {
-    errorMessage.value = "Please fill out all fields correctly!";
+    errorMessage.value = t('auth.register.formValidation');
     return;
   }
 
@@ -203,7 +205,7 @@ const submitForm = async () => {
     if (result && (result.message?.includes("success") || result.status === 200)) {
       await handleSuccess();
     } else {
-      errorMessage.value = "Registration failed. Please try again.";
+      errorMessage.value = t('auth.register.registrationFailed');
       console.error("Failed with result:", result);
     }
   } catch (error) {
@@ -216,5 +218,4 @@ const submitForm = async () => {
 const navigateToLogin = () => {
   router.push('/login');
 };
-
 </script>
