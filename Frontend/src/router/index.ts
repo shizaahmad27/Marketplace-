@@ -8,7 +8,6 @@ import NewItemView from "@/views/NewItemView.vue";
 import MessageView from "@/views/MessageView.vue";
 import UserProfileView from "@/views/UserProfileView.vue"
 import CategoryItemView from "@/views/CategoryItemView.vue"
-import EditUserProfileView from "@/views/EditUserProfileView.vue";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -56,11 +55,6 @@ const router = createRouter({
       path: '/category/:slug',
       name: 'CategoryItemView',
       component: CategoryItemView // Endret fra CategoryPage
-    },
-    {
-      path: '/edit-profile',
-      name: 'edit-profile',
-      component: EditUserProfileView
     }
   ]
 })
