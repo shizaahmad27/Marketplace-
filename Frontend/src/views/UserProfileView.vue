@@ -35,11 +35,19 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
-import { useRouter } from "vue-router";
+import {onMounted, ref} from 'vue';
+import {useRouter} from "vue-router";
 import userService from '@/services/user/userService';
-
+import EditUserProfileComponent from "@/components/userProfile/EditUserProfileComponent.vue";
+import {useAuthStore} from "@/stores/auth";
+const authStore = useAuthStore();
+const fileInput = ref(null);
+const hover = ref(false);
 const router = useRouter();
+const showModal = ref(false);
+const isUploading = ref(false);
+let errorOccurred = false;
+const errorMessage = ref('');
 
 const user = ref({ name: '', details: '' });
 const userPosts = ref([
