@@ -10,9 +10,6 @@
         <div class="content-wrapper">
           <!-- Router view or other content goes here -->
           <RouterView />
-          <LanguageSelector class="language-selector" />
-          <h1>{{ $t('general.welcome') }}</h1>
-
         </div>
       </div>
     </template>

@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import NotificationList from './NotificationList.vue';
+import LanguageSelector from './LanguageSelector.vue';
 
 defineOptions({
   name: 'Navbar',
@@ -96,14 +97,19 @@ const goToLoginPage = () => {
         <i class="fas fa-user"></i>
         <span class="button-text">{{ t('navbar.profile') }}</span>
       </button>
-
       <button
         class="nav-button"
         :class="{ 'active': $route.name === 'login' }"
         @click="goToLoginPage">
         <i class="fas fa-sign-in-alt"></i>
-        <span>{{ t('navbar.login') }}</span>
+        <span class="button-text">{{ t('navbar.login') }}</span>
       </button>
+      <div class="nav-button language-nav-button">
+        <i class="fas fa-globe"></i>
+        <LanguageSelector class="desktop-language-selector" />
+      </div>
+
+
     </div>
 
     <!-- Mobile dropdown menu -->
@@ -128,23 +134,29 @@ const goToLoginPage = () => {
         <i class="fas fa-sign-in-alt"></i>
         <span>{{ t('navbar.login') }}</span>
       </button>
+
+      <!-- Language selector in mobile menu -->
+      <div class="nav-button language-nav-button">
+        <i class="fas fa-globe"></i>
+        <LanguageSelector class="mobile-language-selector" />
+      </div>
     </div>
   </nav>
 
   <NotificationList v-if="isNotificationsVisible" @close="isNotificationsVisible = false" />
 </template>
+
 <style scoped>
 .navbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 1rem;
-  background-color: var(--color-background);
+  background-color: #ffffff;
   position: fixed;
-  width: 100%;      /* Ensure it takes full width */
+  width: 100%;
   box-sizing: border-box;
   z-index: 9999;
-
 }
 
 .navbar-left {
@@ -176,13 +188,64 @@ const goToLoginPage = () => {
 }
 
 .nav-button i {
-  font-size: 1.25rem;  /* Larger icons */
+  font-size: 1.25rem;
 }
 
 /* Desktop menu - right side container */
 .desktop-menu {
   display: flex;
   align-items: center;
+}
+
+/* Language selector wrapper for consistent styling */
+.language-wrapper {
+  margin: 0 0.75rem;
+  display: flex;
+  align-items: center;
+}
+
+.navbar-language-selector {
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.navbar-language-selector :deep(.language-selector) {
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.navbar-language-selector :deep(.language-selector select) {
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+  border: none;
+  background-color: transparent;
+  cursor: pointer;
+  border-radius: 4px;
+  transition: background-color 0.2s;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath fill='%23333' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  padding-right: 2rem;
+}
+
+.navbar-language-selector :deep(.language-selector select:hover) {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.navbar-language-selector :deep(.language-selector select:focus) {
+  outline: none;
+  background-color: rgba(0, 0, 0, 0.08);
+}
+
+/* Style the globe icon if needed */
+.navbar-language-selector :deep(.language-selector i.fas.fa-globe) {
+  margin-right: 0.5rem;
+  font-size: 1.25rem;
+  color: #333;
 }
 
 /* Custom hamburger icon */
@@ -225,7 +288,7 @@ const goToLoginPage = () => {
   top: 100%;
   right: 0;
   left: 0;
-  background-color: var(--color-background);
+  background-color: #ffffff;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   flex-direction: column;
   max-height: none;
@@ -233,17 +296,6 @@ const goToLoginPage = () => {
   overflow-y: visible;
 }
 
-
-.mobile-menu .nav-button {
-  padding: 1rem;
-  width: 100%;
-  justify-content: flex-start;
-  margin: 0;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
-}
-
-
-/* Mobile menu needs larger touch targets */
 .mobile-menu .nav-button {
   padding: 1.25rem;
   width: 100%;
@@ -253,8 +305,40 @@ const goToLoginPage = () => {
   font-size: 1.1rem;
 }
 
+.mobile-language-container {
+  padding: 1.25rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.language-label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 1.1rem;
+}
+
+.mobile-language-selector :deep(.language-selector) {
+  width: 100%;
+}
+
+.mobile-language-selector :deep(.language-selector select) {
+  width: 100%;
+  padding: 0.75rem;
+  font-size: 1rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background-color: #f5f5f5;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath fill='%23333' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  padding-right: 2rem;
+}
+
 /* Responsive styles */
-@media screen and (max-width: 768px) {
+@media screen and (max-width: 968px) {
   .desktop-menu {
     display: none;
   }
@@ -268,9 +352,9 @@ const goToLoginPage = () => {
   .mobile-menu.menu-open {
     display: flex;
     height: auto;
-    position: absolute; /* Ensure it's positioned properly */
-    width: 100%; /* Full width */
-    top: 100%; /* Position right below navbar */
+    position: absolute;
+    width: 100%;
+    top: 100%;
   }
 }
 

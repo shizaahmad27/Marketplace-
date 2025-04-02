@@ -13,7 +13,8 @@
     "newPost": "New post",
     "messages": "Messages",
     "profile": "Profile",
-    "login": "Login"
+    "login": "Login",
+    "language": "Language"
   },
   "listings": {
     "title": "Listings",
@@ -27,6 +28,29 @@
     "cancel": "Cancel",
     "save": "Save",
     "delete": "Delete"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "noNotifications": "No notifications",
+    "messageReceived": "{name} sent you a message",
+    "itemBookmarked": "{name} bookmarked your item \"{item}\"",
+    "itemReserved": "{name} reserved your item \"{item}\"",
+    "systemUpdate": "System update completed successfully"
+  },
+  "messages": {
+    "title": "Messages",
+    "loading": "Loading conversations...",
+    "newMessage": "New Message",
+    "noConversations": "You have no conversations yet",
+    "startNew": "Click \"New Message\" to start one",
+    "selectUser": "Select a user to message",
+    "loadingUsers": "Loading users...",
+    "noUsers": "No users available to message",
+    "selectConversation": "Select a conversation",
+    "chooseOrStart": "Choose a conversation from the list or start a new one",
+    "startNewBtn": "Start New Conversation",
+    "typeMessage": "Type a message...",
+    "send": "Send"
   },
   "auth": {
     "login": {
@@ -65,14 +89,19 @@
       "passwordCharacters": "Password must contain at least one number or special character",
       "confirmPasswordRequired": "Confirm password is required",
       "passwordsMatch": "Passwords do not match"
-    },
+    }
+  },
     "common": {
       "visibility": {
         "show": "visibility",
         "hide": "visibility_off"
       }
-    }
+    },
+  "search": {
+    "placeholder": "Search...",
+    "button": "Search"
   }
+
 }
 
 

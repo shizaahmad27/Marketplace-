@@ -4,7 +4,7 @@
       <input
         type="text"
         v-model="searchQuery"
-        :placeholder="placeholder"
+        :placeholder="$t(placeholderKey)"
         class="search-input"
         @input="onInput"
         @keyup.enter="onSubmit"
@@ -22,23 +22,28 @@
       class="search-button"
       @click="onSubmit"
     >
-      Search
+      {{ $t('search.button') }}
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
 
 // Define props
 interface Props {
   placeholder?: string;
+  placeholderKey?: string;
   showSearchButton?: boolean;
   debounceTime?: number;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   placeholder: 'Search...',
+  placeholderKey: 'search.placeholder',
   showSearchButton: true,
   debounceTime: 300
 });

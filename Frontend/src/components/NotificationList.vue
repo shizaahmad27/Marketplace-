@@ -2,7 +2,7 @@
   <div class="notifications-modal">
     <div class="notifications-container">
       <div class="notifications-header">
-        <h2>Notifications</h2>
+        <h2>{{ t('notifications.title') }}</h2>
         <button class="close-button" @click="closeNotifications">&times;</button>
       </div>
       <div class="notifications-list">
@@ -13,13 +13,13 @@
           @click="notification.clickable ? handleNotificationClick(notification) : null"
         >
           <div class="notification-content">
-            <div class="notification-text">{{ notification.text }}</div>
+            <div class="notification-text">{{ getNotificationText(notification) }}</div>
             <div class="notification-time">{{ notification.time }}</div>
           </div>
           <div v-if="notification.unread" class="unread-indicator"></div>
         </div>
         <div v-if="notifications.length === 0" class="no-notifications">
-          No notifications
+          {{ t('notifications.noNotifications') }}
         </div>
       </div>
     </div>
@@ -27,23 +27,26 @@
 </template>
 
 <script setup lang="ts">
-import { defineEmits, ref } from 'vue';
+import { defineEmits, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 
+const { t } = useI18n();
 const emit = defineEmits(['close']);
 const router = useRouter();
 
 interface Notification {
   id: number;
-  text: string;
+  type: 'message' | 'bookmark' | 'reserve' | 'system';
   time: string;
   clickable: boolean;
   unread: boolean;
-  type: 'message' | 'bookmark' | 'reserve' | 'system';
   data?: {
+    name?: string;
     userId?: number;
     conversationId?: number;
     itemId?: number;
+    itemName?: string;
   }
 }
 
@@ -51,40 +54,72 @@ interface Notification {
 const notifications = ref<Notification[]>([
   {
     id: 1,
-    text: 'John Doe sent you a message',
+    type: 'message',
     time: '5 min ago',
     clickable: true,
     unread: true,
-    type: 'message',
-    data: { userId: 123, conversationId: 456 }
+    data: {
+      name: 'John Doe',
+      userId: 123,
+      conversationId: 456
+    }
   },
   {
     id: 2,
-    text: 'Emma Wilson bookmarked your item "Vintage Table"',
+    type: 'bookmark',
     time: '2 hours ago',
     clickable: false,
     unread: true,
-    type: 'bookmark',
-    data: { userId: 789, itemId: 101 }
+    data: {
+      name: 'Emma Wilson',
+      userId: 789,
+      itemId: 101,
+      itemName: 'Vintage Table'
+    }
   },
   {
     id: 3,
-    text: 'Mark Johnson reserved your item "Antique Chair"',
+    type: 'reserve',
     time: 'Yesterday',
     clickable: false,
     unread: false,
-    type: 'reserve',
-    data: { userId: 234, itemId: 102 }
+    data: {
+      name: 'Mark Johnson',
+      userId: 234,
+      itemId: 102,
+      itemName: 'Antique Chair'
+    }
   },
   {
     id: 4,
-    text: 'System update completed successfully',
+    type: 'system',
     time: '3 days ago',
     clickable: false,
-    unread: false,
-    type: 'system'
+    unread: false
   }
 ]);
+
+// Function to get translated notification text
+const getNotificationText = (notification: Notification): string => {
+  switch (notification.type) {
+    case 'message':
+      return t('notifications.messageReceived', { name: notification.data?.name });
+    case 'bookmark':
+      return t('notifications.itemBookmarked', {
+        name: notification.data?.name,
+        item: notification.data?.itemName
+      });
+    case 'reserve':
+      return t('notifications.itemReserved', {
+        name: notification.data?.name,
+        item: notification.data?.itemName
+      });
+    case 'system':
+      return t('notifications.systemUpdate');
+    default:
+      return '';
+  }
+};
 
 const closeNotifications = () => {
   emit('close');
@@ -92,9 +127,7 @@ const closeNotifications = () => {
 
 const handleNotificationClick = (notification: Notification) => {
   if (notification.type === 'message' && notification.data?.conversationId) {
-    // Navigate to the conversation
     router.push(`/message`);
-    //  router.push(`/messages/${notification.data.conversationId}`);
     closeNotifications();
   }
   // Mark as read
