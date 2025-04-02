@@ -51,7 +51,7 @@ export interface Item {
 
 export interface Image {
   id: number;
-  url: string;
+  image: File;
   item: Item;
 }
 export interface RecommendedItem {
