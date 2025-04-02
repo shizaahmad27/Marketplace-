@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import NotificationList from './NotificationList.vue';
 
 defineOptions({
@@ -8,6 +9,7 @@ defineOptions({
 });
 
 const router = useRouter();
+const { t } = useI18n();
 const isMenuOpen = ref(false);
 const isNotificationsVisible = ref(false);
 
@@ -54,7 +56,7 @@ const goToLoginPage = () => {
         @click="goToHomePage"
       >
         <i class="fas fa-home"></i>
-        <span class="button-text">Home</span>
+        <span class="button-text">{{ t('navbar.home') }}</span>
       </button>
     </div>
 
@@ -71,28 +73,28 @@ const goToLoginPage = () => {
     <div class="desktop-menu">
       <button class="nav-button" @click="toggleNotifications">
         <i class="fas fa-bell"></i>
-        <span class="button-text">Notifications</span>
+        <span class="button-text">{{ t('navbar.notifications') }}</span>
       </button>
       <button
         class="nav-button"
         :class="{ 'active': $route.name === 'new-item' }"
         @click="goToNewItemPage">
         <i class="fas fa-plus"></i>
-        <span class="button-text">New post</span>
+        <span class="button-text">{{ t('navbar.newPost') }}</span>
       </button>
       <button
         class="nav-button"
         :class="{ 'active': $route.name === 'message' }"
         @click="goToMessagePage">
         <i class="fas fa-message"></i>
-        <span class="button-text">Messages</span>
+        <span class="button-text">{{ t('navbar.messages') }}</span>
       </button>
       <button
         class="nav-button"
         :class="{ 'active': $route.name === 'user-profile' }"
         @click="goToUserProfilePage">
         <i class="fas fa-user"></i>
-        <span class="button-text">Profile</span>
+        <span class="button-text">{{ t('navbar.profile') }}</span>
       </button>
 
       <button
@@ -100,7 +102,7 @@ const goToLoginPage = () => {
         :class="{ 'active': $route.name === 'login' }"
         @click="goToLoginPage">
         <i class="fas fa-sign-in-alt"></i>
-        <span>Login</span>
+        <span>{{ t('navbar.login') }}</span>
       </button>
     </div>
 
@@ -108,30 +110,29 @@ const goToLoginPage = () => {
     <div class="mobile-menu" :class="{ 'menu-open': isMenuOpen }">
       <button class="nav-button" @click="toggleNotifications">
         <i class="fas fa-bell"></i>
-        <span>Notifications</span>
+        <span>{{ t('navbar.notifications') }}</span>
       </button>
       <button class="nav-button" @click="goToNewItemPage">
         <i class="fas fa-plus"></i>
-        <span>New post</span>
+        <span>{{ t('navbar.newPost') }}</span>
       </button>
       <button class="nav-button" @click="goToMessagePage">
         <i class="fas fa-message"></i>
-        <span>Messages</span>
+        <span>{{ t('navbar.messages') }}</span>
       </button>
       <button class="nav-button" @click="goToUserProfilePage">
         <i class="fas fa-user"></i>
-        <span>Profile</span>
+        <span>{{ t('navbar.profile') }}</span>
       </button>
       <button class="nav-button" @click="goToLoginPage">
         <i class="fas fa-sign-in-alt"></i>
-        <span>Login</span>
+        <span>{{ t('navbar.login') }}</span>
       </button>
     </div>
   </nav>
 
   <NotificationList v-if="isNotificationsVisible" @close="isNotificationsVisible = false" />
 </template>
-
 <style scoped>
 .navbar {
   display: flex;

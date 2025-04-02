@@ -1,0 +1,78 @@
+{
+  "general": {
+    "appName": "Finn Project",
+    "welcome": "Welcome to our application",
+    "search": "Search",
+    "home": "Home",
+    "about": "About",
+    "contact": "Contact Us"
+  },
+  "navbar": {
+    "home": "Home",
+    "notifications": "Notifications",
+    "newPost": "New post",
+    "messages": "Messages",
+    "profile": "Profile",
+    "login": "Login"
+  },
+  "listings": {
+    "title": "Listings",
+    "noResults": "No results found",
+    "price": "Price",
+    "location": "Location",
+    "category": "Category"
+  },
+  "buttons": {
+    "submit": "Submit",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete"
+  },
+  "auth": {
+    "login": {
+      "title": "Log in",
+      "email": "Email",
+      "password": "Password",
+      "loginButton": "Log in",
+      "forgotPassword": "Forgot password?",
+      "noAccount": "Don't have an account?",
+      "register": "Register user",
+      "allFieldsRequired": "All fields are required",
+      "loginError": "An error occurred during login"
+    },
+    "register": {
+      "title": "Create account",
+      "firstname": "Firstname",
+      "lastname": "Lastname",
+      "username": "Username",
+      "email": "Email",
+      "password": "Password",
+      "confirmPassword": "Confirm Password",
+      "registerButton": "Register User",
+      "alreadyUser": "Already signed up?",
+      "login": "Log in",
+      "formValidation": "Please fill out all fields correctly!",
+      "registrationFailed": "Registration failed. Please try again.",
+      "registrationError": "An error occurred during registration. Please try again."
+    },
+    "validation": {
+      "nameRequired": "Name is required",
+      "nameLength": "Name must be at least 3 characters long",
+      "emailRequired": "Email is required",
+      "emailFormat": "Email must be in a valid format",
+      "passwordRequired": "Password is required",
+      "passwordLength": "Password must be at least 8 characters long",
+      "passwordCharacters": "Password must contain at least one number or special character",
+      "confirmPasswordRequired": "Confirm password is required",
+      "passwordsMatch": "Passwords do not match"
+    },
+    "common": {
+      "visibility": {
+        "show": "visibility",
+        "hide": "visibility_off"
+      }
+    }
+  }
+}
+
+
