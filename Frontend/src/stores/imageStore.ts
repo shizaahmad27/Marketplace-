@@ -1,9 +1,8 @@
-// stores/imageStore.ts
 import { defineStore } from 'pinia'
 import type { Image } from '@/types/types'
 import { imageService } from '@/services/item/imageService'
 
-export const useImageStore= defineStore('images', {
+export const useImageStore = defineStore('images', {
   state: () => ({
     images: [] as Image[]
   }),
@@ -12,11 +11,12 @@ export const useImageStore= defineStore('images', {
       this.images = await imageService.getImage()
     },
 
-    async addImage(newImage: Omit<Image, 'id'>) {
-      console.log("store addImage:", newImage)
+    // Updated to accept FormData
+    async addImage(formData: FormData) {
+      console.log("store addImage with FormData:", formData)
       try {
-        const addedImage = await imageService.addImage(newImage)
-        console.log("addedImage : " , addedImage.id)
+        const addedImage = await imageService.addImage(formData)
+        console.log("addedImage:", addedImage.id)
         if (addedImage) {
           this.images.push(addedImage)
         }
@@ -28,5 +28,3 @@ export const useImageStore= defineStore('images', {
     }
   }
 })
-
-
