@@ -16,7 +16,6 @@ export const useImageStore = defineStore('images', {
       console.log("store addImage with FormData:", formData)
       try {
         const addedImage = await imageService.addImage(formData)
-        console.log("addedImage:", addedImage.id)
         if (addedImage) {
           this.images.push(addedImage)
         }

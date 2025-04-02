@@ -50,7 +50,6 @@ export interface Item {
 }
 
 export interface Image {
-  id: number;
   image: File;
   item: Item;
 }

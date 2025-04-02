@@ -139,7 +139,7 @@ const testGeocoding = async () => {
   }
 }
 
-// Post the new item and then upload each image object (file + associated item data)
+// Post the new item and then upload each image object (file + associated itemId)
 const postItem = async () => {
   if (
     !itemTitle.value ||
@@ -187,19 +187,20 @@ const postItem = async () => {
       role: Role.USER,
       firstname: "Test",    // default value
       lastname: "User",     // default value
-      password: ""          // empty string or a placeholder
+      password: ""          // default value or placeholder
     }
   }
 
   // Create the item first using the itemStore
   const createdItem = await itemStore.addItem(newItem)
 
-  // Loop over each image file, create a FormData payload with the file and item metadata,
+  // Loop over each image file, create a FormData payload with the file and associated itemId,
   // and send it to the backend via the imageStore.
   for (const file of imageFiles.value) {
     const formData = new FormData()
     formData.append("image", file)
-    formData.append("item", JSON.stringify(createdItem))
+    // Instead of sending the full item object, we only send an object with the id.
+    formData.append("item", JSON.stringify({ id: createdItem.id }))
     await imageStore.addImage(formData)
   }
 
@@ -457,6 +458,64 @@ const previewItem = async () => {
   padding: 15px;
   border: 1px solid #eee;
   border-radius: 8px;
+  background-color: #f9f9f9;
+}
+
+.coordinates-display {
+  margin-top: 10px;
+  color: #666;
+}
+
+.error-message {
+  color: red;
+  margin: 10px 0;
+  font-size: 14px;
+}
+
+.button-container {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.post-button {
+  background-color: #4CAF50;
+  color: white;
+}
+
+.post-button:hover {
+  background-color: #45a049;
+}
+
+.post-button:disabled {
+  background-color: #cccccc;
+  cursor: not-allowed;
+}
+
+.preview-button {
+  background-color: #2196F3;
+  color: white;
+}
+
+.preview-button:hover {
+  background-color: #0b7dda;
+}
+
+.test-button {
+  background-color: #ff9800;
+  color: white;
+}
+
+.test-button:hover {
+  background-color: #fb8c00;
 }
 </style>
-```
