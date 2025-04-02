@@ -120,7 +120,7 @@ onMounted(async () => {
   user.value = authStore.userData;
 });
 
-const updateProfilePicture = async (event) => {
+/*const updateProfilePicture = async (event) => {
   const file = event.target.files[0];
   if (!file) return;
 
@@ -134,14 +134,14 @@ const updateProfilePicture = async (event) => {
     console.error('Error uploading the image:', error);
     isUploading.value = false;
   }
-};
+};*/
 
 const triggerFileInput = () => {
   fileInput.value.click();
 };
 
 
-const handleSubmitfunc = async (formData) => {
+/*const handleSubmitfunc = async (formData) => {
   const {  currentPassword, newPassword } = formData;
   if (currentPassword && newPassword) {
     try{
@@ -163,7 +163,7 @@ const handleSubmitfunc = async (formData) => {
     closeModal();
     errorMessage.value = "";
   }
-};
+};*/
 
 </script>
 
