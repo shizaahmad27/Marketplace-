@@ -56,8 +56,7 @@ const likedPosts = ref([
 
 const fetchUserData = async () => {
   try {
-    const userData = await userService.getUserProfile();
-    user.value = userData;
+    user.value = await userService.getUserProfile();
   } catch (error) {
     console.error('Error fetching user data', error);
   }
@@ -65,9 +64,71 @@ const fetchUserData = async () => {
 
 onMounted(fetchUserData);
 
-const editProfile = () => {
-  router.push('/edit-profile');
+const logout = async () => {
+  await authStore.logout();
+  await router.push('/');
 };
+
+const showModalFunc = () => {
+  showModal.value = true;
+}
+
+const closeModal = () => {
+  showModal.value = false;
+  errorMessage.value = "";
+};
+
+onMounted(async () => {
+  window.scrollTo(0, 0);
+  await authStore.checkAuth();
+  user.value = authStore.userData;
+});
+
+const updateProfilePicture = async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  if (!file.type.startsWith('image/')) {
+    return;
+  }
+
+  isUploading.value = true;
+  try {
+  } catch (error) {
+    console.error('Error uploading the image:', error);
+    isUploading.value = false;
+  }
+};
+
+const triggerFileInput = () => {
+  fileInput.value.click();
+};
+
+
+const handleSubmitfunc = async (formData) => {
+  const {  currentPassword, newPassword } = formData;
+  if (currentPassword && newPassword) {
+    try{
+      const response = await userService.changePassword(currentPassword, newPassword);
+      if (response.status === 200) {
+        errorMessage.value = "Password succesfully changed"
+      } else {
+        errorMessage.value = "Password succesfully changed"
+        errorOccurred = true;
+      }
+    }
+    catch (error) {
+      errorMessage.value = "An error occurred: " + error.message;
+      errorMessage.value = "Error changing password (try): " + error.message;
+      errorOccurred = true;
+    }
+  }
+  if (!errorOccurred) {
+    closeModal();
+    errorMessage.value = "";
+  }
+};
+
 </script>
 
 <style scoped>
