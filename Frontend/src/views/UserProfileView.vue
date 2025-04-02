@@ -167,4 +167,80 @@ header {
 .edit-button:hover {
   background-color: rgb(94, 150, 214);
 }
+
+.button-container {
+  display: flex;
+  gap: 20px;
+}
+
+.logout-button {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: #f5f5f5;
+  color: black;
+  border: none;
+  border-radius: 5px;
+  padding: 10px 20px;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.logout-button:hover {
+  background-color: rgba(131, 131, 131, 0.8);
+  transition: 0.3s;
+}
+
+.material-icons {
+  font-size: 20px;
+  vertical-align: middle;
+  line-height: 1;
+}
+
+.image-wrapper {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: auto;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.image-wrapper img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  transition: filter 0.3s;
+}
+
+.image-wrapper .edit-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: white;
+  background-color: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transition: opacity 0.3s;
+  font-size: 1.2rem;
+  border-radius: 50%;
+}
+
+.image-wrapper:hover .edit-overlay {
+  opacity: 1;
+}
+
+.image-wrapper:hover img {
+  filter: brightness(50%);
+}
+
+
 </style>
