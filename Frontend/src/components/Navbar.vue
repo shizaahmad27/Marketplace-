@@ -51,13 +51,8 @@ const goToLoginPage = () => {
 <template>
   <nav class="navbar">
     <div class="navbar-left">
-      <button
-        class="nav-button"
-        :class="{ 'active': $route.name === 'home' }"
-        @click="goToHomePage"
-      >
-        <i class="fas fa-home"></i>
-        <span class="button-text">{{ t('navbar.home') }}</span>
+      <button class="nav-button" @click="goToHomePage">
+        <span class="button-text">Home</span>
       </button>
     </div>
 
@@ -74,72 +69,48 @@ const goToLoginPage = () => {
     <div class="desktop-menu">
       <button class="nav-button" @click="toggleNotifications">
         <i class="fas fa-bell"></i>
-        <span class="button-text">{{ t('navbar.notifications') }}</span>
+        <span class="button-text">Notifications</span>
       </button>
-      <button
-        class="nav-button"
-        :class="{ 'active': $route.name === 'new-item' }"
-        @click="goToNewItemPage">
+      <button class="nav-button" @click="goToNewItemPage">
         <i class="fas fa-plus"></i>
-        <span class="button-text">{{ t('navbar.newPost') }}</span>
+        <span class="button-text">New post</span>
       </button>
-      <button
-        class="nav-button"
-        :class="{ 'active': $route.name === 'message' }"
-        @click="goToMessagePage">
+      <button class="nav-button" @click="goToMessagePage">
         <i class="fas fa-message"></i>
-        <span class="button-text">{{ t('navbar.messages') }}</span>
+        <span class="button-text">Messages</span>
       </button>
-      <button
-        class="nav-button"
-        :class="{ 'active': $route.name === 'user-profile' }"
-        @click="goToUserProfilePage">
+      <button class="nav-button" @click="goToUserProfilePage">
         <i class="fas fa-user"></i>
-        <span class="button-text">{{ t('navbar.profile') }}</span>
+        <span class="button-text">Profile</span>
       </button>
-      <button
-        class="nav-button"
-        :class="{ 'active': $route.name === 'login' }"
-        @click="goToLoginPage">
+      <button class="nav-button" @click="goToLoginPage">
         <i class="fas fa-sign-in-alt"></i>
-        <span class="button-text">{{ t('navbar.login') }}</span>
+        <span>Login</span>
       </button>
-      <div class="nav-button language-nav-button">
-        <i class="fas fa-globe"></i>
-        <LanguageSelector/>
-      </div>
-
-
     </div>
 
     <!-- Mobile dropdown menu -->
     <div class="mobile-menu" :class="{ 'menu-open': isMenuOpen }">
       <button class="nav-button" @click="toggleNotifications">
         <i class="fas fa-bell"></i>
-        <span>{{ t('navbar.notifications') }}</span>
+        <span>Notifications</span>
       </button>
       <button class="nav-button" @click="goToNewItemPage">
         <i class="fas fa-plus"></i>
-        <span>{{ t('navbar.newPost') }}</span>
+        <span>New post</span>
       </button>
       <button class="nav-button" @click="goToMessagePage">
         <i class="fas fa-message"></i>
-        <span>{{ t('navbar.messages') }}</span>
+        <span>Messages</span>
       </button>
       <button class="nav-button" @click="goToUserProfilePage">
         <i class="fas fa-user"></i>
-        <span>{{ t('navbar.profile') }}</span>
+        <span>Profile</span>
       </button>
       <button class="nav-button" @click="goToLoginPage">
         <i class="fas fa-sign-in-alt"></i>
-        <span>{{ t('navbar.login') }}</span>
+        <span>Login</span>
       </button>
-
-      <!-- Language selector in mobile menu -->
-      <div class="nav-button language-nav-button">
-        <i class="fas fa-globe"></i>
-        <LanguageSelector/>
-      </div>
     </div>
   </nav>
 
@@ -147,18 +118,16 @@ const goToLoginPage = () => {
 </template>
 
 <style scoped>
-
-
 .navbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 1rem;
-  background-color: #ffffff;
+  background-color: var(--color-background);
   position: fixed;
-  width: 100%;
+  width: 100%;      /* Ensure it takes full width */
   box-sizing: border-box;
-  z-index: 9999;
+
 }
 
 .navbar-left {
@@ -169,50 +138,19 @@ const goToLoginPage = () => {
 .nav-button {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  margin: 0 0.75rem;
-  padding: 0.75rem 1rem;
+  gap: 0.5rem;
+  margin: 0 0.5rem;
+  padding: 0.5rem;
   background: none;
   border: none;
   cursor: pointer;
-  font-size: 0.9rem;
-  border-radius: 4px;
-  transition: background-color 0.2s;
 }
-
-.nav-button:hover {
-  background-color: rgba(0, 0, 0, 0.05);
-}
-
-.nav-button.active {
-  background-color: rgba(0, 0, 0, 0.08);
-  font-weight: 500;
-}
-
-.nav-button i {
-  font-size: 1.25rem;
-}
-
 
 /* Desktop menu - right side container */
 .desktop-menu {
   display: flex;
   align-items: center;
 }
-
-/* Language selector wrapper for consistent styling */
-.language-wrapper {
-  margin: 0 0.75rem;
-  display: flex;
-  align-items: center;
-}
-
-.navbar-language-selector {
-  height: 100%;
-  display: flex;
-  align-items: center;
-}
-
 
 /* Custom hamburger icon */
 .hamburger-icon {
@@ -254,39 +192,24 @@ const goToLoginPage = () => {
   top: 100%;
   right: 0;
   left: 0;
-  background-color: #ffffff;
+  background-color: var(--color-background);
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   flex-direction: column;
   max-height: none;
-  z-index: 9998;
+  z-index: 10;
   overflow-y: visible;
 }
 
 .mobile-menu .nav-button {
-  padding: 1.25rem;
+  padding: 1rem;
   width: 100%;
   justify-content: flex-start;
   margin: 0;
   border-bottom: 1px solid rgba(0, 0, 0, 0.1);
-  font-size: 1.1rem;
 }
-
-.mobile-language-container {
-  padding: 1.25rem;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
-}
-
-.language-label {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-  font-size: 1.1rem;
-}
-
 
 /* Responsive styles */
-@media screen and (max-width: 968px) {
+@media screen and (max-width: 768px) {
   .desktop-menu {
     display: none;
   }
@@ -300,9 +223,9 @@ const goToLoginPage = () => {
   .mobile-menu.menu-open {
     display: flex;
     height: auto;
-    position: absolute;
-    width: 100%;
-    top: 100%;
+    position: absolute; /* Ensure it's positioned properly */
+    width: 100%; /* Full width */
+    top: 100%; /* Position right below navbar */
   }
 }
 

@@ -2,10 +2,13 @@ import BaseService from "../baseService";
 
 class CategoryService extends BaseService {
   constructor() {
-    super('category');
+    super('categories');
   }
   async getCategories(): Promise<any> {
-      return await this.get();
+    console.log('Fetching categories');
+    const response = await this.get("all");
+    console.log('Fetched categories:', response.categories);
+    return response.categories;
   }
 }
 

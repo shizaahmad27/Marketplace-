@@ -34,8 +34,6 @@ const goToCategory = (categorySlug) => {
 <style scoped>
 .category-list {
   text-align: center;
-}
-.category-list{
   margin-top: 20px;
 }
 

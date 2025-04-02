@@ -1,13 +1,18 @@
 package no.ntnu.aganBackend.service;
 
+import jakarta.persistence.EntityNotFoundException;
 import no.ntnu.aganBackend.model.*;
+import no.ntnu.aganBackend.persistence.repository.CategoryRepository;
 import no.ntnu.aganBackend.persistence.repository.ItemRepository;
+import no.ntnu.aganBackend.persistence.repository.LocationRepository;
+import no.ntnu.aganBackend.persistence.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Service class for handling business logic related to Items
@@ -19,6 +24,13 @@ public class ItemService {
 
     @Autowired
     private ItemRepository itemRepository;
+
+    @Autowired
+    private LocationRepository locationRepository;
+    @Autowired
+    private CategoryRepository categoryRepository;
+    @Autowired
+    private UserRepository userRepository;
 
     /**
      * Retrieves all items from the database
@@ -119,13 +131,23 @@ public class ItemService {
      * @param item the item to be added
      * @return true if the item was successfully added, false otherwise
      */
-    public boolean addItem(Item item) {
-        if (item == null) {
-            LOGGER.error("Cannot add item: item is null");
-            return false;
-        }
-        LOGGER.info("Adding new item: {}", item.getName());
-        return itemRepository.addItem(item);
+    public Long addItem(Item item) {
+        // Save location first
+        Location location = locationRepository.findLocationById(locationRepository.save(item.getLocation()));
+        item.setLocation(location);
+
+        // Verify category exists
+        Category category = categoryRepository.findCategoryById(item.getCategory().getId());
+        item.setCategory(category);
+
+        // Verify seller exists
+        User seller = userRepository.findUserById(item.getSeller().getId());
+        item.setSeller(seller);
+
+        item.setId(itemRepository.addItem(item));
+        LOGGER.info("Added item with ID: {}", item.getId());
+
+        return item.getId();
     }
 
     /**
@@ -203,4 +225,15 @@ public class ItemService {
         LOGGER.info("Fetching all sold items");
         return getItemsByStatus(Status.SOLD);
     }
+
+  /**
+   * Retrieves the seller of a specific item.
+   *
+   * @param itemId the ID of the item
+   * @return the User who is selling the item, or null if the item doesn't exist
+   */
+  public User getItemSeller(Long itemId) {
+      Item item = itemRepository.getItemById(itemId);
+      return item != null ? item.getSeller() : null;
+  }
 }

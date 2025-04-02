@@ -446,7 +446,6 @@ onMounted(() => {
     </div>
   </div>
 </template>
-
 <style scoped>
 .messages-container {
   display: flex;
@@ -716,6 +715,44 @@ onMounted(() => {
 
 .user-details {
   margin-left: 12px;
+}
+
+.user-details {
+  margin-left: 12px;
+}
+.user-details h3 {
+  margin: 0 0 4px 0;
+  font-size: 16px;
+}
+
+.user-details p {
+  margin: 0;
+  color: #666;
+  font-size: 14px;
+}
+
+.start-new-btn {
+  margin-top: 16px;
+  padding: 10px 20px;
+  background-color: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.start-new-btn:hover {
+  background-color: #45a049;
+}
+
+.empty-state-message {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  text-align: center;
+  color: #666;
 }
 
 .user-details h3 {

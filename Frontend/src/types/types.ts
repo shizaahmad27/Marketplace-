@@ -2,6 +2,7 @@ export interface Category {
   id: number;
   name: string;
   description: string;
+  slug?: string; // Add this property
 }
 
 export interface Location {
@@ -48,6 +49,10 @@ export interface Item {
   buyer?: User;
 }
 
+export interface Image {
+  image: File;
+  item: Item;
+}
 export interface RecommendedItem {
   id: number;
   userId: number;

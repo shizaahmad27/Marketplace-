@@ -2,55 +2,63 @@
 import { ref, computed, onMounted } from 'vue'
 import { useCategoryStore } from '@/stores/categoryStore'
 import { useItemStore } from '@/stores/itemStore'
-import type { Item } from "@/types/types";
+import { useImageStore } from '@/stores/imageStore'
+import type { Item } from "@/types/types"
+import { Role } from '@/types/types'
 
 const itemStore = useItemStore()
 const categoryStore = useCategoryStore()
+const imageStore = useImageStore()
 
+// Item fields
 const itemTitle = ref('')
 const itemDescription = ref('')
 const itemPrice = ref<number | null>(null)
 const itemLong = ref<number | null>(null)
 const itemLat = ref<number | null>(null)
 
-// New location fields
+// Location fields
 const streetAddress = ref('')
 const postalCode = ref('')
 const city = ref('')
 const country = ref('Norway') // Default to Norway
 
 const selectedCategory = ref<number | null>(null)
-const selectedImage = ref<string | null>(null)
-const imageFile = ref<File | null>(null)
+
+// For multiple images: store both preview URLs and File objects.
+const selectedImages = ref<string[]>([])  // Array of preview URLs
+const imageFiles = ref<File[]>([])          // Array of actual File objects
+
 const locationError = ref('')
 const isAddressConverting = ref(false)
 
 const categories = computed(() => categoryStore.categories)
 
 onMounted(() => {
-  // Load categories if needed
+  // Load categories if not already loaded
   if (categories.value.length === 0) {
     categoryStore.fetchCategories()
   }
 })
 
+// Allow multiple file selection
 const handleImageUpload = (event: Event) => {
-  const file = (event.target as HTMLInputElement).files?.[0]
-  if (file) {
-    imageFile.value = file
-    selectedImage.value = URL.createObjectURL(file)
-
-    const reader = new FileReader()
-    reader.readAsDataURL(file)
-    reader.onload = () => {
-      selectedImage.value = reader.result as string
+  const files = (event.target as HTMLInputElement).files
+  if (files && files.length > 0) {
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i]
+      imageFiles.value.push(file)
+      // Create a preview URL for each file
+      const previewUrl = URL.createObjectURL(file)
+      selectedImages.value.push(previewUrl)
     }
   }
 }
 
-const removeImage = () => {
-  selectedImage.value = null
-  imageFile.value = null
+// Remove a specific image by index
+const removeImage = (index: number) => {
+  selectedImages.value.splice(index, 1)
+  imageFiles.value.splice(index, 1)
 }
 
 const formatPrice = () => {
@@ -80,11 +88,12 @@ const convertAddressToCoordinates = async (): Promise<boolean> => {
     const query = `${streetAddress.value}, ${postalCode.value} ${city.value}, ${country.value}`
     const encodedQuery = encodeURIComponent(query)
     const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedQuery}&limit=1`
+    console.log("Fetching coordinates with URL:", url)
 
     const response = await fetch(url, {
       headers: {
         'Accept': 'application/json',
-        'User-Agent': 'YourApp/1.0' // Required by Nominatim ToS
+        'User-Agent': 'YourApp/1.0'
       }
     })
 
@@ -93,10 +102,12 @@ const convertAddressToCoordinates = async (): Promise<boolean> => {
     }
 
     const data = await response.json()
+    console.log("OSM response data:", data)
 
     if (data && data.length > 0) {
       itemLat.value = parseFloat(data[0].lat)
       itemLong.value = parseFloat(data[0].lon)
+      console.log("Parsed Coordinates:", itemLat.value, itemLong.value)
       isAddressConverting.value = false
       return true
     } else {
@@ -122,17 +133,24 @@ const testGeocoding = async () => {
   const success = await convertAddressToCoordinates()
 
   if (success) {
-    console.log(" Geocoding works correctly!")
+    console.log("Geocoding works correctly!")
     console.log(`Address: ${streetAddress.value}, ${postalCode.value} ${city.value}, ${country.value}`)
     console.log(`Coordinates: ${itemLat.value}, ${itemLong.value}`)
   } else {
-    console.log(" Geocoding failed")
+    console.log("Geocoding failed")
     console.log("Error:", locationError.value)
   }
 }
 
+// Post the new item and then upload each image (with item containing only id)
 const postItem = async () => {
-  if (!itemTitle.value || !itemDescription.value || itemPrice.value === null || !selectedCategory.value || !selectedImage.value) {
+  if (
+    !itemTitle.value ||
+    !itemDescription.value ||
+    itemPrice.value === null ||
+    !selectedCategory.value ||
+    imageFiles.value.length === 0
+  ) {
     alert('Please fill out all required fields!')
     return
   }
@@ -144,8 +162,9 @@ const postItem = async () => {
     return
   }
 
-  const selectedCategoryObject = categoryStore.categories.find(cat => cat.id === selectedCategory.value)
-
+  const selectedCategoryObject = categoryStore.categories.find(
+    cat => cat.id === selectedCategory.value
+  )
   if (!selectedCategoryObject) {
     alert('Invalid category selected!')
     return
@@ -157,25 +176,47 @@ const postItem = async () => {
     fullDescription: itemDescription.value,
     price: itemPrice.value,
     archived: false,
-    status: "available",
+    status: "AVAILABLE",
     category: selectedCategoryObject,
     location: {
       id: 0,
-      longitude: itemLong.value!,
-      latitude: itemLat.value!
+      longitude: itemLong.value ? itemLong.value.toString() : "",
+      latitude: itemLat.value ? itemLat.value.toString() : ""
     },
-    seller: { id: 1, username: "testUser", email: "test@example.com", role: "USER" }
+    seller: {
+      id: 1,
+      username: "testUser",
+      email: "test@example.com",
+      role: Role.USER,
+      firstname: "Test",
+      lastname: "User",
+      password: ""
+    }
   }
 
-  itemStore.addItem(newItem);
+  // Create the item first using the itemStore
+  const itemId = await itemStore.addItem(newItem)
+  console.log("Created item:", itemId)
+
+  // Loop over each image file, create a FormData payload with the file and associated item id,
+  // and send it to the backend via the imageStore.
+  for (const file of imageFiles.value) {
+    const formData = new FormData()
+    formData.append("image", imageFiles.value[0])
+    formData.append("item", itemId.toString())
+    console.log("Uploading image with FormData:", formData)
+    await imageStore.addImage(formData)
+  }
+
   alert('Item posted successfully!')
 
-  // Reset form
+  // Reset form fields
   itemTitle.value = ''
   itemDescription.value = ''
   itemPrice.value = null
   selectedCategory.value = null
-  selectedImage.value = null
+  selectedImages.value = []
+  imageFiles.value = []
   streetAddress.value = ''
   postalCode.value = ''
   city.value = ''
@@ -189,7 +230,7 @@ const previewItem = async () => {
     title: itemTitle.value,
     description: itemDescription.value,
     price: itemPrice.value,
-    imageUrl: selectedImage.value,
+    images: selectedImages.value,
     categoryId: selectedCategory.value,
     address: `${streetAddress.value}, ${postalCode.value} ${city.value}, ${country.value}`,
     coordinates: {
@@ -202,26 +243,31 @@ const previewItem = async () => {
 
 <template>
   <div class="form-container">
+    <!-- Image Upload Section -->
     <div class="image-upload">
-      <label for="file-input" class="upload-label">Upload image</label>
-      <input id="file-input" type="file" accept="image/*" @change="handleImageUpload" class="file-input" />
-
-      <div v-if="selectedImage" class="preview-container">
-        <img :src="selectedImage" alt="Preview" class="preview-image" />
-        <button @click="removeImage" class="remove-button">Remove</button>
+      <label for="file-input" class="upload-label">Upload image(s)</label>
+      <input id="file-input" type="file" accept="image/*" multiple @change="handleImageUpload" class="file-input" />
+      <div v-if="selectedImages.length > 0" class="preview-container">
+        <div v-for="(img, index) in selectedImages" :key="index" class="preview-item">
+          <img :src="img" alt="Preview" class="preview-image" />
+          <button @click="removeImage(index)" class="remove-button">Remove</button>
+        </div>
       </div>
     </div>
 
+    <!-- Title Input -->
     <div class="input-container">
       <label for="title-input">Title*</label>
       <input id="title-input" v-model="itemTitle" type="text" class="input-field" />
     </div>
 
+    <!-- Description Textarea -->
     <div class="description-container">
       <label for="description-input">Description*</label>
       <textarea id="ad-description" v-model="itemDescription" @input="adjustHeight" class="description-textarea"></textarea>
     </div>
 
+    <!-- Category Select -->
     <div class="category-select">
       <label for="category">Category*</label>
       <select id="category" v-model="selectedCategory" class="dropdown">
@@ -232,6 +278,7 @@ const previewItem = async () => {
       </select>
     </div>
 
+    <!-- Price Input -->
     <div class="price-input-container">
       <label for="price">Price*</label>
       <div class="price-wrapper">
@@ -240,38 +287,34 @@ const previewItem = async () => {
       </div>
     </div>
 
+    <!-- Location Section -->
     <div class="location-section">
       <h3>Location</h3>
-
       <div class="input-container">
         <label for="street-address">Street Address*</label>
         <input id="street-address" v-model="streetAddress" type="text" class="input-field" placeholder="Storgata 1" />
       </div>
-
       <div class="input-container">
         <label for="postal-code">Postal Code</label>
         <input id="postal-code" v-model="postalCode" type="text" class="input-field" placeholder="0157" />
       </div>
-
       <div class="input-container">
         <label for="city">City*</label>
         <input id="city" v-model="city" type="text" class="input-field" placeholder="Oslo" />
       </div>
-
       <div class="input-container">
         <label for="country">Country</label>
         <input id="country" v-model="country" type="text" class="input-field" />
       </div>
-
       <div v-if="locationError" class="error-message">
         {{ locationError }}
       </div>
-
       <div v-if="itemLat && itemLong" class="coordinates-display">
         <small>Coordinates: {{ itemLat }}, {{ itemLong }}</small>
       </div>
     </div>
 
+    <!-- Button Section -->
     <div class="button-container">
       <button @click="postItem" class="button post-button" :disabled="isAddressConverting">
         <span v-if="isAddressConverting">Processing...</span>
@@ -279,7 +322,6 @@ const previewItem = async () => {
       </button>
       <button @click="previewItem" class="button preview-button">Preview</button>
       <button @click="testGeocoding" class="button test-button">Test Geocoding</button>
-
     </div>
   </div>
 </template>
@@ -322,6 +364,12 @@ const previewItem = async () => {
 }
 
 .preview-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.preview-item {
   position: relative;
   max-width: 200px;
 }
@@ -417,12 +465,6 @@ const previewItem = async () => {
   background-color: #f9f9f9;
 }
 
-.location-section h3 {
-  margin-top: 0;
-  margin-bottom: 15px;
-  color: #333;
-}
-
 .coordinates-display {
   margin-top: 10px;
   color: #666;
@@ -470,5 +512,14 @@ const previewItem = async () => {
 
 .preview-button:hover {
   background-color: #0b7dda;
+}
+
+.test-button {
+  background-color: #ff9800;
+  color: white;
+}
+
+.test-button:hover {
+  background-color: #fb8c00;
 }
 </style>

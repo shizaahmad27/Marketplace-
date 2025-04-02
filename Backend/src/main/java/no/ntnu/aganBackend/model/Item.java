@@ -68,6 +68,8 @@ public class Item {
     this.seller = seller;
     this.location = location;
     this.buyer = buyer;
+    this.archived = false;
+    this.archivedDate = null;
   }
 
   public User getBuyer() {

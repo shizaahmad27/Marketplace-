@@ -1,47 +1,149 @@
-<script setup lang="ts">
-import { ref, defineProps } from "vue";
-import type { Item } from "@/types/types";
+<script lang="ts" setup>
+import { ref, computed, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
+import { useItemStore } from '@/stores/itemStore';
+import { useImageStore } from '@/stores/imageStore';
 
-const props = defineProps<{ item: Item }>();
+// Get the current route to extract the item ID
+const route = useRoute();
+
+// Get your Pinia stores
+const itemStore = useItemStore();
+const imageStore = useImageStore();
+
+// Retrieve all items from the store
+const items = computed(() => itemStore.items);
+
+// Compute the item to display by filtering the items array using the route param (e.g. /item/123)
+const item = computed(() => {
+  const itemId = Number(route.params.id);
+  return items.value.find((i) => i.id === itemId) || null;
+});
+
+// Image-related reactive references
 const liked = ref(false);
+const selectedImageIndex = ref(0);
+const newImageFile = ref<File | null>(null);
 
+// Get images from your image store
+const images = computed(() => imageStore.images);
+
+// Compute the URL string for the currently selected image.
+// Convert the File object (stored in image.image) to an object URL.
+const selectedImage = computed(() => {
+  const currentImage = images.value[selectedImageIndex.value];
+  if (currentImage && currentImage.image instanceof File) {
+    return URL.createObjectURL(currentImage.image);
+  }
+  return '';
+});
+
+// Toggle "like" state
 const toggleLike = () => {
   liked.value = !liked.value;
 };
+
+// Navigate images
+const nextImage = () => {
+  if (selectedImageIndex.value < images.value.length - 1) {
+    selectedImageIndex.value++;
+  }
+};
+
+const prevImage = () => {
+  if (selectedImageIndex.value > 0) {
+    selectedImageIndex.value--;
+  }
+};
+
+// Handle image file selection and upload
+const handleImageUpload = (event: Event) => {
+  const target = event.target as HTMLInputElement;
+  if (target.files && target.files[0]) {
+    newImageFile.value = target.files[0];
+    uploadImage();
+  }
+};
+
+const uploadImage = async () => {
+  if (!newImageFile.value || !item.value) return;
+
+  if (!(newImageFile.value instanceof File)) {
+    console.error('newImageFile is not a valid File');
+    return;
+  }
+
+  try {
+    // Create image data payload
+    const imageData = {
+      image: newImageFile.value,
+      item: item.value,
+    };
+
+    // Call the image store action (or service directly if you prefer)
+    await imageStore.addImage(imageData);
+    alert('Image uploaded successfully');
+    await imageStore.fetchImages();
+  } catch (error) {
+    console.error('Image upload failed:', error);
+  }
+};
+
+// On component mount, fetch all items and images
+onMounted(async () => {
+  await itemStore.fetchItems();
+  await imageStore.fetchImages();
+});
 </script>
 
 <template>
-  <div class="item-view-container">
-    <!--- <img :src="item.imageUrl" :alt="item.name" class="item-image" /> -->
+  <div class="item-view-container" v-if="item">
+    <!-- Image Gallery -->
+    <div class="image-gallery">
+      <button @click="prevImage" :disabled="selectedImageIndex === 0">&#9664;</button>
+      <img :src="selectedImage" :alt="item.name" class="item-image" />
+      <button @click="nextImage" :disabled="selectedImageIndex === images.length - 1">&#9654;</button>
+    </div>
+
+    <!-- Image Upload -->
+    <input type="file" @change="handleImageUpload" accept="image/*" />
+
+    <!-- Item Details -->
     <h1 class="item-title">{{ item.name }}</h1>
-    <p class="item-description">{{ item.fullDescription }}</p>
-    <p class="item-price">{{ item.price.toFixed(2) }} kr</p>
+    <p class="item-description">{{ item.briefDescription }}</p>
+    <p class="item-price">${{ item.price }}</p>
     <p class="item-location">
-      📍 {{ item.location.latitude }}, {{ item.location.longitude }}
+      📍 {{ item.location ? `${item.location.latitude}, ${item.location.longitude}` : 'Location not available' }}
     </p>
 
+    <!-- Action Buttons -->
     <div class="buttons">
       <button @click="toggleLike" class="like-button">
-        <i :class="liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart'"></i>
+        <i :class="liked ? 'fas fa-heart' : 'far fa-heart'"></i>
         <span v-if="liked"> Liked</span>
         <span v-else> Like</span>
       </button>
       <button class="buy-button">
-        <i class="fa-solid fa-shopping-cart"></i> Buy Now
+        <i class="fas fa-shopping-cart"></i> Buy Now
       </button>
       <button class="message-button">
-        <i class="fa-solid fa-comment-dots"></i> Message Seller
+        <i class="fas fa-comment-dots"></i> Message Seller
       </button>
     </div>
   </div>
+  <p v-else>Loading item...</p>
 </template>
 
 <style scoped>
 .item-view-container {
-  max-width: 800px;
-  margin: 0 auto;
   padding: 20px;
-  text-align: center;
+}
+
+.image-gallery {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
 }
 
 .item-image {
@@ -53,75 +155,17 @@ const toggleLike = () => {
 }
 
 .item-title {
-  font-size: 1.8rem;
-  font-weight: bold;
+  font-size: 24px;
   margin: 10px 0;
 }
 
-.item-description {
-  font-size: 1rem;
-  color: #555;
-  margin: 10px 0;
-}
-
-.item-price {
-  font-size: 1.4rem;
-  font-weight: bold;
-  margin: 10px 0;
-}
-
+.item-description,
+.item-price,
 .item-location {
-  font-size: 1rem;
-  color: #777;
-  margin: 10px 0;
+  margin: 5px 0;
 }
 
 .buttons {
-  display: flex;
-  justify-content: center;
-  gap: 20px;
   margin-top: 20px;
-}
-
-button {
-  padding: 10px 20px;
-  border: none;
-  cursor: pointer;
-  font-size: 1rem;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-}
-
-.like-button {
-  background-color: #f1f1f1;
-  color: #333;
-  transition: background-color 0.3s;
-}
-
-.like-button:hover {
-  background-color: #e1e1e1;
-}
-
-.buy-button {
-  background-color: #28a745;
-  color: white;
-}
-
-.buy-button:hover {
-  background-color: #218838;
-}
-
-.message-button {
-  background-color: #007bff;
-  color: white;
-}
-
-.message-button:hover {
-  background-color: #0056b3;
-}
-
-button i {
-  margin-right: 8px;
 }
 </style>
