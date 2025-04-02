@@ -2,6 +2,10 @@
 import { ref, onMounted, computed } from 'vue';
 import { useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import { useI18n } from 'vue-i18n'; // Add i18n import
+
+// Get translation function
+const { t } = useI18n();
 
 interface Message {
   id: number;
@@ -80,15 +84,6 @@ const startConversation = async (user) => {
   }
 
   try {
-    // Remove this validation - it's using an undefined variable
-    // if (!selectedUser.value) {
-    //   userError.value = 'Please select a recipient first.';
-    //   return;
-    // }
-
-    // The user parameter already contains the selected user
-    // No need to check selectedUser.value since the user is passed directly
-
     // Make sure user exists
     if (!user) {
       userError.value = 'Please select a recipient first.';
@@ -117,7 +112,9 @@ const startConversation = async (user) => {
     console.error('Error starting conversation:', err);
     userError.value = 'Failed to start conversation. Please try again.';
   }
-};// Update the onMounted hook to include:
+};
+
+// Update the onMounted hook to include:
 onMounted(() => {
   fetchConversations();
   fetchUsers(); // Pre-fetch users
@@ -214,6 +211,7 @@ const fetchConversations = async () => {
     isLoading.value = false;
   }
 };
+
 const selectConversation = (conversation: Conversation) => {
   selectedConversation.value = conversation;
 
@@ -313,10 +311,10 @@ onMounted(() => {
 <template>
   <div class="messages-container">
     <div class="sidebar">
-      <h2>Messages</h2>
+      <h2>{{ t('messages.title') }}</h2>
       <div v-if="isLoading" class="loading">
         <div class="spinner"></div>
-        <p>Loading conversations...</p>
+        <p>{{ t('messages.loading') }}</p>
       </div>
       <div v-else-if="error" class="error">
         {{ error }}
@@ -325,12 +323,12 @@ onMounted(() => {
         <!-- Add a "New Message" button at the top -->
         <div class="new-message-btn" @click="showUserSelection = true">
           <i class="icon-plus"></i>
-          <span>New Message</span>
+          <span>{{ t('messages.newMessage') }}</span>
         </div>
 
         <div v-if="conversations.length === 0" class="empty-state">
-          <p>You have no conversations yet</p>
-          <p>Click "New Message" to start one</p>
+          <p>{{ t('messages.noConversations') }}</p>
+          <p>{{ t('messages.startNew') }}</p>
         </div>
 
         <div
@@ -365,13 +363,13 @@ onMounted(() => {
     <div v-if="showUserSelection" class="user-selection-overlay">
       <div class="user-selection-container">
         <div class="user-selection-header">
-          <h2>Select a user to message</h2>
+          <h2>{{ t('messages.selectUser') }}</h2>
           <button class="close-btn" @click="showUserSelection = false">×</button>
         </div>
 
         <div v-if="loadingUsers" class="loading">
           <div class="spinner"></div>
-          <p>Loading users...</p>
+          <p>{{ t('messages.loadingUsers') }}</p>
         </div>
 
         <div v-else-if="userError" class="error">
@@ -379,7 +377,7 @@ onMounted(() => {
         </div>
 
         <div v-else-if="users.length === 0" class="empty-state">
-          <p>No users available to message</p>
+          <p>{{ t('messages.noUsers') }}</p>
         </div>
 
         <div v-else class="user-list">
@@ -402,10 +400,10 @@ onMounted(() => {
     <div class="message-area">
       <div v-if="!selectedConversation" class="empty-state-message">
         <div class="empty-state-content">
-          <h2>Select a conversation</h2>
-          <p>Choose a conversation from the list or start a new one</p>
+          <h2>{{ t('messages.selectConversation') }}</h2>
+          <p>{{ t('messages.chooseOrStart') }}</p>
           <button @click="showUserSelection = true" class="start-new-btn">
-            Start New Conversation
+            {{ t('messages.startNewBtn') }}
           </button>
         </div>
       </div>
@@ -437,17 +435,18 @@ onMounted(() => {
         <div class="message-input">
           <textarea
             v-model="newMessage"
-            placeholder="Type a message..."
+            :placeholder="t('messages.typeMessage')"
             @keydown.enter.prevent="sendMessage"
           ></textarea>
           <button @click="sendMessage" :disabled="!newMessage.trim()">
-            Send
+            {{ t('messages.send') }}
           </button>
         </div>
       </template>
     </div>
   </div>
 </template>
+
 <style scoped>
 .messages-container {
   display: flex;
@@ -753,5 +752,4 @@ onMounted(() => {
   text-align: center;
   color: #666;
 }
-
 </style>

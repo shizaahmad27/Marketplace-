@@ -12,7 +12,7 @@
     <span v-if="isPassword"
           class="toggle-password material-icons"
           @click="toggleVisibility">
-      {{ showPassword ? 'visibility_off' : 'visibility' }}
+      {{ showPassword ? t('common.visibility.hide') : t('common.visibility.show') }}
     </span>
 
     <div v-if="fieldTouched && !isValid && validationMessage" class="error-message">{{ validationMessage }}</div>
@@ -21,6 +21,9 @@
 
 <script lang="ts" setup>
 import { ref, watch, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
 
 const emit = defineEmits<{
   (event: 'update:modelValue', value: string): void;
@@ -84,8 +87,6 @@ watch(() => props.modelValue, validateField);
 onMounted(() => {
   validateField();
 });
-
-
 </script>
 
 <style scoped>

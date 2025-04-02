@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import NotificationList from './NotificationList.vue';
+import LanguageSelector from './LanguageSelector.vue';
 
 defineOptions({
   name: 'Navbar',
 });
 
 const router = useRouter();
+const { t } = useI18n();
 const isMenuOpen = ref(false);
 const isNotificationsVisible = ref(false);
 
@@ -54,7 +57,7 @@ const goToLoginPage = () => {
         @click="goToHomePage"
       >
         <i class="fas fa-home"></i>
-        <span class="button-text">Home</span>
+        <span class="button-text">{{ t('navbar.home') }}</span>
       </button>
     </div>
 
@@ -71,61 +74,72 @@ const goToLoginPage = () => {
     <div class="desktop-menu">
       <button class="nav-button" @click="toggleNotifications">
         <i class="fas fa-bell"></i>
-        <span class="button-text">Notifications</span>
+        <span class="button-text">{{ t('navbar.notifications') }}</span>
       </button>
       <button
         class="nav-button"
         :class="{ 'active': $route.name === 'new-item' }"
         @click="goToNewItemPage">
         <i class="fas fa-plus"></i>
-        <span class="button-text">New post</span>
+        <span class="button-text">{{ t('navbar.newPost') }}</span>
       </button>
       <button
         class="nav-button"
         :class="{ 'active': $route.name === 'message' }"
         @click="goToMessagePage">
         <i class="fas fa-message"></i>
-        <span class="button-text">Messages</span>
+        <span class="button-text">{{ t('navbar.messages') }}</span>
       </button>
       <button
         class="nav-button"
         :class="{ 'active': $route.name === 'user-profile' }"
         @click="goToUserProfilePage">
         <i class="fas fa-user"></i>
-        <span class="button-text">Profile</span>
+        <span class="button-text">{{ t('navbar.profile') }}</span>
       </button>
-
       <button
         class="nav-button"
         :class="{ 'active': $route.name === 'login' }"
         @click="goToLoginPage">
         <i class="fas fa-sign-in-alt"></i>
-        <span>Login</span>
+        <span class="button-text">{{ t('navbar.login') }}</span>
       </button>
+      <div class="nav-button language-nav-button">
+        <i class="fas fa-globe"></i>
+        <LanguageSelector/>
+      </div>
+
+
     </div>
 
     <!-- Mobile dropdown menu -->
     <div class="mobile-menu" :class="{ 'menu-open': isMenuOpen }">
       <button class="nav-button" @click="toggleNotifications">
         <i class="fas fa-bell"></i>
-        <span>Notifications</span>
+        <span>{{ t('navbar.notifications') }}</span>
       </button>
       <button class="nav-button" @click="goToNewItemPage">
         <i class="fas fa-plus"></i>
-        <span>New post</span>
+        <span>{{ t('navbar.newPost') }}</span>
       </button>
       <button class="nav-button" @click="goToMessagePage">
         <i class="fas fa-message"></i>
-        <span>Messages</span>
+        <span>{{ t('navbar.messages') }}</span>
       </button>
       <button class="nav-button" @click="goToUserProfilePage">
         <i class="fas fa-user"></i>
-        <span>Profile</span>
+        <span>{{ t('navbar.profile') }}</span>
       </button>
       <button class="nav-button" @click="goToLoginPage">
         <i class="fas fa-sign-in-alt"></i>
-        <span>Login</span>
+        <span>{{ t('navbar.login') }}</span>
       </button>
+
+      <!-- Language selector in mobile menu -->
+      <div class="nav-button language-nav-button">
+        <i class="fas fa-globe"></i>
+        <LanguageSelector/>
+      </div>
     </div>
   </nav>
 
@@ -133,17 +147,18 @@ const goToLoginPage = () => {
 </template>
 
 <style scoped>
+
+
 .navbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 1rem;
-  background-color: var(--color-background);
+  background-color: #ffffff;
   position: fixed;
-  width: 100%;      /* Ensure it takes full width */
+  width: 100%;
   box-sizing: border-box;
   z-index: 9999;
-
 }
 
 .navbar-left {
@@ -175,14 +190,29 @@ const goToLoginPage = () => {
 }
 
 .nav-button i {
-  font-size: 1.25rem;  /* Larger icons */
+  font-size: 1.25rem;
 }
+
 
 /* Desktop menu - right side container */
 .desktop-menu {
   display: flex;
   align-items: center;
 }
+
+/* Language selector wrapper for consistent styling */
+.language-wrapper {
+  margin: 0 0.75rem;
+  display: flex;
+  align-items: center;
+}
+
+.navbar-language-selector {
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
 
 /* Custom hamburger icon */
 .hamburger-icon {
@@ -224,7 +254,7 @@ const goToLoginPage = () => {
   top: 100%;
   right: 0;
   left: 0;
-  background-color: var(--color-background);
+  background-color: #ffffff;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   flex-direction: column;
   max-height: none;
@@ -232,17 +262,6 @@ const goToLoginPage = () => {
   overflow-y: visible;
 }
 
-
-.mobile-menu .nav-button {
-  padding: 1rem;
-  width: 100%;
-  justify-content: flex-start;
-  margin: 0;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
-}
-
-
-/* Mobile menu needs larger touch targets */
 .mobile-menu .nav-button {
   padding: 1.25rem;
   width: 100%;
@@ -252,8 +271,22 @@ const goToLoginPage = () => {
   font-size: 1.1rem;
 }
 
+.mobile-language-container {
+  padding: 1.25rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.language-label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+  font-size: 1.1rem;
+}
+
+
 /* Responsive styles */
-@media screen and (max-width: 768px) {
+@media screen and (max-width: 968px) {
   .desktop-menu {
     display: none;
   }
@@ -267,9 +300,9 @@ const goToLoginPage = () => {
   .mobile-menu.menu-open {
     display: flex;
     height: auto;
-    position: absolute; /* Ensure it's positioned properly */
-    width: 100%; /* Full width */
-    top: 100%; /* Position right below navbar */
+    position: absolute;
+    width: 100%;
+    top: 100%;
   }
 }
 
