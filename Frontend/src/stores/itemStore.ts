@@ -19,14 +19,16 @@ export const useItemStore = defineStore('items', {
       return this.items.filter(item => item.category?.id === categoryId);
     },
 
-    async addItem(newItem: Omit<Item, 'id'>) {
+    async addItem(newItem: Omit<Item, 'id'>): Promise<Item> {
       try {
-        const addedItem = await itemService.addItem(newItem)
+        const addedItem = await itemService.addItem(newItem);
         if (addedItem) {
-          this.items.push(addedItem)
+          this.items.push(addedItem);
         }
+        return addedItem;
       } catch (error) {
-        console.error("Error adding item:", error)
+        console.error("Error adding item:", error);
+        throw error;
       }
     }
   }
