@@ -27,3 +27,21 @@ const changeLanguage = async () => {
   await loadLanguage(selectedLanguage.value)
 }
 </script>
+
+<style scoped>
+.language-selector select {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8rem;
+  background: transparent;
+  appearance: none;
+  outline: none;
+  transition: border 0.2s, box-shadow 0.2s;
+}
+
+/* Focus state - removes native blue and adds custom highlight */
+.language-selector select:focus {
+  border: none; /* Tailwind blue-600 */
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25); /* Soft blue ring */
+}
+
+</style>

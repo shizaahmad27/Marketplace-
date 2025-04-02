@@ -106,7 +106,7 @@ const goToLoginPage = () => {
       </button>
       <div class="nav-button language-nav-button">
         <i class="fas fa-globe"></i>
-        <LanguageSelector class="desktop-language-selector" />
+        <LanguageSelector/>
       </div>
 
 
@@ -138,7 +138,7 @@ const goToLoginPage = () => {
       <!-- Language selector in mobile menu -->
       <div class="nav-button language-nav-button">
         <i class="fas fa-globe"></i>
-        <LanguageSelector class="mobile-language-selector" />
+        <LanguageSelector/>
       </div>
     </div>
   </nav>
@@ -147,6 +147,8 @@ const goToLoginPage = () => {
 </template>
 
 <style scoped>
+
+
 .navbar {
   display: flex;
   justify-content: space-between;
@@ -191,6 +193,7 @@ const goToLoginPage = () => {
   font-size: 1.25rem;
 }
 
+
 /* Desktop menu - right side container */
 .desktop-menu {
   display: flex;
@@ -210,43 +213,6 @@ const goToLoginPage = () => {
   align-items: center;
 }
 
-.navbar-language-selector :deep(.language-selector) {
-  height: 100%;
-  display: flex;
-  align-items: center;
-}
-
-.navbar-language-selector :deep(.language-selector select) {
-  padding: 0.75rem 1rem;
-  font-size: 0.9rem;
-  border: none;
-  background-color: transparent;
-  cursor: pointer;
-  border-radius: 4px;
-  transition: background-color 0.2s;
-  appearance: none;
-  -webkit-appearance: none;
-  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath fill='%23333' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.5rem center;
-  padding-right: 2rem;
-}
-
-.navbar-language-selector :deep(.language-selector select:hover) {
-  background-color: rgba(0, 0, 0, 0.05);
-}
-
-.navbar-language-selector :deep(.language-selector select:focus) {
-  outline: none;
-  background-color: rgba(0, 0, 0, 0.08);
-}
-
-/* Style the globe icon if needed */
-.navbar-language-selector :deep(.language-selector i.fas.fa-globe) {
-  margin-right: 0.5rem;
-  font-size: 1.25rem;
-  color: #333;
-}
 
 /* Custom hamburger icon */
 .hamburger-icon {
@@ -318,24 +284,6 @@ const goToLoginPage = () => {
   font-size: 1.1rem;
 }
 
-.mobile-language-selector :deep(.language-selector) {
-  width: 100%;
-}
-
-.mobile-language-selector :deep(.language-selector select) {
-  width: 100%;
-  padding: 0.75rem;
-  font-size: 1rem;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  background-color: #f5f5f5;
-  appearance: none;
-  -webkit-appearance: none;
-  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath fill='%23333' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.75rem center;
-  padding-right: 2rem;
-}
 
 /* Responsive styles */
 @media screen and (max-width: 968px) {
