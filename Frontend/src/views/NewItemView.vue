@@ -88,11 +88,12 @@ const convertAddressToCoordinates = async (): Promise<boolean> => {
     const query = `${streetAddress.value}, ${postalCode.value} ${city.value}, ${country.value}`
     const encodedQuery = encodeURIComponent(query)
     const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedQuery}&limit=1`
+    console.log("Fetching coordinates with URL:", url)
 
     const response = await fetch(url, {
       headers: {
         'Accept': 'application/json',
-        'User-Agent': 'YourApp/1.0' // Required by Nominatim ToS
+        'User-Agent': 'YourApp/1.0'
       }
     })
 
@@ -101,10 +102,12 @@ const convertAddressToCoordinates = async (): Promise<boolean> => {
     }
 
     const data = await response.json()
+    console.log("OSM response data:", data)
 
     if (data && data.length > 0) {
       itemLat.value = parseFloat(data[0].lat)
       itemLong.value = parseFloat(data[0].lon)
+      console.log("Parsed Coordinates:", itemLat.value, itemLong.value)
       isAddressConverting.value = false
       return true
     } else {
@@ -139,7 +142,7 @@ const testGeocoding = async () => {
   }
 }
 
-// Post the new item and then upload each image object (file + associated itemId)
+// Post the new item and then upload each image (with item containing only id)
 const postItem = async () => {
   if (
     !itemTitle.value ||
@@ -177,30 +180,31 @@ const postItem = async () => {
     category: selectedCategoryObject,
     location: {
       id: 0,
-      longitude: itemLong.value!.toString(),
-      latitude: itemLat.value!.toString()
+      longitude: itemLong.value ? itemLong.value.toString() : "",
+      latitude: itemLat.value ? itemLat.value.toString() : ""
     },
     seller: {
       id: 1,
       username: "testUser",
       email: "test@example.com",
       role: Role.USER,
-      firstname: "Test",    // default value
-      lastname: "User",     // default value
-      password: ""          // default value or placeholder
+      firstname: "Test",
+      lastname: "User",
+      password: ""
     }
   }
 
   // Create the item first using the itemStore
   const createdItem = await itemStore.addItem(newItem)
+  console.log("Created item:", createdItem)
 
-  // Loop over each image file, create a FormData payload with the file and associated itemId,
+  // Loop over each image file, create a FormData payload with the file and associated item id,
   // and send it to the backend via the imageStore.
   for (const file of imageFiles.value) {
     const formData = new FormData()
     formData.append("image", file)
-    // Instead of sending the full item object, we only send an object with the id.
     formData.append("item", JSON.stringify({ id: createdItem.id }))
+    console.log("Uploading image with FormData:", formData)
     await imageStore.addImage(formData)
   }
 
