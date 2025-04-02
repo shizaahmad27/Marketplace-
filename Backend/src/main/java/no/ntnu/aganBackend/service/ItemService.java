@@ -131,7 +131,7 @@ public class ItemService {
      * @param item the item to be added
      * @return true if the item was successfully added, false otherwise
      */
-    public Boolean addItem(Item item) {
+    public Long addItem(Item item) {
         // Save location first
         Location location = locationRepository.findLocationById(locationRepository.save(item.getLocation()));
         item.setLocation(location);
@@ -145,8 +145,9 @@ public class ItemService {
         item.setSeller(seller);
 
         item.setId(itemRepository.addItem(item));
+        LOGGER.info("Added item with ID: {}", item.getId());
 
-        return item.getId() != null;
+        return item.getId();
     }
 
     /**

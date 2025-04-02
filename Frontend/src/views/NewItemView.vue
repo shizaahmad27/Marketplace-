@@ -195,15 +195,15 @@ const postItem = async () => {
   }
 
   // Create the item first using the itemStore
-  const createdItem = await itemStore.addItem(newItem)
-  console.log("Created item:", createdItem)
+  const itemId = await itemStore.addItem(newItem)
+  console.log("Created item:", itemId)
 
   // Loop over each image file, create a FormData payload with the file and associated item id,
   // and send it to the backend via the imageStore.
   for (const file of imageFiles.value) {
     const formData = new FormData()
-    formData.append("image", file)
-    formData.append("item", JSON.stringify({ id: createdItem.id }))
+    formData.append("image", imageFiles.value[0])
+    formData.append("item", itemId.toString())
     console.log("Uploading image with FormData:", formData)
     await imageStore.addImage(formData)
   }

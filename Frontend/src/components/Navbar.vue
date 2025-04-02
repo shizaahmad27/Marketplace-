@@ -54,16 +54,16 @@ const goToLoginPage = () => {
         <span class="button-text">Home</span>
       </button>
     </div>
-<div class="category-links">
-  <router-link
-    v-for="category in categoryStore.categories"
-    :key="category.id"
-    :to="`/category/${category.slug}`"
-    class="category-link"
-  >
-    {{ category.name }}
-  </router-link>
-</div>
+<!--<div class="category-links">-->
+<!--  <router-link-->
+<!--    v-for="category in categoryStore.categories"-->
+<!--    :key="category.id"-->
+<!--    :to="`/category/${category.slug}`"-->
+<!--    class="category-link"-->
+<!--  >-->
+<!--    {{ category.name }}-->
+<!--  </router-link>-->
+<!--</div>-->
     <!-- Mobile menu toggle button with prominent icon -->
     <button class="menu-toggle" @click="toggleMenu">
       <span class="hamburger-icon">

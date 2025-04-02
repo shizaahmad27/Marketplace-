@@ -22,9 +22,11 @@ class ItemService extends BaseService {
   }
 
   async addItem(newItem: Omit<Item, 'id'>): Promise<Item> {
-    console.log('Adding item:', newItem.name);  // Logging based on the correct property
-    return await this.post("add", newItem);
+    const response = await this.post('add', newItem)
+    console.log('Response from adding item:', response);
+    return response;
   }
 }
+
 
 export const itemService = new ItemService();

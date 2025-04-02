@@ -197,6 +197,8 @@ public class ItemRepository {
         return ps;
       }, keyHolder);
 
+      logger.info("Item added with ID: {}", keyHolder.getKey());
+
       Number key = keyHolder.getKey();
       return key.longValue();
     } catch (

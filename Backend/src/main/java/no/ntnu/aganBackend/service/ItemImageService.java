@@ -1,12 +1,17 @@
 package no.ntnu.aganBackend.service;
 
+
+import java.io.IOException;
 import java.util.List;
-import no.ntnu.aganBackend.model.ItemImage;
-import no.ntnu.aganBackend.repository.ItemImageRepository;
+import no.ntnu.aganBackend.model.Image;
+import no.ntnu.aganBackend.model.Item;
+import no.ntnu.aganBackend.persistence.repository.ItemImageRepository;
+import no.ntnu.aganBackend.persistence.repository.ItemRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * The type Item image service.
@@ -17,13 +22,15 @@ public class ItemImageService {
 
   @Autowired
   private ItemImageRepository itemImageRepository;
+  @Autowired
+  private ItemRepository itemRepository;
 
   /**
    * Gets all images.
    *
    * @return the all images
    */
-  public List<ItemImage> getAllImages() {
+  public List<Image> getAllImages() {
     logger.info("Fetching all images");
     return itemImageRepository.findAll();
   }
@@ -34,7 +41,7 @@ public class ItemImageService {
    * @param itemId the item id
    * @return the all images by item id
    */
-  public List<ItemImage> getAllImagesByItemId(Long itemId) {
+  public List<Image> getAllImagesByItemId(Long itemId) {
     logger.info("Fetching all images by item ID: " + itemId);
     return itemImageRepository.findAllByItemId(itemId);
   }
@@ -42,17 +49,30 @@ public class ItemImageService {
   /**
    * Save image boolean.
    *
-   * @param itemImage the item image
+   * @param file the item image
    * @return the boolean
    */
-  public boolean saveImage(ItemImage itemImage) {
-    logger.info("Saving image");
+  public Image saveImage(MultipartFile file, Long itemId) throws IOException {
+    Image image = new Image();
+    logger.info("Saving image...");
+    // Ikke større en 10MB
+    if (file.getSize() > 10 * 1024 * 1024) {
+      logger.error("File size too large");
+      return null;
+    }
+
     try {
-      itemImage.setId(itemImageRepository.addItemImage(itemImage));
-      return itemImage.getId() != null;
+      image.setItem(itemRepository.getItemById(itemId));
+      image.setFilename(file.getOriginalFilename());
+      image.setFileType(file.getContentType());
+      image.setSize(file.getSize());
+      image.setData(file.getBytes());
+
+      image.setId(itemImageRepository.save(image));
+      return image;
     } catch (Exception e) {
       logger.error("Error saving image", e);
-      return false;
+      return null;
     }
   }
 
@@ -62,11 +82,11 @@ public class ItemImageService {
    * @param itemImages the item images
    * @return the boolean
    */
-  public Boolean saveImages(List<ItemImage> itemImages) {
+  public Boolean saveImages(List<MultipartFile> itemImages, Long itemId) {
     logger.info("Saving images");
     try {
-      for (ItemImage itemImage : itemImages) {
-        if (!saveImage(itemImage)) {
+      for (MultipartFile itemImage : itemImages) {
+        if (saveImage(itemImage, itemId) != null) {
           return false;
         }
       }
