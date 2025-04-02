@@ -15,16 +15,19 @@ import Navbar from "@/components/Navbar.vue";
 
 <style>
 
+
+
 @media (min-width: 1024px) {
   header {
     display: flex;
     place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
+    padding-right: 1rem;
+
   }
   .content-wrapper {
     max-width: 1280px;
     margin: 0 auto;
-    padding: 2rem;
+    padding: 5rem;
   }
   #app{
     position: relative;

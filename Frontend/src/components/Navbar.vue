@@ -48,7 +48,12 @@ const goToLoginPage = () => {
 <template>
   <nav class="navbar">
     <div class="navbar-left">
-      <button class="nav-button" @click="goToHomePage">
+      <button
+        class="nav-button"
+        :class="{ 'active': $route.name === 'home' }"
+        @click="goToHomePage"
+      >
+        <i class="fas fa-home"></i>
         <span class="button-text">Home</span>
       </button>
     </div>
@@ -68,19 +73,32 @@ const goToLoginPage = () => {
         <i class="fas fa-bell"></i>
         <span class="button-text">Notifications</span>
       </button>
-      <button class="nav-button" @click="goToNewItemPage">
+      <button
+        class="nav-button"
+        :class="{ 'active': $route.name === 'new-item' }"
+        @click="goToNewItemPage">
         <i class="fas fa-plus"></i>
         <span class="button-text">New post</span>
       </button>
-      <button class="nav-button" @click="goToMessagePage">
+      <button
+        class="nav-button"
+        :class="{ 'active': $route.name === 'message' }"
+        @click="goToMessagePage">
         <i class="fas fa-message"></i>
         <span class="button-text">Messages</span>
       </button>
-      <button class="nav-button" @click="goToUserProfilePage">
+      <button
+        class="nav-button"
+        :class="{ 'active': $route.name === 'user-profile' }"
+        @click="goToUserProfilePage">
         <i class="fas fa-user"></i>
         <span class="button-text">Profile</span>
       </button>
-      <button class="nav-button" @click="goToLoginPage">
+
+      <button
+        class="nav-button"
+        :class="{ 'active': $route.name === 'login' }"
+        @click="goToLoginPage">
         <i class="fas fa-sign-in-alt"></i>
         <span>Login</span>
       </button>
@@ -124,6 +142,7 @@ const goToLoginPage = () => {
   position: fixed;
   width: 100%;      /* Ensure it takes full width */
   box-sizing: border-box;
+  z-index: 9999;
 
 }
 
@@ -135,12 +154,28 @@ const goToLoginPage = () => {
 .nav-button {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin: 0 0.5rem;
-  padding: 0.5rem;
+  gap: 0.75rem;
+  margin: 0 0.75rem;
+  padding: 0.75rem 1rem;
   background: none;
   border: none;
   cursor: pointer;
+  font-size: 0.9rem;
+  border-radius: 4px;
+  transition: background-color 0.2s;
+}
+
+.nav-button:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.nav-button.active {
+  background-color: rgba(0, 0, 0, 0.08);
+  font-weight: 500;
+}
+
+.nav-button i {
+  font-size: 1.25rem;  /* Larger icons */
 }
 
 /* Desktop menu - right side container */
@@ -193,9 +228,10 @@ const goToLoginPage = () => {
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   flex-direction: column;
   max-height: none;
-  z-index: 10;
+  z-index: 9998;
   overflow-y: visible;
 }
+
 
 .mobile-menu .nav-button {
   padding: 1rem;
@@ -203,6 +239,17 @@ const goToLoginPage = () => {
   justify-content: flex-start;
   margin: 0;
   border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+
+/* Mobile menu needs larger touch targets */
+.mobile-menu .nav-button {
+  padding: 1.25rem;
+  width: 100%;
+  justify-content: flex-start;
+  margin: 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  font-size: 1.1rem;
 }
 
 /* Responsive styles */
