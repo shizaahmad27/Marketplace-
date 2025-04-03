@@ -285,15 +285,26 @@ public class UserRepository {
   }
 
   public Boolean updateUser(User user) {
-    String sql = "UPDATE users SET firstname = ?, lastname = ?, username = ?, password = ? WHERE id = ?";
-    try {
-      int updatedRows = template.update(sql, user.getFirstname(), user.getLastname(), user.getUsername(), user.getPassword(), user.getId());
-      logger.info("User with id {} updated, rows affected: {}", user.getId(), updatedRows);
-      return updatedRows > 0;
-    } catch (Exception e) {
-      logger.error("Failed to update user with id {}: {}", user.getId(), e.getMessage());
-      return false;
-    }
+      // Log the values being updated for debugging
+      logger.info("Updating user: ID={}, firstname={}, lastname={}, username={}",
+          user.getId(), user.getFirstname(), user.getLastname(), user.getUsername());
+
+      String sql = "UPDATE users SET firstname = ?, lastname = ?, username = ?, password = ? WHERE id = ?";
+      try {
+          int updatedRows = template.update(
+              sql,
+              user.getFirstname(),
+              user.getLastname(),
+              user.getUsername(),
+              user.getPassword(),
+              user.getId()
+          );
+          logger.info("User with id {} updated, rows affected: {}", user.getId(), updatedRows);
+          return updatedRows > 0;
+      } catch (Exception e) {
+          logger.error("Failed to update user with id {}: {}", user.getId(), e.getMessage(), e);
+          return false;
+      }
   }
 }
 

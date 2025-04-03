@@ -109,44 +109,45 @@ public class AuthController {
 
   @PutMapping("/profile")
   public ResponseEntity<Map<String, Object>> updateProfile(@RequestBody UpdateProfileRequest request, Principal principal) {
-    try {
-      String email = principal.getName();
-      User user = userRepository.findUserByEmail(email);
-      if (user == null) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(Map.of("message", "User not found"));
+      try {
+          String email = principal.getName();
+          User user = userRepository.findUserByEmail(email);
+          if (user == null) {
+              return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                      .body(Map.of("message", "User not found"));
+          }
+
+          // Update basic fields
+          user.setFirstname(request.getFirstname());
+          user.setLastname(request.getLastname());
+          user.setUsername(request.getUsername());
+
+          // If the request contains a new password, validate the current password and confirm match
+          if (request.getNewPassword() != null && !request.getNewPassword().isEmpty()) {
+              if (request.getCurrentPassword() == null || request.getCurrentPassword().isEmpty()) {
+                  return ResponseEntity.badRequest().body(Map.of("message", "Current password is required to change password"));
+              }
+              if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+                  return ResponseEntity.badRequest().body(Map.of("message", "Current password is incorrect"));
+              }
+              if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+                  return ResponseEntity.badRequest().body(Map.of("message", "New password and confirmation do not match"));
+              }
+              // Update password with encoded new password
+              user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+          }
+
+          // Use service method instead of repository directly
+          boolean updated = userAuthService.updateUser(user);
+          if (!updated) {
+              return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                      .body(Map.of("message", "Failed to update profile"));
+          }
+
+          return ResponseEntity.ok(Map.of("message", "Profile updated successfully", "user", user));
+      } catch (Exception e) {
+          logger.error("Profile update error: {}", e.getMessage(), e);
+          return ResponseEntity.badRequest().body(Map.of("message", "Failed to update profile: " + e.getMessage()));
       }
-
-      // Update basic fields
-      user.setFirstname(request.getFirstName());
-      user.setLastname(request.getLastName());
-      user.setUsername(request.getUsername());
-
-      // If the request contains a new password, validate the current password and confirm match
-      if (request.getNewPassword() != null && !request.getNewPassword().isEmpty()) {
-        if (request.getCurrentPassword() == null || request.getCurrentPassword().isEmpty()) {
-          return ResponseEntity.badRequest().body(Map.of("message", "Current password is required to change password"));
-        }
-        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
-          return ResponseEntity.badRequest().body(Map.of("message", "Current password is incorrect"));
-        }
-        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
-          return ResponseEntity.badRequest().body(Map.of("message", "New password and confirmation do not match"));
-        }
-        // Update password with encoded new password
-        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
-      }
-
-      // Update the user in the database
-      boolean updated = userRepository.updateUser(user);
-      if (!updated) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of("message", "Failed to update profile"));
-      }
-
-      return ResponseEntity.ok(Map.of("message", "Profile updated successfully", "user", user));
-    } catch (Exception e) {
-      return ResponseEntity.badRequest().body(Map.of("message", "Failed to update profile: " + e.getMessage()));
-    }
   }
 }

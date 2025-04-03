@@ -1,3 +1,4 @@
+
 <template>
   <!-- Entire modal is conditionally rendered -->
   <div v-if="isModalVisible">
