@@ -74,51 +74,22 @@ const handlePriceFilter = (filter: { minPrice: number | null, maxPrice: number |
 
 <style scoped>
 .container {
-  padding: 16px;
-  background: #f9f9f9;
+  padding: 1.5rem;
+  background-color: #fff;
   border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  max-width: 250px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  max-width: 300px;
 }
 
 .header {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  @apply flex items-center justify-between;
+  gap: 1rem;
 }
 
 .filter-section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  @apply flex items-center justify-end text-sm font-semibold;
-}
-
-.filtered-items {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.item-card {
-  padding: 10px;
-  border: 1px solid #ccc;
-  border-radius: 5px;
-  background-color: #f9f9f9;
-}
-
-.item-card h3 {
-  margin: 0;
-  font-size: 1.2em;
-}
-
-.item-card p {
-  margin: 5px 0;
-  font-size: 0.9em;
+  gap: 1rem;
 }
 </style>

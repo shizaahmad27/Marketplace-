@@ -50,58 +50,62 @@ const filter = (e: Event) => {
 </template>
 
 <style scoped>
+
 .filter-container {
   position: relative;
-  display: flex;
-  align-items: center;
   width: 100%;
-  padding: 1rem;
 }
+
 .filter-button {
   width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.5rem 1rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #1f2937;
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  background-color: #3b82f6;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
 }
+
 .filter-dropdown {
   position: absolute;
-  top: 3rem;
+  top: 110%;
   right: 0;
   z-index: 10;
-  width: 12rem;
+  width: 200px;
   padding: 0.75rem;
-  background-color: white;
-  border-radius: 0.5rem;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  background-color: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
+
 .filter-title {
-  margin-bottom: 0.75rem;
-  font-size: 0.875rem;
-  font-weight: 500;
+  margin-bottom: 0.5rem;
+  font-size: 1rem;
+  font-weight: bold;
   color: #1f2937;
 }
+
 .filter-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.filter-list li {
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  font-size: 0.875rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
 }
+
 .filter-checkbox {
-  width: 1rem;
-  height: 1rem;
-  background-color: #f3f4f6;
-  border: 1px solid #d1d5db;
-  border-radius: 0.25rem;
-  color: #4b5563;
+  width: 16px;
+  height: 16px;
+  margin-right: 0.5rem;
 }
+
 .filter-label {
-  margin-left: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #1f2937;
+  font-size: 0.9rem;
+  color: #374151;
 }
 </style>
