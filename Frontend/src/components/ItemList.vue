@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useImageStore } from "@/stores/imageStore";
+import { useRouter } from 'vue-router'
 
+const router = useRouter();
 const imageStore = useImageStore();
 
 const props = defineProps<{
@@ -22,6 +24,10 @@ const displayImages = computed(() => {
 function getImage(itemId: number) {
   return displayImages.value.find(image => image.itemId === itemId);
 }
+
+const goToItem = (id) => {
+  router.push(`/item/${id}`)
+}
 </script>
 
 <template>
@@ -32,6 +38,7 @@ function getImage(itemId: number) {
         v-if="getImage(item.id)?.imageUrl.startsWith('data:image')"
         :src="getImage(item.id)?.imageUrl"
         alt="Base64 Image"
+        @click="goToItem(item.id)"
         class="item-image"
       />
       <img

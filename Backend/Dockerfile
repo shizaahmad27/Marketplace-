@@ -1,5 +1,5 @@
 # Use Eclipse Temurin JDK 21 image
-FROM eclipse-temurin:21-jdk-alpine
+FROM eclipse-temurin:21-jdk-bullseye
 
 # Create and set the working directory inside the container
 WORKDIR /app
