@@ -46,6 +46,11 @@ const goToLoginPage = () => {
   router.push({ name: 'login' });
   isMenuOpen.value = false;
 };
+
+const goToMapPage = () => {
+  router.push({ name: 'map' });
+  isMenuOpen.value = false;
+};
 </script>
 
 <template>
@@ -72,6 +77,10 @@ const goToLoginPage = () => {
 
     <!-- Desktop navbar - right side items -->
     <div class="desktop-menu">
+      <button class="nav-button" @click="goToMapPage">
+        <i class="fas fa-map"></i>
+        <span class="button-text">{{ t('navbar.map') }}</span>
+      </button>
       <button class="nav-button" @click="toggleNotifications">
         <i class="fas fa-bell"></i>
         <span class="button-text">{{ t('navbar.notifications') }}</span>
