@@ -1,14 +1,12 @@
 import axios from 'axios';
 import type { AxiosInstance, AxiosError, AxiosRequestConfig } from 'axios';
 
-
 const API_BASE_URL = 'http://localhost:8080/api';
 
 /**
  * Axios instance for making API calls.
- * @type {axios.AxiosInstance}
  */
-const apiClient: AxiosInstance = axios.create({
+export const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json'
@@ -16,6 +14,21 @@ const apiClient: AxiosInstance = axios.create({
   withCredentials: true
 });
 
+// Attach token from localStorage to every request
+apiClient.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('token'); // Alternatively, retrieve from your user store if needed
+    console.log('Request interceptor: attaching token', token);
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => {
+    console.error('Request error:', error);
+    return Promise.reject(error);
+  }
+);
 
 /**
  * Handles errors from API calls.
@@ -50,7 +63,7 @@ export default class BaseService {
     this.url = endpoint ? `${API_BASE_URL}/${endpoint}` : API_BASE_URL;
   }
 
-  async get(params = '', options = {}) {
+  async get(params = '', options: AxiosRequestConfig = {}) {
     try {
       const response = await apiClient.get(params ? `${this.url}/${params}` : this.url, this.mergeOptions(options));
       return response.data;

@@ -6,76 +6,76 @@
       <form @submit.prevent="submitForm">
         <div class="edit-profile-container">
           <header>
-            <h2>Edit Profile</h2>
+            <h2>{{ $t('editProfile') }}</h2>
           </header>
-          <h3>First Name</h3>
+          <h3>{{ $t('firstName') }}</h3>
           <InputComponent
             field-id="first-name-field"
-            placeholder="First name"
+            :placeholder="$t('firstName')"
             v-model="user.firstName"
             :is-password="false"
             :isValid="isUsernameValid"
             :validationRules="usernameValidationRules"
           />
-          <h3>Last Name</h3>
+          <h3>{{ $t('lastName') }}</h3>
           <InputComponent
             field-id="last-name-field"
-            placeholder="Last name"
+            :placeholder="$t('lastName')"
             v-model="user.lastName"
             :is-password="false"
             :isValid="isUsernameValid"
             :validationRules="usernameValidationRules"
           />
-          <h3>Username</h3>
+          <h3>{{ $t('username') }}</h3>
           <InputComponent
             field-id="first-name-field"
-            placeholder="Username"
+            :placeholder="$t('username')"
             v-model="user.username"
             :is-password="false"
             :isValid="isUsernameValid"
             :validationRules="usernameValidationRules"
           />
-          <h3>Current Password</h3>
+          <h3>{{ $t('currentPassword') }}</h3>
           <InputComponent
             field-id="current-password"
             v-model="currentPassword"
-            placeholder="Write current password"
+            :placeholder="$t('currentPassword')"
             :isPassword="true"
             :isValid="currentPasswordIsValid"
             required
             :validationRules="oldPasswordValidationRules"
           />
           <div v-if="!currentPasswordIsValid && !currentPassword" class="error-message">
-            Current password is required to edit user.
+            {{ $t('currentPasswordRequired') }}
           </div>
-          <h3>New Password</h3>
+          <h3>{{ $t('newPassword') }}</h3>
           <InputComponent
             field-id="new-password"
             v-model="newPassword"
-            placeholder="Write your new password"
+            :placeholder="$t('newPassword')"
             :isPassword="true"
             :is-valid="newPasswordIsValid"
             :validation-rules="passwordValidationRules"
           />
-          <h3>Confirm new password</h3>
+          <h3>{{ $t('confirmNewPassword') }}</h3>
           <InputComponent
             field-id="confirm-password"
             v-model="confirmPassword"
-            placeholder="Comfirn your new password"
+            :placeholder="$t('confirmNewPassword')"
             :isPassword="true"
             :is-valid="confirmPasswordIsValid"
             :validation-rules="confirmPasswordValidationRules"
           />
           <div v-if="newPassword && confirmPassword && !confirmPasswordIsValid" class="error-message">
-            The passwords do not match.
+            {{ $t('passwordsDoNotMatch') }}
           </div>
 
           <div v-if="errorMessage" class="error-message">
             {{ errorMessage }}
           </div>
         <footer>
-          <button type="submit" :disabled="!canSubmit">SAVE</button>
-          <button type="button" @click="cancelForm" class="cancel">CLOSE</button>
+          <button type="submit" :disabled="!canSubmit">{{ $t('save') }}</button>
+          <button type="button" @click="cancelForm" class="cancel">{{ $t('close') }}</button>
         </footer>
         </div>
       </form>

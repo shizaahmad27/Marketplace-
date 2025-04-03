@@ -1,0 +1,96 @@
+// src/stores/userStore.ts
+import { defineStore } from 'pinia';
+import { ref } from 'vue';
+import userService from '@/services/user/userService';
+
+interface User {
+  id: number;
+  name: string;
+  email: string;
+  // Add additional fields as necessary
+}
+
+export const useUserStore = defineStore('user', () => {
+  // Reactive state
+  const user = ref<User | null>(null);
+  const token = ref<string | null>(localStorage.getItem('token'));
+  const errorMessage = ref('');
+
+  // Actions
+  async function register(userData: any) {
+    try {
+      console.log('Attempting registration with:', userData);
+      const response = await userService.register(userData);
+      // Assuming response.data contains the user details:
+      user.value = response.data;
+      console.log('Registration successful:', response.data);
+    } catch (error: any) {
+      errorMessage.value = error.message;
+      console.error('Registration error:', error);
+    }
+  }
+
+  async function login(credentials: { email: string; password: string }) {
+    try {
+      console.log('Attempting login with:', credentials);
+      const response = await userService.login(credentials);
+      // Assuming response.data contains both token and user data:
+      token.value = response.data.token;
+      localStorage.setItem('token', response.data.token);
+      user.value = response.data.user;
+      console.log('Login successful. Token set:', response.data.token);
+    } catch (error: any) {
+      errorMessage.value = error.message;
+      console.error('Login error:', error);
+    }
+  }
+
+  async function fetchUserData() {
+    try {
+      console.log('Fetching user profile data...');
+      const response = await userService.getUserProfile();
+      user.value = response.data;
+      console.log('Fetched user profile:', response.data);
+    } catch (error: any) {
+      errorMessage.value = error.message;
+      console.error('Error fetching user profile:', error);
+    }
+  }
+
+  async function logout() {
+    try {
+      console.log('Attempting logout...');
+      await userService.logout();
+      user.value = null;
+      token.value = null;
+      localStorage.removeItem('token');
+      console.log('Logout successful.');
+    } catch (error: any) {
+      errorMessage.value = error.message;
+      console.error('Logout error:', error);
+    }
+  }
+
+  function setUser(newUser: User) {
+    console.log('Setting user in store:', newUser);
+    user.value = newUser;
+  }
+
+  function setToken(newToken: string) {
+    console.log('Setting token in store:', newToken);
+    token.value = newToken;
+    localStorage.setItem('token', newToken);
+  }
+
+  return {
+    user,
+    token,
+    errorMessage,
+    register,
+    login,
+    fetchUserData,
+    logout,
+    setUser,
+    setToken,
+  };
+});
