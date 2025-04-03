@@ -1,6 +1,6 @@
-import { defineStore } from 'pinia'
-import type { Image } from '@/types/types'
-import { imageService } from '@/services/item/imageService'
+import {defineStore} from 'pinia'
+import type {Image} from '@/types/types'
+import {imageService} from '@/services/item/imageService'
 
 export const useImageStore = defineStore('images', {
   state: () => ({

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { useImageStore } from "@/stores/imageStore";
+import {computed} from 'vue';
+import {useImageStore} from "@/stores/imageStore";
 
 const imageStore = useImageStore();
 
 const props = defineProps<{
-  items: Array<{ id: number; title: string; }>
+  items: Array<{ id: number; title: string; price: number;  }>;
 }>();
 
 const displayImages = computed(() => {
@@ -28,19 +28,24 @@ function getImage(itemId: number) {
   <div v-if="items.length > 0" class="items-grid">
     <div v-for="item in items" :key="item.id" class="item-card">
       <!-- Find the image that matches the item.id -->
-      <img
-        v-if="getImage(item.id)?.imageUrl.startsWith('data:image')"
-        :src="getImage(item.id)?.imageUrl"
-        alt="Base64 Image"
-        class="item-image"
-      />
-      <img
-        v-else
-        :src="getImage(item.id)?.imageUrl"
-        alt="Product Image"
-        class="item-image"
-      />
-      <h2>{{ item.title }}</h2>
+      <div class="image-container">
+        <img
+          v-if="getImage(item.id)?.imageUrl.startsWith('data:image')"
+          :src="getImage(item.id)?.imageUrl"
+          alt="Base64 Image"
+          class="item-image"
+        />
+        <img
+          v-else
+          :src="getImage(item.id)?.imageUrl"
+          alt="Product Image"
+          class="item-image"
+        />
+      </div>
+      <div class="info-container">
+        <h2 class="item-title">{{item.title}}</h2>
+        <p class="item-price">{{item.price}} kr</p>
+      </div>
     </div>
   </div>
 
@@ -48,7 +53,6 @@ function getImage(itemId: number) {
 </template>
 
 <style scoped>
-
 .items-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -58,19 +62,56 @@ function getImage(itemId: number) {
 
 .item-card {
   border: 1px solid #ddd;
-  padding: 10px;
+  padding: 3%;
   border-radius: 8px;
   background: #fff;
   transition: transform 0.2s;
+  width: max(16vw, 16vh);
+  height: max(16vw, 16vh);
+  display: flex;
+  flex-direction: column;
 }
 
 .item-card:hover {
   transform: scale(1.05);
 }
 
-.item-image {
-  max-width: 100%;
-  height: auto;
+.image-container {
+  width: 100%;
+  height: 70%;
+  overflow: hidden;
   border-radius: 5px;
+  margin-bottom: 8px;
+}
+
+.item-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 5px;
+}
+
+.info-container {
+  width: 100%;
+  height: 30%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.item-title {
+  font-size: 1.5rem;
+  margin: 0;
+  padding: 0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  width: 100%;
+}
+
+.item-price {
+  font-size: 1rem;
+  margin: 4px 0 0 0;
+  padding: 0;
 }
 </style>
