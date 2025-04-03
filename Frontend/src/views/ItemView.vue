@@ -37,7 +37,8 @@ const goToItem = (id: number) => {
 
     <!-- Item Details -->
     <h1 class="item-title">{{ item.title }}</h1>
-    <p class="item-description">{{ item.description || 'No description available' }}</p>
+    <p class="item-description">{{ item.briefDescription || 'No description available' }}</p>
+    <p class="item-description">{{ item.fullDescription || 'No description available' }}</p>
     <p class="item-price">${{ item.price }}</p>
     <p class="item-location">
       📍 {{ item.location ? `${item.location.latitude}, ${item.location.longitude}` : 'Location not available' }}
