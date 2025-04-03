@@ -41,7 +41,7 @@ const displayItems = computed(() => {
     })
     .map(item => ({
       id: item.id,
-      title: item.name || item.title,
+      title: item.name,
       price: item.price
     }));
 });

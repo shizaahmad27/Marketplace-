@@ -73,8 +73,8 @@ const goToItem = (id) => {
   border-radius: 8px;
   background: #fff;
   transition: transform 0.2s;
-  width: max(16vw, 16vh);
-  height: max(16vw, 16vh);
+  width: 100%;
+  aspect-ratio: 1 / 1;
   display: flex;
   flex-direction: column;
 }

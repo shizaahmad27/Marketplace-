@@ -26,21 +26,22 @@ public class LocationRepository {
   public Location findLocationById(Long id) {
     String sql = "SELECT * FROM location WHERE id = ?";
     try {
-      List<Map<String, Object>> result = template.queryForList(sql, id);
-
-      if (result.isEmpty()) {
-        logger.error("No location found with id: {}", id);
-        return null;
-      }
-
-      System.out.println("Location data: " + result.getFirst());
-
       logger.info("Location with id {} is retrieved!", id);
-      return new Location(
-              id,
-              result.getFirst().get("longitude").toString(),
-              result.getFirst().get("latitude").toString()
-      );
+      return template.query(sql, new Object[]{id}, rs -> {
+        if (rs.next()) {
+          return new Location(
+              rs.getLong("id"),
+              rs.getString("longitude"),
+              rs.getString("latitude"),
+              rs.getString("address"),
+              rs.getString("city"),
+              rs.getString("country"),
+              rs.getString("area_code")
+          );
+        } else {
+          return null;
+        }
+      });
     } catch (Exception e) {
       logger.error("Could not find location with id: {}", id, e);
       return null;
@@ -48,14 +49,26 @@ public class LocationRepository {
   }
 
   public Long save(Location location) {
-    String sql = "INSERT INTO location (longitude, latitude) VALUES (?, ?)";
+    String sql =
+        "INSERT INTO location (longitude, latitude, address, city, area_code, country) " +
+            "VALUES (?, ?, ?, ?, ?, ?)";
     KeyHolder keyHolder = new GeneratedKeyHolder();
+
+    logger.info("Location with id {} is saved!", location.getId());
+    logger.info("Location with longitude {} and latitude {} is saved!", location.getLongitude(), location.getLatitude());
+    logger.info("Location with address {} and city {} is saved!", location.getAddress(), location.getCity());
+    logger.info("Location with area code {} and country {} is saved!", location.getAreaCode(), location.getCountry());
+
 
     try {
       template.update(connection -> {
         PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
         ps.setString(1, location.getLongitude());
         ps.setString(2, location.getLatitude());
+        ps.setString(3, location.getAddress());
+        ps.setString(4, location.getCity());
+        ps.setString(5, location.getAreaCode());
+        ps.setString(6, location.getCountry());
         return ps;
       }, keyHolder);
       return keyHolder.getKey().longValue();

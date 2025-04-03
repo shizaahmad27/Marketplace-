@@ -27,17 +27,17 @@ const search = (e: Event) => {
 
 <style scoped>
 .input-field {
-  background-color: #f9fafb;
-  border: 1px solid #d1d5db;
-  color: #111827;
-  padding: 0.5rem 1rem;
   width: 100%;
-  box-sizing: border-box;
-  border-radius: 0.375rem;
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  border: 2px solid #d1d5db;
+  border-radius: 8px;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
 .input-field:focus {
   border-color: #3b82f6;
   outline: none;
+  box-shadow: 0 0 5px rgba(59, 130, 246, 0.5);
 }
 </style>
