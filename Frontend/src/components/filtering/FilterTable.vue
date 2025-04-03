@@ -121,7 +121,7 @@ const handlePriceFilter = (filter: { minPrice: number | null, maxPrice: number |
       </div>
     </div>
 
-    <div v-if="filteredItems.length > 0" class="filtered-items">
+<!--    <div v-if="filteredItems.length > 0" class="filtered-items">
       <div v-for="item in filteredItems" :key="item.id" class="item-card">
         <h3>{{ item.name }}</h3>
         <p>{{ item.briefDescription }}</p>
@@ -133,7 +133,7 @@ const handlePriceFilter = (filter: { minPrice: number | null, maxPrice: number |
     </div>
     <div v-else>
       <p>No items found.</p>
-    </div>
+    </div>-->
   </div>
 </template>
 
