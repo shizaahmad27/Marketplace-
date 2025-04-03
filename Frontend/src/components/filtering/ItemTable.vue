@@ -4,28 +4,15 @@ import FilterDropdown from "@/components/filtering/FilterDropdown.vue";
 import FilterRadios from "@/components/filtering/FilterRadios.vue";
 import {computed, onMounted, ref} from "vue";
 import { itemService } from "@/services/item/itemService";
-
-interface Item {
-  id: number;
-  briefDescription: string;
-  fullDescription: string;
-  price: number;
-  seller: string;
-  buyer: string;
-  category: string;
-  location: string;
-  title: string;
-  status: string;
-  due_at: string;
-  user: {
-    name: string;
-  };
-}
+import {Item} from "@/types/types.ts";
+import PriceFilter from "@/components/filtering/FilterPrice.vue";
 
 const items = ref<Item[]>([]);
 const searchFilter = ref('');
 const radioFilter = ref('');
-const statusesFilter = ref<string[]>([]);
+const categoriesFilter = ref<string[]>([]);
+const minPriceFilter = ref<number | null>(null);
+const maxPriceFilter = ref<number | null>(null);
 
 onMounted(async () => {
   try {
@@ -39,26 +26,36 @@ const filteredItems = computed(() => {
   let filtered = [...items.value];
 
   switch (radioFilter.value) {
-    case 'today':
-      filtered = filtered.filter(item =>
-        new Date(item.due_at).getDate() === new Date().getDate());
+    case 'free':
+      filtered = filtered.filter(item => item.price === 0);
       break;
-    case 'past':
-      filtered = filtered.filter(item =>
-        new Date(item.due_at) < new Date());
+    case 'sale':
+      filtered = filtered.filter(item => item.status === "sale");
       break;
   }
 
-  if (statusesFilter.value.length) {
+  if (categoriesFilter.value.length) {
     filtered = filtered.filter(item =>
-      statusesFilter.value.includes(item.status));
+      categoriesFilter.value.includes(item.category.name)
+    );
   }
 
   if (searchFilter.value !== '') {
     filtered = filtered.filter(item =>
-      item.title.toLowerCase().includes(searchFilter.value.toLowerCase()) ||
-      item.user.name.toLowerCase().includes(searchFilter.value.toLowerCase()));
+      item.briefDescription.toLowerCase().includes(searchFilter.value.toLowerCase()) ||
+      item.name.toLowerCase().includes(searchFilter.value.toLowerCase()));
   }
+
+  const minPrice = minPriceFilter.value;
+  if (minPrice !== null) {
+    filtered = filtered.filter(item => item.price >= minPrice);
+  }
+
+  const maxPrice = maxPriceFilter.value;
+  if (maxPrice !== null) {
+    filtered = filtered.filter(item => item.price <= maxPrice);
+  }
+
   return filtered;
 });
 
@@ -71,8 +68,13 @@ const handleRadioFilter = (filter: string) => {
 };
 
 const handleCheckboxFilter = (filter: string[]) => {
-  statusesFilter.value = filter;
+  categoriesFilter.value = filter;
 };
+
+const handlePriceFilter = (filter: { minPrice: number | null, maxPrice: number | null }) => {
+  minPriceFilter.value = filter.minPrice;
+  maxPriceFilter.value = filter.maxPrice;
+}
 </script>
 
 <template>
@@ -82,93 +84,73 @@ const handleCheckboxFilter = (filter: string[]) => {
       <div class="filter-section">
         <FilterRadios @filter="handleRadioFilter"/>
         <FilterDropdown :items="items" @filter="(filter: string[]) => handleCheckboxFilter(filter)"/>
+        <PriceFilter @filter="handlePriceFilter" />
       </div>
-
     </div>
-    <table class="table">
-      <thead class="table-head">
-      <tr>
-        <th>ID</th>
-        <th>Title</th>
-        <th>Seller</th>
-        <th>Price</th>
-        <th>Category</th>
-        <th>Location</th>
-        <th>Description</th>
-        <th>Due At</th>
-        <th>
-          <span class="sr-only">Actions</span>
-        </th>
-      </tr>
-      </thead>
-      <tbody>
-      <tr v-for="item in filteredItems" :key="item.id" class="table-row">
-        <td class="id-cell">{{ item.id }}</td>
-        <td class="id-cell">{{ item.user.name }}</td>
-        <td>{{ item.title }}</td>
-        <td>{{ item.seller }}</td>
-        <td>{{ item.price }}</td>
-        <td>{{ item.category }}</td>
-        <td>{{ item.location }}</td>
-        <td>{{ item.briefDescription }}</td>
-        <td>{{ item.fullDescription }}</td>
-        <td>{{ item.status }}</td>
-        <td>{{ item.due_at }}</td>
-        <td class="actions-cell">
-          <a href="#" class="details-link">Details</a>
-        </td>
-      </tr>
-      </tbody>
-    </table>
+
+    <div v-if="filteredItems.length > 0" class="filtered-items">
+      <div v-for="item in filteredItems" :key="item.id" class="item-card">
+        <h3>{{ item.name }}</h3>
+        <p>{{ item.briefDescription }}</p>
+        <p>Price: ${{ item.price }}</p>
+        <p>Status: {{ item.status }}</p>
+        <p>Category: {{ item.category.name }}</p>
+        <p>Location: {{ item.location }}</p>
+      </div>
+    </div>
+    <div v-else>
+      <p>No items found.</p>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .container {
-  @apply bg-white relative border rounded-lg;
+  padding: 16px;
+  background: #f9f9f9;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  max-width: 250px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   @apply flex items-center justify-between;
 }
 
 .filter-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   @apply flex items-center justify-end text-sm font-semibold;
 }
 
-.table {
-  @apply w-full text-sm text-left text-gray-500;
+.filtered-items {
+ display: flex;
+ flex-direction: column;
+ gap: 20px;
 }
 
-.table-head {
-  @apply text-xs text-gray-700 uppercase bg-gray-50;
+.item-card {
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  background-color: #f9f9f9;
 }
 
-.table-head th {
-  @apply px-4 py-3;
+.item-card h3 {
+  margin: 0;
+  font-size: 1.2em;
 }
 
-.table-row {
-  @apply border-b;
-}
-
-.table-row td {
-  @apply px-4 py-3;
-}
-
-.id-cell {
-  @apply font-medium text-gray-900;
-}
-
-.actions-cell {
-  @apply px-4 py-3 flex items-center justify-end;
-}
-
-.details-link {
-  @apply text-indigo-500 hover:underline;
-}
-
-.sr-only {
-  @apply sr-only;
+.item-card p {
+  margin: 5px 0;
+  font-size: 0.9em;
 }
 </style>
