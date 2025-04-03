@@ -18,28 +18,28 @@ onMounted(async () => {
 });
 
 const handleSearch = (search: string) => {
-  searchFilter.value = search;
+  filterStore.searchFilter = search;
 };
 
 const handleRadioFilter = (filter: string) => {
-  radioFilter.value = filter;
+  filterStore.radioFilter = filter;
 };
 
 const handleCheckboxFilter = (filter: string[]) => {
-  categoriesFilter.value = filter;
+  filterStore.categoriesFilter = filter;
 };
 
 const handleLocationFilter = (filter: string[]) => {
-  locationFilter.value = filter;
+  filterStore.locationFilter = filter;
 };
 
 const handleAddressFilter = (filter: { address: string; range: number }) => {
-  filterAddress.value = filter;
+  filterStore.filterAddress = filter;
 };
 
 const handlePriceFilter = (filter: { minPrice: number | null, maxPrice: number | null }) => {
-  minPriceFilter.value = filter.minPrice;
-  maxPriceFilter.value = filter.maxPrice;
+  filterStore.minPriceFilter = filter.minPrice;
+  filterStore.maxPriceFilter = filter.maxPrice;
 }
 </script>
 
