@@ -10,6 +10,8 @@ package no.ntnu.aganBackend.controller;
   import no.ntnu.aganBackend.persistence.dto.message.UserDTO;
   import no.ntnu.aganBackend.persistence.repository.UserRepository;
   import no.ntnu.aganBackend.service.MessageService;
+  import org.slf4j.Logger;
+  import org.slf4j.LoggerFactory;
   import org.springframework.beans.factory.annotation.Autowired;
   import org.springframework.http.HttpStatus;
   import org.springframework.http.ResponseEntity;
@@ -19,7 +21,10 @@ package no.ntnu.aganBackend.controller;
   import java.sql.Timestamp;
   import java.util.List;
 
-  @Tag(name = "Message", description = "Endpoints for messaging functionality")
+
+
+
+  @Tag(name = "MessageController", description = "Endpoints for messaging functionality")
   @RestController
   @RequestMapping("/api/messages")
   public class MessageController {
@@ -29,6 +34,7 @@ package no.ntnu.aganBackend.controller;
 
       @Autowired
       private UserRepository userRepository;
+
 
       @Operation(summary = "Get conversations for current user")
       @GetMapping("/conversations")
@@ -67,7 +73,7 @@ package no.ntnu.aganBackend.controller;
       }
 
       @Operation(summary = "Send a new message")
-      @PostMapping
+      @PostMapping("/send")
       public ResponseEntity<MessageDTO> sendMessage(
               @RequestBody MessageRequest messageRequest,
               Authentication authentication) {
@@ -75,6 +81,8 @@ package no.ntnu.aganBackend.controller;
           if (authentication == null) {
               return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(null);
           }
+          System.out.println("Received message request: " + messageRequest.getReceiverId() +
+                ", content: " + messageRequest.getMessage());
 
           String email = authentication.getName();
           User sender = userRepository.findUserByEmail(email);
