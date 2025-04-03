@@ -1,49 +1,65 @@
 <script setup lang="ts">
-import SearchForm from "@/components/filtering/SearchForm.vue";
-import FilterDropdown from "@/components/filtering/FilterDropdown.vue";
-import FilterRadios from "@/components/filtering/FilterRadios.vue";
-import FilterLocation from "@/components/filtering/FilterLocation.vue";
-import FilterAddress from "@/components/filtering/FilterAddress.vue";
-import PriceFilter from "@/components/filtering/FilterPrice.vue";
-import ItemList from "@/components/ItemList.vue";
+import SearchForm from '@/components/filtering/SearchForm.vue'
+import FilterDropdown from '@/components/filtering/FilterDropdown.vue'
+import FilterRadios from '@/components/filtering/FilterRadios.vue'
+import FilterLocation from '@/components/filtering/FilterLocation.vue'
+import FilterAddress from '@/components/filtering/FilterAddress.vue'
+import PriceFilter from '@/components/filtering/FilterPrice.vue'
+import ItemList from '@/components/ItemList.vue'
 
-import { onMounted, computed } from "vue";
-import { useItemStore } from "@/stores/itemStore";
-import { useFilterStore } from "@/stores/filterStore";
+import { computed, onMounted } from 'vue'
+import { useItemStore } from '@/stores/itemStore'
+import { useFilterStore } from '@/stores/filterStore'
+import { useImageStore } from '@/stores/imageStore'
 
-const itemStore = useItemStore();
-const filterStore = useFilterStore();
+const itemStore = useItemStore()
+const filterStore = useFilterStore()
+const imageStore = useImageStore()
 
 onMounted(async () => {
-  await itemStore.fetchItems();
+  try {
+    await itemStore.fetchItems();
+    await imageStore.fetchImages();
+  } catch (error) {
+    console.error("Error in onMounted:", error);
+  }
 });
 
 const handleSearch = (search: string) => {
-  filterStore.searchFilter = search;
-};
-
-const handleRadioFilter = (filter: string) => {
-  filterStore.radioFilter = filter;
-};
-
-const handleCheckboxFilter = (filter: string[]) => {
-  filterStore.categoriesFilter = filter;
-};
-
-const handleLocationFilter = (filter: string[]) => {
-  filterStore.locationFilter = filter;
-};
-
-const handleAddressFilter = (filter: { address: string; range: number }) => {
-  filterStore.filterAddress = filter;
-};
-
-const handlePriceFilter = (filter: { minPrice: number | null, maxPrice: number | null }) => {
-  filterStore.minPriceFilter = filter.minPrice;
-  filterStore.maxPriceFilter = filter.maxPrice;
+  filterStore.searchFilter = search
 }
 
-const filteredItems = computed(() => filterStore.filteredItems);
+
+const handleRadioFilter = (filter: string) => {
+  filterStore.radioFilter = filter
+}
+
+const handleCheckboxFilter = (filter: string[]) => {
+  filterStore.categoriesFilter = filter
+}
+
+const handleLocationFilter = (filter: string[]) => {
+  filterStore.locationFilter = filter
+}
+
+const handleAddressFilter = (filter: { address: string; range: number }) => {
+  filterStore.filterAddress = filter
+}
+
+const handlePriceFilter = (filter: { minPrice: number | null; maxPrice: number | null }) => {
+  filterStore.minPriceFilter = filter.minPrice
+  filterStore.maxPriceFilter = filter.maxPrice
+}
+
+const displayItems = computed(() => {
+  const filteredItems = computed(() => filterStore.filteredItems)
+
+  return filteredItems.value.map(item => ({
+      id: item.id,
+      title: item.name,
+      price: item.price
+    }));
+});
 </script>
 
 <template>
@@ -51,25 +67,24 @@ const filteredItems = computed(() => filterStore.filteredItems);
     <tr>
       <td class="filter-cell">
         <div class="filter-container">
-          <SearchForm @search="handleSearch"/>
+          <SearchForm @search="handleSearch" />
           <div class="filter-section">
-            <FilterRadios @filter="handleRadioFilter"/>
-            <FilterDropdown @filter="handleCheckboxFilter"/>
-            <FilterLocation @filter="handleLocationFilter"/>
-            <FilterAddress @filter="handleAddressFilter"/>
+            <FilterRadios @filter="handleRadioFilter" />
+            <FilterDropdown @filter="handleCheckboxFilter" />
+            <FilterLocation @filter="handleLocationFilter" />
+            <FilterAddress @filter="handleAddressFilter" />
             <PriceFilter @filter="handlePriceFilter" />
           </div>
         </div>
       </td>
       <td class="item-cell">
-        <ItemList :items="filteredItems"/>
+        <ItemList :items=displayItems />
       </td>
     </tr>
   </table>
 </template>
 
 <style scoped>
-
 .filter-section {
   display: flex;
   flex-direction: column;
@@ -86,7 +101,6 @@ const filteredItems = computed(() => filterStore.filteredItems);
 .layout-table {
   width: 100%;
   border-collapse: collapse;
-
 }
 
 .filter-cell {
@@ -104,14 +118,16 @@ const filteredItems = computed(() => filterStore.filteredItems);
 
 /* Optional: adjust the layout in smaller screens */
 @media screen and (max-width: 768px) {
-  .layout-table, .layout-table tr, .layout-table td {
+  .layout-table,
+  .layout-table tr,
+  .layout-table td {
     display: block;
     width: 100%;
   }
+
   .filter-cell {
     border-right: none;
     border-bottom: 1px solid #ddd;
   }
 }
 </style>
-

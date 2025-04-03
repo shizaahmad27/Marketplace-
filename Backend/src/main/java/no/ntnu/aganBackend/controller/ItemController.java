@@ -45,6 +45,7 @@ public class ItemController {
   @PostMapping("/add")
   public ResponseEntity<Long> addItem(@RequestBody Item item) {
     logger.info("Adding item: {}", item.getName());
+    logger.info("User: {}", item.getSeller().getId());
     try {
       Long itemId = itemService.addItem(item);
       logger.info("Item added with ID: {}", itemId);

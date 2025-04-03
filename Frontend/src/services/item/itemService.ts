@@ -1,5 +1,5 @@
 import BaseService from "../baseService";
-import type { Item } from "@/types/types";
+import type { Item, Location } from "@/types/types";
 
 class ItemService extends BaseService {
   constructor() {
@@ -18,6 +18,7 @@ class ItemService extends BaseService {
   }
 
   async addItem(newItem: Omit<Item, 'id'>): Promise<Item> {
+    console.log('Adding new item by seller:', newItem.seller.id);
     const response = await this.post('add', newItem);
     console.log('Response from adding item:', response);
     return response;
@@ -25,7 +26,7 @@ class ItemService extends BaseService {
 
   calculateDistance(origin: Location, destination: Location): number {
     const parseCoordinate = (coordinate: string): number => {
-      const value = parseFloat(coord.trim());
+      const value = parseFloat(coordinate.trim());
       return isNaN(value) ? NaN : value;
     };
 

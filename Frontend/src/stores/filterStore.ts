@@ -39,6 +39,7 @@ export const useFilterStore = defineStore('filter', () => {
       );
     }
 
+
     // Filter by location if set
     if (locationFilter.value.length) {
       filtered = filtered.filter((item) =>
