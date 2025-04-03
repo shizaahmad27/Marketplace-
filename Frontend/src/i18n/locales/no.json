@@ -102,8 +102,8 @@
     "button": "Søk"
   },
     "editProfile": "Rediger profil",
-    "firstName": "Fornavn",
-    "lastName": "Etternavn",
+    "firstname": "Fornavn",
+    "lastname": "Etternavn",
     "username": "Brukernavn",
     "currentPassword": "Nåværende passord",
     "newPassword": "Nytt passord",

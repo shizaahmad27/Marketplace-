@@ -1,119 +1,150 @@
 <template>
-  <div class="modal-backdrop" @click="cancelForm"></div>
+  <!-- Entire modal is conditionally rendered -->
+  <div v-if="isModalVisible">
+    <!-- Backdrop -->
+    <div class="modal-backdrop" @click="cancelForm"></div>
 
-  <div v-if="isModalVisible" class="modal-container">
-    <div class="modal-content">
-      <form @submit.prevent="submitForm">
-        <div class="edit-profile-container">
-          <header>
-            <h2>{{ $t('editProfile') }}</h2>
-          </header>
-          <h3>{{ $t('firstName') }}</h3>
-          <InputComponent
-            field-id="first-name-field"
-            :placeholder="$t('firstName')"
-            v-model="user.firstName"
-            :is-password="false"
-            :isValid="isUsernameValid"
-            :validationRules="usernameValidationRules"
-          />
-          <h3>{{ $t('lastName') }}</h3>
-          <InputComponent
-            field-id="last-name-field"
-            :placeholder="$t('lastName')"
-            v-model="user.lastName"
-            :is-password="false"
-            :isValid="isUsernameValid"
-            :validationRules="usernameValidationRules"
-          />
-          <h3>{{ $t('username') }}</h3>
-          <InputComponent
-            field-id="first-name-field"
-            :placeholder="$t('username')"
-            v-model="user.username"
-            :is-password="false"
-            :isValid="isUsernameValid"
-            :validationRules="usernameValidationRules"
-          />
-          <h3>{{ $t('currentPassword') }}</h3>
-          <InputComponent
-            field-id="current-password"
-            v-model="currentPassword"
-            :placeholder="$t('currentPassword')"
-            :isPassword="true"
-            :isValid="currentPasswordIsValid"
-            required
-            :validationRules="oldPasswordValidationRules"
-          />
-          <div v-if="!currentPasswordIsValid && !currentPassword" class="error-message">
-            {{ $t('currentPasswordRequired') }}
+    <!-- Modal container -->
+    <div class="modal-container">
+      <div class="modal-content">
+        <form @submit.prevent="submitForm">
+          <div class="edit-profile-container">
+            <header>
+              <h2>{{ $t('editProfile') }}</h2>
+            </header>
+            <h3>{{ $t('firstname') }}</h3>
+            <InputComponent
+              field-id="first-name-field"
+              :placeholder="$t('firstname')"
+              v-model="profile.firstname"
+              :isPassword="false"
+              :isValid="isfirstnameValid"
+              :validationRules="firstnameValidationRules"
+            />
+            <h3>{{ $t('lastname') }}</h3>
+            <InputComponent
+              field-id="last-name-field"
+              :placeholder="$t('lastname')"
+              v-model="profile.lastname"
+              :isPassword="false"
+              :isValid="islastnameValid"
+              :validationRules="lastnameValidationRules"
+            />
+            <h3>{{ $t('username') }}</h3>
+            <InputComponent
+              field-id="username-field"
+              :placeholder="$t('username')"
+              v-model="profile.username"
+              :isPassword="false"
+              :isValid="isUsernameValid"
+              :validationRules="usernameValidationRules"
+            />
+            <h3>{{ $t('currentPassword') }}</h3>
+            <InputComponent
+              field-id="current-password-field"
+              v-model="currentPassword"
+              :placeholder="$t('currentPassword')"
+              :isPassword="true"
+              :isValid="currentPasswordIsValid"
+              :validationRules="oldPasswordValidationRules"
+            />
+            <div v-if="!currentPasswordIsValid && !currentPassword" class="error-message">
+              {{ $t('currentPasswordRequired') }}
+            </div>
+            <h3>{{ $t('newPassword') }}</h3>
+            <InputComponent
+              field-id="new-password-field"
+              v-model="newPassword"
+              :placeholder="$t('newPassword')"
+              :isPassword="true"
+              :isValid="newPasswordIsValid"
+              :validationRules="passwordValidationRules"
+            />
+            <h3>{{ $t('confirmNewPassword') }}</h3>
+            <InputComponent
+              field-id="confirm-password-field"
+              v-model="confirmPassword"
+              :placeholder="$t('confirmNewPassword')"
+              :isPassword="true"
+              :isValid="confirmPasswordIsValid"
+              :validationRules="confirmPasswordValidationRules"
+            />
+            <div v-if="newPassword && confirmPassword && !confirmPasswordIsValid" class="error-message">
+              {{ $t('passwordsDoNotMatch') }}
+            </div>
+            <div v-if="errorMessage" class="error-message">
+              {{ errorMessage }}
+            </div>
+            <footer>
+              <button type="submit" :disabled="!canSubmit">{{ $t('save') }}</button>
+              <button type="button" @click="cancelForm" class="cancel">{{ $t('close') }}</button>
+            </footer>
           </div>
-          <h3>{{ $t('newPassword') }}</h3>
-          <InputComponent
-            field-id="new-password"
-            v-model="newPassword"
-            :placeholder="$t('newPassword')"
-            :isPassword="true"
-            :is-valid="newPasswordIsValid"
-            :validation-rules="passwordValidationRules"
-          />
-          <h3>{{ $t('confirmNewPassword') }}</h3>
-          <InputComponent
-            field-id="confirm-password"
-            v-model="confirmPassword"
-            :placeholder="$t('confirmNewPassword')"
-            :isPassword="true"
-            :is-valid="confirmPasswordIsValid"
-            :validation-rules="confirmPasswordValidationRules"
-          />
-          <div v-if="newPassword && confirmPassword && !confirmPasswordIsValid" class="error-message">
-            {{ $t('passwordsDoNotMatch') }}
-          </div>
-
-          <div v-if="errorMessage" class="error-message">
-            {{ errorMessage }}
-          </div>
-        <footer>
-          <button type="submit" :disabled="!canSubmit">{{ $t('save') }}</button>
-          <button type="button" @click="cancelForm" class="cancel">{{ $t('close') }}</button>
-        </footer>
-        </div>
-      </form>
+        </form>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import {ref, computed, defineEmits, defineProps, reactive} from 'vue';
+import { ref, computed, defineEmits, defineProps, reactive } from 'vue';
 import InputComponent from "@/components/input/InputComponent.vue";
 
 interface Props {
   errorMessage?: string;
+  initialProfile: {
+    firstname: string;
+    lastname: string;
+    username: string;
+  }
 }
 
 const props = defineProps<Props>();
 const emit = defineEmits<{
-  (event: "handleSubmit", payload: { currentPassword: string; newPassword: string; confirmPassword: string }): void;
+  (event: "handleSubmit", payload: {
+    firstname: string;
+    lastname: string;
+    username: string;
+    currentPassword: string;
+    newPassword: string;
+    confirmPassword: string;
+  }): void;
   (event: "cancel"): void;
 }>();
 
-const user = reactive({
-  firstName: '',
-  lastName: '',
-  username: '',
-  email: '',
-  password: '',
-  confirmPassword: '',
-  currentPassword: ''
+// Reactive profile data initialized from props
+const profile = reactive({
+  firstname: props.initialProfile.firstname,
+  lastname: props.initialProfile.lastname,
+  username: props.initialProfile.username,
 });
 
+// Local state for password fields and modal visibility
 const isModalVisible = ref<boolean>(true);
 const currentPassword = ref<string>('');
 const newPassword = ref<string>('');
 const confirmPassword = ref<string>('');
-const errorMessage = ref<string>('');
+const errorMessage = ref<string>(props.errorMessage || '');
 
-const isUsernameValid = computed<boolean>(() => user.username.trim().length >= 3);
+// Validation computed properties and rules
+const isfirstnameValid = computed(() => profile.firstname.trim().length > 0);
+const islastnameValid = computed(() => profile.lastname.trim().length > 0);
+const isUsernameValid = computed(() => profile.username.trim().length >= 3);
+
+const firstnameValidationRules = {
+  required: {
+    validator: (value: string) => value.trim() !== '',
+    message: 'First name is required.',
+  }
+};
+
+const lastnameValidationRules = {
+  required: {
+    validator: (value: string) => value.trim() !== '',
+    message: 'Last name is required.',
+  }
+};
+
 const usernameValidationRules = {
   required: {
     validator: (value: string) => value.trim() !== '',
@@ -124,21 +155,26 @@ const usernameValidationRules = {
     message: 'Username must be at least 3 characters long.',
   }
 };
-const currentPasswordIsValid = computed<boolean>(() => currentPassword.value.trim() !== '');
-const newPasswordIsValid = computed<boolean>(() => {
+
+const currentPasswordIsValid = computed(() => currentPassword.value.trim() !== '');
+const newPasswordIsValid = computed(() => {
+  // If no new password is provided, consider it valid (i.e., no change)
+  if (newPassword.value === '') return true;
   const hasNumber = /\d/.test(newPassword.value);
   const hasMinLength = newPassword.value.length >= 8;
   return hasNumber && hasMinLength;
 });
-const confirmPasswordIsValid = computed<boolean>(() => confirmPassword.value === newPassword.value);
-const canSubmit = computed<boolean>(() => {
-  return (
-    currentPassword.value.trim() !== '' &&
-    currentPasswordIsValid.value &&
-    newPasswordIsValid.value &&
-    confirmPasswordIsValid.value
-  );
+const confirmPasswordIsValid = computed(() => {
+  if (newPassword.value === '') return true;
+  return confirmPassword.value === newPassword.value;
 });
+
+const oldPasswordValidationRules = {
+  required: {
+    validator: (value: string) => value.trim() !== '',
+    message: 'Current password is required when changing password.',
+  }
+};
 
 const passwordValidationRules = {
   minLength: {
@@ -154,28 +190,29 @@ const passwordValidationRules = {
 const confirmPasswordValidationRules = {
   required: {
     validator: (value: string) => value.trim() !== '',
-    message: 'Confirmation of password is required.',
+    message: 'Confirmation is required.',
   },
   match: {
     validator: (value: string) => value === newPassword.value,
-    message: 'The passwords do not match.',
+    message: 'Passwords do not match.',
   }
 };
 
-const oldPasswordValidationRules = {
-  required: {
-    validator: (value: string) => value.trim() !== '',
-    message: 'Current password is required.',
-  },
-  match: {
-    validator: (value: string) => value === currentPassword.value,
-    message: 'Current password is wrong.',
+const canSubmit = computed(() => {
+  const basicValid = isfirstnameValid.value && islastnameValid.value && isUsernameValid.value;
+  if (newPassword.value !== '') {
+    return basicValid && currentPassword.value.trim() !== '' && newPasswordIsValid.value && confirmPasswordIsValid.value;
   }
-};
+  return basicValid;
+});
 
+// Emit the updated data when form is submitted
 const submitForm = (): void => {
   if (canSubmit.value) {
     emit('handleSubmit', {
+      firstname: profile.firstname,
+      lastname: profile.lastname,
+      username: profile.username,
       currentPassword: currentPassword.value,
       newPassword: newPassword.value,
       confirmPassword: confirmPassword.value,
@@ -222,7 +259,6 @@ footer {
   justify-content: flex-end;
   gap: 10px;
 }
-
 h2, h3 {
   margin-top: 0;
 }
@@ -231,7 +267,6 @@ h3 {
   margin-bottom: 8px;
   font-weight: normal;
 }
-
 h2 {
   font-weight: 400;
 }
@@ -241,7 +276,6 @@ h2 {
   padding: 1px;
   margin-bottom: 3px;
 }
-
 .cancel {
   background-color: #f0f0f0;
   color: #000;

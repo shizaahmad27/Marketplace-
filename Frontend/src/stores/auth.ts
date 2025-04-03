@@ -105,5 +105,8 @@ export const useAuthStore = defineStore("auth", {
         this.logout();
       }
     },
+   async updateUser(userData: any) {
+      this.user = userData;
+    }
   },
 });

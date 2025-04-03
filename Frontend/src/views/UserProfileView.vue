@@ -1,5 +1,5 @@
 <template>
-  <div>
+<div>
     <!-- Profile Header Section -->
     <div class="profile">
       <h1>User Profile</h1>
@@ -8,9 +8,7 @@
         <p>Email: {{ user.email }}</p>
         <!-- Add more user fields as needed -->
       </div>
-      <div v-else>
-        <p>Loading profile...</p>
-      </div>
+
     </div>
 
     <!-- Include Material Icons -->
@@ -29,6 +27,12 @@
           </button>
           <div v-if="showModal" class="modal-backdrop">
             <edit-user-profile-component
+              v-if="user"
+              :initialProfile="{
+      firstname: user.firstname || '',
+      lastname: user.lastname || '',
+      username: user.username || ''
+    }"
               @cancel="closeModal"
               @handleSubmit="handleSubmitfunc"
               :errorMessage="errorMessage"
@@ -95,8 +99,7 @@ import { useAuthStore } from "@/stores/auth";
 const authStore = useAuthStore();
 const router = useRouter();
 
-// Use a local reactive 'user' ref for the profile data.
-// Adjust the type as needed.
+
 const user = ref<any>({});
 const showModal = ref(false);
 const isUploading = ref(false);
@@ -173,15 +176,44 @@ const updateProfilePicture = () => {
   console.log("updateProfilePicture called");
 };
 
-// Handle submit function for editing profile (update as needed)
+// Update the handleSubmitfunc in UserProfileView.vue
 const handleSubmitfunc = async (formData: any) => {
   console.log('handleSubmitfunc triggered with:', formData);
-  // Implement password/profile update logic here
+  try {
+    // Call your user service to update the profile
+    const response = await userService.updateUserProfile(formData);
+    console.log('Profile updated successfully:', response);
+
+    // Update local user data
+    user.value = {
+      ...user.value,
+      firstname: formData.firstname,
+      lastname: formData.lastname,
+      username: formData.username
+    };
+
+    // Update auth store user data
+    if (authStore.user) {
+      authStore.updateUser({
+        ...authStore.user,
+        firstname: formData.firstname,
+        lastname: formData.lastname,
+        username: formData.username
+      });
+    }
+
+    // Close modal and show success message
+    closeModal();
+    // Add success message handling if needed
+  } catch (error: any) {
+    console.error('Error updating profile:', error);
+    errorMessage.value = error.message || 'Failed to update profile';
+  }
 };
+
 </script>
 
 <style scoped>
-/* Your CSS styles remain unchanged */
 * {
   margin: 0;
   padding: 0;

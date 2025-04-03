@@ -1,17 +1,17 @@
-// userService.ts - Corrected Version
-
+// src/services/user/userService.ts
 import BaseService from "../baseService";
 import type { User, AuthResponse } from "@/types/types";
 
 class UserService extends BaseService {
   constructor() {
+    // All endpoints will be prefixed with /api/auth by BaseService
     super('auth');
   }
 
   async register(userData: { email: string; password: string }): Promise<AuthResponse> {
     try {
       const response = await this.post("signIn", userData);
-      // Handle the response data as needed
+      // Return response data (or the whole response if data property is missing)
       return response.data || response;
     } catch (error: any) {
       throw new Error(error.response?.data?.message || "Registrering feilet");
@@ -36,44 +36,29 @@ class UserService extends BaseService {
     }
   }
 
- async getUserProfile() {
-   const token = localStorage.getItem('token');
-   if (!token) {
-     throw new Error("Token not available");
-   }
-
-   try {
-     console.log('Fetching user profile...');
-
-     // Your UserService constructor calls super('auth'), which sets the base URL to /api/auth
-     // This is actually correct - we just need to use this.get() to build the correct URL
-     const response = await this.get('profile');
-
-     console.log('User profile fetched successfully:', response);
-     return response;
-   } catch (error) {
-     console.error('Error fetching user profile:', error);
-     throw error;
-   }
- }
-
-  async updateUserProfile(updatedUserData: User): Promise<User> {
+  async getUserProfile() {
     const token = localStorage.getItem('token');
     if (!token) {
-      throw new Error('Brukeren er ikke autentisert');
+      throw new Error("Token not available");
     }
 
     try {
-      const response = await this.put('profile', updatedUserData, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      console.log("User profile updated:", response.data || response);
-      return response.data || response;
-    } catch (error: any) {
-      throw new Error(error.response?.data?.message || "Oppdatering av profil feilet");
+      console.log('Fetching user profile...');
+      const response = await this.get('profile');
+      console.log('User profile fetched successfully:', response);
+      return response;
+    } catch (error) {
+      console.error('Error fetching user profile:', error);
+      throw error;
     }
   }
 
+  async updateUserProfile(userData: any) {
+    console.log('Updating user profile with:', userData);
+    const response = await this.put('profile', userData);
+    console.log('User profile updated successfully:', response);
+    return response;
+  }
   async logout(): Promise<void> {
     const token = localStorage.getItem('token');
     if (!token) return;

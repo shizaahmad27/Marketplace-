@@ -17,6 +17,8 @@ import no.ntnu.aganBackend.utils.JwtTokenUtil;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.userdetails.UserDetails;
+import no.ntnu.aganBackend.persistence.dto.UpdateProfileRequest;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -25,13 +27,16 @@ public class AuthController {
   private final UserAuthService userAuthService;
   private final UserRepository userRepository;
   private final JwtTokenUtil jwtTokenUtil;
+  private final PasswordEncoder passwordEncoder;
 
   private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(AuthController.class);
 
-  public AuthController(UserAuthService userAuthService, UserRepository userRepository, JwtTokenUtil jwtTokenUtil) {
+  public AuthController(UserAuthService userAuthService, UserRepository userRepository, JwtTokenUtil jwtTokenUtil, PasswordEncoder passwordEncoder) {
     this.userAuthService = userAuthService;
     this.userRepository = userRepository;
     this.jwtTokenUtil = jwtTokenUtil;
+    this.passwordEncoder = passwordEncoder;
+
   }
 
   @Operation(summary = "Sign in a user")
@@ -102,4 +107,46 @@ public class AuthController {
     return ResponseEntity.ok(user);
   }
 
+  @PutMapping("/profile")
+  public ResponseEntity<Map<String, Object>> updateProfile(@RequestBody UpdateProfileRequest request, Principal principal) {
+    try {
+      String email = principal.getName();
+      User user = userRepository.findUserByEmail(email);
+      if (user == null) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("message", "User not found"));
+      }
+
+      // Update basic fields
+      user.setFirstname(request.getFirstName());
+      user.setLastname(request.getLastName());
+      user.setUsername(request.getUsername());
+
+      // If the request contains a new password, validate the current password and confirm match
+      if (request.getNewPassword() != null && !request.getNewPassword().isEmpty()) {
+        if (request.getCurrentPassword() == null || request.getCurrentPassword().isEmpty()) {
+          return ResponseEntity.badRequest().body(Map.of("message", "Current password is required to change password"));
+        }
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+          return ResponseEntity.badRequest().body(Map.of("message", "Current password is incorrect"));
+        }
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+          return ResponseEntity.badRequest().body(Map.of("message", "New password and confirmation do not match"));
+        }
+        // Update password with encoded new password
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+      }
+
+      // Update the user in the database
+      boolean updated = userRepository.updateUser(user);
+      if (!updated) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(Map.of("message", "Failed to update profile"));
+      }
+
+      return ResponseEntity.ok(Map.of("message", "Profile updated successfully", "user", user));
+    } catch (Exception e) {
+      return ResponseEntity.badRequest().body(Map.of("message", "Failed to update profile: " + e.getMessage()));
+    }
+  }
 }
