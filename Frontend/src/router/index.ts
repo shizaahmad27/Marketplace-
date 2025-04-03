@@ -21,11 +21,6 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
-      path: '/about',
-      name: 'about',
-      component: AboutView,
-    },
-    {
       path: '/new-item',
       name: 'new-item',
       component: NewItemView,
