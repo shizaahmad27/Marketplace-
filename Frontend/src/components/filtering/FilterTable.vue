@@ -10,13 +10,20 @@ import ItemList from '@/components/ItemList.vue'
 import { computed, onMounted } from 'vue'
 import { useItemStore } from '@/stores/itemStore'
 import { useFilterStore } from '@/stores/filterStore'
+import { useImageStore } from '@/stores/imageStore'
 
 const itemStore = useItemStore()
 const filterStore = useFilterStore()
+const imageStore = useImageStore()
 
 onMounted(async () => {
-  await itemStore.fetchItems()
-})
+  try {
+    await itemStore.fetchItems();
+    await imageStore.fetchImages();
+  } catch (error) {
+    console.error("Error in onMounted:", error);
+  }
+});
 
 const handleSearch = (search: string) => {
   filterStore.searchFilter = search
@@ -44,7 +51,15 @@ const handlePriceFilter = (filter: { minPrice: number | null; maxPrice: number |
   filterStore.maxPriceFilter = filter.maxPrice
 }
 
-const filteredItems = computed(() => filterStore.filteredItems)
+const displayItems = computed(() => {
+  const filteredItems = computed(() => filterStore.filteredItems)
+
+  return filteredItems.value.map(item => ({
+      id: item.id,
+      title: item.name,
+      price: item.price
+    }));
+});
 </script>
 
 <template>
@@ -63,7 +78,7 @@ const filteredItems = computed(() => filterStore.filteredItems)
         </div>
       </td>
       <td class="item-cell">
-        <ItemList :items="filteredItems" />
+        <ItemList :items=displayItems />
       </td>
     </tr>
   </table>
