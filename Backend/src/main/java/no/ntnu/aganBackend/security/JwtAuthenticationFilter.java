@@ -1,3 +1,4 @@
+// src/main/java/no/ntnu/aganBackend/security/JwtAuthenticationFilter.java
 package no.ntnu.aganBackend.security;
 
 import jakarta.servlet.FilterChain;
@@ -13,20 +14,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-/**
- * The type Jwt authentication filter.
- */
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
   private final JwtTokenUtil jwtTokenUtil;
   private final UserDetailsService userDetailsService;
 
-  /**
-   * Instantiates a new Jwt authentication filter.
-   *
-   * @param jwtTokenUtil       the jwt token util
-   * @param userDetailsService the user details service
-   */
   public JwtAuthenticationFilter(JwtTokenUtil jwtTokenUtil, UserDetailsService userDetailsService) {
     this.jwtTokenUtil = jwtTokenUtil;
     this.userDetailsService = userDetailsService;
@@ -38,14 +30,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                FilterChain filterChain)
           throws ServletException, IOException {
 
-    // Skip JWT validation for auth endpoints
     String path = request.getRequestURI();
-    if (path.startsWith("/api/auth/")) {
+    // Skip JWT validation only for login and signIn endpoints
+    if (path.equals("/api/auth/login") || path.equals("/api/auth/signIn")) {
       filterChain.doFilter(request, response);
       return;
     }
 
-    // Process JWT token for protected endpoints
+    // Process JWT token for protected endpoints (including /api/auth/profile)
     String header = request.getHeader("Authorization");
     if (header != null && header.startsWith("Bearer ")) {
       String token = header.substring(7);
@@ -54,11 +46,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         UserDetails userDetails = userDetailsService.loadUserByUsername(email);
         if (jwtTokenUtil.validateToken(token, userDetails)) {
           UsernamePasswordAuthenticationToken auth =
-                  new UsernamePasswordAuthenticationToken(
-                          userDetails,
-                          null,
-                          userDetails.getAuthorities()
-                  );
+                  new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
           SecurityContextHolder.getContext().setAuthentication(auth);
         }
       }

@@ -1,16 +1,18 @@
-// userService.ts
+// src/services/user/userService.ts
 import BaseService from "../baseService";
 import type { User, AuthResponse } from "@/types/types";
 
 class UserService extends BaseService {
   constructor() {
+    // All endpoints will be prefixed with /api/auth by BaseService
     super('auth');
   }
 
   async register(userData: { email: string; password: string }): Promise<AuthResponse> {
     try {
       const response = await this.post("signIn", userData);
-      return response;
+      // Return response data (or the whole response if data property is missing)
+      return response.data || response;
     } catch (error: any) {
       throw new Error(error.response?.data?.message || "Registrering feilet");
     }
@@ -19,54 +21,56 @@ class UserService extends BaseService {
   async login(credentials: { email: string; password: string }): Promise<AuthResponse> {
     try {
       const response = await this.post("login", credentials);
-      return response;
+      const responseData = response.data || response;
+
+      if (responseData && responseData.token) {
+        localStorage.setItem('token', responseData.token);
+        console.log("Token saved in login:", responseData.token);
+      } else {
+        console.warn("No token received from login response:", responseData);
+      }
+
+      return responseData;
     } catch (error: any) {
       throw new Error(error.response?.data?.message || "Innlogging feilet");
     }
   }
 
-  async getUserProfile(): Promise<User> {
+  async getUserProfile() {
     const token = localStorage.getItem('token');
     if (!token) {
-      throw new Error('Token er ikke tilgjengelig');
+      throw new Error("Token not available");
     }
 
     try {
-      const response = await this.get('/profile', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      console.log('Fetching user profile...');
+      const response = await this.get('profile');
+      console.log('User profile fetched successfully:', response);
       return response;
-    } catch (error: any) {
-      throw new Error(error.response?.data?.message || "Henting av profil feilet");
+    } catch (error) {
+      console.error('Error fetching user profile:', error);
+      throw error;
     }
   }
 
-  async updateUserProfile(updatedUserData: User): Promise<User> {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      throw new Error('Brukeren er ikke autentisert');
-    }
-
-    try {
-      const response = await this.put('/profile', updatedUserData, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      return response;
-    } catch (error: any) {
-      throw new Error(error.response?.data?.message || "Oppdatering av profil feilet");
-    }
+  async updateUserProfile(userData: any) {
+    console.log('Updating user profile with:', userData);
+    const response = await this.put('profile', userData);
+    console.log('User profile updated successfully:', response);
+    return response;
   }
-
   async logout(): Promise<void> {
     const token = localStorage.getItem('token');
     if (!token) return;
 
     try {
-      await this.post('/logout', {}, {
+      await this.post('logout', {}, {
         headers: { Authorization: `Bearer ${token}` },
       });
-    } catch (error) {
-      console.error("Logout failed:", error);
+      console.log("Logout successful");
+    } finally {
+      localStorage.removeItem('token');
+      console.log("Token removed from localStorage");
     }
   }
 }

@@ -100,6 +100,21 @@
   "search": {
     "placeholder": "Søk...",
     "button": "Søk"
-  }
-
+  },
+    "editProfile": "Rediger profil",
+    "firstname": "Fornavn",
+    "lastname": "Etternavn",
+    "username": "Brukernavn",
+    "currentPassword": "Nåværende passord",
+    "newPassword": "Nytt passord",
+   "confirmNewPassword": "Bekreft nytt passord",
+    "updateProfile": "Oppdater profil",
+    "profileUpdated": "Profil oppdatert",
+    "profileUpdateError": "Feil under oppdatering av profil",
+    "passwordUpdated": "Passord oppdatert",
+    "passwordUpdateError": "Feil under oppdatering av passord",
+    "save": "Lagre",
+    "close": "Lukk",
+    "currentPasswordRequired": "Nåværende passord er påkrevd",
+    "passwordsDoNotMatch": "Passordene stemmer ikke overens"
   }

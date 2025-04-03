@@ -1,4 +1,4 @@
-// useAuthStore.ts
+// src/stores/useAuthStore.ts
 import { defineStore } from "pinia";
 import userService from "@/services/user/userService";
 import type { User, AuthResponse } from "@/types/types";
@@ -8,24 +8,22 @@ export const useAuthStore = defineStore("auth", {
     user: null as User | null,
     token: localStorage.getItem("token") || "",
     isAuthenticated: !!localStorage.getItem("token"),
-    isResetCodeVerified: false,
     authError: null as string | null,
     authLoading: false,
     authChecked: false,
-    verified2fa: false,
-    username: null as string | null,
   }),
 
   actions: {
-    async register(userData: { firstname: string, lastname_email: string; password: string }): Promise<AuthResponse> {
+    async register(userData: any): Promise<AuthResponse> {
       this.authLoading = true;
-      this.authError = null;
-
       try {
+        console.log("Attempting registration with:", userData);
         const response = await userService.register(userData);
+        console.log("Registration successful:", response);
         return response;
       } catch (error: any) {
-        this.authError = error.message || "Registrering feilet";
+        this.authError = error.message;
+        console.error("Registration error:", error);
         throw error;
       } finally {
         this.authLoading = false;
@@ -34,67 +32,84 @@ export const useAuthStore = defineStore("auth", {
 
     async login(credentials: { email: string; password: string }): Promise<AuthResponse> {
       this.authLoading = true;
-      this.authError = null;
-
       try {
+        console.log("Attempting login with credentials:", credentials);
         const response = await userService.login(credentials);
-
-        this.setAuthData(response.token, response.user);
+        // Expecting token in the response
+        if (response && response.token) {
+          localStorage.setItem("token", response.token);
+          this.token = response.token;
+          this.isAuthenticated = true;
+          console.log("Login successful, token stored:", response.token);
+          await this.fetchUserProfile();
+        } else {
+          console.warn("No token received from login response:", response);
+          throw new Error("Login succeeded, but token is missing.");
+        }
         return response;
       } catch (error: any) {
-        this.authError = error.message || "Innlogging feilet";
+        this.authError = error.message;
+        console.error("Login error:", error);
+        this.isAuthenticated = false;
+        this.token = "";
+        localStorage.removeItem("token");
         throw error;
       } finally {
         this.authLoading = false;
       }
     },
 
-    // Set authentication data
-    setAuthData(token: string, user: User) {
-      this.token = token;
-      this.user = user;
-      this.isAuthenticated = true;
-      localStorage.setItem("token", token);
-    },
-
-    // Log out the user
     async logout() {
-      // Optionally call a logout endpoint first
-      // await userService.logout();
-
-      this.clearAuthData();
-    },
-
-    // Clear all authentication data
-    clearAuthData() {
-      this.token = '';
-      this.user = null;
-      this.isAuthenticated = false;
-      localStorage.removeItem("token");
-    },
-
-    // Check if the user is authenticated by validating the token
-    async checkAuth(): Promise<void> {
-      if (this.authChecked) return;
-
-      this.authLoading = true;
-
       try {
-        if (!this.token) {
-          this.clearAuthData();
-          return;
-        }
+      console.log("Logging out user...");
+      this.user = null;
+      this.token = "";
+      this.isAuthenticated = false;
 
-        const userData = await userService.getUserProfile();
-        this.user = userData;
+      localStorage.removeItem("token");
+
+      console.log("Redirecting to login page...");
+      console.log("Logout successful");
+    } catch (error) {
+      console.error('Error during logout:', error);
+    }
+  },
+
+    async checkAuth() {
+      this.authChecked = true;
+      const token = localStorage.getItem("token");
+      console.log("Token in checkAuth:", token);
+      if (token) {
+        this.token = token;
         this.isAuthenticated = true;
-      } catch (error: any) {
-        console.error("Authentication check failed:", error);
-        this.clearAuthData();
-      } finally {
-        this.authLoading = false;
-        this.authChecked = true;
+        await this.fetchUserProfile();
+      } else {
+        this.isAuthenticated = false;
+        this.user = null;
       }
     },
+
+    async fetchUserProfile() {
+      if (!this.token) {
+        console.warn("No token available, can't fetch profile");
+        this.user = null;
+        this.isAuthenticated = false;
+        return;
+      }
+      try {
+        console.log("Fetching user profile...");
+        const userData = await userService.getUserProfile();
+        this.user = userData;
+        console.log("Fetched user profile successfully:", userData);
+        this.isAuthenticated = true;
+      } catch (error: any) {
+        console.error("Error fetching user profile:", error);
+        this.authError = error.message;
+        this.logout();
+      }
+    },
+   async updateUser(userData: any) {
+      this.user = userData;
+    }
   },
 });

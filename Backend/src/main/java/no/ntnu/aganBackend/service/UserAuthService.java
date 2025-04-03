@@ -107,5 +107,18 @@ public class UserAuthService {
     }
   }
 
+  /**
+   * Update user profile.
+   *
+   * @param user The user with updated information
+   * @return true if update was successful, false otherwise
+   */
+  public boolean updateUser(User user) {
+      logger.info("Service: Updating user with ID: {}", user.getId());
+      if (user.getFirstname() == null || user.getLastname() == null || user.getUsername() == null) {
+          throw new IllegalArgumentException("Firstname, lastname and username cannot be null");
+      }
+      return userRepository.updateUser(user);
+  }
 
 }
