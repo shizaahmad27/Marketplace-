@@ -25,5 +25,3 @@ VALUES ('Home', 'Home items for every room');
 INSERT INTO location (longitude, latitude)
 VALUES ('63.4154769', '10.4061429');
 
-INSERT INTO items (name, brief_description, full_description, price, category_id, location_id, seller_id)
-VALUES ('Nike Air Max', 'Lightly used shoes', 'The best shoes for running', 100, 15, 1, 1);
