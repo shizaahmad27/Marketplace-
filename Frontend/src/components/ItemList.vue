@@ -1,13 +1,27 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import { useImageStore } from "@/stores/imageStore";
+
+const imageStore = useImageStore();
+
 const props = defineProps<{
   items: Array<{ id: number; title: string; }>
-  image: Array<{ itemId: number; imageUrl: string }>
-}>()
+}>();
+
+const displayImages = computed(() => {
+  return props.items.map(item => {
+    const image = imageStore.getImageByItemId(item.id);
+    const imageUrl = image ? `data:${image.fileType};base64,${image.data}` : '/placeholder-image.jpg';
+    return {
+      itemId: item.id,
+      imageUrl: imageUrl
+    };
+  });
+});
 
 function getImage(itemId: number) {
-  return props.image.find(image => image.itemId === itemId);
+  return displayImages.value.find(image => image.itemId === itemId);
 }
-
 </script>
 
 <template>

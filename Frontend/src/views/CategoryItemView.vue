@@ -15,7 +15,6 @@ const categorySlug = ref(route.params.slug as string);
 
 onMounted(async () => {
   try {
-    console.log("Current route:", route.path, route.params);
     await categoryStore.fetchCategories();
     await itemStore.fetchItems();
     await imageStore.fetchImages();
@@ -24,48 +23,26 @@ onMounted(async () => {
   }
 });
 
-// Watch for route changes
-watch(
-  () => route.params.slug,
-  (newSlug) => {
-    categorySlug.value = newSlug as string;
-  }
-);
+watch(() => route.params.slug, (newSlug) => {
+  categorySlug.value = newSlug as string;
+});
 
 const category = computed(() => {
-  const found = categoryStore.getCategoryBySlug(categorySlug.value);
-  return found;
+  return categoryStore.getCategoryBySlug(categorySlug.value);
 });
 
-const filteredItems = computed(() => {
+const displayItems = computed(() => {
   if (!category.value) return [];
 
-  return itemStore.items.filter(item => {
-    if (!item) return false;
-
-    const categoryId = item.categoryId || (item.category && item.category.id);
-    return categoryId === category.value.id;
-  });
-});
-
-// Items data for the ItemList component
-const displayItems = computed(() => {
-  return filteredItems.value.map(item => ({
-    id: item.id,
-    title: item.name || item.title
-  }));
-});
-
-// Images data for the ItemList component
-const displayImages = computed(() => {
-  return filteredItems.value.map(item => {
-    const image = imageStore.getImageByItemId(item.id);
-    const imageUrl = image ? `data:${image};base64,${image.data}` : '/placeholder-image.jpg';
-    return {
-      itemId: item.id,
-      imageUrl: imageUrl
-    };
-  });
+  return itemStore.items
+    .filter(item => {
+      const categoryId = item.categoryId || (item.category && item.category.id);
+      return categoryId === category.value.id;
+    })
+    .map(item => ({
+      id: item.id,
+      title: item.name || item.title
+    }));
 });
 </script>
 
@@ -77,7 +54,7 @@ const displayImages = computed(() => {
     <p v-if="category">{{ category.description }}</p>
 
     <div v-if="displayItems.length > 0">
-      <ItemList :items="displayItems" :image="displayImages"/>
+      <ItemList :items="displayItems"/>
     </div>
     <div v-else>
       <p>No items found in this category.</p>
