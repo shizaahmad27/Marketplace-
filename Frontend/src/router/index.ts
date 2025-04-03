@@ -1,13 +1,15 @@
-import { createRouter, createWebHistory} from 'vue-router'
+import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '@/views/HomeView.vue'
-import RegisterView from "@/views/RegisterView.vue";
-import LoginView from "@/views/LoginView.vue";
+import RegisterView from '@/views/RegisterView.vue'
+import LoginView from '@/views/LoginView.vue'
+import AboutView from '@/views/AboutView.vue'
+import NewItemView from '@/views/NewItemView.vue'
+import MessageView from '@/views/MessageView.vue'
+import UserProfileView from '@/views/UserProfileView.vue'
+import CategoryItemView from '@/views/CategoryItemView.vue'
+import ItemView from '@/views/ItemView.vue' // New route for individual item details
+
 import { useAuthStore } from "@/stores/auth.ts";
-import AboutView from "@/views/AboutView.vue";
-import NewItemView from "@/views/NewItemView.vue";
-import MessageView from "@/views/MessageView.vue";
-import UserProfileView from "@/views/UserProfileView.vue"
-import CategoryItemView from "@/views/CategoryItemView.vue"
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -16,7 +18,7 @@ const router = createRouter({
       path: '/home',
       name: 'home',
       component: HomeView,
-      //meta: { requiresAuth: true },
+      meta: { requiresAuth: true },
     },
     {
       path: '/about',
@@ -27,19 +29,19 @@ const router = createRouter({
       path: '/new-item',
       name: 'new-item',
       component: NewItemView,
-      // meta: { requiresAuth: true },
+      meta: { requiresAuth: true },
     },
     {
       path: '/message',
       name: 'message',
       component: MessageView,
-      // meta: { requiresAuth: true },
+      meta: { requiresAuth: true },
     },
     {
       path: '/user-profile',
       name: 'user-profile',
       component: UserProfileView,
-      // meta: { requiresAuth: true },
+      meta: { requiresAuth: true },
     },
     {
       path: '/login',
@@ -54,7 +56,12 @@ const router = createRouter({
     {
       path: '/category/:slug',
       name: 'CategoryItemView',
-      component: CategoryItemView // Endret fra CategoryPage
+      component: CategoryItemView
+    },
+    {
+      path: '/item/:id',
+      name: 'ItemView',
+      component: ItemView
     }
   ]
 })
@@ -69,5 +76,3 @@ router.beforeEach((to, from, next) => {
 });
 
 export default router
-
-

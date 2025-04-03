@@ -1,13 +1,33 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import { useImageStore } from "@/stores/imageStore";
+import { useRouter } from 'vue-router'
+
+const router = useRouter();
+const imageStore = useImageStore();
+
 const props = defineProps<{
   items: Array<{ id: number; title: string; }>
-  image: Array<{ itemId: number; imageUrl: string }>
-}>()
+}>();
+
+const displayImages = computed(() => {
+  return props.items.map(item => {
+    const image = imageStore.getImageByItemId(item.id);
+    const imageUrl = image ? `data:${image.fileType};base64,${image.data}` : '/placeholder-image.jpg';
+    return {
+      itemId: item.id,
+      imageUrl: imageUrl
+    };
+  });
+});
 
 function getImage(itemId: number) {
-  return props.image.find(image => image.itemId === itemId);
+  return displayImages.value.find(image => image.itemId === itemId);
 }
 
+const goToItem = (id) => {
+  router.push(`/item/${id}`)
+}
 </script>
 
 <template>
@@ -18,6 +38,7 @@ function getImage(itemId: number) {
         v-if="getImage(item.id)?.imageUrl.startsWith('data:image')"
         :src="getImage(item.id)?.imageUrl"
         alt="Base64 Image"
+        @click="goToItem(item.id)"
         class="item-image"
       />
       <img
