@@ -17,12 +17,12 @@ const filter = (e: Event) => {
     <span>Show All</span>
   </label>
   <label class="filter-label">
-    <input type="radio" name="show" value="today" @change="filter">
-    <span>Due Today</span>
+    <input type="radio" name="show" value="free" @change="filter">
+    <span>For Free</span>
   </label>
   <label class="filter-label">
-    <input type="radio" name="show" value="past" @change="filter">
-    <span>Past Due</span>
+    <input type="radio" name="show" value="sale" @change="filter">
+    <span>For Sale</span>
   </label>
 </template>
 
