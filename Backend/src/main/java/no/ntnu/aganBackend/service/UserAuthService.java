@@ -114,15 +114,10 @@ public class UserAuthService {
    * @return true if update was successful, false otherwise
    */
   public boolean updateUser(User user) {
-      // Add validation logic here if needed
       logger.info("Service: Updating user with ID: {}", user.getId());
-
-      // Optional: Validate user data if needed
       if (user.getFirstname() == null || user.getLastname() == null || user.getUsername() == null) {
           throw new IllegalArgumentException("Firstname, lastname and username cannot be null");
       }
-
-      // Call the repository method
       return userRepository.updateUser(user);
   }
 

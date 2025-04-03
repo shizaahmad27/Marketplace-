@@ -285,7 +285,6 @@ public class UserRepository {
   }
 
   public Boolean updateUser(User user) {
-      // Log the values being updated for debugging
       logger.info("Updating user: ID={}, firstname={}, lastname={}, username={}",
           user.getId(), user.getFirstname(), user.getLastname(), user.getUsername());
 

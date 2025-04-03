@@ -117,12 +117,10 @@ public class AuthController {
                       .body(Map.of("message", "User not found"));
           }
 
-          // Update basic fields
           user.setFirstname(request.getFirstname());
           user.setLastname(request.getLastname());
           user.setUsername(request.getUsername());
 
-          // If the request contains a new password, validate the current password and confirm match
           if (request.getNewPassword() != null && !request.getNewPassword().isEmpty()) {
               if (request.getCurrentPassword() == null || request.getCurrentPassword().isEmpty()) {
                   return ResponseEntity.badRequest().body(Map.of("message", "Current password is required to change password"));
@@ -133,11 +131,9 @@ public class AuthController {
               if (!request.getNewPassword().equals(request.getConfirmPassword())) {
                   return ResponseEntity.badRequest().body(Map.of("message", "New password and confirmation do not match"));
               }
-              // Update password with encoded new password
               user.setPassword(passwordEncoder.encode(request.getNewPassword()));
           }
 
-          // Use service method instead of repository directly
           boolean updated = userAuthService.updateUser(user);
           if (!updated) {
               return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
