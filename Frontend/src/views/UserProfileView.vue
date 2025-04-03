@@ -118,13 +118,17 @@ const likedPosts = ref([
 const hover = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
 
-// Logout function using authStore
 const logout = async () => {
-  await authStore.logout();
-  await router.push('/login'); // Redirect to login after logout
+  try {
+    await authStore.logout();
+    console.log("Redirecting to login page...");
+    await router.replace('/login');
+  } catch (error) {
+    console.error('Error during logout:', error);
+    await router.replace('/login');
+  }
 };
 
-// Modal controls
 const showModalFunc = () => {
   showModal.value = true;
 };

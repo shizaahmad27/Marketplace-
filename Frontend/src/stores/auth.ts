@@ -61,16 +61,19 @@ export const useAuthStore = defineStore("auth", {
 
     async logout() {
       try {
-        console.log("Logging out...");
-        this.user = null;
-        this.token = "";
-        this.isAuthenticated = false;
-        localStorage.removeItem("token");
-        console.log("Logout successful");
-      } catch (error) {
-        console.error("Logout error:", error);
-      }
-    },
+      console.log("Logging out user...");
+      this.user = null;
+      this.token = "";
+      this.isAuthenticated = false;
+
+      localStorage.removeItem("token");
+
+      console.log("Redirecting to login page...");
+      console.log("Logout successful");
+    } catch (error) {
+      console.error('Error during logout:', error);
+    }
+  },
 
     async checkAuth() {
       this.authChecked = true;
