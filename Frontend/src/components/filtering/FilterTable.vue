@@ -5,8 +5,9 @@ import FilterRadios from "@/components/filtering/FilterRadios.vue";
 import FilterLocation from "@/components/filtering/FilterLocation.vue";
 import FilterAddress from "@/components/filtering/FilterAddress.vue";
 import PriceFilter from "@/components/filtering/FilterPrice.vue";
+import ItemList from "@/components/ItemList.vue";
 
-import { onMounted } from "vue";
+import { onMounted, computed } from "vue";
 import { useItemStore } from "@/stores/itemStore";
 import { useFilterStore } from "@/stores/filterStore";
 
@@ -41,55 +42,76 @@ const handlePriceFilter = (filter: { minPrice: number | null, maxPrice: number |
   filterStore.minPriceFilter = filter.minPrice;
   filterStore.maxPriceFilter = filter.maxPrice;
 }
+
+const filteredItems = computed(() => filterStore.filteredItems);
 </script>
 
 <template>
-  <div class="container">
-    <div class="header">
-      <SearchForm @search="handleSearch"/>
-      <div class="filter-section">
-        <FilterRadios @filter="handleRadioFilter"/>
-        <FilterDropdown @filter="handleCheckboxFilter"/>
-        <FilterLocation @filter="handleLocationFilter"/>
-        <FilterAddress @filter="handleAddressFilter"/>
-        <PriceFilter @filter="handlePriceFilter" />
-      </div>
-    </div>
-
-    <!--    <div v-if="filteredItems.length > 0" class="filtered-items">
-          <div v-for="item in filteredItems" :key="item.id" class="item-card">
-            <h3>{{ item.name }}</h3>
-            <p>{{ item.briefDescription }}</p>
-            <p>Price: ${{ item.price }}</p>
-            <p>Status: {{ item.status }}</p>
-            <p>Category: {{ item.category.name }}</p>
-            <p>Location: {{ item.location }}</p>
+  <table class="layout-table">
+    <tr>
+      <td class="filter-cell">
+        <div class="filter-container">
+          <SearchForm @search="handleSearch"/>
+          <div class="filter-section">
+            <FilterRadios @filter="handleRadioFilter"/>
+            <FilterDropdown @filter="handleCheckboxFilter"/>
+            <FilterLocation @filter="handleLocationFilter"/>
+            <FilterAddress @filter="handleAddressFilter"/>
+            <PriceFilter @filter="handlePriceFilter" />
           </div>
         </div>
-        <div v-else>
-          <p>No items found.</p>
-        </div>-->
-  </div>
+      </td>
+      <td class="item-cell">
+        <ItemList :items="filteredItems"/>
+      </td>
+    </tr>
+  </table>
 </template>
 
 <style scoped>
-.container {
-  padding: 1.5rem;
-  background-color: #fff;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  max-width: 300px;
-}
-
-.header {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
 
 .filter-section {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
+
+.filter-container {
+  padding: 1rem;
+  background-color: #f9f9f9;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.layout-table {
+  width: 100%;
+  border-collapse: collapse;
+
+}
+
+.filter-cell {
+  vertical-align: top;
+  padding: 1rem;
+  width: 30%;
+  border-right: 1px solid #ddd;
+}
+
+.item-cell {
+  vertical-align: top;
+  padding: 1rem;
+  width: 70%;
+}
+
+/* Optional: adjust the layout in smaller screens */
+@media screen and (max-width: 768px) {
+  .layout-table, .layout-table tr, .layout-table td {
+    display: block;
+    width: 100%;
+  }
+  .filter-cell {
+    border-right: none;
+    border-bottom: 1px solid #ddd;
+  }
+}
 </style>
+
