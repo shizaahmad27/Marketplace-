@@ -2,6 +2,8 @@
 import SearchForm from "@/components/filtering/SearchForm.vue";
 import FilterDropdown from "@/components/filtering/FilterDropdown.vue";
 import FilterRadios from "@/components/filtering/FilterRadios.vue";
+import FilterLocation from "@/components/filtering/FilterLocation.vue";
+import FilterAddress from "@/components/filtering/FilterAddress.vue";
 import {computed, onMounted, ref} from "vue";
 import { itemService } from "@/services/item/itemService";
 import {Item} from "@/types/types.ts";
@@ -11,6 +13,8 @@ const items = ref<Item[]>([]);
 const searchFilter = ref('');
 const radioFilter = ref('');
 const categoriesFilter = ref<string[]>([]);
+const locationFilter = ref<string[]>([]);
+const filterAddress = ref<{ address: string; range: number }>({ address: '', range: 1 });
 const minPriceFilter = ref<number | null>(null);
 const maxPriceFilter = ref<number | null>(null);
 
@@ -37,6 +41,25 @@ const filteredItems = computed(() => {
   if (categoriesFilter.value.length) {
     filtered = filtered.filter(item =>
       categoriesFilter.value.includes(item.category.name)
+    );
+  }
+
+  if (locationFilter.value.length) {
+    filtered = filtered.filter(item =>
+      locationFilter.value.includes(item.location)
+    );
+  }
+
+  if (filterAddress.value.address.trim() !== '') {
+    filtered = filtered.filter(item => {
+      const distance = itemService.calculateDistance(
+        item.location,
+        filterAddress.value.address
+      );
+      return distance <= filterAddress.value.range;
+    });
+    filtered = filtered.filter(item =>
+      item.location.toLowerCase().includes(filterAddress.value.address.toLowerCase())
     );
   }
 
@@ -71,6 +94,14 @@ const handleCheckboxFilter = (filter: string[]) => {
   categoriesFilter.value = filter;
 };
 
+const handleLocationFilter = (filter: string[]) => {
+  locationFilter.value = filter;
+};
+
+const handleAddressFilter = (filter: { address: string; range: number }) => {
+  filterAddress.value = filter;
+};
+
 const handlePriceFilter = (filter: { minPrice: number | null, maxPrice: number | null }) => {
   minPriceFilter.value = filter.minPrice;
   maxPriceFilter.value = filter.maxPrice;
@@ -84,6 +115,8 @@ const handlePriceFilter = (filter: { minPrice: number | null, maxPrice: number |
       <div class="filter-section">
         <FilterRadios @filter="handleRadioFilter"/>
         <FilterDropdown :items="items" @filter="(filter: string[]) => handleCheckboxFilter(filter)"/>
+        <FilterLocation :items="items" @filter="(filter: string[]) => handleLocationFilter(filter)"/>
+        <FilterAddress @filter="handleAddressFilter"/>
         <PriceFilter @filter="handlePriceFilter" />
       </div>
     </div>
