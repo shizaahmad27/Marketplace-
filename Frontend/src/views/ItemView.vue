@@ -32,16 +32,16 @@ const goToItem = (id: number) => {
   <div v-if="item" class="item-view-container">
     <div class="image-gallery">
       <!-- Display the image for the item -->
-      <img :src="imageUrl" :alt="item.title" class="item-image" />
+      <img :src="imageUrl" :alt="item.name" class="item-image" />
     </div>
 
     <!-- Item Details -->
-    <h1 class="item-title">{{ item.title }}</h1>
-    <p class="item-description">{{ item.briefDescription || 'No description available' }}</p>
-    <p class="item-description">{{ item.fullDescription || 'No description available' }}</p>
-    <p class="item-price">${{ item.price }}</p>
+    <h1 class="item-title">{{ item.name }}</h1>
+    <p class="brief-description">{{ item.briefDescription || 'No description available' }}</p>
+    <p class="full-description">{{ item.fullDescription || 'No description available' }}</p>
+    <p class="item-price">{{ item.price }}kr</p>
     <p class="item-location">
-      📍 {{ item.location ? `${item.location.latitude}, ${item.location.longitude}` : 'Location not available' }}
+      📍 {{item.location.city}}
     </p>
 
     <!-- Action Buttons -->
@@ -68,11 +68,12 @@ const goToItem = (id: number) => {
   align-items: center;
   justify-content: center;
   gap: 10px;
+  height: 60vh;
 }
 
 .item-image {
-  width: 100%;
-  height: 400px;
+  height: 100%;
+  width:auto ;
   object-fit: cover;
   border-radius: 12px;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
@@ -83,9 +84,19 @@ const goToItem = (id: number) => {
   margin: 10px 0;
 }
 
-.item-description,
+.brief-description {
+  font-size: 16px;
+  margin: 10px 0;
+}
+
+.full-description {
+  font-size: 14px;
+  margin: 10px 0;
+}
+
 .item-price,
 .item-location {
+  font-size: 18px;
   margin: 5px 0;
 }
 
