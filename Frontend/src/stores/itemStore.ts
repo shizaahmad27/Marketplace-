@@ -19,6 +19,16 @@ export const useItemStore = defineStore('items', {
       return this.items.filter(item => item.category?.id === categoryId);
     },
 
+    getItemById(itemId: number): Item | null {
+      if (!Array.isArray(this.items)) {
+        console.warn('Items is not an array when searching by ID');
+        return null;
+      }
+      // Find the item by its ID
+      const item = this.items.find(item => item.id === itemId);
+      return item || null;
+    },
+
     async addItem(newItem: Omit<Item, 'id'>): Promise<any> {
       const response = await itemService.addItem(newItem);
       console.log('Response from adding item:', response);

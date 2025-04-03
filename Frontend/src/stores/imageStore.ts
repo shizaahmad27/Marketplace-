@@ -1,6 +1,6 @@
-import { defineStore } from 'pinia'
-import type { Image } from '@/types/types'
-import { imageService } from '@/services/item/imageService'
+import {defineStore} from 'pinia'
+import type {Image} from '@/types/types'
+import {imageService} from '@/services/item/imageService'
 
 export const useImageStore = defineStore('images', {
   state: () => ({
@@ -9,6 +9,10 @@ export const useImageStore = defineStore('images', {
   actions: {
     async fetchImages() {
       this.images = await imageService.getImage()
+    },
+
+    getImageByItemId(itemId: number) {
+      return this.images.find(image => image.item.id === itemId);
     },
 
     // Updated to accept FormData
