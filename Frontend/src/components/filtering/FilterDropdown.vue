@@ -3,27 +3,27 @@ import { computed, ref } from "vue";
 
 const show = ref(false);
 
-const props = defineProps<{ items: { status: string }[] }>();
+const props = defineProps<{ items: { category: { name: string } }[] }>();
 const emit = defineEmits<{
   (event: "filter", filter: string[]): void;
 }>();
 
-const selectedStatuses = ref<string[]>([]);
+const selectedCategories = ref<string[]>([]);
 
-const statuses = computed(() => {
-  return Array.from(new Set(props.items.map(item => item.status)));
+const categories = computed(() => {
+  return Array.from(new Set(props.items.map(item => item.category.name)));
 });
 
 const filter = (e: Event) => {
   const target = e.target as HTMLInputElement;
-  const status = target.value;
+  const category = target.value;
 
   if (target.checked) {
-    selectedStatuses.value.push(status);
+    selectedCategories.value.push(category);
   } else {
-    selectedStatuses.value = selectedStatuses.value.filter(s => s !== status);
+    selectedCategories.value = selectedCategories.value.filter(c => c !== category);
   }
-  emit("filter", [...selectedStatuses.value]);
+  emit("filter", [...selectedCategories.value]);
 };
 
 </script>
@@ -31,22 +31,22 @@ const filter = (e: Event) => {
 <template>
   <div class="filter-container">
     <button @click="show = !show" class="filter-button">
-      Filter
+      Filter by Category
     </button>
     <div v-if="show" class="filter-dropdown">
-      <h6 class="filter-title">Status</h6>
+      <h6 class="filter-title">Categories</h6>
       <ul class="filter-list">
-        <li v-for="status in statuses" :key="status">
+        <li v-for="category in categories" :key="category">
           <input
             @change="filter"
             type="checkbox"
-            :value="status"
+            :value="category"
             class="filter-checkbox"
           />
           <label
             :for="`filter_option`"
             class="filter-label">
-            {{ status }}
+            {{ category }}
           </label>
         </li>
       </ul>
