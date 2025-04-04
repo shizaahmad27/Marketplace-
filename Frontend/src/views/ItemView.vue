@@ -4,28 +4,43 @@ import { useRoute } from 'vue-router';
 import { useItemStore } from '@/stores/itemStore';
 import { useImageStore } from '@/stores/imageStore';
 import { useRouter } from 'vue-router';
+import { useAuthStore } from '@/stores/auth';
+
 
 const router = useRouter();
+const authStore = useAuthStore();
 const route = useRoute();
 const itemStore = useItemStore();
 const imageStore = useImageStore();
 
-// Get the item ID from the route
 const itemId = computed(() => Number(route.params.id));
 
-// Fetch the item from the store based on the ID
 const item = computed(() => itemStore.getItemById(itemId.value));
 
-// Fetch the image for the item
 const imageUrl = computed(() => {
   const image = imageStore.getImageByItemId(itemId.value);
   return image ? `data:${image.fileType};base64,${image.data}` : '/placeholder-image.jpg';
 });
 
-// Navigate to another page
 const goToItem = (id: number) => {
   router.push(`/item/${id}`);
 };
+
+const contactSeller = async () => {
+  if (!item.value) return;
+
+  const sellerId = item.value.seller.id; // Make sure property name matches your model
+
+  router.push({
+    path: '/message',
+    query: {
+      userId: sellerId,
+      itemId: itemId.value.toString()
+    }
+  });
+};
+
+
 </script>
 
 <template>
@@ -37,6 +52,9 @@ const goToItem = (id: number) => {
 
     <!-- Item Details -->
     <h1 class="item-title">{{ item.name }}</h1>
+    <p class="item-category">
+      <strong>Category:</strong> {{ item.seller.id}}
+    </p>
     <p class="brief-description">{{ item.briefDescription || 'No description available' }}</p>
     <p class="full-description">{{ item.fullDescription || 'No description available' }}</p>
     <p class="item-price">{{ item.price }}kr</p>
@@ -49,9 +67,9 @@ const goToItem = (id: number) => {
       <button class="buy-button">
         <i class="fas fa-shopping-cart"></i> Buy Now
       </button>
-      <button class="message-button">
-        <i class="fas fa-comment-dots"></i> Message Seller
-      </button>
+      <button class="message-button" @click="contactSeller">
+       <i class="fas fa-comment-dots"></i> Message Seller
+     </button>
     </div>
   </div>
 

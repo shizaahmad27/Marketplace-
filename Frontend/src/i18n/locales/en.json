@@ -50,7 +50,13 @@
     "chooseOrStart": "Choose a conversation from the list or start a new one",
     "startNewBtn": "Start New Conversation",
     "typeMessage": "Type a message...",
-    "send": "Send"
+    "send": "Send",
+    "searchConversations": "Search conversations...",
+    "loadingConversations": "Loading conversations...",
+    "retry": "Try Again",
+    "noConversationsFound": "No conversations found",
+    "noMessages": "No messages yet",
+    "chooseFromSidebar": "Choose a conversation from the sidebar to start messaging"
   },
   "auth": {
     "login": {

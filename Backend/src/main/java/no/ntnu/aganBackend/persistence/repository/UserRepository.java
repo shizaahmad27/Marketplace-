@@ -30,6 +30,9 @@ public class UserRepository {
   @Autowired
   private JdbcTemplate template;
 
+
+
+
   /**
    * Saves the user to the database.
    *
@@ -76,7 +79,6 @@ public class UserRepository {
       List<Map<String, Object>> result = template.queryForList(sql, id);
 
       System.out.println(result.getFirst().get("username").toString());
-
 
       logger.info("User with id {} is retrieved!", id);
       return returnUserByList(result);
