@@ -270,19 +270,7 @@ onMounted(() => {
 // Function to select a conversation
 const selectConversation = (conversation: Conversation) => {
   selectedConversation.value = conversation;
-
-  // Mark messages as read when selecting conversation
-  if (conversation.unreadCount > 0) {
-    // Here you would typically call an API to mark messages as read
-    conversation.unreadCount = 0;
-    conversation.messages.forEach(msg => {
-      if (!msg.isSentByMe) {
-        msg.read = true;
-      }
-    });
-  }
-
-  // Scroll to bottom when selecting a conversation
+  markConversationAsRead(conversation);
   setTimeout(scrollToBottom, 100);
 };
 
@@ -303,11 +291,7 @@ const initializeSellerConversation = async () => {
         selectConversation(existingConversation);
       } else {
         // Fetch seller information
-        const sellerResponse = await fetch(`/api/user/${sellerId}`, {
-          headers: {
-            'Authorization': `Bearer ${authStore.token}`
-          }
-        });
+        const sellerResponse = await messageService.getUserById(sellerId);
 
         if (!sellerResponse.ok) {
           throw new Error(`Failed to fetch seller information: ${sellerResponse.status}`);
@@ -339,16 +323,13 @@ const initializeSellerConversation = async () => {
       // For now, skip item fetching or make it more robust
       if (itemId) {
         try {
-          const itemResponse = await fetch(`/api/items/${itemId}`);
-          if (itemResponse.ok) {
-            item.value = await itemResponse.json();
+          item.value = await messageService.getItemById(itemId);
             if (item.value && item.value.name) {
               newMessage.value = `Hi, I'm interested in your item "${item.value.name}". Is it still available?`;
             } else {
               newMessage.value = "Hi, I'm interested in your item. Is it still available?";
             }
-          }
-        } catch (error) {
+          } catch (error) {
           console.error("Error fetching item:", error);
           newMessage.value = "Hi, I'm interested in your item. Is it still available?";
         }
@@ -662,6 +643,25 @@ const sendMessage = async () => {
     console.error('Error sending message:', err);
     error.value = 'Failed to send message. Please try again.';
   }
+};
+
+const markConversationAsRead = async (conversation: Conversation) => {
+  // Filter messages that are not sent by the current user and are not marked as read
+  const unreadMessages = conversation.messages.filter(msg => !msg.isSentByMe && !msg.read);
+
+  // For each unread message, call the backend API to mark it as read
+  for (const msg of unreadMessages) {
+    try {
+      await messageService.markAsRead(msg.id);
+      // Once the API call succeeds, update the message locally
+      msg.read = true;
+    } catch (error) {
+      console.error("Failed to mark message as read:", msg.id, error);
+    }
+  }
+
+  // Reset the unread count locally
+  conversation.unreadCount = 0;
 };
 
 onMounted(async () => {

@@ -151,4 +151,27 @@ public class MessageService {
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
     }
+
+    /**
+     * Mark a specific message as read by ID
+     * @param messageId The ID of the message to mark as read
+     * @param currentUserId The ID of the user marking the message as read
+     * @return true if successful, false if message not found or user not authorized
+     */
+    public boolean markMessageAsRead(Long messageId, Long currentUserId) {
+        Message message = messageRepository.findById(messageId).orElse(null);
+
+        if (message == null) {
+            return false;
+        }
+
+        // Ensure the current user is the recipient of the message
+        if (!message.getReceiver().getId().equals(currentUserId)) {
+            return false;
+        }
+
+        message.setSeen(true);
+        messageRepository.save(message);
+        return true;
+    }
 }
