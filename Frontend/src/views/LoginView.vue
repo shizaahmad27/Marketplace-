@@ -43,7 +43,6 @@ import { useRouter } from "vue-router";
 import { useAuthStore } from '@/stores/auth';
 import { useI18n } from 'vue-i18n';
 import InputComponent from '@/components/input/InputComponent.vue';
-import '@/assets/LoginView.css'
 
 const { t } = useI18n();
 const email = ref<string>('');

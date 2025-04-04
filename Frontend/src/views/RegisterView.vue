@@ -82,7 +82,6 @@ import { useAuthStore } from '@/stores/auth';
 import { useI18n } from 'vue-i18n';
 import PasswordValidationComponent from "@/components/register/PasswordValidationComponent.vue";
 import InputComponent from "@/components/input/InputComponent.vue";
-import '@/assets/RegisterView.css';
 
 const router = useRouter();
 const authStore = useAuthStore();
