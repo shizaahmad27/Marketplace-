@@ -1,5 +1,5 @@
 <template>
-<div>
+  <div>
     <!-- Profile Header Section -->
     <div class="profile">
       <h1>User Profile</h1>
@@ -53,10 +53,25 @@
               {{ post.label }}
             </div>
           </div>
-          <h2>Liked posts</h2>
+          <h2>Bookmarked posts</h2>
           <div class="posts-grid">
-            <div v-for="(post, index) in likedPosts" :key="index" :class="['post', post.status]">
-              {{ post.label }}
+            <div v-if="bookmarkedItems.length === 0" class="no-bookmarks">
+              <p>No bookmarks available</p>
+            </div>
+            <div
+              v-for="(bookmark, index) in bookmarkedItems"
+              :key="index"
+              class="bookmark-item"
+              @click="navigateToItem(bookmark.item.id)"
+            >
+              <div class="bookmark-image">
+                <img v-if="bookmark.item.imageUrl" :src="bookmark.item.imageUrl" :alt="bookmark.item.name" />
+                <div v-else class="no-image">No Image</div>
+              </div>
+              <div class="bookmark-details">
+                <h3>{{ bookmark.item.name }}</h3>
+                <p class="price">{{ bookmark.item.price }}kr</p>
+              </div>
             </div>
           </div>
         </div>
@@ -93,6 +108,7 @@
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import userService from '@/services/user/userService';
+import { bookmarkService } from '@/services/bookmark/bookmarkService';
 import EditUserProfileComponent from "@/components/userProfile/EditUserProfileComponent.vue";
 import { useAuthStore } from "@/stores/auth";
 
@@ -110,13 +126,28 @@ const userPosts = ref([
   { label: 'SOLD', status: 'sold' },
   { label: '', status: '' }
 ]);
-const likedPosts = ref([
-  { label: '', status: '' },
-  { label: '', status: '' },
-  { label: 'UNAVAILABLE', status: 'unavailable' }
+
+const bookmarkedItems = ref([
 ]);
+
 const hover = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
+
+const fetchBookmarks = async () => {
+  try {
+    const response = await bookmarkService.getCurrentUserBookmarks(authStore.user.id);
+    console.log("Fetched bookmarks:", response);
+    bookmarkedItems.value = response;
+  } catch (error) {
+    console.error('Error fetching bookmarks', error);
+    errorMessage.value = error.message || 'Failed to fetch bookmarks';
+  }
+};
+
+const navigateToItem = (itemId: number) => {
+  router.push(`/item/${itemId}`);
+};
+
 
 const logout = async () => {
   try {
@@ -138,7 +169,6 @@ const closeModal = () => {
   errorMessage.value = "";
 };
 
-// Fetch user profile data from the backend
 const fetchUserData = async () => {
   try {
     console.log("Fetching user data from backend...");
@@ -151,36 +181,16 @@ const fetchUserData = async () => {
   }
 };
 
-onMounted(async () => {
-  window.scrollTo(0, 0);
-  await authStore.checkAuth();
-  console.log('Auth store token:', authStore.token);
-  if (!authStore.token) {
-    console.log("No token available, redirecting to login");
-    router.push('/login');
-    return;
-  }
-  console.log('Auth store user:', authStore.user);
-  if (authStore.user) {
-    user.value = authStore.user;
-  } else {
-    await fetchUserData();
-  }
-});
-
-// Trigger the file input for updating profile picture
 const triggerFileInput = () => {
   if (fileInput.value) {
     fileInput.value.click();
   }
 };
 
-// Update profile picture function (placeholder implementation)
 const updateProfilePicture = () => {
   console.log("updateProfilePicture called");
 };
 
-// Update the handleSubmitfunc in UserProfileView.vue
 const handleSubmitfunc = async (formData: any) => {
   console.log('handleSubmitfunc triggered with:', formData);
   try {
@@ -214,6 +224,25 @@ const handleSubmitfunc = async (formData: any) => {
     errorMessage.value = error.message || 'Failed to update profile';
   }
 };
+
+onMounted(async () => {
+  window.scrollTo(0, 0);
+  await authStore.checkAuth();
+  console.log('Auth store token:', authStore.token);
+  if (!authStore.token) {
+    console.log("No token available, redirecting to login");
+    router.push('/login');
+    return;
+  }
+  console.log('Auth store user:', authStore.user);
+  if (authStore.user) {
+    user.value = authStore.user;
+  } else {
+    await fetchUserData();
+  }
+  await fetchBookmarks();
+
+});
 
 </script>
 

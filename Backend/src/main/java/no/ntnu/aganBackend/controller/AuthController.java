@@ -1,4 +1,3 @@
-// src/main/java/no/ntnu/aganBackend/controller/AuthController.java
 package no.ntnu.aganBackend.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
