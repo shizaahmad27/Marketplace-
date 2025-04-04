@@ -27,28 +27,17 @@
 </template>
 
 <script setup lang="ts">
+
 import { defineEmits, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
+import type { Notification } from '@/types/types';
+
 
 const { t } = useI18n();
 const emit = defineEmits(['close']);
 const router = useRouter();
 
-interface Notification {
-  id: number;
-  type: 'message' | 'bookmark' | 'reserve' | 'system';
-  time: string;
-  clickable: boolean;
-  unread: boolean;
-  data?: {
-    name?: string;
-    userId?: number;
-    conversationId?: number;
-    itemId?: number;
-    itemName?: string;
-  }
-}
 
 // Mock data with different types of notifications
 const notifications = ref<Notification[]>([

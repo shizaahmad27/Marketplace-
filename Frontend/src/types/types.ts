@@ -88,3 +88,18 @@ export interface Conversation {
   unreadCount: number;
   lastMessage?: Message;
 }
+
+export interface Notification {
+  id: number;
+  type: 'message' | 'bookmark' | 'reserve' | 'system';
+  time: string;
+  clickable: boolean;
+  unread: boolean;
+  data?: {
+    name?: string;
+    userId?: number;
+    conversationId?: number;
+    itemId?: number;
+    itemName?: string;
+  }
+}
