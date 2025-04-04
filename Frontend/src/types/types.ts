@@ -7,8 +7,12 @@ export interface Category {
 
 export interface Location {
   id: number;
-  longitude: string;
   latitude: string;
+  longitude: string;
+  address: string;
+  city: string;
+  areaCode: string;
+  country: string;
 }
 
 export interface User {
@@ -68,4 +72,9 @@ export interface UserSearchHistory {
   searchQuery: string;
   searchTimestamp: string; // Using string to represent LocalDateTime (ISO format recommended)
   user: User;
+}
+export interface AuthResponse {
+  message: string;
+  user: User | null;
+  token: string;
 }

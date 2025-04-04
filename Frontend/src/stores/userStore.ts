@@ -1,14 +1,8 @@
 // src/stores/userStore.ts
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
+import type { User } from '@/types/types';
 import userService from '@/services/user/userService';
-
-interface User {
-  id: number;
-  name: string;
-  email: string;
-  // Add additional fields as necessary
-}
 
 export const useUserStore = defineStore('user', () => {
   // Reactive state
@@ -34,10 +28,20 @@ export const useUserStore = defineStore('user', () => {
     try {
       console.log('Attempting login with:', credentials);
       const response = await userService.login(credentials);
-      // Assuming response.data contains both token and user data:
+
+      // Store token
       token.value = response.data.token;
       localStorage.setItem('token', response.data.token);
+
+      // Store user data
       user.value = response.data.user;
+
+      // Additionally store user ID in localStorage
+      if (user.value && user.value.id) {
+        localStorage.setItem('userId', user.value.id.toString());
+        console.log('User ID stored:', user.value.id);
+      }
+
       console.log('Login successful. Token set:', response.data.token);
     } catch (error: any) {
       errorMessage.value = error.message;
@@ -65,6 +69,7 @@ export const useUserStore = defineStore('user', () => {
       token.value = null;
       localStorage.removeItem('token');
       console.log('Logout successful.');
+      localStorage.removeItem('userId');
     } catch (error: any) {
       errorMessage.value = error.message;
       console.error('Logout error:', error);

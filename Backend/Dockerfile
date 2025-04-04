@@ -1,5 +1,5 @@
 # Use Eclipse Temurin JDK 21 image
-FROM eclipse-temurin:21-jdk-bullseye
+FROM eclipse-temurin:21-jdk
 
 # Create and set the working directory inside the container
 WORKDIR /app
@@ -7,7 +7,7 @@ WORKDIR /app
 # Copy the Maven project files including Maven wrapper
 COPY mvnw .
 COPY .mvn ./.mvn
-COPY ../pom.xml .
+COPY pom.xml .
 COPY src ./src
 
 # Make the Maven wrapper executable

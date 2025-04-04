@@ -50,24 +50,36 @@ const clearFilter = () => {
 .price-filter {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0.75rem;
+  padding: 1rem;
+  background-color: #fafafa;
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
-input {
-  padding: 8px;
-  margin: 5px 0;
-  width: 100px;
+.price-filter label {
+  font-size: 0.95rem;
+  color: #374151;
 }
 
-button {
-  background-color: #5f92b6;
-  color: white;
+.price-filter input {
+  padding: 0.5rem;
+  width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.price-filter button {
+  background-color: #ef4444;
+  color: #fff;
   border: none;
-  padding: 5px 10px;
+  padding: 0.5rem;
+  border-radius: 6px;
   cursor: pointer;
 }
 
-button:hover {
-  background-color: #2c57b3;
+.price-filter button:hover {
+  background-color: #dc2626;
 }
 </style>

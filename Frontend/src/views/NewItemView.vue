@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
-import { useCategoryStore } from '@/stores/categoryStore'
-import { useItemStore } from '@/stores/itemStore'
-import { useImageStore } from '@/stores/imageStore'
-import type { Item } from "@/types/types"
-import { Role } from '@/types/types'
+import {computed, onMounted, ref} from 'vue'
+import {useCategoryStore} from '@/stores/categoryStore'
+import {useItemStore} from '@/stores/itemStore'
+import {useImageStore} from '@/stores/imageStore'
+import {Item, Role} from '@/types/types'
+import {useUserStore} from '@/stores/userStore'
+import userService from '@/services/user/userService'
 
 const itemStore = useItemStore()
 const categoryStore = useCategoryStore()
 const imageStore = useImageStore()
+const userStore = useUserStore()
 
 // Item fields
 const itemTitle = ref('')
@@ -26,8 +28,8 @@ const country = ref('Norway') // Default to Norway
 const selectedCategory = ref<number | null>(null)
 
 // For multiple images: store both preview URLs and File objects.
-const selectedImages = ref<string[]>([])  // Array of preview URLs
-const imageFiles = ref<File[]>([])          // Array of actual File objects
+const selectedImages = ref<string[]>([]) // Array of preview URLs
+const imageFiles = ref<File[]>([]) // Array of actual File objects
 
 const locationError = ref('')
 const isAddressConverting = ref(false)
@@ -88,13 +90,13 @@ const convertAddressToCoordinates = async (): Promise<boolean> => {
     const query = `${streetAddress.value}, ${postalCode.value} ${city.value}, ${country.value}`
     const encodedQuery = encodeURIComponent(query)
     const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedQuery}&limit=1`
-    console.log("Fetching coordinates with URL:", url)
+    console.log('Fetching coordinates with URL:', url)
 
     const response = await fetch(url, {
       headers: {
-        'Accept': 'application/json',
-        'User-Agent': 'YourApp/1.0'
-      }
+        Accept: 'application/json',
+        'User-Agent': 'YourApp/1.0',
+      },
     })
 
     if (!response.ok) {
@@ -102,12 +104,12 @@ const convertAddressToCoordinates = async (): Promise<boolean> => {
     }
 
     const data = await response.json()
-    console.log("OSM response data:", data)
+    console.log('OSM response data:', data)
 
     if (data && data.length > 0) {
       itemLat.value = parseFloat(data[0].lat)
       itemLong.value = parseFloat(data[0].lon)
-      console.log("Parsed Coordinates:", itemLat.value, itemLong.value)
+      console.log('Parsed Coordinates:', itemLat.value, itemLong.value)
       isAddressConverting.value = false
       return true
     } else {
@@ -125,20 +127,22 @@ const convertAddressToCoordinates = async (): Promise<boolean> => {
 
 const testGeocoding = async () => {
   // Test with a known address
-  streetAddress.value = "Høgskoleringen 5"
-  postalCode.value = "7034"
-  city.value = "Trondheim"
-  country.value = "Norway"
+  streetAddress.value = 'Høgskoleringen 5'
+  postalCode.value = '7034'
+  city.value = 'Trondheim'
+  country.value = 'Norway'
 
   const success = await convertAddressToCoordinates()
 
   if (success) {
-    console.log("Geocoding works correctly!")
-    console.log(`Address: ${streetAddress.value}, ${postalCode.value} ${city.value}, ${country.value}`)
+    console.log('Geocoding works correctly!')
+    console.log(
+      `Address: ${streetAddress.value}, ${postalCode.value} ${city.value}, ${country.value}`,
+    )
     console.log(`Coordinates: ${itemLat.value}, ${itemLong.value}`)
   } else {
-    console.log("Geocoding failed")
-    console.log("Error:", locationError.value)
+    console.log('Geocoding failed')
+    console.log('Error:', locationError.value)
   }
 }
 
@@ -155,90 +159,107 @@ const postItem = async () => {
     return
   }
 
-  // Convert address to coordinates
-  const locationSuccess = await convertAddressToCoordinates()
-  if (!locationSuccess) {
-    alert('Could not determine location coordinates. Please check the address.')
+  try {
+    const userData = await userService.getUserProfile()
+    if (!userData || !userData.id) {
+      alert('Unable to get user profile. Please log in again.')
+      return
+    }
+
+    // Convert address to coordinates
+    const locationSuccess = await convertAddressToCoordinates()
+    if (!locationSuccess) {
+      alert('Could not determine location coordinates. Please check the address.')
+      return
+    }
+
+    const selectedCategoryObject = categoryStore.categories.find(
+      (cat) => cat.id === selectedCategory.value,
+    )
+    if (!selectedCategoryObject) {
+      alert('Invalid category selected!')
+      return
+    }
+
+    console.log("User ID: " + userData.id)
+
+    const newItem: Omit<Item, 'id'> = {
+      name: itemTitle.value,
+      briefDescription: itemDescription.value,
+      fullDescription: itemDescription.value,
+      price: itemPrice.value,
+      archived: false,
+      status: 'AVAILABLE',
+      category: selectedCategoryObject,
+      location: {
+        id: 0,
+        longitude: itemLong.value ? itemLong.value.toString() : '',
+        latitude: itemLat.value ? itemLat.value.toString() : '',
+        address: streetAddress.value,
+        city: city.value,
+        areaCode: postalCode.value,
+        country: country.value,
+      },
+      seller: {
+        id: userData.id,
+        username: '',
+        email: '',
+        role: Role.USER,
+        firstname: '',
+        lastname: '',
+        password: '',
+      },
+    }
+    // Create the item first using the itemStore
+    const itemId = await itemStore.addItem(newItem)
+    console.log('Created item:', itemId)
+
+    // Loop over each image file, create a FormData payload with the file and associated item id,
+    // and send it to the backend via the imageStore.
+    for (const file of imageFiles.value) {
+      const formData = new FormData()
+      formData.append('image', imageFiles.value[0])
+      formData.append('item', itemId.toString())
+      console.log('Uploading image with FormData:', formData)
+      await imageStore.addImage(formData)
+    }
+
+    alert('Item posted successfully!')
+
+    // Reset form fields
+    itemTitle.value = ''
+    itemDescription.value = ''
+    itemPrice.value = null
+    selectedCategory.value = null
+    selectedImages.value = []
+    imageFiles.value = []
+    streetAddress.value = ''
+    postalCode.value = ''
+    city.value = ''
+    itemLong.value = null
+    itemLat.value = null
+  } catch (e) {
+    console.error('Error posting item:', e)
+    alert('An error occurred while posting the item. Please try again.')
     return
   }
-
-  const selectedCategoryObject = categoryStore.categories.find(
-    cat => cat.id === selectedCategory.value
-  )
-  if (!selectedCategoryObject) {
-    alert('Invalid category selected!')
-    return
-  }
-
-  const newItem: Omit<Item, "id"> = {
-    name: itemTitle.value,
-    briefDescription: itemDescription.value,
-    fullDescription: itemDescription.value,
-    price: itemPrice.value,
-    archived: false,
-    status: "AVAILABLE",
-    category: selectedCategoryObject,
-    location: {
-      id: 0,
-      longitude: itemLong.value ? itemLong.value.toString() : "",
-      latitude: itemLat.value ? itemLat.value.toString() : ""
-    },
-    seller: {
-      id: 1,
-      username: "testUser",
-      email: "test@example.com",
-      role: Role.USER,
-      firstname: "Test",
-      lastname: "User",
-      password: ""
-    }
-  }
-
-  // Create the item first using the itemStore
-  const itemId = await itemStore.addItem(newItem)
-  console.log("Created item:", itemId)
-
-  // Loop over each image file, create a FormData payload with the file and associated item id,
-  // and send it to the backend via the imageStore.
-  for (const file of imageFiles.value) {
-    const formData = new FormData()
-    formData.append("image", imageFiles.value[0])
-    formData.append("item", itemId.toString())
-    console.log("Uploading image with FormData:", formData)
-    await imageStore.addImage(formData)
-  }
-
-  alert('Item posted successfully!')
-
-  // Reset form fields
-  itemTitle.value = ''
-  itemDescription.value = ''
-  itemPrice.value = null
-  selectedCategory.value = null
-  selectedImages.value = []
-  imageFiles.value = []
-  streetAddress.value = ''
-  postalCode.value = ''
-  city.value = ''
-  itemLong.value = null
-  itemLat.value = null
 }
 
-const previewItem = async () => {
-  await convertAddressToCoordinates()
-  console.log({
-    title: itemTitle.value,
-    description: itemDescription.value,
-    price: itemPrice.value,
-    images: selectedImages.value,
-    categoryId: selectedCategory.value,
-    address: `${streetAddress.value}, ${postalCode.value} ${city.value}, ${country.value}`,
-    coordinates: {
-      latitude: itemLat.value,
-      longitude: itemLong.value
-    }
-  })
-}
+  const previewItem = async () => {
+    await convertAddressToCoordinates()
+    console.log({
+      title: itemTitle.value,
+      description: itemDescription.value,
+      price: itemPrice.value,
+      images: selectedImages.value,
+      categoryId: selectedCategory.value,
+      address: `${streetAddress.value}, ${postalCode.value} ${city.value}, ${country.value}`,
+      coordinates: {
+        latitude: itemLat.value,
+        longitude: itemLong.value,
+      },
+    })
+  }
 </script>
 
 <template>
@@ -246,7 +267,14 @@ const previewItem = async () => {
     <!-- Image Upload Section -->
     <div class="image-upload">
       <label for="file-input" class="upload-label">Upload image(s)</label>
-      <input id="file-input" type="file" accept="image/*" multiple @change="handleImageUpload" class="file-input" />
+      <input
+        id="file-input"
+        type="file"
+        accept="image/*"
+        multiple
+        @change="handleImageUpload"
+        class="file-input"
+      />
       <div v-if="selectedImages.length > 0" class="preview-container">
         <div v-for="(img, index) in selectedImages" :key="index" class="preview-item">
           <img :src="img" alt="Preview" class="preview-image" />
@@ -264,7 +292,12 @@ const previewItem = async () => {
     <!-- Description Textarea -->
     <div class="description-container">
       <label for="description-input">Description*</label>
-      <textarea id="ad-description" v-model="itemDescription" @input="adjustHeight" class="description-textarea"></textarea>
+      <textarea
+        id="ad-description"
+        v-model="itemDescription"
+        @input="adjustHeight"
+        class="description-textarea"
+      ></textarea>
     </div>
 
     <!-- Category Select -->
@@ -282,7 +315,14 @@ const previewItem = async () => {
     <div class="price-input-container">
       <label for="price">Price*</label>
       <div class="price-wrapper">
-        <input id="price" v-model="itemPrice" @input="formatPrice" type="text" placeholder="0" class="price-input" />
+        <input
+          id="price"
+          v-model="itemPrice"
+          @input="formatPrice"
+          type="text"
+          placeholder="0"
+          class="price-input"
+        />
         <span class="currency">kr</span>
       </div>
     </div>
@@ -292,11 +332,23 @@ const previewItem = async () => {
       <h3>Location</h3>
       <div class="input-container">
         <label for="street-address">Street Address*</label>
-        <input id="street-address" v-model="streetAddress" type="text" class="input-field" placeholder="Storgata 1" />
+        <input
+          id="street-address"
+          v-model="streetAddress"
+          type="text"
+          class="input-field"
+          placeholder="Storgata 1"
+        />
       </div>
       <div class="input-container">
         <label for="postal-code">Postal Code</label>
-        <input id="postal-code" v-model="postalCode" type="text" class="input-field" placeholder="0157" />
+        <input
+          id="postal-code"
+          v-model="postalCode"
+          type="text"
+          class="input-field"
+          placeholder="0157"
+        />
       </div>
       <div class="input-container">
         <label for="city">City*</label>
@@ -492,7 +544,7 @@ const previewItem = async () => {
 }
 
 .post-button {
-  background-color: #4CAF50;
+  background-color: #4caf50;
   color: white;
 }
 
@@ -506,7 +558,7 @@ const previewItem = async () => {
 }
 
 .preview-button {
-  background-color: #2196F3;
+  background-color: #2196f3;
   color: white;
 }
 

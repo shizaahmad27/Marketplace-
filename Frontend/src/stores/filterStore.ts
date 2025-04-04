@@ -1,12 +1,100 @@
 import {defineStore} from "pinia";
+import { ref, computed } from 'vue';
+import { useItemStore } from './itemStore';
+import type { Item } from '@/types/types';
 
-export const useItemStore = defineStore('itemStore', {
-  state: () => ({
-    filteredItems: [] as { id: number; name: string; price: number }[],
-  }),
-  actions: {
-    setFilteredItems(items: { id: number; name: string; price: number }[]) {
-      this.filteredItems = items;
-    },
-  },
+export const useFilterStore = defineStore('filter', () => {
+  const searchFilter = ref('');
+  const radioFilter = ref('');
+  const categoriesFilter = ref<string[]>([]);
+  const locationFilter = ref<string[]>([]);
+  const filterAddress = ref<{ address: string; range: number }>({
+    address: '',
+    range: 1,
+  });
+  const minPriceFilter = ref<number | null>(null);
+  const maxPriceFilter = ref<number | null>(null);
+
+  // Get items from the item store
+  const itemStore = useItemStore();
+
+  // Computed property that applies filtering logic
+  const filteredItems = computed((): Item[] => {
+    let filtered = [...itemStore.items];
+
+    // Filter using radio filter logic (e.g. free or sale)
+    switch (radioFilter.value) {
+      case 'free':
+        filtered = filtered.filter((item) => item.price === 0);
+        break;
+      case 'sale':
+        filtered = filtered.filter((item) => item.status === 'sale');
+        break;
+    }
+
+    // Filter by categories if set
+    if (categoriesFilter.value.length) {
+      filtered = filtered.filter((item) =>
+        categoriesFilter.value.includes(item.category.name)
+      );
+    }
+
+
+    // Filter by location if set
+    if (locationFilter.value.length) {
+      filtered = filtered.filter((item) =>
+        locationFilter.value.includes(item.location)
+      );
+    }
+
+    if (filterAddress.value.address.trim() !== '') {
+      const filterAddr = filterAddress.value.address.toLowerCase();
+      const filterRange = filterAddress.value.range;
+
+      filtered = filtered.filter(item => {
+        // Check if the item's location contains the filter address string.
+        if (!item.location.toLowerCase().includes(filterAddr)) {
+          return false;
+        }
+        // Try to calculate the distance and ensure it's within the allowed range.
+        try {
+          const distance = itemService.calculateDistance(item.location, filterAddress.value.address);
+          return distance <= filterRange;
+        } catch (error) {
+          console.error("Error calculating distance:", error);
+          return false;
+        }
+      });
+    }
+
+    // Filter using search text
+    if (searchFilter.value !== '') {
+      filtered = filtered.filter(
+        (item) =>
+          item.name.toLowerCase().includes(searchFilter.value.toLowerCase()) ||
+          item.briefDescription.toLowerCase().includes(searchFilter.value.toLowerCase())
+      );
+    }
+
+    // Filter by price range if set
+    if (minPriceFilter.value !== null) {
+      filtered = filtered.filter((item) => item.price >= minPriceFilter.value);
+    }
+    if (maxPriceFilter.value !== null) {
+      filtered = filtered.filter((item) => item.price <= maxPriceFilter.value);
+    }
+
+    return filtered;
+  });
+
+  return {
+    searchFilter,
+    radioFilter,
+    categoriesFilter,
+    locationFilter,
+    filterAddress,
+    minPriceFilter,
+    maxPriceFilter,
+    filteredItems,
+  };
 });

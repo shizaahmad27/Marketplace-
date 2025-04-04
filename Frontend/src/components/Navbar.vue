@@ -47,11 +47,10 @@ const goToLoginPage = () => {
   isMenuOpen.value = false;
 };
 
-const goToAdminPage = () => {
-  router.push({ name: 'admin' });
+const goToMapPage = () => {
+  router.push({ name: 'map' });
   isMenuOpen.value = false;
 };
-
 </script>
 
 <template>
@@ -78,12 +77,9 @@ const goToAdminPage = () => {
 
     <!-- Desktop navbar - right side items -->
     <div class="desktop-menu">
-      <button
-        class="nav-button"
-        :class="{ 'active': $route.name === 'admin' }"
-        @click="goToAdminPage">
-        <i class="fas fa-user-shield"></i>
-        <span class="button-text">{{ t('navbar.admin') }}</span>
+      <button class="nav-button" @click="goToMapPage">
+        <i class="fas fa-map"></i>
+        <span class="button-text">{{ t('navbar.map') }}</span>
       </button>
       <button class="nav-button" @click="toggleNotifications">
         <i class="fas fa-bell"></i>

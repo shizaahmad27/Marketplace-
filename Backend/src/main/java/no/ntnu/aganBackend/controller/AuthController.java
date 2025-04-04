@@ -71,6 +71,7 @@ public class AuthController {
           // Generate JWT token using JwtTokenUtil.
           String token = jwtTokenUtil.generateToken(userDetails);
 
+          logger.info("User {} logged in successfully", user.getId());
           // Create a mutable map to avoid null value issues
           Map<String, Object> responseBody = new HashMap<>();
           responseBody.put("message", "User logged in successfully");

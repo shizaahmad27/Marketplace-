@@ -32,15 +32,11 @@ const filter = (e: Event) => {
   align-items: center;
   margin-right: 1rem;
   cursor: pointer;
+  font-size: 1rem;
+  color: #374151;
 }
 
 .filter-label input[type="radio"] {
   margin-right: 0.5rem;
-}
-
-.filter-label span {
-  white-space: nowrap;
-  font-size: 0.875rem;
-  color: #333;
 }
 </style>
