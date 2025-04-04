@@ -16,8 +16,8 @@ export const useUserStore = defineStore('user', () => {
       console.log('Attempting registration with:', userData);
       const response = await userService.register(userData);
       // Assuming response.data contains the user details:
-      user.value = response.data;
-      console.log('Registration successful:', response.data);
+      user.value = response.user;
+      console.log('Registration successful:', response);
     } catch (error: any) {
       errorMessage.value = error.message;
       console.error('Registration error:', error);
@@ -30,11 +30,11 @@ export const useUserStore = defineStore('user', () => {
       const response = await userService.login(credentials);
 
       // Store token
-      token.value = response.data.token;
-      localStorage.setItem('token', response.data.token);
+      token.value = response.token;
+      localStorage.setItem('token', response.token);
 
       // Store user data
-      user.value = response.data.user;
+      user.value = response.user;
 
       // Additionally store user ID in localStorage
       if (user.value && user.value.id) {
@@ -53,8 +53,8 @@ export const useUserStore = defineStore('user', () => {
     try {
       console.log('Fetching user profile data...');
       const response = await userService.getUserProfile();
-      user.value = response.data;
-      console.log('Fetched user profile:', response.data);
+      user.value = response.user;
+      console.log('Fetched user profile:', response);
     } catch (error: any) {
       errorMessage.value = error.message;
       console.error('Error fetching user profile:', error);

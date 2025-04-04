@@ -1,4 +1,3 @@
-// src/services/translationService.js
 import axios from 'axios'
 
 const GOOGLE_TRANSLATE_API_KEY = 'AIzaSyB98-oDX0SDDalZYvQLo5vFgqDFkogVBOg';
@@ -12,7 +11,7 @@ export async function translateText(text, targetLanguage) {
     });
 
     return response.data.data.translations[0].translatedText;
-  } catch (error) {
+  } catch (error: any) {
     console.error('Translation error:', error.response?.data || error.message);
     return text;
   }

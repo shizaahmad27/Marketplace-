@@ -61,13 +61,14 @@
     <div class="message-container" v-if="selectedConversation">
       <!-- Message header with item and seller info -->
       <div class="message-header">
+        <!--
         <div v-if="item" class="item-preview">
           <img :src="item.imageUrl || '/placeholder-image.jpg'" alt="Item" class="item-image">
           <div class="item-info">
-            <h3>{{ item.title }}</h3>
+            <h3>{{ item.name }}</h3>
             <p class="item-price">${{ item.price }}</p>
           </div>
-        </div>
+        </div>-->
 
         <div class="seller-info">
           <div class="avatar" v-if="selectedConversation">
@@ -182,12 +183,13 @@
 </template>
 
 <script setup lang="ts">
+import userService from '@/services/user/userService';
 import { ref, onMounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { useI18n } from 'vue-i18n';
 import messageService from '@/services/message/messageService';
-import type { Message, Conversation } from "@/types/messageTypes";
+import type { Message, Conversation, Item} from "@/types";
 
 const { t } = useI18n();
 
@@ -203,7 +205,7 @@ const error = ref('');
 const conversations = ref<Conversation[]>([]);
 const selectedConversation = ref<Conversation | null>(null);
 const newMessage = ref('');
-const item = ref(null);
+const item = ref<Item | null>(null);
 const currentUserId = ref<number | null>(null);
 const isTyping = ref(false);
 const messageInput = ref<HTMLTextAreaElement | null>(null);
@@ -254,7 +256,7 @@ const initializeSellerConversation = async () => {
         selectConversation(existingConversation);
       } else {
         // Fetch seller information
-        const sellerResponse = await messageService.getUserById(sellerId);
+        const sellerResponse = await userService.getUserById(sellerId);
 
         if (!sellerResponse.ok) {
           throw new Error(`Failed to fetch seller information: ${sellerResponse.status}`);
@@ -287,7 +289,7 @@ const initializeSellerConversation = async () => {
       if (itemId) {
         try {
           item.value = await messageService.getItemById(itemId);
-            if (item.value && item.value.name) {
+            if (item.value?.name) {
               newMessage.value = `Hi, I'm interested in your item "${item.value.name}". Is it still available?`;
             } else {
               newMessage.value = "Hi, I'm interested in your item. Is it still available?";
@@ -309,14 +311,14 @@ const initializeSellerConversation = async () => {
 };
 
 // Message grouping logic
-const isFirstInGroup = (message, index, group) => {
+const isFirstInGroup = (message: Message, index: number, group: Message[]) => {
   if (index === 0) return true;
   const prevMessage = group[index - 1];
   return prevMessage.isSentByMe !== message.isSentByMe ||
     (new Date(message.timestamp).getTime() - new Date(prevMessage.timestamp).getTime() > 5 * 60 * 1000);
 };
 
-const isLastInGroup = (message, index, group) => {
+const isLastInGroup = (message: Message, index: number, group: Message[]) => {
   if (index === group.length - 1) return true;
   const nextMessage = group[index + 1];
   return nextMessage.isSentByMe !== message.isSentByMe ||
@@ -344,7 +346,6 @@ const groupedMessages = computed(() => {
     groups[dateKey].push(message);
   });
 
-  // Sort date keys so oldest day is first
   const sortedKeys = Object.keys(groups).sort(
     (a, b) => new Date(a).getTime() - new Date(b).getTime()
   );
@@ -357,33 +358,6 @@ const groupedMessages = computed(() => {
   return result;
 });
 
-
-
-// Date formatting
-// Update the formatDateHeader function
-const formatDateHeader = (timestamp) => {
-  const messageDate = new Date(timestamp);
-  const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-
-  // Reset time components to compare just the dates
-  messageDate.setHours(0, 0, 0, 0);
-  today.setHours(0, 0, 0, 0);
-  yesterday.setHours(0, 0, 0, 0);
-
-  if (messageDate.getTime() === today.getTime()) {
-    return 'Today';
-  } else if (messageDate.getTime() === yesterday.getTime()) {
-    return 'Yesterday';
-  } else {
-    return messageDate.toLocaleDateString(undefined, {
-      weekday: 'long',
-      month: 'long',
-      day: 'numeric'
-    });
-  }
-};
 
 // Time formatting
 const formatTime = (timestamp: string) => {
@@ -426,7 +400,7 @@ const scrollToBottom = () => {
   }
 };
 // Replace the complex formatDateHeader with a simple date formatter
-const formatSimpleDate = (isoDateString) => {
+const formatSimpleDate = (isoDateString: string) => {
   // isoDateString is "2025-04-04"
   const dateObj = new Date(isoDateString);
   return dateObj.toLocaleDateString('nb-NO', {  // or undefined for the user's locale
@@ -619,7 +593,7 @@ onMounted(async () => {
 
 watch(
   () => route.params.conversationId,
-  (newConversationId) => {
+  (newConversationId: string | string[] | undefined) => {
     if (newConversationId && conversations.value.length > 0) {
       const conversationId = Number(newConversationId);
       const targetConversation = conversations.value.find(c => c.userId === conversationId);
@@ -629,6 +603,7 @@ watch(
     }
   }
 );
+
 </script>
 
 <style scoped>

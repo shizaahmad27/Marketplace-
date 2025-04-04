@@ -30,14 +30,6 @@ export enum Role {
   ADMIN = "ADMIN"
 }
 
-export interface Message {
-  id: number;
-  sender: User;
-  receiver: User;
-  message: string;
-  timestamp: string; // Using string to represent Timestamp (ISO format recommended)
-}
-
 export interface Item {
   id: number;
   name: string;
@@ -83,8 +75,8 @@ export interface Message {
   id: number;
   senderId: number;
   receiverId: number;
-  senderName: string;
-  receiverName: string;
+  senderName?: string;
+  receiverName?: string;
   content: string;
   timestamp: string;
   read: boolean;
