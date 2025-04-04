@@ -104,4 +104,19 @@ p {
   font-size: 1.2rem;
   margin: 0;
 }
+
+@media screen and (max-width: 768px) {
+  h2 {
+    font-size: 1.2rem;
+  }
+
+  p {
+    font-size: 1rem;
+  }
+
+  .custom-popup .leaflet-popup-content {
+    margin: 5px;
+    max-width: 200px;
+  }
+}
 </style>
