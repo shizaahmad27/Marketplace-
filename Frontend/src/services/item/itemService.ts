@@ -23,6 +23,11 @@ class ItemService extends BaseService {
     return response;
   }
 
+  async deleteItem(itemId: number): Promise<void> {
+    const response = await this.delete(`delete/${itemId}`);
+    console.log('Response from deleting item:', response);
+  }
+
   calculateDistance(origin: Location, destination: Location): number {
     const parseCoordinate = (coordinate: string): number => {
       const value = parseFloat(coord.trim());

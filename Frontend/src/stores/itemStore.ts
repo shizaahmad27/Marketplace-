@@ -33,6 +33,10 @@ export const useItemStore = defineStore('items', {
       const response = await itemService.addItem(newItem);
       console.log('Response from adding item:', response);
       return response;
-    }
+    },
+    async deleteItem(itemId: number): Promise<void> {
+      const response = await itemService.deleteItem(itemId);
+      console.log('Response from deleting item:', response);
+    },
   }
 })
