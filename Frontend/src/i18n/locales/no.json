@@ -27,7 +27,8 @@
     "submit": "Send inn",
     "cancel": "Avbryt",
     "save": "Lagre",
-    "delete": "Slett"
+    "delete": "Slett",
+    "map": "Kart"
   },
   "notifications": {
     "title": "Varsler",
