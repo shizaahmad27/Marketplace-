@@ -2,14 +2,18 @@ import { createI18n } from 'vue-i18n'
 import { translateText } from '../services/translation/translationService'
 import en from './locales/en.json'
 
-export const i18n = createI18n({
+export const i18n = createI18n<
+  false,
+  'en' | 'no'
+>({
   legacy: false,
-  locale: 'en' as string,
-  fallbackLocale: 'en' as string,
+  locale: 'en',
+  fallbackLocale: 'en',
   messages: {
     en
   }
 })
+
 
 
 export async function loadLanguage(lang: string): Promise<void> {

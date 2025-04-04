@@ -257,17 +257,12 @@ if (route.query.userId && route.query.itemId) {
       // Fetch seller information
       const sellerResponse = await messageService.getUserById(sellerId);
 
-      if (!sellerResponse.ok) {
-        throw new Error(`Failed to fetch seller information: ${sellerResponse.status}`);
-      }
-
       let seller;
+
       try {
         seller = await sellerResponse.json();
         console.log("Seller data:", seller);
       } catch (jsonError) {
-        console.error("JSON parsing error:", jsonError);
-        // Use a default seller object
         seller = { firstname: "Unknown", lastname: "Seller" };
       }
 
@@ -302,7 +297,7 @@ if (route.query.userId && route.query.itemId) {
     isLoading.value = false;
     setTimeout(scrollToBottom, 100);
   } catch (error: any) {
-    console.error('Error fetching seller/item:', err);
+    console.error('Error fetching seller/item:', error);
     error.value = 'Failed to contact seller. Please try again later.';
     isLoading.value = false;
   }
