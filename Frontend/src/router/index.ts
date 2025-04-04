@@ -2,14 +2,15 @@ import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '@/views/HomeView.vue'
 import RegisterView from '@/views/RegisterView.vue'
 import LoginView from '@/views/LoginView.vue'
-import AboutView from '@/views/AboutView.vue'
 import NewItemView from '@/views/NewItemView.vue'
 import MessageView from '@/views/MessageView.vue'
 import UserProfileView from '@/views/UserProfileView.vue'
 import CategoryItemView from '@/views/CategoryItemView.vue'
-import ItemView from '@/views/ItemView.vue' // New route for individual item details
+import ItemView from '@/views/ItemView.vue'
+import AdminView from "@/views/AdminView.vue";
 
 import { useAuthStore } from "@/stores/auth.ts";
+
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -57,7 +58,12 @@ const router = createRouter({
       path: '/item/:id',
       name: 'ItemView',
       component: ItemView
-    }
+    },
+    {
+      path: '/admin',
+      name: 'admin',
+      component: AdminView
+    },
   ]
 })
 
