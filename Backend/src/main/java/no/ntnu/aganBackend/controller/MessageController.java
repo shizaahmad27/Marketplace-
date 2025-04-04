@@ -145,4 +145,30 @@ package no.ntnu.aganBackend.controller;
 
           return ResponseEntity.ok(messages);
       }
+
+      @Operation(summary = "Mark a message as read")
+      @PutMapping("/read/{messageId}")
+      public ResponseEntity<Void> markMessageAsRead(
+              @PathVariable Long messageId,
+              Authentication authentication) {
+
+          if (authentication == null) {
+              return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+          }
+
+          String email = authentication.getName();
+          User currentUser = userRepository.findUserByEmail(email);
+
+          if (currentUser == null) {
+              return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+          }
+
+          boolean success = messageService.markMessageAsRead(messageId, currentUser.getId());
+
+          if (success) {
+              return ResponseEntity.ok().build();
+          } else {
+              return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+          }
+      }
   }

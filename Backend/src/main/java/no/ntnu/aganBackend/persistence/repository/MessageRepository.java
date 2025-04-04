@@ -2,6 +2,8 @@ package no.ntnu.aganBackend.persistence.repository;
 
 import no.ntnu.aganBackend.model.Message;
 import no.ntnu.aganBackend.model.User;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -10,13 +12,14 @@ import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
 import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public class MessageRepository {
+
+    private static final Logger logger = LoggerFactory.getLogger(MessageRepository.class);
 
     @Autowired
     private JdbcTemplate template;
@@ -77,7 +80,7 @@ public class MessageRepository {
 
             return true;
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Error adding message: {}", e.getMessage(), e);
             return false;
         }
     }
@@ -117,7 +120,7 @@ public class MessageRepository {
             template.update(sql, senderEmail, receiverEmail);
             return true;
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Error marking messages as seen: {}", e.getMessage(), e);
             return false;
         }
     }
@@ -169,7 +172,54 @@ public class MessageRepository {
             String sql = "SELECT * FROM messages WHERE id = ?";
             return template.queryForObject(sql, messageRowMapper, messageId);
         } catch (Exception e) {
+            logger.debug("Message not found with ID: {}", messageId);
             return null;
+        }
+    }
+
+    /**
+     * Finds a message by its ID and returns as Optional
+     *
+     * @param messageId ID of the message to find
+     * @return Optional containing the message or empty if not found
+     */
+    public Optional<Message> findById(Long messageId) {
+        try {
+            Message message = getMessageById(messageId);
+            return Optional.ofNullable(message);
+        } catch (Exception e) {
+            logger.error("Error finding message by ID {}: {}", messageId, e.getMessage(), e);
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Updates a message in the database
+     *
+     * @param message the message to update
+     * @return true if successful, false otherwise
+     */
+    public boolean save(Message message) {
+        if (message == null || message.getId() == null) {
+            logger.warn("Attempted to save null message or message with null ID");
+            return false;
+        }
+
+        try {
+            String sql = "UPDATE messages SET sender_id = ?, receiver_id = ?, message = ?, timestamp = ?, seen = ? WHERE id = ?";
+
+            int updated = template.update(sql,
+                    message.getSender().getId(),
+                    message.getReceiver().getId(),
+                    message.getMessage(),
+                    message.getTimestamp(),
+                    message.isSeen(),
+                    message.getId());
+
+            return updated > 0;
+        } catch (Exception e) {
+            logger.error("Error updating message with ID {}: {}", message.getId(), e.getMessage(), e);
+            return false;
         }
     }
 
@@ -184,7 +234,7 @@ public class MessageRepository {
             String sql = "DELETE FROM messages WHERE id = ?";
             return template.update(sql, messageId) > 0;
         } catch (Exception e) {
-            e.printStackTrace();
+            logger.error("Error deleting message with ID {}: {}", messageId, e.getMessage(), e);
             return false;
         }
     }
@@ -215,6 +265,7 @@ public class MessageRepository {
 
             return template.queryForObject(sql, messageRowMapper, user1Id, user2Id, user2Id, user1Id);
         } catch (Exception e) {
+            logger.debug("No messages found between users {} and {}", user1Id, user2Id);
             return null;
         }
     }
