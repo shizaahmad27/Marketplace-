@@ -4,9 +4,10 @@ package no.ntnu.aganBackend.service;
 import java.io.IOException;
 import java.util.List;
 import no.ntnu.aganBackend.model.Image;
-import no.ntnu.aganBackend.model.Item;
-import no.ntnu.aganBackend.persistence.repository.ItemImageRepository;
+import no.ntnu.aganBackend.persistence.repository.ImageRepository;
 import no.ntnu.aganBackend.persistence.repository.ItemRepository;
+import no.ntnu.aganBackend.persistence.repository.ProfileImageRepository;
+import no.ntnu.aganBackend.persistence.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,13 +18,19 @@ import org.springframework.web.multipart.MultipartFile;
  * The type Item image service.
  */
 @Service
-public class ItemImageService {
+public class ImageService {
   private static final Logger logger = LoggerFactory.getLogger(ItemService.class);
 
   @Autowired
-  private ItemImageRepository itemImageRepository;
+  private ImageRepository imageRepository;
   @Autowired
   private ItemRepository itemRepository;
+
+  @Autowired
+  private UserRepository userRepository;
+
+  @Autowired
+  private ProfileImageRepository profileImageRepository;
 
   /**
    * Gets all images.
@@ -32,7 +39,7 @@ public class ItemImageService {
    */
   public List<Image> getAllImages() {
     logger.info("Fetching all images");
-    return itemImageRepository.findAll();
+    return imageRepository.findAll();
   }
 
   /**
@@ -43,7 +50,7 @@ public class ItemImageService {
    */
   public List<Image> getAllImagesByItemId(Long itemId) {
     logger.info("Fetching all images by item ID: " + itemId);
-    return itemImageRepository.findAllByItemId(itemId);
+    return imageRepository.findAllByItemId(itemId);
   }
 
   /**
@@ -68,12 +75,49 @@ public class ItemImageService {
       image.setSize(file.getSize());
       image.setData(file.getBytes());
 
-      image.setId(itemImageRepository.save(image));
+      image.setId(imageRepository.save(image));
       return image;
     } catch (Exception e) {
       logger.error("Error saving image", e);
       return null;
     }
+  }
+
+  /**
+   * Save profile image boolean.
+   *
+   * @param file   the image
+   * @param userId the user id
+   * @return the boolean
+   */
+public Image addProfilePicture(MultipartFile file, Long userId) {
+    logger.info("Saving profile image...");
+    try {
+        Image image = new Image();
+        image.setFilename(file.getOriginalFilename());
+        image.setFileType(file.getContentType());
+        image.setSize(file.getSize());
+        image.setData(file.getBytes());
+
+        Long imageId = profileImageRepository.updateProfilePicture(image);
+        logger.info("Image saved with ID: " + imageId);
+
+        if (imageId != null) {
+            logger.info("Updating user {} profile picture with ID: {}", userId, imageId);
+            userRepository.updateProfilePicture(userId, imageId);
+            image.setId(imageId);
+            return image;
+        }
+        return null;
+    } catch (Exception e) {
+        logger.error("Error saving profile image", e);
+        return null;
+    }
+}
+
+  public Image findImageById(Long imageId) {
+    logger.info("Finding image with ID: " + imageId);
+    return profileImageRepository.findById(imageId);
   }
 
   /**
@@ -105,6 +149,6 @@ public class ItemImageService {
    */
   public boolean deleteImage(Long imageId) {
     logger.info("Deleting image with ID: " + imageId);
-    return itemImageRepository.deleteItemImageById(imageId) != null;
+    return imageRepository.deleteItemImageById(imageId) != null;
   }
 }
