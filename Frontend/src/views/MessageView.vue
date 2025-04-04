@@ -500,20 +500,14 @@ const fetchConversations = async () => {
 };
 
 const initializeSelectedConversation = () => {
-  // If there's already a selected conversation, keep it
   if (selectedConversation.value) return;
 
-  // If there are conversations, select the first one
   if (conversations.value.length > 0) {
     selectConversation(conversations.value[0]);
   }
-
-  // Don't try to use sellerId here - this function should only
-  // handle existing conversations
 }
-const sendMessage = async () => {
-  console.log("Send button clicked, message:", newMessage.value);
 
+const sendMessage = async () => {
   if (!newMessage.value.trim()) {
     console.log("Message empty, not sending");
     return;
@@ -521,25 +515,16 @@ const sendMessage = async () => {
 
   // Determine the receiver ID - either from URL or selected conversation
   let receiverId;
-  console.log(route.query);
 
   if (route.query.userId) {
-    // New conversation started from item page
     receiverId = Number(route.query.userId);
-    console.log("Receiver ID from URL:", receiverId);
   } else if (selectedConversation.value) {
-    // Existing conversation
     receiverId = selectedConversation.value.userId;
-    console.log(receiverId + " blah");
   } else {
     console.log("Cannot determine recipient");
     error.value = "Unable to determine recipient. Please try again.";
     return;
   }
-
-  // Apply the ID fix for user 1
-  const adjustedReceiverId = receiverId === 1 ? 2 : receiverId;
-  console.log(`Determined receiverId: ${adjustedReceiverId}`);
 
   // Get message content and clear input
   const messageContent = newMessage.value.trim();
@@ -550,7 +535,7 @@ const sendMessage = async () => {
     const tempMessage = {
       id: Date.now(),
       senderId: currentUserId.value || 0,
-      receiverId: adjustedReceiverId,
+      receiverId: receiverId, // Fixed: removed reference to adjustedReceiverId
       senderName: 'Me',
       receiverName: selectedConversation.value?.userName || 'Seller',
       content: messageContent,
@@ -563,7 +548,7 @@ const sendMessage = async () => {
     if (!selectedConversation.value) {
       // Create new conversation if none exists
       selectedConversation.value = {
-        userId: adjustedReceiverId,
+        userId: receiverId,
         userName: 'Seller', // Will be updated after API response
         messages: [tempMessage],
         unreadCount: 0,
@@ -571,7 +556,7 @@ const sendMessage = async () => {
       };
 
       // Add to conversations list
-      if (!conversations.value.some(c => c.userId === adjustedReceiverId)) {
+      if (!conversations.value.some(c => c.userId === receiverId)) {
         conversations.value.push(selectedConversation.value);
       }
     } else {
@@ -596,8 +581,8 @@ const sendMessage = async () => {
     setTimeout(scrollToBottom, 50);
 
     // Send actual message via API
-    console.log(`Sending message to ${adjustedReceiverId}: "${messageContent}"`);
-    const sentMessage = await messageService.sendMessage(adjustedReceiverId, messageContent);
+    console.log(`Sending message to ${receiverId}: "${messageContent}"`);
+    const sentMessage = await messageService.sendMessage(receiverId, messageContent);
     console.log("Message sent successfully:", sentMessage);
 
     // Update the temporary message with server data if needed
@@ -607,62 +592,31 @@ const sendMessage = async () => {
     error.value = 'Failed to send message. Please try again.';
   }
 };
-
 const markConversationAsRead = async (conversation: Conversation) => {
-  // Filter messages that are not sent by the current user and are not marked as read
   const unreadMessages = conversation.messages.filter(msg => !msg.isSentByMe && !msg.read);
 
-  // For each unread message, call the backend API to mark it as read
   for (const msg of unreadMessages) {
     try {
       await messageService.markAsRead(msg.id);
-      // Once the API call succeeds, update the message locally
       msg.read = true;
     } catch (error) {
       console.error("Failed to mark message as read:", msg.id, error);
     }
   }
 
-  // Reset the unread count locally
   conversation.unreadCount = 0;
 };
 
 onMounted(async () => {
   try {
     if (authStore.isAuthenticated) {
-      // First get the current user ID
-      if (authStore.user) {
-        currentUserId.value = authStore.user.id;
-        console.log("Current user + ID:", currentUserId.value);
-
-      }
-
-      try {
-        await fetchConversations();
-      } catch (error) {
-        console.error("Error fetching conversations:", error);
-      }
-
-      // Check if we're coming from an item view to contact a seller
-      if (route.query.userId && route.query.itemId) {
-        try {
-          await initializeSellerConversation();
-        } catch (error) {
-          console.error("Error initializing seller conversation:", error);
-        }
-      } else {
-        // Only initialize a selected conversation if we're not contacting a seller
-        initializeSelectedConversation();
-      }
-    } else {
-      error.value = 'You must be logged in to view messages';
-      router.push('/login');
+      await fetchConversations();
     }
   } catch (err) {
-    console.error("Error in onMounted:", err);
+    error.value = 'Failed to initialize messages. Please refresh the page.';
   }
 });
-// Watch for route changes to handle navigation between conversations
+
 watch(
   () => route.params.conversationId,
   (newConversationId) => {
