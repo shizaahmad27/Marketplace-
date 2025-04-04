@@ -1,30 +1,31 @@
-// src/services/notificationService.ts
-import { apiClient } from '@/services/apiClient';
+import BaseService from '@/services/baseService';
 import type { Notification } from '@/types/types';
 
+class NotificationService extends BaseService {
+  constructor() {
+    super('notifications');
+  }
 
-export const notificationService = {
-  getNotifications: async (): Promise<Notification[]> => {
+  async getNotifications(): Promise<Notification[]> {
     try {
-      const response = await apiClient.get('/notifications');
-      return response.data;
+      return await this.get();
     } catch (error) {
       console.error('Error fetching notifications:', error);
       return [];
     }
-  },
+  }
 
-  markAsRead: async (notificationId: number): Promise<void> => {
+  async markAsRead(notificationId: number): Promise<void> {
     try {
-      await apiClient.put(`/notifications/${notificationId}/read`);
+      await this.put(`${notificationId}/read`, {});
     } catch (error) {
       console.error('Error marking notification as read:', error);
     }
-  },
+  }
 
-  sendMessageNotification: async (receiverId: number, senderName: string): Promise<void> => {
+  async sendMessageNotification(receiverId: number, senderName: string): Promise<void> {
     try {
-      await apiClient.post('/notifications/message', {
+      await this.post('message', {
         receiverId,
         senderName
       });
@@ -32,4 +33,6 @@ export const notificationService = {
       console.error('Error sending message notification:', error);
     }
   }
-};
+}
+
+export const notificationService = new NotificationService();
