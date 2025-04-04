@@ -37,10 +37,12 @@ public class User {
   @Enumerated(EnumType.STRING)
   private Role role;
 
+  @Lob
   @Schema(description = "The users profile picture")
-  @OneToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "profile_picture_id")
-  private Image profilePicture;
+  private byte[] profileData;
+
+  @Schema(description = "The users profile pictures datatype")
+  private String profileDataType;
 
   /**
    * The constructor for the user with default values
@@ -60,7 +62,7 @@ public class User {
    * @param role      the role
    */
   public User(Long id, String firstname, String lastname, String username,
-              String password, String email, Role role, Image profilePicture) {
+              String password, String email, Role role, byte[] profileData, String profileDataType) {
     this.id = id;
     this.firstname = firstname;
     this.lastname = lastname;
@@ -68,7 +70,8 @@ public class User {
     this.password = password;
     this.email = email;
     this.role = role;
-    this.profilePicture = profilePicture;
+    this.profileData = profileData;
+    this.profileDataType = profileDataType;
   }
 
 

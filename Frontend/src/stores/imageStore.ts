@@ -40,18 +40,13 @@ export const useImageStore = defineStore('images', {
     },
     async updateProfilePicture(formData: FormData) {
       try {
-        const updatedImage = await imageService.updateProfilePicture(formData)
-        await imageService.getImage()
-        if (updatedImage) {
-          // Replace existing image if it exists, otherwise add new one
-          const index = this.images.findIndex(img => img.id === updatedImage.id)
-          if (index !== -1) {
-            this.images[index] = updatedImage
-          } else {
-            this.images.push(updatedImage)
-          }
-        }
-        return updatedImage
+        // The service now returns a filepath string, not an Image object
+        const response = await imageService.updateProfilePicture(formData)
+
+
+        // We're not storing image objects anymore for profile pictures,
+        // just returning the filepath
+        return response
       } catch (error) {
         console.error("Error updating profile picture:", error)
         throw error

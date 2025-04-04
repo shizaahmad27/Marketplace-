@@ -17,11 +17,23 @@ class ImageService extends BaseService {
     return await this.post('add', data)
   }
 
-  async updateProfilePicture(data: FormData): Promise<Image> {
-    // console.log("update profile picture with FormData:", data);
-    const response = await this.post('profile', data)
-    console.log("update profile picture response:", response.data)
-    return response
+  async updateProfilePicture(data: FormData): Promise<string> {
+    try {
+      const response = await this.post('profile', data)
+      console.log("Profile picture update response:", response)
+
+      // If the backend returns the filepath directly
+      if (typeof response === 'string') {
+        return response
+      }
+
+      // Fallback for unexpected response format
+      console.error("Unexpected response format:", response)
+      throw new Error("Invalid response format from server")
+    } catch (error) {
+      console.error("Error in updateProfilePicture service:", error)
+      throw error
+    }
   }
 }
 

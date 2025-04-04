@@ -49,21 +49,22 @@ public class ImageController {
     }
   }
 
+
   @PostMapping("/profile")
-  public ResponseEntity<Image> addProfileImage(@RequestParam("image") MultipartFile image,
-                                               @RequestParam("user") String userId) {
+  public ResponseEntity<String> addProfileImage(@RequestParam("image") MultipartFile image,
+                                                @RequestParam("user") String userId) {
     Long id = Long.parseLong(userId);
     logger.info("Adding profile image to user {}", id);
     try {
-      Image savedImage = imageService.addProfilePicture(image, id);
-      if (savedImage != null) {
-        logger.info("Profile image added with ID: {}", savedImage.getId());
-        return ResponseEntity.ok().body(savedImage);
+      String filepath = imageService.addUserProfilePicture(image, id);
+      if (filepath != null) {
+        logger.info("Profile image added for user ID: {} at path: {}", id, filepath);
+        return ResponseEntity.ok().body(filepath);
       }
-      return ResponseEntity.badRequest().body(null);
+      return ResponseEntity.badRequest().body("Failed to update profile picture");
     } catch (Exception e) {
       logger.error("Failed to add profile image", e);
-      return ResponseEntity.badRequest().body(null);
+      return ResponseEntity.badRequest().body("Error: " + e.getMessage());
     }
   }
 }

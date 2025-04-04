@@ -90,30 +90,23 @@ public class ImageService {
    * @param userId the user id
    * @return the boolean
    */
-public Image addProfilePicture(MultipartFile file, Long userId) {
-    logger.info("Saving profile image...");
-    try {
-        Image image = new Image();
-        image.setFilename(file.getOriginalFilename());
-        image.setFileType(file.getContentType());
-        image.setSize(file.getSize());
-        image.setData(file.getBytes());
-
-        Long imageId = profileImageRepository.updateProfilePicture(image);
-        logger.info("Image saved with ID: " + imageId);
-
-        if (imageId != null) {
-            logger.info("Updating user {} profile picture with ID: {}", userId, imageId);
-            userRepository.updateProfilePicture(userId, imageId);
-            image.setId(imageId);
-            return image;
-        }
-        return null;
-    } catch (Exception e) {
-        logger.error("Error saving profile image", e);
-        return null;
+  public boolean addUserProfilePicture(MultipartFile image, Long userId) throws Exception {
+    if (image.isEmpty()) {
+      logger.error("Failed to add profile picture: image is empty");
+      return false;
     }
-}
+
+    try {
+      byte[] imageData = image.getBytes();
+      String contentType = image.getContentType();
+
+      // Use the UserRepository to update the user's profile picture
+      return userRepository.updateProfilePictureData(userId, imageData, contentType);
+    } catch (Exception e) {
+      logger.error("Failed to process profile picture: {}", e.getMessage());
+      throw e;
+    }
+  }
 
   public Image findImageById(Long imageId) {
     logger.info("Finding image with ID: " + imageId);

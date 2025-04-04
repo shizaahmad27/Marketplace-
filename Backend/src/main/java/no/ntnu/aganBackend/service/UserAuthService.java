@@ -59,7 +59,7 @@ public class UserAuthService {
 
     String hashedPassword = passwordEncoder.encode(password);
 
-    User user = new User(null, firstname, lastname, username, hashedPassword, email, Role.USER, null);
+    User user = new User(null, firstname, lastname, username, hashedPassword, email, Role.USER, null, null);
 
     Long generatedId = userRepository.saveUser(user);
 

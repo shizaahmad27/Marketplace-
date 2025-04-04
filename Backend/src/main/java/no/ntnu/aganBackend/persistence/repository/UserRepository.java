@@ -40,8 +40,35 @@ public class UserRepository {
       rs.getString("password"),
       rs.getString("email"),
       Role.valueOf(rs.getString("role")),
-      profileImageRepository.findById(rs.getLong("profile_picture_id"))
+      // Add these fields to map the profile picture data
+      rs.getBytes("profile_data"),
+      rs.getString("profile_data_type")
   );
+
+  /**
+   * Updates the profile picture data for a user.
+   *
+   * @param userId           the ID of the user to update
+   * @param profileData      the binary data of the profile picture
+   * @param profileDataType  the MIME type of the profile picture
+   * @return true if the update was successful, false otherwise
+   */
+  public Boolean updateProfilePictureData(Long userId, byte[] profileData, String profileDataType) {
+    String sql = "UPDATE users SET profile_data = ?, profile_data_type = ? WHERE id = ?";
+    try {
+      int rowsAffected = template.update(sql, profileData, profileDataType, userId);
+      if (rowsAffected > 0) {
+        logger.info("Profile picture data for user with id {} updated!", userId);
+        return true;
+      } else {
+        logger.warn("No user found with id {} to update profile picture data", userId);
+        return false;
+      }
+    } catch (Exception e) {
+      logger.error("Could not update profile picture data for user with id {}: {}", userId, e.getMessage());
+      return false;
+    }
+  }
 
   /**
    * Saves the user to the database.

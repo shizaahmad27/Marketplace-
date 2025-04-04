@@ -64,12 +64,7 @@
         <aside class="profile-section">
           <div>
             <div class="image-wrapper" @mouseover="hover = true" @mouseleave="hover = false">
-              <img
-                class="img"
-                :src="profilePictureUrl"
-                alt="Profile"
-                @click="triggerFileInput"
-              />
+              <img class="img" :src="getProfileImageSrc" alt="Profile" @click="triggerFileInput" />
               <div class="edit-overlay" v-show="hover && !isUploading" @click="triggerFileInput">
                 Edit
               </div>
@@ -94,7 +89,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import userService from '@/services/user/userService'
 import EditUserProfileComponent from '@/components/userProfile/EditUserProfileComponent.vue'
@@ -122,6 +117,17 @@ const likedPosts = ref([
 ])
 const hover = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
+const defaultProfileImage = '/images/profilePage/profile-pic.jpg'
+
+// Create a computed property to get the profile image source - focusing only on base64 data
+const getProfileImageSrc = computed(() => {
+  if (!user.value || !user.value.profileData || !user.value.profileDataType) {
+    return defaultProfileImage
+  }
+
+  // Return base64 image data
+  return `data:${user.value.profileDataType};base64,${user.value.profileData}`
+})
 
 const logout = async () => {
   try {
@@ -156,28 +162,6 @@ const fetchUserData = async () => {
   }
 }
 
-const updateProfilePicture = async (event: Event) => {
-  const target = event.target as HTMLInputElement
-  if (!target.files?.length) return
-
-  const file = target.files[0]
-  const formData = new FormData()
-  formData.append('image', file)
-  formData.append('user', user.value.id.toString()) // Add user ID
-
-  isUploading.value = true
-  try {
-    const updatedImage = await imageStore.updateProfilePicture(formData)
-    if (updatedImage) {
-      user.value.profile_image_id = updatedImage
-      await userService.updateUserProfile(user.value)
-    }
-  } catch (error) {
-    console.error('Error updating profile picture:', error)
-  } finally {
-    isUploading.value = false
-  }
-}
 onMounted(async () => {
   window.scrollTo(0, 0)
   await authStore.checkAuth()
@@ -204,27 +188,49 @@ const triggerFileInput = () => {
     fileInput.value.click()
   }
 }
-const profilePictureUrl = ref('/images/profilePage/profile-pic.jpg')
 
-watch(() => user.value?.profile_image_id, async (newId) => {
-  if (newId) {
-    try {
-      // Extract the ID if it's an object
-      const imageId = typeof newId === 'object' ? newId.id : newId;
-      const image = await imageStore.getImageById(imageId);
-      if (image) {
-        profilePictureUrl.value = `data:${image.fileType};base64,${image.data}`;
-      } else {
-        profilePictureUrl.value = '/images/profilePage/profile-pic.jpg';
+// Function to update profile picture - simplified for base64 handling
+const updateProfilePicture = async (event: Event) => {
+  const target = event.target as HTMLInputElement
+  if (!target.files?.length) return
+
+  const file = target.files[0]
+  const formData = new FormData()
+  formData.append('image', file)
+  formData.append('user', user.value.id.toString()) // Add user ID
+
+  isUploading.value = true
+  try {
+    // Submit the new profile picture
+    const response = await imageStore.updateProfilePicture(formData)
+
+    // Expected response containing base64 data
+    if (response && response.data && response.data.profileData) {
+      // Update local user data with new base64 image
+      user.value = {
+        ...user.value,
+        profileData: response.data.profileData,
+        profileDataType: response.data.profileDataType || 'image/jpeg'
       }
-    } catch (error) {
-      console.error('Error fetching profile picture:', error);
-      profilePictureUrl.value = '/images/profilePage/profile-pic.jpg';
+
+      // Also update auth store
+      if (authStore.user) {
+        authStore.updateUser({
+          ...authStore.user,
+          profileData: response.data.profileData,
+          profileDataType: response.data.profileDataType || 'image/jpeg'
+        })
+      }
+    } else {
+      // If the response doesn't include the expected data, fetch the full profile
+      await fetchUserData()
     }
-  } else {
-    profilePictureUrl.value = '/images/profilePage/profile-pic.jpg';
+  } catch (error) {
+    console.error('Error updating profile picture:', error)
+  } finally {
+    isUploading.value = false
   }
-}, { immediate: true });
+}
 
 // Update the handleSubmitfunc in UserProfileView.vue
 const handleSubmitfunc = async (formData: any) => {
@@ -421,5 +427,24 @@ header {
 
 .image-wrapper:hover img {
   filter: brightness(50%);
+}
+
+.loading-indicator {
+  margin-top: 10px;
+  color: #0056b3;
+  font-weight: bold;
+}
+
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
 }
 </style>
