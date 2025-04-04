@@ -187,8 +187,9 @@ import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { useI18n } from 'vue-i18n';
 import messageService from '@/services/message/messageService';
-// Fix imports
 import type { Message, Conversation, Item, User } from "@/types/types";
+import { notificationService } from '@/services/notificationService';
+
 const { t } = useI18n();
 
 
@@ -498,6 +499,7 @@ const initializeSelectedConversation = () => {
   // Don't try to use sellerId here - this function should only
   // handle existing conversations
 }
+
 const sendMessage = async () => {
   console.log("Send button clicked, message:", newMessage.value);
 
@@ -587,6 +589,19 @@ const sendMessage = async () => {
     const sentMessage = await messageService.sendMessage(adjustedReceiverId, messageContent);
     console.log("Message sent successfully:", sentMessage);
 
+    // Send notification to the recipient
+    try {
+      const senderName = authStore.user ? `${authStore.user.firstname} ${authStore.user.lastname}` : "Someone";
+      await notificationService.sendMessageNotification(
+        adjustedReceiverId,
+        senderName
+      );
+      console.log("Message notification sent to user:", adjustedReceiverId);
+    } catch (notificationError) {
+      console.error("Failed to send notification:", notificationError);
+      // Continue even if notification fails (don't block the message flow)
+    }
+
     // Update the temporary message with server data if needed
     // This step is optional but helps keep UI in sync with server state
   } catch (error: any) {
@@ -594,7 +609,6 @@ const sendMessage = async () => {
     error.value = 'Failed to send message. Please try again.';
   }
 };
-
 const markConversationAsRead = async (conversation: Conversation) => {
   // Filter messages that are not sent by the current user and are not marked as read
   const unreadMessages = conversation.messages.filter(msg => !msg.isSentByMe && !msg.read);

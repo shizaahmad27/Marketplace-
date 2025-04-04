@@ -29,14 +29,6 @@
     "save": "Save",
     "delete": "Delete"
   },
-  "notifications": {
-    "title": "Notifications",
-    "noNotifications": "No notifications",
-    "messageReceived": "{name} sent you a message",
-    "itemBookmarked": "{name} bookmarked your item \"{item}\"",
-    "itemReserved": "{name} reserved your item \"{item}\"",
-    "systemUpdate": "System update completed successfully"
-  },
   "messages": {
     "title": "Messages",
     "loading": "Loading conversations...",
@@ -103,6 +95,19 @@
         "hide": "visibility_off"
       }
     },
+  "notifications": {
+    "title": "Notifications",
+    "empty": "No notifications",
+    "newMessage": "{name} sent you a message",
+    "newBookmark": "Price updated for your bookmarked item {item}",
+    "newReservation": "Your item {item} has been reserved",
+    "newNotification": "You have a new notification"
+  },
+  "time": {
+    "justNow": "Just now",
+    "minutesAgo": "{minutes} min ago",
+    "hoursAgo": "{hours} h ago"
+  },
   "search": {
     "placeholder": "Search...",
     "button": "Search"
@@ -118,7 +123,6 @@
   "close": "CLOSE",
   "currentPasswordRequired": "Current password is required to edit user.",
   "passwordsDoNotMatch": "The passwords do not match."
-
 }
 
 
