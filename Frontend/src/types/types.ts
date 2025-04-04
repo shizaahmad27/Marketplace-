@@ -78,3 +78,24 @@ export interface AuthResponse {
   user: User | null;
   token: string;
 }
+
+export interface Message {
+  id: number;
+  senderId: number;
+  receiverId: number;
+  senderName: string;
+  receiverName: string;
+  content: string;
+  timestamp: string;
+  read: boolean;
+  isSentByMe?: boolean;
+}
+
+export interface Conversation {
+  userId: number;
+  userName: string;
+  messages: Message[];
+  unreadCount: number;
+  lastMessage?: Message;
+  isRemoteUser?: boolean;
+}

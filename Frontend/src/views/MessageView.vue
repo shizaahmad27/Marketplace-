@@ -187,47 +187,10 @@ import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { useI18n } from 'vue-i18n';
 import messageService from '@/services/message/messageService';
+import type { Message, Conversation } from "@/types/messageTypes";
 
-const { t } = useI18n({
-  messages: {
-    en: {
-      messages: {
-        title: 'Messages',
-        loading: 'Loading messages...',
-        loadingConversations: 'Loading conversations...',
-        retry: 'Try Again',
-        typeMessage: 'Type a message...',
-        searchConversations: 'Search conversations',
-        noConversationsFound: 'No conversations found',
-        noMessages: 'No messages yet',
-        selectConversation: 'Select a conversation',
-        chooseFromSidebar: 'Choose a conversation from the sidebar to start messaging'
-      }
-    }
-  }
-});
+const { t } = useI18n();
 
-// Interface definitions
-interface Message {
-  id: number;
-  senderId: number;
-  receiverId: number;
-  senderName: string;
-  receiverName: string;
-  content: string;
-  timestamp: string;
-  read: boolean;
-  isSentByMe?: boolean;
-}
-
-interface Conversation {
-  userId: number;
-  userName: string;
-  messages: Message[];
-  unreadCount: number;
-  lastMessage?: Message;
-  isRemoteUser?: boolean;
-}
 
 // Store and route setup
 const authStore = useAuthStore();
