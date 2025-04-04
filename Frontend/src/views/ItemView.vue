@@ -27,19 +27,20 @@ const goToItem = (id: number) => {
 };
 
 const contactSeller = async () => {
-  if (!authStore.isAuthenticated) {
-    router.push({ path: '/messages', query: { userId: sellerId, itemId: itemId } });
-    return;
-  }
+  if (!item.value) return;
+
+  const sellerId = item.value.seller.id; // Make sure property name matches your model
 
   router.push({
     path: '/message',
     query: {
-      userId: item.value?.seller?.id,
-      itemId: itemId.value
+      userId: sellerId,
+      itemId: itemId.value.toString()
     }
   });
 };
+
+
 </script>
 
 <template>
@@ -51,6 +52,9 @@ const contactSeller = async () => {
 
     <!-- Item Details -->
     <h1 class="item-title">{{ item.name }}</h1>
+    <p class="item-category">
+      <strong>Category:</strong> {{ item.seller.id}}
+    </p>
     <p class="brief-description">{{ item.briefDescription || 'No description available' }}</p>
     <p class="full-description">{{ item.fullDescription || 'No description available' }}</p>
     <p class="item-price">{{ item.price }}kr</p>

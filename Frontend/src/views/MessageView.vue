@@ -1,116 +1,188 @@
 <template>
-  <div class="message-container">
-    <!-- Message header with item and seller info -->
-    <div class="message-header">
-      <div v-if="item" class="item-preview">
-        <img :src="item.imageUrl || '/placeholder-image.jpg'" alt="Item" class="item-image">
-        <div class="item-info">
-          <h3>{{ item.title }}</h3>
-          <p class="item-price">${{ item.price }}</p>
+  <div class="messages-page">
+    <!-- Sidebar with conversation list -->
+    <div class="conversations-sidebar">
+      <!-- (sidebar content unchanged) -->
+      <div class="sidebar-header">
+        <h1>{{ t('messages.title') }}</h1>
+      </div>
+
+      <div class="search-container">
+        <div class="search-input-wrapper">
+          <i class="fas fa-search search-icon"></i>
+          <input
+            type="text"
+            v-model="searchQuery"
+            :placeholder="t('messages.searchConversations')"
+            class="search-input"
+          />
         </div>
       </div>
 
-      <div class="seller-info">
-        <div class="avatar" v-if="selectedConversation">
-          {{ selectedConversation.userName.charAt(0) }}
+      <div class="conversations-list" v-if="!isLoading">
+        <div
+          v-for="conversation in filteredConversations"
+          :key="conversation.userId"
+          class="conversation-item"
+          :class="{ 'selected': selectedConversation?.userId === conversation.userId }"
+          @click="selectConversation(conversation)"
+        >
+          <div class="avatar">
+            {{ conversation.userName.charAt(0) }}
+          </div>
+          <div class="conversation-preview">
+            <div class="conversation-header">
+              <h3 class="conversation-name">{{ conversation.userName }}</h3>
+              <span class="conversation-time" v-if="conversation.lastMessage">
+                {{ formatTimeShort(conversation.lastMessage.timestamp) }}
+              </span>
+            </div>
+            <div class="conversation-snippet">
+              <p>{{ conversation.lastMessage?.content || t('messages.noMessages') }}</p>
+              <div class="unread-badge" v-if="conversation.unreadCount > 0">
+                {{ conversation.unreadCount }}
+              </div>
+            </div>
+          </div>
         </div>
-        <div class="seller-details">
-          <h2 v-if="selectedConversation">{{ selectedConversation.userName }}</h2>
-          <p class="response-time">Usually responds within 1 hour</p>
+
+        <div class="empty-state" v-if="filteredConversations.length === 0">
+          <p>{{ t('messages.noConversationsFound') }}</p>
         </div>
+      </div>
+
+      <div class="loading-state" v-else>
+        <div class="spinner"></div>
+        <p>{{ t('messages.loadingConversations') }}</p>
       </div>
     </div>
 
-    <!-- Message list -->
-    <div class="message-list" ref="messageList">
-      <div v-if="isLoading" class="loading-messages">
-        <div class="spinner"></div>
-        <p>{{ t('messages.loading') }}</p>
-      </div>
-
-      <div v-else-if="error" class="error-state">
-        <div class="error-icon">!</div>
-        <p>{{ error }}</p>
-        <button @click="fetchConversations" class="retry-button">{{ t('messages.retry') }}</button>
-      </div>
-
-      <template v-else>
-        <!-- Date separator -->
-        <div class="date-separator">
-          <span>{{ formatDateHeader(new Date()) }}</span>
+    <!-- Main message area - only show when conversation is selected -->
+    <div class="message-container" v-if="selectedConversation">
+      <!-- Message header with item and seller info -->
+      <div class="message-header">
+        <div v-if="item" class="item-preview">
+          <img :src="item.imageUrl || '/placeholder-image.jpg'" alt="Item" class="item-image">
+          <div class="item-info">
+            <h3>{{ item.title }}</h3>
+            <p class="item-price">${{ item.price }}</p>
+          </div>
         </div>
 
-        <!-- Messages -->
-        <div
-          v-for="(message, index) in selectedConversation?.messages || []"
-          :key="message.id"
-          class="message"
-          :class="{
-            'message-sent': message.senderId === currentUserId,
-            'message-received': message.senderId !== currentUserId,
-            'first-in-group': isFirstInGroup(message, index),
-            'last-in-group': isLastInGroup(message, index)
-          }"
-        >
-          <div class="avatar" v-if="message.senderId !== currentUserId && isFirstInGroup(message, index)">
+        <div class="seller-info">
+          <div class="avatar" v-if="selectedConversation">
             {{ selectedConversation.userName.charAt(0) }}
           </div>
-          <div v-else-if="message.senderId !== currentUserId" class="avatar-placeholder"></div>
-
-          <div class="message-bubble">
-            <div class="message-content">{{ message.content }}</div>
-            <div class="message-timestamp">{{ formatTime(message.timestamp) }}</div>
+          <div class="seller-details">
+            <h2 v-if="selectedConversation">{{ selectedConversation.userName }}</h2>
+            <p class="response-time">Usually responds within 1 hour</p>
           </div>
-
-          <div class="message-status" v-if="message.senderId === currentUserId">
-            <span v-if="message.read" class="status-read" title="Read">
-              <i class="fas fa-check-double"></i>
-            </span>
-            <span v-else class="status-sent" title="Sent">
-              <i class="fas fa-check"></i>
-            </span>
-          </div>
-        </div>
-
-        <!-- Typing indicator -->
-        <div v-if="isTyping" class="typing-indicator">
-          <div class="typing-bubble">
-            <span></span>
-            <span></span>
-            <span></span>
-          </div>
-        </div>
-      </template>
-    </div>
-
-    <!-- Message input -->
-    <div class="message-input-container">
-      <div class="message-input-wrapper">
-        <textarea
-          v-model="newMessage"
-          :placeholder="t('messages.typeMessage')"
-          @keydown.enter.exact.prevent="sendMessage"
-          rows="1"
-          ref="messageInput"
-          @input="adjustTextareaHeight"
-        ></textarea>
-        <div>
-          <button
-            class="send-button"
-            :class="{ 'send-active': newMessage.trim().length > 0 }"
-            @click="sendMessage"
-            :disabled="!newMessage.trim()"
-          >
-            <i class="fas fa-paper-plane"></i>
-          </button>
         </div>
       </div>
+
+      <!-- Message list -->
+      <div class="message-list" ref="messageList">
+        <div v-if="isLoading" class="loading-messages">
+          <div class="spinner"></div>
+          <p>{{ t('messages.loading') }}</p>
+        </div>
+
+        <div v-else-if="error" class="error-state">
+          <div class="error-icon">!</div>
+          <p>{{ error }}</p>
+          <button @click="fetchConversations" class="retry-button">{{ t('messages.retry') }}</button>
+        </div>
+
+        <template v-else-if="selectedConversation?.messages.length > 0">
+          <!-- Loop through dates -->
+          <template v-for="date in Object.keys(groupedMessages)" :key="date">
+            <!-- Date separator with simple date display -->
+           <div class="date-separator">
+            <span>{{ formatSimpleDate(date) }}</span>
+          </div>
+
+            <!-- All messages for this date -->
+            <template v-for="(message, index) in groupedMessages[date]" :key="message.id">
+              <div
+                class="message"
+                :class="{
+                  'message-sent': message.isSentByMe,
+                  'message-received': !message.isSentByMe,
+                  'first-in-group': isFirstInGroup(message, index, groupedMessages[date]),
+                  'last-in-group': isLastInGroup(message, index, groupedMessages[date])
+                }"
+              >
+                <div class="avatar" v-if="message.senderId !== currentUserId && isFirstInGroup(message, index, groupedMessages[date])">
+                  {{ selectedConversation.userName.charAt(0) }}
+                </div>
+                <div v-else-if="message.senderId !== currentUserId" class="avatar-placeholder"></div>
+
+                <div class="message-bubble">
+                  <div class="message-content">{{ message.content }}</div>
+                  <div class="message-timestamp">{{ formatTime(message.timestamp) }}</div>
+                </div>
+
+                <div class="message-status" v-if="message.senderId === currentUserId">
+                  <span v-if="message.read" class="status-read" title="Read">
+                    <i class="fas fa-check-double"></i>
+                  </span>
+                  <span v-else class="status-sent" title="Sent">
+                    <i class="fas fa-check"></i>
+                  </span>
+                </div>
+              </div>
+            </template>
+          </template>
+
+          <!-- Typing indicator -->
+          <div v-if="isTyping" class="typing-indicator">
+            <div class="typing-bubble">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- Message input -->
+      <div class="message-input-container">
+        <div class="message-input-wrapper">
+          <textarea
+            v-model="newMessage"
+            :placeholder="t('messages.typeMessage')"
+            @keydown.enter.exact.prevent="sendMessage"
+            rows="1"
+            ref="messageInput"
+            @input="adjustTextareaHeight"
+          ></textarea>
+          <div>
+            <button
+              class="send-button"
+              :class="{ 'send-active': newMessage.trim().length > 0 }"
+              @click="sendMessage"
+              :disabled="!newMessage.trim()"
+            >
+              <i class="fas fa-paper-plane"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty state when no conversation is selected -->
+    <div class="empty-conversation-state" v-else>
+      <div class="empty-illustration">
+        <i class="fas fa-comments"></i>
+      </div>
+      <h2>{{ t('messages.selectConversation') }}</h2>
+      <p>{{ t('messages.chooseFromSidebar') }}</p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue';
+import { ref, onMounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { useI18n } from 'vue-i18n';
@@ -120,9 +192,16 @@ const { t } = useI18n({
   messages: {
     en: {
       messages: {
+        title: 'Messages',
         loading: 'Loading messages...',
+        loadingConversations: 'Loading conversations...',
         retry: 'Try Again',
-        typeMessage: 'Type a message...'
+        typeMessage: 'Type a message...',
+        searchConversations: 'Search conversations',
+        noConversationsFound: 'No conversations found',
+        noMessages: 'No messages yet',
+        selectConversation: 'Select a conversation',
+        chooseFromSidebar: 'Choose a conversation from the sidebar to start messaging'
       }
     }
   }
@@ -138,6 +217,7 @@ interface Message {
   content: string;
   timestamp: string;
   read: boolean;
+  isSentByMe?: boolean;
 }
 
 interface Conversation {
@@ -146,6 +226,7 @@ interface Conversation {
   messages: Message[];
   unreadCount: number;
   lastMessage?: Message;
+  isRemoteUser?: boolean;
 }
 
 // Store and route setup
@@ -164,6 +245,20 @@ const currentUserId = ref<number | null>(null);
 const isTyping = ref(false);
 const messageInput = ref<HTMLTextAreaElement | null>(null);
 const messageList = ref<HTMLDivElement | null>(null);
+const searchQuery = ref('');
+
+// Computed for filtered conversations
+const filteredConversations = computed(() => {
+  if (!searchQuery.value.trim()) {
+    return conversations.value;
+  }
+
+  const query = searchQuery.value.toLowerCase().trim();
+  return conversations.value.filter(conversation =>
+    conversation.userName.toLowerCase().includes(query) ||
+    conversation.lastMessage?.content.toLowerCase().includes(query)
+  );
+});
 
 // Get current user ID from auth store
 onMounted(() => {
@@ -172,40 +267,173 @@ onMounted(() => {
   }
 });
 
-const initializeSelectedConversation = () => {
-  if (conversations.value && conversations.value.length > 0 && !selectedConversation.value) {
-    console.log("Initializing selected conversation from first available conversation");
-    selectedConversation.value = conversations.value[0];
+// Function to select a conversation
+const selectConversation = (conversation: Conversation) => {
+  selectedConversation.value = conversation;
+
+  // Mark messages as read when selecting conversation
+  if (conversation.unreadCount > 0) {
+    // Here you would typically call an API to mark messages as read
+    conversation.unreadCount = 0;
+    conversation.messages.forEach(msg => {
+      if (!msg.isSentByMe) {
+        msg.read = true;
+      }
+    });
+  }
+
+  // Scroll to bottom when selecting a conversation
+  setTimeout(scrollToBottom, 100);
+};
+
+const initializeSellerConversation = async () => {
+  console.log("Initializing seller conversation");
+  if (route.query.userId && route.query.itemId) {
+    const sellerId = Number(route.query.userId);
+    console.log("Seller ID:", sellerId);
+
+    const itemId = Number(route.query.itemId);
+    isLoading.value = true;
+
+    try {
+      // Check if conversation already exists
+      const existingConversation = conversations.value.find(c => c.userId === sellerId);
+
+      if (existingConversation) {
+        selectConversation(existingConversation);
+      } else {
+        // Fetch seller information
+        const sellerResponse = await fetch(`/api/user/${sellerId}`, {
+          headers: {
+            'Authorization': `Bearer ${authStore.token}`
+          }
+        });
+
+        if (!sellerResponse.ok) {
+          throw new Error(`Failed to fetch seller information: ${sellerResponse.status}`);
+        }
+
+        let seller;
+        try {
+          seller = await sellerResponse.json();
+          console.log("Seller data:", seller);
+        } catch (jsonError) {
+          console.error("JSON parsing error:", jsonError);
+          // Use a default seller object
+          seller = { firstname: "Unknown", lastname: "Seller" };
+        }
+
+        // Create a new conversation object
+        const newConversation = {
+          userId: sellerId,
+          userName: `${seller.firstname} ${seller.lastname}`,
+          messages: [],
+          unreadCount: 0
+        };
+
+        // Add to conversations and select it
+        conversations.value.push(newConversation);
+        selectConversation(newConversation);
+      }
+
+      // For now, skip item fetching or make it more robust
+      if (itemId) {
+        try {
+          const itemResponse = await fetch(`/api/items/${itemId}`);
+          if (itemResponse.ok) {
+            item.value = await itemResponse.json();
+            if (item.value && item.value.name) {
+              newMessage.value = `Hi, I'm interested in your item "${item.value.name}". Is it still available?`;
+            } else {
+              newMessage.value = "Hi, I'm interested in your item. Is it still available?";
+            }
+          }
+        } catch (error) {
+          console.error("Error fetching item:", error);
+          newMessage.value = "Hi, I'm interested in your item. Is it still available?";
+        }
+      }
+
+      isLoading.value = false;
+      setTimeout(scrollToBottom, 100);
+    } catch (err) {
+      console.error('Error fetching seller/item:', err);
+      error.value = 'Failed to contact seller. Please try again later.';
+      isLoading.value = false;
+    }
   }
 };
 
 // Message grouping logic
-const isFirstInGroup = (message: Message, index: number) => {
+const isFirstInGroup = (message, index, group) => {
   if (index === 0) return true;
-  const prevMessage = selectedConversation.value!.messages[index - 1];
-  return prevMessage.senderId !== message.senderId ||
-         (new Date(message.timestamp).getTime() - new Date(prevMessage.timestamp).getTime() > 5 * 60 * 1000);
+  const prevMessage = group[index - 1];
+  return prevMessage.isSentByMe !== message.isSentByMe ||
+    (new Date(message.timestamp).getTime() - new Date(prevMessage.timestamp).getTime() > 5 * 60 * 1000);
 };
 
-const isLastInGroup = (message: Message, index: number) => {
-  if (index === selectedConversation.value!.messages.length - 1) return true;
-  const nextMessage = selectedConversation.value!.messages[index + 1];
-  return nextMessage.senderId !== message.senderId ||
-         (new Date(nextMessage.timestamp).getTime() - new Date(message.timestamp).getTime() > 5 * 60 * 1000);
+const isLastInGroup = (message, index, group) => {
+  if (index === group.length - 1) return true;
+  const nextMessage = group[index + 1];
+  return nextMessage.isSentByMe !== message.isSentByMe ||
+    (new Date(nextMessage.timestamp).getTime() - new Date(message.timestamp).getTime() > 5 * 60 * 1000);
 };
+
+// Update the groupedMessages computed property
+const groupedMessages = computed(() => {
+  if (!selectedConversation.value?.messages) return {};
+
+  // Sort messages chronologically first
+  const sortedMessages = [...selectedConversation.value.messages].sort(
+    (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+  );
+
+  const groups: Record<string, Message[]> = {};
+  sortedMessages.forEach((message) => {
+    // If timestamp is ISO-like, e.g. "2025-04-04T09:57:00Z",
+    // then slice(0, 10) yields "2025-04-04"
+    const dateKey = message.timestamp.slice(0, 10);
+
+    if (!groups[dateKey]) {
+      groups[dateKey] = [];
+    }
+    groups[dateKey].push(message);
+  });
+
+  // Sort date keys so oldest day is first
+  const sortedKeys = Object.keys(groups).sort(
+    (a, b) => new Date(a).getTime() - new Date(b).getTime()
+  );
+
+  // Build the final grouped object in sorted order
+  const result: Record<string, Message[]> = {};
+  sortedKeys.forEach((key) => {
+    result[key] = groups[key];
+  });
+  return result;
+});
+
+
 
 // Date formatting
-const formatDateHeader = (date: Date) => {
+// Update the formatDateHeader function
+const formatDateHeader = (timestamp) => {
+  const messageDate = new Date(timestamp);
   const today = new Date();
   const yesterday = new Date(today);
   yesterday.setDate(yesterday.getDate() - 1);
 
-  if (date.toDateString() === today.toDateString()) {
+  // Reset time components to compare just the dates
+  messageDate.setHours(0, 0, 0, 0);
+  today.setHours(0, 0, 0, 0);
+  yesterday.setHours(0, 0, 0, 0);
+
+  if (messageDate.getTime() === today.getTime()) {
     return 'Today';
-  } else if (date.toDateString() === yesterday.toDateString()) {
+  } else if (messageDate.getTime() === yesterday.getTime()) {
     return 'Yesterday';
   } else {
-    return date.toLocaleDateString(undefined, {
+    return messageDate.toLocaleDateString(undefined, {
       weekday: 'long',
       month: 'long',
       day: 'numeric'
@@ -217,6 +445,27 @@ const formatDateHeader = (date: Date) => {
 const formatTime = (timestamp: string) => {
   const date = new Date(timestamp);
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+};
+
+// Short time format for conversation list
+const formatTimeShort = (timestamp: string) => {
+  const date = new Date(timestamp);
+  const now = new Date();
+
+  // If today, show time
+  if (date.toDateString() === now.toDateString()) {
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  // If this week, show day name
+  const weekAgo = new Date();
+  weekAgo.setDate(weekAgo.getDate() - 7);
+  if (date > weekAgo) {
+    return date.toLocaleDateString([], { weekday: 'short' });
+  }
+
+  // Otherwise show date
+  return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
 };
 
 // UI adjustments
@@ -232,75 +481,23 @@ const scrollToBottom = () => {
     messageList.value.scrollTop = messageList.value.scrollHeight;
   }
 };
-
-// Initialize seller conversation from item information
-const initializeSellerConversation = async () => {
-  console.log("Initializing seller conversation");
-  if (route.query.userId && route.query.itemId) {
-    let sellerId = Number(route.query.userId);
-    console.log("Seller ID:", sellerId);
-
-    // Temporary fix: If the seller ID is 1, redirect to user with ID 2
-    if (sellerId === 1) {
-      console.log('Redirecting from non-existent user ID 1 to user ID 2');
-      sellerId = 2;
-    }
-
-    const itemId = Number(route.query.itemId);
-    isLoading.value = true;
-
-    try {
-      // Fetch item information
-      const itemResponse = await fetch(`/api/items/${itemId}`);
-      if (itemResponse.ok) {
-        item.value = await itemResponse.json();
-      }
-
-      // Fetch seller information
-      const sellerResponse = await fetch(`/api/users/${sellerId}`);
-      if (!sellerResponse.ok) {
-        throw new Error('Failed to fetch seller information');
-      }
-
-      const seller = await sellerResponse.json();
-
-      // Check if conversation already exists
-      const existingConversation = conversations.value.find(c => c.userId === sellerId);
-
-      if (existingConversation) {
-        selectedConversation.value = existingConversation;
-      } else {
-        // Create a new conversation object
-        const newConversation = {
-          userId: sellerId,
-          userName: `${seller.firstname} ${seller.lastname}`,
-          messages: [],
-          unreadCount: 0
-        };
-
-        // Add to conversations and select it
-        conversations.value.push(newConversation);
-        selectedConversation.value = newConversation;
-
-        // Set a default message about the item
-        newMessage.value = `Hi, I'm interested in your item "${item.value?.title}". Is it still available?`;
-      }
-
-      isLoading.value = false;
-
-      // Scroll to bottom after content loads
-      setTimeout(scrollToBottom, 100);
-    } catch (err) {
-      console.error('Error fetching seller/item:', err);
-      error.value = 'Failed to contact seller. Please try again later.';
-      isLoading.value = false;
-    }
-  }
+// Replace the complex formatDateHeader with a simple date formatter
+const formatSimpleDate = (isoDateString) => {
+  // isoDateString is "2025-04-04"
+  const dateObj = new Date(isoDateString);
+  return dateObj.toLocaleDateString('nb-NO', {  // or undefined for the user's locale
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric'
+  });
 };
 
-// Fetch all conversations using the message service
+
+// Update the fetchConversations function to properly handle user roles
 const fetchConversations = async () => {
-  if (!authStore.isAuthenticated) {
+  console.log("Conversations after fetch:", conversations.value);
+
+  if (!authStore.isAuthenticated || !currentUserId.value) {
     console.log("Not authenticated, skipping fetch");
     error.value = "Please log in to view messages";
     return;
@@ -311,20 +508,65 @@ const fetchConversations = async () => {
   console.log("Fetching conversations...");
 
   try {
-    conversations.value = await messageService.getConversations();
-    console.log("Conversations fetched:", conversations.value);
+    // Get raw conversations from API
+    const rawConversations = await messageService.getConversations();
+    console.log("Raw conversations fetched:", rawConversations);
+
+    // Process conversations to ensure correct sender/receiver perspective
+    conversations.value = rawConversations.map(conversation => {
+      // Ensure messages are correctly identified as sent/received relative to current user
+      const processedMessages = conversation.messages.map(message => {
+        // Make sure we set the right perspective for each message
+        return {
+          ...message,
+          // Explicitly mark if the current user is the sender
+          isSentByMe: message.senderId === currentUserId.value
+        };
+      });
+
+      // Find the last message
+      let lastMessage = null;
+      if (processedMessages.length > 0) {
+        lastMessage = processedMessages[processedMessages.length - 1];
+      }
+
+      return {
+        ...conversation,
+        messages: processedMessages,
+        lastMessage: lastMessage,
+        // Store a flag indicating if this is the other person in the conversation
+        isRemoteUser: conversation.userId !== currentUserId.value
+      };
+    });
+
+    // Sort conversations by most recent message first
+    conversations.value.sort((a, b) => {
+      const timeA = a.lastMessage ? new Date(a.lastMessage.timestamp).getTime() : 0;
+      const timeB = b.lastMessage ? new Date(b.lastMessage.timestamp).getTime() : 0;
+      return timeB - timeA;
+    });
 
     initializeSelectedConversation();
-    console.log("Conversations fetched:", conversations.value);
     isLoading.value = false;
-  } catch (err: any) {
+  } catch (err) {
     console.error('Error fetching conversations:', err);
     error.value = err.message || 'Failed to load messages';
     isLoading.value = false;
   }
 };
 
+const initializeSelectedConversation = () => {
+  // If there's already a selected conversation, keep it
+  if (selectedConversation.value) return;
 
+  // If there are conversations, select the first one
+  if (conversations.value.length > 0) {
+    selectConversation(conversations.value[0]);
+  }
+
+  // Don't try to use sellerId here - this function should only
+  // handle existing conversations
+}
 const sendMessage = async () => {
   console.log("Send button clicked, message:", newMessage.value);
 
@@ -369,7 +611,8 @@ const sendMessage = async () => {
       receiverName: selectedConversation.value?.userName || 'Seller',
       content: messageContent,
       timestamp: new Date().toISOString(),
-      read: false
+      read: false,
+      isSentByMe: true
     };
 
     // Create or update conversation
@@ -396,6 +639,13 @@ const sendMessage = async () => {
       // Add to existing conversation
       selectedConversation.value.messages.push(tempMessage);
       selectedConversation.value.lastMessage = tempMessage;
+
+      // Move this conversation to the top of the list
+      const conversationIndex = conversations.value.findIndex(c => c.userId === selectedConversation.value?.userId);
+      if (conversationIndex > 0) {
+        const conversation = conversations.value.splice(conversationIndex, 1)[0];
+        conversations.value.unshift(conversation);
+      }
     }
 
     // Scroll to bottom
@@ -414,33 +664,253 @@ const sendMessage = async () => {
   }
 };
 
-// Update onMounted to initialize the conversation with the seller
 onMounted(async () => {
-  if (authStore.isAuthenticated) {
-    await fetchConversations();
+  try {
+    if (authStore.isAuthenticated) {
+      // First get the current user ID
+      if (authStore.user) {
+        currentUserId.value = authStore.user.id;
+        console.log("Current user + ID:", currentUserId.value);
 
-    // Check if we're coming from an item page to contact a seller
-    if (route.query.userId && route.query.itemId) {
-      await initializeSellerConversation();
+      }
+
+      try {
+        await fetchConversations();
+      } catch (error) {
+        console.error("Error fetching conversations:", error);
+      }
+
+      // Check if we're coming from an item view to contact a seller
+      if (route.query.userId && route.query.itemId) {
+        try {
+          await initializeSellerConversation();
+        } catch (error) {
+          console.error("Error initializing seller conversation:", error);
+        }
+      } else {
+        // Only initialize a selected conversation if we're not contacting a seller
+        initializeSelectedConversation();
+      }
+    } else {
+      error.value = 'You must be logged in to view messages';
+      router.push('/login');
     }
-  } else {
-    error.value = 'You must be logged in to view messages';
-    router.push('/login');
+  } catch (err) {
+    console.error("Error in onMounted:", err);
   }
 });
+// Watch for route changes to handle navigation between conversations
+watch(
+  () => route.params.conversationId,
+  (newConversationId) => {
+    if (newConversationId && conversations.value.length > 0) {
+      const conversationId = Number(newConversationId);
+      const targetConversation = conversations.value.find(c => c.userId === conversationId);
+      if (targetConversation) {
+        selectConversation(targetConversation);
+      }
+    }
+  }
+);
 </script>
 
 <style scoped>
-.message-container {
+.messages-page {
   display: flex;
-  flex-direction: column;
   height: calc(100vh - 80px);
-  max-width: 960px;
+  max-width: 1200px;
   margin: 0 auto;
+  background-color: #fff;
   border-radius: 12px;
   overflow: hidden;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  background-color: #fff;
+}
+
+/* Sidebar styles */
+.conversations-sidebar {
+  width: 320px;
+  border-right: 1px solid #e0e0e0;
+  display: flex;
+  flex-direction: column;
+  background-color: #f8f8f8;
+}
+
+.sidebar-header {
+  padding: 16px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.sidebar-header h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: #333;
+}
+
+.search-container {
+  padding: 12px 16px;
+  border-bottom: 1px solid #e0e0e0;
+}
+
+.search-input-wrapper {
+  position: relative;
+}
+
+.search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #888;
+}
+
+.search-input {
+  width: 100%;
+  padding: 8px 12px 8px 36px;
+  border: none;
+  border-radius: 20px;
+  background-color: #e8e8e8;
+  font-size: 14px;
+}
+
+.search-input:focus {
+  outline: none;
+  background-color: #e0e0e0;
+}
+
+.conversations-list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.conversation-item {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f0f0f0;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.conversation-item:hover {
+  background-color: #f0f0f0;
+}
+
+.conversation-item.selected {
+  background-color: #e6f2ff;
+}
+
+.conversation-preview {
+  flex: 1;
+  margin-left: 12px;
+  overflow: hidden;
+}
+
+.conversation-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.conversation-name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-time {
+  font-size: 12px;
+  color: #888;
+  white-space: nowrap;
+}
+
+.conversation-snippet {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.conversation-snippet p {
+  margin: 4px 0 0 0;
+  font-size: 13px;
+  color: #666;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+}
+
+.unread-badge {
+  background-color: #0084ff;
+  color: white;
+  font-size: 12px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+}
+
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100px;
+  color: #888;
+  font-size: 14px;
+}
+
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100px;
+  gap: 12px;
+}
+
+/* Empty conversation state */
+.empty-conversation-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #666;
+  padding: 20px;
+  text-align: center;
+}
+
+.empty-illustration {
+  font-size: 64px;
+  color: #ccc;
+  margin-bottom: 20px;
+}
+
+.empty-conversation-state h2 {
+  margin: 0 0 12px 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.empty-conversation-state p {
+  margin: 0;
+  font-size: 15px;
+  color: #888;
+  max-width: 300px;
+}
+
+/* Main message container styles */
+.message-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 .message-header {
@@ -496,6 +966,7 @@ onMounted(async () => {
   font-weight: bold;
   margin-right: 12px;
   font-size: 18px;
+  flex-shrink: 0;
 }
 
 .avatar-placeholder {
@@ -597,183 +1068,6 @@ onMounted(async () => {
 
 .message-timestamp {
   font-size: 11px;
-  margin-top: 4px;
-  text-align: right;
-  opacity: 0.7;
 }
 
-.message-sent .message-timestamp {
-  color: rgba(255, 255, 255, 0.8);
-}
-
-.message-status {
-  margin-left: 6px;
-  font-size: 12px;
-  color: #8c8c8c;
-}
-
-.status-read {
-  color: #0084ff;
-}
-
-.typing-indicator {
-  align-self: flex-start;
-  display: flex;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.typing-bubble {
-  background-color: #e4e6eb;
-  padding: 10px 16px;
-  border-radius: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.typing-bubble span {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin: 0 2px;
-  background-color: #888;
-  border-radius: 50%;
-  animation: typing 1.4s infinite ease-in-out both;
-}
-
-.typing-bubble span:nth-child(1) {
-  animation-delay: -0.32s;
-}
-
-.typing-bubble span:nth-child(2) {
-  animation-delay: -0.16s;
-}
-
-@keyframes typing {
-  0%, 80%, 100% { transform: scale(0.4); }
-  40% { transform: scale(1.0); }
-}
-
-.message-input-container {
-  padding: 12px 16px;
-  border-top: 1px solid #eaeaea;
-  background-color: #fff;
-}
-
-.message-input-wrapper {
-  display: flex;
-  align-items: flex-end;
-  background-color: #f0f2f5;
-  border-radius: 24px;
-  padding: 8px 12px;
-}
-
-textarea {
-  flex: 1;
-  border: none;
-  background: transparent;
-  padding: 8px;
-  max-height: 120px;
-  min-height: 24px;
-  resize: none;
-  font-family: inherit;
-  font-size: 15px;
-  outline: none;
-  line-height: 1.4;
-}
-
-.message-actions {
-  display: flex;
-  align-items: center;
-}
-
-.attach-button, .send-button {
-  background: none;
-  border: none;
-  cursor: pointer;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  color: #888;
-  transition: all 0.2s;
-}
-
-.attach-button:hover {
-  background-color: rgba(0, 0, 0, 0.05);
-}
-
-.send-button {
-  color: #bbb;
-}
-
-.send-active {
-  color: #0084ff;
-}
-
-.send-active:hover {
-  background-color: rgba(0, 132, 255, 0.1);
-}
-
-.loading-messages {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  gap: 16px;
-  color: #666;
-}
-
-.spinner {
-  width: 40px;
-  height: 40px;
-  border: 4px solid rgba(0, 0, 0, 0.1);
-  border-radius: 50%;
-  border-top: 4px solid #0084ff;
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-.error-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  text-align: center;
-  color: #666;
-  gap: 16px;
-}
-
-.error-icon {
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
-  background-color: #ff6b6b;
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 24px;
-  font-weight: bold;
-}
-
-.retry-button {
-  padding: 8px 16px;
-  background-color: #0084ff;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-}
 </style>

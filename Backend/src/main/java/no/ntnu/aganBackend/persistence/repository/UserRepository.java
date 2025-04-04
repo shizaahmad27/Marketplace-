@@ -76,15 +76,9 @@ public class UserRepository {
   public User findUserById(Long id) {
     String sql = "SELECT * FROM users WHERE id = ?; ";
     try {
-      if (id == 1) {
-        logger.info("Redirecting request from user ID 1 to user ID 2");
-        UserRepository userRepository = new UserRepository();
-        return userRepository.findUserById(2L);
-      }
       List<Map<String, Object>> result = template.queryForList(sql, id);
 
       System.out.println(result.getFirst().get("username").toString());
-
 
       logger.info("User with id {} is retrieved!", id);
       return returnUserByList(result);
