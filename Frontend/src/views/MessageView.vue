@@ -183,13 +183,12 @@
 </template>
 
 <script setup lang="ts">
-import userService from '@/services/user/userService';
 import { ref, onMounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { useI18n } from 'vue-i18n';
 import messageService from '@/services/message/messageService';
-import type { Message, Conversation, Item} from "@/types";
+import type { Message, Conversation, Item} from "@/types/types";
 
 const { t } = useI18n();
 
@@ -256,7 +255,7 @@ const initializeSellerConversation = async () => {
         selectConversation(existingConversation);
       } else {
         // Fetch seller information
-        const sellerResponse = await userService.getUserById(sellerId);
+        const sellerResponse = await messageService.getUserById(sellerId);
 
         if (!sellerResponse.ok) {
           throw new Error(`Failed to fetch seller information: ${sellerResponse.status}`);
@@ -346,9 +345,10 @@ const groupedMessages = computed(() => {
     groups[dateKey].push(message);
   });
 
-  const sortedKeys = Object.keys(groups).sort(
-    (a, b) => new Date(a).getTime() - new Date(b).getTime()
+  const sortedKeys = Object.keys(groups).sort((a: string, b: string) =>
+    new Date(a).getTime() - new Date(b).getTime()
   );
+
 
   // Build the final grouped object in sorted order
   const result: Record<string, Message[]> = {};
@@ -458,11 +458,12 @@ const fetchConversations = async () => {
     });
 
     // Sort conversations by most recent message first
-    conversations.value.sort((a, b) => {
+    conversations.value.sort((a: Conversation, b: Conversation) => {
       const timeA = a.lastMessage ? new Date(a.lastMessage.timestamp).getTime() : 0;
       const timeB = b.lastMessage ? new Date(b.lastMessage.timestamp).getTime() : 0;
       return timeB - timeA;
     });
+
 
     initializeSelectedConversation();
     isLoading.value = false;
@@ -567,7 +568,7 @@ const sendMessage = async () => {
   }
 };
 const markConversationAsRead = async (conversation: Conversation) => {
-  const unreadMessages = conversation.messages.filter(msg => !msg.isSentByMe && !msg.read);
+  const unreadMessages = conversation.messages.filter((msg: Message) => !msg.isSentByMe && !msg.read);
 
   for (const msg of unreadMessages) {
     try {
@@ -581,28 +582,30 @@ const markConversationAsRead = async (conversation: Conversation) => {
   conversation.unreadCount = 0;
 };
 
-onMounted(async () => {
-  try {
-    if (authStore.isAuthenticated) {
-      await fetchConversations();
-    }
-  } catch (err) {
-    error.value = 'Failed to initialize messages. Please refresh the page.';
+onMounted(() => {
+  if (authStore.user && authStore.user.id != null) {
+    currentUserId.value = authStore.user.id;
+  } else {
+    currentUserId.value = null;
   }
 });
+
 
 watch(
   () => route.params.conversationId,
   (newConversationId: string | string[] | undefined) => {
     if (newConversationId && conversations.value.length > 0) {
       const conversationId = Number(newConversationId);
-      const targetConversation = conversations.value.find(c => c.userId === conversationId);
+      const targetConversation = conversations.value.find(
+        (c: Conversation) => c.userId === conversationId
+      );
       if (targetConversation) {
         selectConversation(targetConversation);
       }
     }
   }
 );
+
 
 </script>
 

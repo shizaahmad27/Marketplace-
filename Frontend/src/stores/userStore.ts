@@ -42,7 +42,7 @@ export const useUserStore = defineStore('user', () => {
         console.log('User ID stored:', user.value.id);
       }
 
-      console.log('Login successful. Token set:', response.data.token);
+      console.log('Login successful. Token set:', response.token);
     } catch (error: any) {
       errorMessage.value = error.message;
       console.error('Login error:', error);
