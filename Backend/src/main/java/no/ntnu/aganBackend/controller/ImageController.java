@@ -56,10 +56,10 @@ public class ImageController {
     Long id = Long.parseLong(userId);
     logger.info("Adding profile image to user {}", id);
     try {
-      String filepath = imageService.addUserProfilePicture(image, id);
-      if (filepath != null) {
-        logger.info("Profile image added for user ID: {} at path: {}", id, filepath);
-        return ResponseEntity.ok().body(filepath);
+      imageService.addUserProfilePicture(image, id);
+      if (imageService.addUserProfilePicture(image, id)) {
+        logger.info("Profile image added for user ID: {}", id);
+        return ResponseEntity.ok().body("Profile picture updated successfully");
       }
       return ResponseEntity.badRequest().body("Failed to update profile picture");
     } catch (Exception e) {

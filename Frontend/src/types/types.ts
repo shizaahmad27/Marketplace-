@@ -31,14 +31,6 @@ export enum Role {
   ADMIN = "ADMIN"
 }
 
-export interface Message {
-  id: number;
-  sender: User;
-  receiver: User;
-  message: string;
-  timestamp: string; // Using string to represent Timestamp (ISO format recommended)
-}
-
 export interface Item {
   id: number;
   name: string;
@@ -79,4 +71,37 @@ export interface AuthResponse {
   message: string;
   user: User | null;
   token: string;
+}
+
+export interface Message {
+  id: number;
+  senderId: number;
+  receiverId: number;
+  content: string;
+  timestamp: string;
+  read: boolean;
+  isSentByMe?: boolean;
+}
+
+export interface Conversation {
+  userId: number;
+  userName: string;
+  messages: Message[];
+  unreadCount: number;
+  lastMessage?: Message;
+}
+
+export interface Notification {
+  id: number;
+  type: 'message' | 'bookmark' | 'reserve' | 'system';
+  time: string;
+  clickable: boolean;
+  unread: boolean;
+  data?: {
+    name?: string;
+    userId?: number;
+    conversationId?: number;
+    itemId?: number;
+    itemName?: string;
+  }
 }

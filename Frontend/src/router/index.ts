@@ -2,7 +2,6 @@ import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '@/views/HomeView.vue'
 import RegisterView from '@/views/RegisterView.vue'
 import LoginView from '@/views/LoginView.vue'
-import AboutView from '@/views/AboutView.vue'
 import NewItemView from '@/views/NewItemView.vue'
 import MessageView from '@/views/MessageView.vue'
 import UserProfileView from '@/views/UserProfileView.vue'
@@ -12,6 +11,7 @@ import MapComponent from '@/components/map/MapComponent.vue'
 
 import { useAuthStore } from "@/stores/auth.ts";
 
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -20,11 +20,6 @@ const router = createRouter({
       name: 'home',
       component: HomeView,
       meta: { requiresAuth: true },
-    },
-    {
-      path: '/about',
-      name: 'about',
-      component: AboutView,
     },
     {
       path: '/new-item',

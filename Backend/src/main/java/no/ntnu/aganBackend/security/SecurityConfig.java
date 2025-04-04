@@ -41,6 +41,8 @@ public class SecurityConfig {
                     .requestMatchers("/api/items/**").permitAll()
                     .requestMatchers("/api/categories/**").permitAll()
                     .requestMatchers("/api/images/**").permitAll()
+                    .requestMatchers("/api/user/**").permitAll() // Add this line
+                    .requestMatchers("/api/messages/**").authenticated()
                     .anyRequest().authenticated()
             )
             .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
