@@ -1,5 +1,5 @@
 <template>
-<div>
+  <div>
     <!-- Profile Header Section -->
     <div class="profile">
       <h1>User Profile</h1>
@@ -8,7 +8,6 @@
         <p>Email: {{ user.email }}</p>
         <!-- Add more user fields as needed -->
       </div>
-
     </div>
 
     <!-- Include Material Icons -->
@@ -29,10 +28,10 @@
             <edit-user-profile-component
               v-if="user"
               :initialProfile="{
-      firstname: user.firstname || '',
-      lastname: user.lastname || '',
-      username: user.username || ''
-    }"
+                firstname: user.firstname || '',
+                lastname: user.lastname || '',
+                username: user.username || '',
+              }"
               @cancel="closeModal"
               @handleSubmit="handleSubmitfunc"
               :errorMessage="errorMessage"
@@ -65,7 +64,7 @@
         <aside class="profile-section">
           <div>
             <div class="image-wrapper" @mouseover="hover = true" @mouseleave="hover = false">
-              <img class="img" :src="'/images/profilePage/profile-pic.jpg'" alt="Profile" @click="triggerFileInput" />
+              <img class="img" :src="getProfileImageSrc" alt="Profile" @click="triggerFileInput" />
               <div class="edit-overlay" v-show="hover && !isUploading" @click="triggerFileInput">
                 Edit
               </div>
@@ -75,7 +74,7 @@
               ref="fileInput"
               @change="updateProfilePicture"
               :disabled="isUploading"
-              style="display: none;"
+              style="display: none"
               accept="image/png, image/jpeg, image/gif, image/jpg"
             />
             <div v-if="isUploading" class="loading-indicator">Uploading...</div>
@@ -90,111 +89,164 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
-import userService from '@/services/user/userService';
-import EditUserProfileComponent from "@/components/userProfile/EditUserProfileComponent.vue";
-import { useAuthStore } from "@/stores/auth";
+import { onMounted, ref, watch, computed } from 'vue'
+import { useRouter } from 'vue-router'
+import userService from '@/services/user/userService'
+import EditUserProfileComponent from '@/components/userProfile/EditUserProfileComponent.vue'
+import { useAuthStore } from '@/stores/auth'
+import { useImageStore } from '@/stores/imageStore'
 
-const authStore = useAuthStore();
-const router = useRouter();
+const authStore = useAuthStore()
+const router = useRouter()
 
-
-const user = ref<any>({});
-const showModal = ref(false);
-const isUploading = ref(false);
-const errorMessage = ref('');
+const imageStore = useImageStore()
+const user = ref<any>({})
+const showModal = ref(false)
+const isUploading = ref(false)
+const errorMessage = ref('')
 const userPosts = ref([
   { label: '', status: '' },
   { label: '', status: '' },
   { label: 'SOLD', status: 'sold' },
-  { label: '', status: '' }
-]);
+  { label: '', status: '' },
+])
 const likedPosts = ref([
   { label: '', status: '' },
   { label: '', status: '' },
-  { label: 'UNAVAILABLE', status: 'unavailable' }
-]);
-const hover = ref(false);
-const fileInput = ref<HTMLInputElement | null>(null);
+  { label: 'UNAVAILABLE', status: 'unavailable' },
+])
+const hover = ref(false)
+const fileInput = ref<HTMLInputElement | null>(null)
+const defaultProfileImage = '/images/profilePage/profile-pic.jpg'
+
+// Create a computed property to get the profile image source - focusing only on base64 data
+const getProfileImageSrc = computed(() => {
+  if (!user.value || !user.value.profileData || !user.value.profileDataType) {
+    return defaultProfileImage
+  }
+
+  // Return base64 image data
+  return `data:${user.value.profileDataType};base64,${user.value.profileData}`
+})
 
 const logout = async () => {
   try {
-    await authStore.logout();
-    console.log("Redirecting to login page...");
-    await router.replace('/login');
+    await authStore.logout()
+    console.log('Redirecting to login page...')
+    await router.replace('/login')
   } catch (error) {
-    console.error('Error during logout:', error);
-    await router.replace('/login');
+    console.error('Error during logout:', error)
+    await router.replace('/login')
   }
-};
+}
 
 const showModalFunc = () => {
-  showModal.value = true;
-};
+  showModal.value = true
+}
 
 const closeModal = () => {
-  showModal.value = false;
-  errorMessage.value = "";
-};
+  showModal.value = false
+  errorMessage.value = ''
+}
 
 // Fetch user profile data from the backend
 const fetchUserData = async () => {
   try {
-    console.log("Fetching user data from backend...");
-    const response = await userService.getUserProfile();
-    console.log("Fetched user data:", response.data);
-    user.value = response.data;
+    console.log('Fetching user data from backend...')
+    const response = await userService.getUserProfile()
+    console.log('Fetched user data:', response.data)
+    user.value = response.data
   } catch (error: any) {
-    console.error('Error fetching user data', error);
-    errorMessage.value = error.message;
+    console.error('Error fetching user data', error)
+    errorMessage.value = error.message
   }
-};
+}
 
 onMounted(async () => {
-  window.scrollTo(0, 0);
-  await authStore.checkAuth();
-  console.log('Auth store token:', authStore.token);
+  window.scrollTo(0, 0)
+  await authStore.checkAuth()
+
   if (!authStore.token) {
-    console.log("No token available, redirecting to login");
-    router.push('/login');
-    return;
+    console.log('No token available, redirecting to login')
+    router.push('/login')
+    return
   }
-  console.log('Auth store user:', authStore.user);
+
   if (authStore.user) {
-    user.value = authStore.user;
+    user.value = authStore.user
   } else {
-    await fetchUserData();
+    await fetchUserData()
   }
-});
+
+  // Add this to load images
+  await imageStore.fetchImages()
+})
 
 // Trigger the file input for updating profile picture
 const triggerFileInput = () => {
   if (fileInput.value) {
-    fileInput.value.click();
+    fileInput.value.click()
   }
-};
+}
 
-// Update profile picture function (placeholder implementation)
-const updateProfilePicture = () => {
-  console.log("updateProfilePicture called");
-};
+// Function to update profile picture - simplified for base64 handling
+const updateProfilePicture = async (event: Event) => {
+  const target = event.target as HTMLInputElement
+  if (!target.files?.length) return
+
+  const file = target.files[0]
+  const formData = new FormData()
+  formData.append('image', file)
+  formData.append('user', user.value.id.toString()) // Add user ID
+
+  isUploading.value = true
+  try {
+    // Submit the new profile picture
+    const response = await imageStore.updateProfilePicture(formData)
+
+    // Expected response containing base64 data
+    if (response && response.data && response.data.profileData) {
+      // Update local user data with new base64 image
+      user.value = {
+        ...user.value,
+        profileData: response.data.profileData,
+        profileDataType: response.data.profileDataType || 'image/jpeg'
+      }
+
+      // Also update auth store
+      if (authStore.user) {
+        authStore.updateUser({
+          ...authStore.user,
+          profileData: response.data.profileData,
+          profileDataType: response.data.profileDataType || 'image/jpeg'
+        })
+      }
+    } else {
+      // If the response doesn't include the expected data, fetch the full profile
+      await fetchUserData()
+    }
+  } catch (error) {
+    console.error('Error updating profile picture:', error)
+  } finally {
+    isUploading.value = false
+  }
+}
 
 // Update the handleSubmitfunc in UserProfileView.vue
 const handleSubmitfunc = async (formData: any) => {
-  console.log('handleSubmitfunc triggered with:', formData);
+  console.log('handleSubmitfunc triggered with:', formData)
   try {
     // Call your user service to update the profile
-    const response = await userService.updateUserProfile(formData);
-    console.log('Profile updated successfully:', response);
+    const response = await userService.updateUserProfile(formData)
+    console.log('Profile updated successfully:', response)
 
     // Update local user data
     user.value = {
       ...user.value,
       firstname: formData.firstname,
       lastname: formData.lastname,
-      username: formData.username
-    };
+      username: formData.username,
+    }
 
     // Update auth store user data
     if (authStore.user) {
@@ -202,19 +254,18 @@ const handleSubmitfunc = async (formData: any) => {
         ...authStore.user,
         firstname: formData.firstname,
         lastname: formData.lastname,
-        username: formData.username
-      });
+        username: formData.username,
+      })
     }
 
     // Close modal and show success message
-    closeModal();
+    closeModal()
     // Add success message handling if needed
   } catch (error: any) {
-    console.error('Error updating profile:', error);
-    errorMessage.value = error.message || 'Failed to update profile';
+    console.error('Error updating profile:', error)
+    errorMessage.value = error.message || 'Failed to update profile'
   }
-};
-
+}
 </script>
 
 <style scoped>
@@ -376,5 +427,24 @@ header {
 
 .image-wrapper:hover img {
   filter: brightness(50%);
+}
+
+.loading-indicator {
+  margin-top: 10px;
+  color: #0056b3;
+  font-weight: bold;
+}
+
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
 }
 </style>

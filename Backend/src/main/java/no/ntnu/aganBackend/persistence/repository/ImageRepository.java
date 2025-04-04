@@ -7,6 +7,7 @@ import no.ntnu.aganBackend.model.Image;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -14,35 +15,33 @@ import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class ItemImageRepository {
+public class ImageRepository {
 
-  private static Logger logger = LoggerFactory.getLogger(ItemImageRepository.class);
+  private static Logger logger = LoggerFactory.getLogger(ImageRepository.class);
 
   @Autowired
   private JdbcTemplate template;
   @Autowired
   private ItemRepository itemRepository;
-  private final RowMapper<Image> itemImageRowMapper = (rs, rowNum) -> {
+  private final RowMapper<Image> imageRowMapper = (rs, rowNum) -> {
     Image image = new Image();
     image.setId(rs.getLong("id"));
     image.setFilename(rs.getString("filename"));
     image.setFileType(rs.getString("file_type"));
     image.setSize(rs.getLong("size"));
     image.setData(rs.getBytes("data"));
-    image.setItem(itemRepository.getItemById(rs.getLong("item_id")));
+    image.setItem(rs.getLong("item_id") != 0 ? itemRepository.getItemById(rs.getLong("item_id")) : null);
     return image;
   };
 
   public List<Image> findAll() {
-    logger.info("findAll() called");
     String query = "SELECT * FROM images WHERE item_id is not null";
-    return template.query(query, itemImageRowMapper);
+    return template.query(query, imageRowMapper);
   }
 
   public List<Image> findAllByItemId(Long itemId) {
-    logger.info("findAllByItemId() called with itemId: " + itemId);
     String query = "SELECT * FROM images WHERE item_id = ?";
-    return template.query(query, new Object[] {itemId}, itemImageRowMapper);
+    return template.query(query, new Object[] {itemId}, imageRowMapper);
   }
 
   public Long save(Image image) {
@@ -74,7 +73,7 @@ public class ItemImageRepository {
   }
 
   public Long deleteItemImageById(Long id) {
-    String sql = "DELETE FROM item_images WHERE id = ?";
+    String sql = "DELETE FROM images WHERE id = ?";
     try {
       template.update(sql, id);
       logger.info("Deleted image with id: {}", id);
