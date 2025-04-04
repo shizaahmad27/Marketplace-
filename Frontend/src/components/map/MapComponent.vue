@@ -70,11 +70,15 @@ const displayItems = computed(() => {
 </script>
 
 <template>
-  <div ref="mapContainer" style="height: 650px; width: 100%"></div>
+  <div ref="mapContainer" class="map-element"></div>
 </template>
 
-
 <style>
+.map-element {
+  height: 100%;
+  width: 100%;
+}
+
 .item-image {
   width: 100%;
   object-fit: cover;
