@@ -113,8 +113,9 @@ public class ItemController {
     boolean success = itemService.deleteItem(id);
     if (success) {
       return ResponseEntity.ok("Item deleted successfully");
+    } else {
+      return ResponseEntity.badRequest().body("Failed to delete item");
     }
-    return ResponseEntity.badRequest().body("Failed to delete item");
   }
 
   @Operation(summary = "Mark an item as sold", description = "Marks an item as sold by setting a buyer")

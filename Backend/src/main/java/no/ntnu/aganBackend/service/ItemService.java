@@ -50,7 +50,7 @@ public class ItemService {
      */
     public boolean deleteItem(Long itemId) {
         LOGGER.info("Deleting item with ID: {}", itemId);
-        return itemRepository.deleteItemById(itemId);
+        return itemRepository.deleteItemAndChildRecords(itemId);
     }
 
     public Boolean buyItem(Long itemId, Long buyerId) {

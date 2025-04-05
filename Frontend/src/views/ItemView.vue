@@ -95,7 +95,7 @@ const deleteItem = async () => {
   try {
     await itemStore.deleteItem(itemId.value);
     alert('Item deleted successfully');
-    router.push('/items'); // Redirect to items list
+    await router.push('/user/posts');
   } catch (error) {
     console.error('Error deleting item:', error);
   }

@@ -40,6 +40,7 @@ public class SecurityConfig {
                     .requestMatchers("/api/auth/profile").authenticated()
                     .requestMatchers("/api/items/**").permitAll()
                     .requestMatchers("/api/items/update/**").permitAll()
+                    .requestMatchers("/api/items/delete/**").permitAll()
                     .requestMatchers("/api/categories/**").permitAll()
                     .requestMatchers("/api/images/**").permitAll()
                     .requestMatchers("/api/user/**").permitAll()
