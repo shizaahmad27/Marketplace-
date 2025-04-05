@@ -17,6 +17,7 @@ const imageStore = useImageStore();
 
 const itemId = computed(() => Number(route.params.id));
 const isBookmarked = ref(bookmarkService.checkBookmarkStatus(itemId.value));
+console.log(isBookmarked)
 const bookmarkId = ref<number | null>(null);
 const isLoading = ref(false);
 
@@ -45,13 +46,12 @@ const contactSeller = async () => {
   });
 };
 
-// Ensure the bookmark state is stored and retrieved correctly
 const toggleBookmark = async () => {
   try {
     isLoading.value = true;
     console.log("Toggle bookmark for item:", itemId.value);
 
-    if (isBookmarked.value) {
+    if (isBookmarked.value === true) {
       // Remove bookmark
       if (bookmarkId.value) {
         console.log("Removing bookmark with ID:", bookmarkId.value);
@@ -195,13 +195,8 @@ onMounted(async () => {
           <button class="message-button" @click="contactSeller">
             <i class="fas fa-comment-dots"></i> Message Seller
           </button>
-          <button
-            @click="toggleBookmark"
-            :disabled="isLoading"
-            :class="{ 'bg-blue-500 text-white': isBookmarked, 'bg-gray-200': !isBookmarked }"
-          >
-            {{ isBookmarked ? 'Bookmarked' : 'Bookmark' }}
-            <span v-if="isLoading">...</span>
+          <button @click="toggleBookmark" >
+            <i class= "fas fa-bookmark">  </i> Bookmark
           </button>
         </div>
       </div>

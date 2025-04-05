@@ -79,7 +79,6 @@ public class BookmarkController {
 
   @Operation(summary = "Check if user has bookmarked an item", description = "Checks if a user has bookmarked a specific item")
   @GetMapping("/checkBookmarkStatus")
-
  public boolean checkBookmarkStatus(@RequestParam Long itemId, @RequestParam Long userId) {
       return bookmarkService.hasUserBookmarkedItem(userId, itemId);
   }

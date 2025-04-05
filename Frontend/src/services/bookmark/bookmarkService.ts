@@ -82,42 +82,40 @@ class BookmarkService extends BaseService {
     }
   }
 
-  async checkBookmarkStatus(itemId: number): Promise<boolean> {
-    let userId: number | null = null;
+async checkBookmarkStatus(itemId: number): Promise<boolean> {
+   // Get user ID from store first, then fallback to localStorage
+   let userId: number | null = null;
 
-    try {
-      const userStore = useUserStore();
-      userId = userStore.user?.id || null;
-    } catch (error) {
-      console.log("Could not access user store, falling back to localStorage");
-    }
+   try {
+     const userStore = useUserStore();
+     userId = userStore.user?.id || null;
+   } catch (error) {
+     console.log("Could not access user store, falling back to localStorage");
+   }
 
-    // Fallback to localStorage if not found in store
-    if (!userId) {
-      const storedUserId = localStorage.getItem('userId');
-      userId = storedUserId ? parseInt(storedUserId) : null;
-    }
+   // Fallback to localStorage if not found in store
+   if (!userId) {
+     const storedUserId = localStorage.getItem('userId');
+     userId = storedUserId ? parseInt(storedUserId) : null;
+   }
 
-    // Validate we have a user ID
-    if (!userId) {
-      throw new Error("User ID not found. Please log in again.");
-    }
+   // Validate we have a user ID
+   if (!userId) {
+     throw new Error("User ID not found. Please log in again.");
+   }
 
-    try {
-      console.log("Checking bookmark status for user:", userId, "and item:", itemId);
-      const isBookmarked = await this.get('checkStatus', {
-        params: {
-          userId: userId,
-          itemId: itemId
-        }
-      });
-      console.log("Bookmark status:", isBookmarked);
-      return isBookmarked;
-    } catch (error) {
-      console.error("Error checking bookmark status:", error);
-      throw error;
-    }
-  }
+   try {
+     console.log("Checking bookmark status for item:", itemId, "and user:", userId);
+     const response = await this.get(`checkBookmarkStatus?itemId=${itemId}&userId=${userId}`);
+     console.log("Bookmark status:", response);
+     return response;
+   } catch (error) {
+     console.error("Error checking bookmark status:", error);
+     throw error;
+   }
+ }
+
+
 }
 
 export const bookmarkService = new BookmarkService();
