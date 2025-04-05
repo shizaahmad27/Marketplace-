@@ -46,12 +46,20 @@
       <section class="user-content">
         <!-- Posts Section -->
         <div class="posts-section">
-          <h2>Your posts</h2>
+          <div class="section-header">
+            <h2>Your posts</h2>
+            <button class="show-all-button" @click="goToAllUserPosts">
+              <span class="material-icons">visibility</span> Show All
+            </button>
+          </div>
+
           <div class="posts-grid">
-            <div v-for="(post, index) in userPosts" :key="index" :class="['post', post.status]">
-              {{ post.label }}
+            <div class="scrollable-container">
+              <ItemList :items="limitedPostedItems" />
             </div>
           </div>
+
+
           <h2>Bookmarked posts</h2>
           <div class="posts-grid">
             <div v-if="bookmarkedItems.length === 0" class="no-bookmarks">
@@ -107,29 +115,27 @@
 import { onMounted, ref, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import userService from '@/services/user/userService'
+import {bookmarkService} from '@/services/bookmark/bookmarkService'
 import EditUserProfileComponent from '@/components/userProfile/EditUserProfileComponent.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useImageStore } from '@/stores/imageStore'
+import { useFilterStore } from '@/stores/filterStore'
+import ItemList from '@/components/ItemList.vue' // Add this import
+
 
 const authStore = useAuthStore()
 const router = useRouter()
-
+const bookmarkedItems = ref([]);
 const imageStore = useImageStore()
 const user = ref<any>({})
 const showModal = ref(false)
 const isUploading = ref(false)
 const errorMessage = ref('')
-const userPosts = ref([
-  { label: '', status: '' },
-  { label: '', status: '' },
-  { label: 'SOLD', status: 'sold' },
-  { label: '', status: '' },
-])
-const likedPosts = ref([
-  { label: '', status: '' },
-  { label: '', status: '' },
-  { label: 'UNAVAILABLE', status: 'unavailable' },
-])
+
+
+
+const filterStore = useFilterStore()
+
 const hover = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const defaultProfileImage = '/images/profilePage/profile-pic.jpg'
@@ -158,7 +164,14 @@ const fetchBookmarks = async () => {
 const navigateToItem = (itemId: number) => {
   router.push(`/item/${itemId}`);
 };
+const limitedPostedItems = computed(() => {
+  return formattedPostedItems.value.slice(0, 3);
+});
 
+// Add this function to navigate to all posts view
+const goToAllUserPosts = () => {
+  router.push('/user/posts');
+};
 
 const logout = async () => {
   try {
@@ -192,25 +205,6 @@ const fetchUserData = async () => {
   }
 }
 
-onMounted(async () => {
-  window.scrollTo(0, 0)
-  await authStore.checkAuth()
-
-  if (!authStore.token) {
-    console.log('No token available, redirecting to login')
-    router.push('/login')
-    return
-  }
-
-  if (authStore.user) {
-    user.value = authStore.user
-  } else {
-    await fetchUserData()
-  }
-
-  // Add this to load images
-  await imageStore.fetchImages()
-})
 
 // Trigger the file input for updating profile picture
 const triggerFileInput = () => {
@@ -296,6 +290,13 @@ const handleSubmitfunc = async (formData: any) => {
   }
 };
 
+const formattedPostedItems = computed(() => {
+  return userPostedItems.value.map(item => ({
+    id: item.id,
+    title: item.name,
+    price: item.price
+  }));
+});
 onMounted(async () => {
   window.scrollTo(0, 0);
   await authStore.checkAuth();
@@ -308,12 +309,27 @@ onMounted(async () => {
   console.log('Auth store user:', authStore.user);
   if (authStore.user) {
     user.value = authStore.user;
+    console.log('User data from auth store:', user.value);
+    if (user.value.id) {
+      console.log('User ID for filtering:', user.value.id);
+      filterStore.filterItemsBySellerId(user.value.id);
+    }
   } else {
     await fetchUserData();
+    console.log('User data fetched:', user.value);
+    if (user.value?.id) {
+      console.log('Filtering items by seller ID:', user.value.id);
+      filterStore.filterItemsBySellerId(user.value.id)
+    }
   }
+
+  await imageStore.fetchImages()
   await fetchBookmarks();
 
 });
+
+const userPostedItems = computed(() => filterStore.itemsBySeller)
+
 
 </script>
 
@@ -346,7 +362,34 @@ header {
   display: flex;
   gap: 10px;
 }
+/* Add these styles */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+}
 
+.show-all-button {
+  display: flex;
+  align-items: center;
+  background-color: #0056b3;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.show-all-button:hover {
+  background-color: #003d82;
+}
+
+.show-all-button .material-icons {
+  margin-right: 5px;
+  font-size: 16px;
+}
 .user-content {
   display: flex;
   justify-content: space-between;
