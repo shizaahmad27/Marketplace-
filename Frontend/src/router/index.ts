@@ -7,7 +7,7 @@ import MessageView from '@/views/MessageView.vue'
 import UserProfileView from '@/views/UserProfileView.vue'
 import CategoryItemView from '@/views/CategoryItemView.vue'
 import ItemView from '@/views/ItemView.vue' // New route for individual item details
-import MapComponent from '@/components/map/MapComponent.vue'
+import MapView from '@/components/map/MapComponent.vue'
 import AdminView from '@/views/AdminView.vue'
 
 import { useAuthStore } from "@/stores/auth.ts";
