@@ -1,38 +1,56 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { useImageStore } from "@/stores/imageStore";
+import { computed, ref } from 'vue'
+import { useImageStore } from '@/stores/imageStore'
 import { useRouter } from 'vue-router'
 
-const router = useRouter();
-const imageStore = useImageStore();
+const router = useRouter()
+const imageStore = useImageStore()
 
 const props = defineProps<{
-  items: Array<{ id: number; title: string; price: number;  }>;
-}>();
+  items: Array<{ id: number; title: string; price: number }>
+}>()
 
 const displayImages = computed(() => {
-  return props.items.map(item => {
-    const image = imageStore.getImageByItemId(item.id);
-    const imageUrl = image ? `data:${image.fileType};base64,${image.data}` : '/placeholder-image.jpg';
+  return props.items.map((item) => {
+    const image = imageStore.getImageByItemId(item.id)
+    const imageUrl = image
+      ? `data:${image.fileType};base64,${image.data}`
+      : '/placeholder-image.jpg'
     return {
       itemId: item.id,
-      imageUrl: imageUrl
-    };
-  });
-});
+      imageUrl: imageUrl,
+    }
+  })
+})
 
 function getImage(itemId: number) {
-  return displayImages.value.find(image => image.itemId === itemId);
+  return displayImages.value.find((image) => image.itemId === itemId)
 }
 
 const goToItem = (id) => {
   router.push(`/item/${id}`)
 }
+const display = ref('card') // or 'list', depending on your needs
+
+const editDisplayCards = () => {
+  if (display.value === 'card') {
+    display.value = 'list'
+  } else {
+    display.value = 'card'
+  }
+}
 </script>
 
 <template>
+  <div class="display-button-container">
+    <button class="display" @click="editDisplayCards">{{ display }}</button>
+  </div>
   <div v-if="items.length > 0" class="items-grid">
-    <div v-for="item in items" :key="item.id" class="item-card">
+    <div
+      v-for="item in items"
+      :key="item.id"
+      :class="display === 'card' ? 'item-card' : 'item-list-element'"
+    >
       <!-- Action buttons (like archive) -->
       <div v-if="item.actions && item.actions.length" class="item-actions">
         <button
@@ -55,18 +73,13 @@ const goToItem = (id) => {
           @click="goToItem(item.id)"
           class="item-image"
         />
-        <img
-          v-else
-          :src="getImage(item.id)?.imageUrl"
-          alt="Product Image"
-          class="item-image"
-        />
+        <img v-else :src="getImage(item.id)?.imageUrl" alt="Product Image" class="item-image" />
       </div>
 
       <!-- Item info -->
       <div class="info-container">
-        <h2 class="item-title">{{item.title}}</h2>
-        <p class="item-price">{{item.price}} kr</p>
+        <h2 class="item-title">{{ item.title }}</h2>
+        <p class="item-price">{{ item.price }} kr</p>
       </div>
     </div>
   </div>
@@ -87,10 +100,27 @@ const goToItem = (id) => {
   border-radius: 8px;
   background: #fff;
   transition: transform 0.2s;
-  width: 80%;
+  width: 90%;
+  height: 25vh;
   aspect-ratio: 1 / 1;
   display: flex;
   flex-direction: column;
+  grid-column: span 1; /* Takes up 1 column */
+}
+
+.item-list-element {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+  transition: transform 0.2s;
+  height: 25vh;
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  padding: 15px;
+  gap: 20px;
+  align-items: center;
+  position: relative;
+  grid-column: 1 / -1; /* Spans all 3 columns */
 }
 
 .item-card:hover {
@@ -159,7 +189,9 @@ const goToItem = (id) => {
   justify-content: center;
   cursor: pointer;
   opacity: 0.8;
-  transition: opacity 0.2s, background-color 0.2s;
+  transition:
+    opacity 0.2s,
+    background-color 0.2s;
 }
 
 .archive-btn:hover {
