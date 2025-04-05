@@ -11,27 +11,19 @@
 
     <main class="posts-main">
       <div class="tabs-container">
-        <div
-            class="tab"
-            :class="{ 'active': activeTab === 'active' }"
-            @click="activeTab = 'active'"
-        >
+        <div class="tab" :class="{ active: activeTab === 'active' }" @click="activeTab = 'active'">
           Active Items
           <span class="count-badge">{{ formattedActiveItems.length }}</span>
         </div>
         <div
-            class="tab"
-            :class="{ 'active': activeTab === 'archived' }"
-            @click="activeTab = 'archived'"
+          class="tab"
+          :class="{ active: activeTab === 'archived' }"
+          @click="activeTab = 'archived'"
         >
           Archived Items
           <span class="count-badge">{{ formattedArchivedItems.length }}</span>
         </div>
-        <div
-            class="tab"
-            :class="{ 'active': activeTab === 'sold' }"
-            @click="activeTab = 'sold'"
-        >
+        <div class="tab" :class="{ active: activeTab === 'sold' }" @click="activeTab = 'sold'">
           Sold Items
           <span class="count-badge">{{ formattedSoldItems.length }}</span>
         </div>
@@ -64,99 +56,79 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue';
-import { useRouter } from 'vue-router';
-import { useAuthStore } from '@/stores/auth';
-import { useFilterStore } from '@/stores/filterStore';
-import { useItemStore } from '@/stores/itemStore';
-import axios from 'axios';
-import ItemList from '@/components/ItemList.vue';
+import { onMounted, ref, computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { useFilterStore } from '@/stores/filterStore'
+import { useItemStore } from '@/stores/itemStore'
+import { archivedItemService } from '@/services/item/archivedItemService'
+import ItemList from '@/components/ItemList.vue'
 
-const router = useRouter();
-const authStore = useAuthStore();
-const filterStore = useFilterStore();
-const activeTab = ref('active');
-const itemStore = useItemStore();
-
+const router = useRouter()
+const authStore = useAuthStore()
+const filterStore = useFilterStore()
+const activeTab = ref('active')
+const itemStore = useItemStore()
 
 const goBack = () => {
-  router.push('/user-profile');
-};
-
+  router.push('/user-profile')
+}
 
 onMounted(async () => {
-  await authStore.checkAuth();
+  await authStore.checkAuth()
   if (!authStore.token) {
-    router.push('/login');
-    return;
+    router.push('/login')
+    return
   }
 
   if (authStore.user && authStore.user.id) {
-    filterStore.filterItemsBySellerId(authStore.user.id);
+    filterStore.filterItemsBySellerId(authStore.user.id)
   }
-});
+})
 
-const userPostedItems = computed(() => filterStore.itemsBySeller);
-
+const userPostedItems = computed(() => filterStore.itemsBySeller)
 
 const formattedActiveItems = computed(() => {
   return userPostedItems.value
-      .filter(item => item.status !== 'archived' && item.status !== 'sold')
-      .map(item => ({
-        id: item.id,
-        title: item.name,
-        price: item.price,
-        actions: [
-          {
-            icon: 'fas fa-archive',
-            label: 'Archive',
-            class: 'archive-btn',
-            onClick: () => archiveItem(item.id)
-          }
-        ]
-      }));
-});
+    .filter((item) => item.status !== 'archived' && item.status !== 'sold')
+    .map((item) => ({
+      id: item.id,
+      title: item.name,
+      price: item.price,
+      actions: [
+        {
+          icon: 'fas fa-archive',
+          label: 'Archive',
+          class: 'archive-btn',
+          onClick: () => archivedItemService.archiveItem(item.id),
+        },
+      ],
+    }))
+})
 
 const formattedArchivedItems = computed(() => {
   return userPostedItems.value
-      .filter(item => item.status === 'archived')
-      .map(item => ({
-        id: item.id,
-        title: item.name,
-        price: item.price,
-        image: item.image || '/placeholder-image.jpg',
-        status: 'archived'
-      }));
-});
+    .filter((item) => item.status === 'archived')
+    .map((item) => ({
+      id: item.id,
+      title: item.name,
+      price: item.price,
+      image: item.image || '/placeholder-image.jpg',
+      status: 'archived',
+    }))
+})
 
 const formattedSoldItems = computed(() => {
   return userPostedItems.value
-      .filter(item => item.status === 'sold')
-      .map(item => ({
-        id: item.id,
-        title: item.name,
-        price: item.price,
-        image: item.image || '/placeholder-image.jpg',
-        status: 'sold'
-      }));
-});
-
-const archiveItem = async (itemId: number) => {
-  try {
-    await axios.put(`/api/items/${itemId}/archive`, {}, {
-      headers: {
-        Authorization: `Bearer ${authStore.token}`
-      }
-    });
-
-    // Refresh the items list
-    if (authStore.user?.id) {
-      await filterStore.filterItemsBySellerId(authStore.user.id);
-    }
-  } catch (error) {
-    console.error('Error archiving item:', error);
-  }
-};
+    .filter((item) => item.status === 'sold')
+    .map((item) => ({
+      id: item.id,
+      title: item.name,
+      price: item.price,
+      image: item.image || '/placeholder-image.jpg',
+      status: 'sold',
+    }))
+})
 </script>
 
 <style scoped>
@@ -164,8 +136,9 @@ const archiveItem = async (itemId: number) => {
   max-width: 1200px;
   margin: 0 auto;
   padding: 20px;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen,
-  Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans',
+    'Helvetica Neue', sans-serif;
 }
 
 .page-header {
