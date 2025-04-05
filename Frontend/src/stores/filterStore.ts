@@ -2,6 +2,7 @@ import {defineStore} from "pinia";
 import { ref, computed } from 'vue';
 import { useItemStore } from './itemStore';
 import type { Item } from '@/types/types';
+import { itemService } from '@/services/item/itemService';
 
 export const useFilterStore = defineStore('filter', () => {
   const searchFilter = ref('');
@@ -19,8 +20,8 @@ export const useFilterStore = defineStore('filter', () => {
   const itemStore = useItemStore();
 
   // Computed property that applies filtering logic
-  const filteredItems = computed((): Item[] => {
-    let filtered = [...itemStore.items];
+  const applyFilters = (items: Item[]): Item[] => {
+    let filtered = [...items];
 
     // Filter using radio filter logic (e.g. free or sale)
     switch (radioFilter.value) {
@@ -85,6 +86,10 @@ export const useFilterStore = defineStore('filter', () => {
     }
 
     return filtered;
+  };
+
+  const filteredItems = computed((): Item[] => {
+    return applyFilters(itemStore.items);
   });
 
   return {
@@ -96,5 +101,6 @@ export const useFilterStore = defineStore('filter', () => {
     minPriceFilter,
     maxPriceFilter,
     filteredItems,
+    applyFilters,
   };
 });
