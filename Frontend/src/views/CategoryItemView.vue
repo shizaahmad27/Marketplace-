@@ -65,8 +65,7 @@ const displayItems = computed(() => {
       return categoryId === category.value.id;
     });
 
-  return filterStore.applyFilters(categoryItems)
-    .map(item => ({
+  return filterStore.filteredItems.map(item => ({
       id: item.id,
       title: item.name,
       price: item.price

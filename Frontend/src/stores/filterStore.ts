@@ -14,9 +14,8 @@ import { itemService } from '@/services/item/itemService';
       const minPriceFilter = ref<number | null>(null);
       const maxPriceFilter = ref<number | null>(null);
       const itemsBySeller = ref<Item[]>([]);
-
-      // Get items from the item store
       const itemStore = useItemStore();
+      const sortOrder = ref('relevant');
 
      const filterItemsBySellerId = (sellerId: string | number) => {
        const sellerIdNumber = typeof sellerId === 'string' ? parseInt(sellerId) : sellerId;
@@ -38,7 +37,7 @@ import { itemService } from '@/services/item/itemService';
             filtered = filtered.filter((item) => item.price === 0);
             break;
           case 'sale':
-            filtered = filtered.filter((item) => item.status === 'sale');
+            filtered = filtered.filter((item) => item.price > 0);
             break;
         }
 
@@ -96,22 +95,58 @@ import { itemService } from '@/services/item/itemService';
           filtered = filtered.filter((item) => item.price <= maxPriceFilter.value);
         }
 
-    return filtered;
+    return applySorting(filtered);
+  };
+
+  const applySorting = (items: Item[]): Item[] => {
+    let sorted = [...items];
+
+    console.log('Applying sort:', sortOrder.value);
+
+    switch (sortOrder.value) {
+      case 'newest':
+        sorted.sort((a, b) => {
+          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return dateB - dateA;
+        });
+        break;
+      case 'oldest':
+        sorted.sort((a, b) => {
+          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return dateA - dateB;
+        });
+        break;
+      case 'price_high_low':
+        sorted.sort((a, b) => b.price - a.price);
+        break;
+      case 'price_low_high':
+        sorted.sort((a, b) => a.price - b.price);
+        break;
+      case 'nearest':
+        // Sort by location if implemented
+        break;
+      // No need for a default case - we'll return the filtered items as is
+    }
+    console.log('Sorted items:', sorted.map(item => item.price));
+    return sorted;
   };
 
   const filteredItems = computed((): Item[] => {
     return applyFilters(itemStore.items);
   });
 
-      return {
-        searchFilter,
-        radioFilter,
-        filterAddress,
-        minPriceFilter,
-        maxPriceFilter,
-        filteredItems,
-        itemsBySeller,
-        filterItemsBySellerId,
-        applyFilters,
-      };
-    });
+  return {
+    searchFilter,
+    radioFilter,
+    filterAddress,
+    minPriceFilter,
+    maxPriceFilter,
+    filteredItems,
+    itemsBySeller,
+    filterItemsBySellerId,
+    applyFilters,
+    sortOrder,
+  };
+});

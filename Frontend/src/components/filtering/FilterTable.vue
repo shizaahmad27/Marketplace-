@@ -2,6 +2,7 @@
 import FilterRadios from '@/components/filtering/FilterRadios.vue'
 import FilterAddress from '@/components/filtering/FilterAddress.vue'
 import PriceFilter from '@/components/filtering/FilterPrice.vue'
+import SortingFilter from '@/components/filtering/SortingFilter.vue'
 
 import { computed, onMounted } from 'vue'
 import { useItemStore } from '@/stores/itemStore'
@@ -36,6 +37,10 @@ const handlePriceFilter = (filter: { minPrice: number | null; maxPrice: number |
   filterStore.maxPriceFilter = filter.maxPrice
 }
 
+const handleSort = (sortValue: string) => {
+  filterStore.sortOrder = sortValue
+}
+
 const displayItems = computed(() => {
   const filteredItems = computed(() => filterStore.filteredItems)
 
@@ -49,8 +54,15 @@ const displayItems = computed(() => {
 
 <template>
   <div class="filter-container">
+    <h3 class="filter-heading">Filter Options</h3>
+    <div class="filter-header">
+      <SortingFilter
+        :selectedSort="filterStore.sortOrder"
+        @sort="handleSort"
+      />
+    </div>
+
     <div class="filter-section">
-      <h3 class="filter-heading">Filter Options</h3>
 
       <FilterRadios
         :selectedFilter="filterStore.radioFilter"
@@ -69,6 +81,13 @@ const displayItems = computed(() => {
 </template>
 
 <style scoped>
+.filter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
 .filter-heading {
   font-size: 1.2rem;
   font-weight: 600;
