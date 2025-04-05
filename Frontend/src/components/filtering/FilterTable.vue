@@ -20,6 +20,8 @@ onMounted(async () => {
   try {
     /*await itemStore.fetchItems();*/
    /* await imageStore.fetchImages();*/
+    // await itemStore.fetchItems();
+    // await imageStore.fetchImages();
   } catch (error) {
     console.error("Error in onMounted:", error);
   }

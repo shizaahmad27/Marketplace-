@@ -73,7 +73,7 @@ const goToItem = (id) => {
   border-radius: 8px;
   background: #fff;
   transition: transform 0.2s;
-  width: 100%;
+  width: 80%;
   aspect-ratio: 1 / 1;
   display: flex;
   flex-direction: column;
@@ -100,7 +100,7 @@ const goToItem = (id) => {
 
 .info-container {
   width: 100%;
-  height: 30%;
+  height: 40%;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
