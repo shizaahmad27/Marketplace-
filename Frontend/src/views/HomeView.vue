@@ -50,11 +50,11 @@ const displayItems = computed(() => {
     <div class="layout-table">
       <Category />
       <div class="item-cell">
+        <h1>Recommended posts</h1>
         <ItemList
           :items="displayItems"
-          :defaultItemsPerPage="25"
+          :defaultItemsPerPage="10"
         />
-        <CategoryItemView />
       </div>
     </div>
   </div>
@@ -65,6 +65,7 @@ const displayItems = computed(() => {
   display: flex;
   align-items: center;
   gap: 1rem;
+  justify-content: center;
 }
 
 .layout-table {
@@ -75,7 +76,7 @@ const displayItems = computed(() => {
 .item-cell {
   vertical-align: top;
   padding: 1rem;
-  width: 70%;
+  width: 100%;
 }
 
 @media screen and (max-width: 768px) {

@@ -13,7 +13,7 @@ const props = defineProps<{
 
 // Pagination state
 const currentPage = ref(1);
-const selectedItemsPerPage = ref(props.defaultItemsPerPage || 25); // Default to 12 items per page
+const selectedItemsPerPage = ref(props.defaultItemsPerPage || 10);
 const itemsPerPage = computed(() => selectedItemsPerPage.value);
 
 // Calculate total pages

@@ -1,7 +1,3 @@
-import { defineStore } from "pinia";
-    import { ref, computed } from 'vue';
-    import { useItemStore } from './itemStore';
-    import type { Item } from '@/types/types';
 import {defineStore} from "pinia";
 import { ref, computed } from 'vue';
 import { useItemStore } from './itemStore';

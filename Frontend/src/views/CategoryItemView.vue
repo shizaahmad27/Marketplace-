@@ -9,8 +9,10 @@ import FilterTable from '@/components/filtering/FilterTable.vue';
 import { useFilterStore } from '@/stores/filterStore';
 import ItemsDisplay from '@/components/item/ItemsDisplay.vue';
 import MapButton from '@/components/map/MapButton.vue';
+import SearchForm from '@/components/filtering/SearchForm.vue';
 
 const route = useRoute();
+const router = useRouter();
 const categoryStore = useCategoryStore();
 const itemStore = useItemStore();
 const imageStore = useImageStore();
@@ -103,7 +105,10 @@ const goToMapPage = () => {
         <h1 v-if="category">{{ category.name }}</h1>
         <h1 v-else class="not-found">Category not found</h1>
         <p v-if="category" class="category-description">{{ category.description }}</p>
-        <MapButton @click="goToMapPage" />
+        <div class="header-container">
+          <SearchForm />
+          <MapButton @click="goToMapPage" />
+        </div>
       </div>
 
       <!-- Two-column layout with filter and items -->
@@ -118,13 +123,13 @@ const goToMapPage = () => {
           <h2 class="items-header">Items in this category</h2>
 
           <div v-if="displayItems.length > 0">
+            <ItemList
+              :items="displayItems"
+              :defaultItemsPerPage="10"
+            />
             <ItemsDisplay
               :items="itemStore.getFullItemsByIds(displayItems.map(item => item.id))"
               :images="imageStore.getItemImagesMap()"
-            />
-            <ItemList
-              :items="displayItems"
-              :defaultItemsPerPage="25"
             />
           </div>
           <div v-else class="no-items">
@@ -143,11 +148,15 @@ const goToMapPage = () => {
 </template>
 
 <style scoped>
+.header-container {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
 .category-view {
   width: 100%;
-  max-width: 1400px;
   margin: 0 auto;
-  padding: 1.5rem;
 }
 
 .loading-container {
