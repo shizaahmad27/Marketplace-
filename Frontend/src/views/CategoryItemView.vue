@@ -11,7 +11,6 @@ import ItemsDisplay from '@/components/item/ItemsDisplay.vue';
 import MapButton from '@/components/map/MapButton.vue';
 
 const route = useRoute();
-const router = useRouter();
 const categoryStore = useCategoryStore();
 const itemStore = useItemStore();
 const imageStore = useImageStore();

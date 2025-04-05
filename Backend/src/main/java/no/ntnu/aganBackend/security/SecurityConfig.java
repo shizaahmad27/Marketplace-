@@ -44,6 +44,7 @@ public class SecurityConfig {
                     .requestMatchers("/api/user/**").permitAll()
                     .requestMatchers("/api/notifications/**").permitAll()
                     .requestMatchers("/api/bookmarks/**").permitAll()
+                    .requestMatchers("/api/archive/**").permitAll()
                     .requestMatchers("/api/messages/**").authenticated()
                     .anyRequest().authenticated()
             )

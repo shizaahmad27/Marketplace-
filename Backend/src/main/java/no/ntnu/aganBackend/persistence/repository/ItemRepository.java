@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
@@ -71,6 +72,19 @@ public class ItemRepository {
     }
     return items;
   }
+
+    /**
+     * Buy item boolean.
+     *
+     * @param item the item
+     * @return the boolean
+     */
+    public boolean buyItem(Long itemId, Long buyerId) {
+      String sql = "UPDATE items SET status = ?, buyer_id = ? WHERE id = ?";
+      int rowsAffected =
+          template.update(sql, Status.SOLD.toString(), buyerId, itemId);
+      return rowsAffected > 0;
+    }
 
   /**
    * Delete item by id boolean.
@@ -448,18 +462,20 @@ public class ItemRepository {
    *
    * @param itemMap the map containing item data
    * @return Item the item described in the map
-   * @see ArchivedItemRepository
    */
   public Item returnItemByMap(Map<String, Object> itemMap) {
     Item item = new Item();
     item.setId(((Number) itemMap.get("id")).longValue());
-    item.setName(itemMap.get("name").toString());
+    item.setName(itemMap.get("name") != null ? itemMap.get("name").toString() : null);
     item.setBriefDescription(itemMap.get("brief_description") != null ?
         itemMap.get("brief_description").toString() : null);
     item.setFullDescription(itemMap.get("full_description") != null ?
         itemMap.get("full_description").toString() : null);
-    item.setPrice(((Number) itemMap.get("price")).doubleValue());
-    item.setStatus(Status.valueOf(itemMap.get("status").toString()));
+    item.setPrice(itemMap.get("price") != null ? ((Number) itemMap.get("price")).doubleValue() : null);
+
+    if (itemMap.get("status") != null) {
+      item.setStatus(Status.valueOf(itemMap.get("status").toString()));
+    }
 
     if (itemMap.get("category_id") != null) {
       Category category = categoryRepository.findCategoryById(
@@ -489,8 +505,20 @@ public class ItemRepository {
       item.setArchived((Boolean) itemMap.get("archived"));
     }
 
+    // Fix for the LocalDateTime to Timestamp conversion issue
     if (itemMap.get("archived_date") != null) {
-      item.setArchivedDate((Timestamp) itemMap.get("archived_date"));
+      if (itemMap.get("archived_date") instanceof java.time.LocalDateTime) {
+        // Convert LocalDateTime to Timestamp
+        java.time.LocalDateTime localDateTime = (java.time.LocalDateTime) itemMap.get("archived_date");
+        item.setArchivedDate(java.sql.Timestamp.valueOf(localDateTime));
+      } else if (itemMap.get("archived_date") instanceof java.sql.Timestamp) {
+        // Directly set Timestamp
+        item.setArchivedDate((java.sql.Timestamp) itemMap.get("archived_date"));
+      } else {
+        // Log unexpected type
+        logger.warn("Unexpected type for archived_date: {}",
+            itemMap.get("archived_date").getClass().getName());
+      }
     }
 
     return item;

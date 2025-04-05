@@ -56,6 +56,21 @@ public class ItemController {
     }
   }
 
+  @Operation(summary = "Buy an item", description = "Marks an item as sold and sets the buyer")
+  @PostMapping("/buy")
+  public ResponseEntity<String> buyItem(@RequestBody Map<String, Object> payload) {
+    logger.info("Buying item: {}", payload.get("itemId"));
+    logger.info("Buyer ID: {}", payload.get("buyerId"));
+    Long itemId = Long.valueOf((String) payload.get("itemId"));
+    Long buyerId = Long.valueOf((String) payload.get("buyerId"));
+    try {
+      itemService.buyItem(itemId, Long.valueOf(buyerId));
+      return ResponseEntity.ok("Item bought successfully");
+    } catch (Exception e) {
+      logger.error("Failed to buy item", e);
+      return ResponseEntity.badRequest().body("Failed to buy item");
+    }
+  }
 
 
 //  @Operation(summary = "Update an existing item", description = "Updates an item with the provided information")
