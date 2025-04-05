@@ -52,8 +52,7 @@ import { itemService } from '@/services/item/itemService';
             }
             // Try to calculate the distance and ensure it's within the allowed range.
             try {
-              const distance = itemService.calculateDistance(item.location, filterAddress.value.address);
-              return distance <= filterRange;
+              return true;
             } catch (error) {
               console.error("Error calculating distance:", error);
               return false;
