@@ -1,19 +1,25 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useItemStore } from '@/stores/itemStore';
 import { useImageStore } from '@/stores/imageStore';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
-
+import { useUserStore } from '@/stores/userStore';
+import { bookmarkService } from '@/services/bookmark/bookmarkService';
 
 const router = useRouter();
 const authStore = useAuthStore();
+const userStore = useUserStore();
 const route = useRoute();
 const itemStore = useItemStore();
 const imageStore = useImageStore();
 
 const itemId = computed(() => Number(route.params.id));
+const isBookmarked = ref(bookmarkService.checkBookmarkStatus(itemId.value));
+console.log(isBookmarked)
+const bookmarkId = ref<number | null>(null);
+const isLoading = ref(false);
 
 const item = computed(() => itemStore.getItemById(itemId.value));
 
@@ -29,7 +35,7 @@ const goToItem = (id: number) => {
 const contactSeller = async () => {
   if (!item.value) return;
 
-  const sellerId = item.value.seller.id; // Make sure property name matches your model
+  const sellerId = item.value.seller.id;
 
   router.push({
     path: '/message',
@@ -40,85 +46,344 @@ const contactSeller = async () => {
   });
 };
 
+const toggleBookmark = async () => {
+  try {
+    isLoading.value = true;
+    console.log("Toggle bookmark for item:", itemId.value);
 
-</script>
+    if (isBookmarked.value === true) {
+      // Remove bookmark
+      if (bookmarkId.value) {
+        console.log("Removing bookmark with ID:", bookmarkId.value);
+        await bookmarkService.unbookmarkItem(bookmarkId.value);
+        isBookmarked.value = false;
+        bookmarkId.value = null;
+
+        // Update localStorage to reflect the unbookmarked state
+        saveBookmarkStateToLocalStorage(itemId.value, false, null);
+      }
+    } else {
+      // Add bookmark
+      console.log("Adding bookmark for item:", itemId.value);
+      // Check if userId is in localStorage
+      const storedUserId = localStorage.getItem('userId');
+      console.log("User ID from localStorage:", storedUserId);
+
+      // Use user ID from store if available, otherwise fallback to localStorage
+      const userId = userStore.user?.id || (storedUserId ? parseInt(storedUserId) : null);
+
+      if (!userId) {
+        throw new Error("User ID not available. Please log in again.");
+      }
+
+      console.log("Using user ID for bookmark:", userId);
+      bookmarkId.value = await bookmarkService.bookmarkItem(itemId.value);
+      isBookmarked.value = true;
+
+      // Save the bookmark state to localStorage
+      saveBookmarkStateToLocalStorage(itemId.value, true, bookmarkId.value);
+    }
+  } catch (error) {
+    console.error('Error toggling bookmark:', error);
+    // Show error message to user
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+// Helper function to save bookmark state to localStorage
+const saveBookmarkStateToLocalStorage = (itemId, isBookmarked, bookmarkId) => {
+  if (!authStore.isLoggedIn) return;
+
+  // Get existing bookmarks from localStorage
+  const bookmarksString = localStorage.getItem('userBookmarks') || '{}';
+  const bookmarks = JSON.parse(bookmarksString);
+
+  // Update the specific item's bookmark state
+  if (isBookmarked) {
+    bookmarks[itemId] = { isBookmarked, bookmarkId };
+  } else {
+    // Remove the bookmark entry if it's unbookmarked
+    delete bookmarks[itemId];
+  }
+
+  // Save back to localStorage
+  localStorage.setItem('userBookmarks', JSON.stringify(bookmarks));
+};
+
+// Modified onMounted to check both API and localStorage
+onMounted(async () => {
+  if (authStore.isLoggedIn && itemId.value) {
+    try {
+      isLoading.value = true;
+      console.log("Checking bookmark status for item:", itemId.value);
+
+      // First check localStorage for faster initial state
+      const bookmarksString = localStorage.getItem('userBookmarks') || '{}';
+      const bookmarks = JSON.parse(bookmarksString);
+      const savedBookmark = bookmarks[itemId.value];
+
+      if (savedBookmark) {
+        isBookmarked.value = savedBookmark.isBookmarked;
+        bookmarkId.value = savedBookmark.bookmarkId;
+        console.log("Retrieved bookmark state from localStorage:", isBookmarked.value);
+      }
+
+      // Then verify with the server (source of truth)
+      const serverBookmarkStatus = await bookmarkService.checkBookmarkStatus(itemId.value);
+      console.log("Server says item is bookmarked:", serverBookmarkStatus);
+
+      // If there's a mismatch or no localStorage data, update from server
+      if (isBookmarked.value !== serverBookmarkStatus) {
+        isBookmarked.value = serverBookmarkStatus;
+
+        // If it's bookmarked according to server, we should also fetch the bookmarkId
+        if (serverBookmarkStatus) {
+          const userBookmarks = await bookmarkService.getCurrentUserBookmarks();
+          console.log("User bookmarks:", userBookmarks);
+          const bookmark = userBookmarks.find(b => b.item.id === itemId.value);
+          if (bookmark) {
+            bookmarkId.value = bookmark.id;
+            console.log("Found bookmark ID:", bookmarkId.value);
+
+            // Update localStorage with correct data from server
+            saveBookmarkStateToLocalStorage(itemId.value, true, bookmark.id);
+          }
+        } else {
+          // If server says it's not bookmarked but localStorage says it is, fix localStorage
+          saveBookmarkStateToLocalStorage(itemId.value, false, null);
+        }
+      }
+    } catch (error) {
+      console.error('Error checking bookmark status:', error);
+    } finally {
+      isLoading.value = false;
+    }
+  }
+});
+</script> -->
 
 <template>
   <div v-if="item" class="item-view-container">
-    <div class="image-gallery">
-      <!-- Display the image for the item -->
-      <img :src="imageUrl" :alt="item.name" class="item-image" />
-    </div>
+    <div class="item-layout">
+      <div class="image-gallery">
+        <!-- Display the image for the item -->
+        <img :src="imageUrl" :alt="item.name" class="item-image" />
+      </div>
 
-    <!-- Item Details -->
-    <h1 class="item-title">{{ item.name }}</h1>
-    <p class="item-category">
-      <strong>Category:</strong> {{ item.seller.id}}
-    </p>
-    <p class="brief-description">{{ item.briefDescription || 'No description available' }}</p>
-    <p class="full-description">{{ item.fullDescription || 'No description available' }}</p>
-    <p class="item-price">{{ item.price }}kr</p>
-    <p class="item-location">
-      📍 {{item.location.city}}
-    </p>
+      <div class="item-details">
+        <!-- Item Details -->
+        <h1 class="item-title">{{ item.name }}</h1>
+        <p class="item-price">{{ item.price }}kr</p>
+        <p class="item-location">
+          <i class="fas fa-map-marker-alt location-icon"></i> {{item.location.city}}
+        </p>
+        <p class="item-category">
+          <span class="label">Category:</span> {{ item.seller.id}}
+        </p>
 
-    <!-- Action Buttons -->
-    <div class="buttons">
-      <button class="buy-button">
-        <i class="fas fa-shopping-cart"></i> Buy Now
-      </button>
-      <button class="message-button" @click="contactSeller">
-       <i class="fas fa-comment-dots"></i> Message Seller
-     </button>
+        <div class="description-container">
+          <p class="brief-description">{{ item.briefDescription || 'No description available' }}</p>
+          <p class="full-description">{{ item.fullDescription || 'No description available' }}</p>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="buttons">
+          <button class="buy-button">
+            <i class="fas fa-shopping-cart"></i> Buy Now
+          </button>
+          <button class="message-button" @click="contactSeller">
+            <i class="fas fa-comment-dots"></i> Message Seller
+          </button>
+          <button @click="toggleBookmark" >
+            <i class= "fas fa-bookmark">  </i> Bookmark
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <p v-else>Loading item...</p>
+  <div v-else class="loading-container">
+    <div class="loading-spinner"></div>
+    <p>Loading item...</p>
+  </div>
 </template>
 
 <style scoped>
 .item-view-container {
-  padding: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 30px 20px;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+.item-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 30px;
+}
+
+@media (min-width: 768px) {
+  .item-layout {
+    grid-template-columns: 3fr 2fr;
+  }
 }
 
 .image-gallery {
+  background-color: #f8f8f8;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  height: 60vh;
+  overflow: hidden;
+  height: 400px;
 }
 
 .item-image {
-  height: 100%;
-  width:auto ;
-  object-fit: cover;
-  border-radius: 12px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.item-details {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 .item-title {
+  font-size: 28px;
+  font-weight: 600;
+  color: #333;
+  margin: 0;
+}
+
+.item-price {
   font-size: 24px;
-  margin: 10px 0;
+  font-weight: 700;
+  color: #2b6cb0;
+  margin: 0;
+}
+
+.item-location {
+  font-size: 16px;
+  color: #666;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.location-icon {
+  color: #2b6cb0;
+}
+
+.item-category {
+  font-size: 16px;
+  margin: 0;
+  color: #444;
+}
+
+.label {
+  font-weight: 600;
+}
+
+.description-container {
+  background-color: #f9f9f9;
+  border-radius: 8px;
+  padding: 16px;
+  border: 1px solid #eaeaea;
 }
 
 .brief-description {
-  font-size: 16px;
-  margin: 10px 0;
+  font-size: 18px;
+  font-weight: 500;
+  margin: 0 0 12px 0;
+  color: #333;
 }
 
 .full-description {
-  font-size: 14px;
-  margin: 10px 0;
-}
-
-.item-price,
-.item-location {
-  font-size: 18px;
-  margin: 5px 0;
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 0;
+  color: #555;
 }
 
 .buttons {
-  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.buy-button, .message-button, .bookmark-button {
+  padding: 12px 20px;
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+  border: none;
+}
+
+.buy-button {
+  background-color: #2b6cb0;
+  color: white;
+  flex-grow: 1;
+}
+
+.buy-button:hover {
+  background-color: #1e4e8c;
+}
+
+.message-button {
+  background-color: #f0f0f0;
+  color: #333;
+  border: 1px solid #ddd;
+  flex-grow: 1;
+}
+
+.message-button:hover {
+  background-color: #e0e0e0;
+}
+
+.bookmark-button {
+  background-color: #f0f0f0;
+  color: #333;
+  border: 1px solid #ddd;
+}
+
+.bookmark-button:hover {
+  background-color: #e0e0e0;
+}
+
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 300px;
+  color: #666;
+  font-size: 16px;
+}
+
+.loading-spinner {
+  border: 4px solid rgba(0, 0, 0, 0.1);
+  border-radius: 50%;
+  border-top: 4px solid #2b6cb0;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+  margin-bottom: 12px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 </style>

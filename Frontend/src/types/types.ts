@@ -16,7 +16,7 @@ export interface Location {
 }
 
 export interface User {
-  id?: number;
+  id: number;
   firstname: string;
   lastname: string;
   username: string;
@@ -105,3 +105,12 @@ export interface Notification {
     itemName?: string;
   }
 }
+
+export interface Bookmark {
+    id: number;
+    userId: number;
+    itemId: number;
+    item?: Item;
+    createdAt: string;
+  }
+

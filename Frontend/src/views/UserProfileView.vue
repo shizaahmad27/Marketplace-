@@ -52,10 +52,25 @@
               {{ post.label }}
             </div>
           </div>
-          <h2>Liked posts</h2>
+          <h2>Bookmarked posts</h2>
           <div class="posts-grid">
-            <div v-for="(post, index) in likedPosts" :key="index" :class="['post', post.status]">
-              {{ post.label }}
+            <div v-if="bookmarkedItems.length === 0" class="no-bookmarks">
+              <p>No bookmarks available</p>
+            </div>
+            <div
+              v-for="(bookmark, index) in bookmarkedItems"
+              :key="index"
+              class="bookmark-item"
+              @click="navigateToItem(bookmark.item.id)"
+            >
+              <div class="bookmark-image">
+                <img v-if="bookmark.item.imageUrl" :src="bookmark.item.imageUrl" :alt="bookmark.item.name" />
+                <div v-else class="no-image">No Image</div>
+              </div>
+              <div class="bookmark-details">
+                <h3>{{ bookmark.item.name }}</h3>
+                <p class="price">{{ bookmark.item.price }}kr</p>
+              </div>
             </div>
           </div>
         </div>
@@ -129,6 +144,22 @@ const getProfileImageSrc = computed(() => {
   return `data:${user.value.profileDataType};base64,${user.value.profileData}`
 })
 
+const fetchBookmarks = async () => {
+  try {
+    const response = await bookmarkService.getCurrentUserBookmarks(authStore.user.id);
+    console.log("Fetched bookmarks:", response);
+    bookmarkedItems.value = response;
+  } catch (error) {
+    console.error('Error fetching bookmarks', error);
+    errorMessage.value = error.message || 'Failed to fetch bookmarks';
+  }
+};
+
+const navigateToItem = (itemId: number) => {
+  router.push(`/item/${itemId}`);
+};
+
+
 const logout = async () => {
   try {
     await authStore.logout()
@@ -149,7 +180,6 @@ const closeModal = () => {
   errorMessage.value = ''
 }
 
-// Fetch user profile data from the backend
 const fetchUserData = async () => {
   try {
     console.log('Fetching user data from backend...')
@@ -232,7 +262,6 @@ const updateProfilePicture = async (event: Event) => {
   }
 }
 
-// Update the handleSubmitfunc in UserProfileView.vue
 const handleSubmitfunc = async (formData: any) => {
   console.log('handleSubmitfunc triggered with:', formData)
   try {
@@ -265,7 +294,27 @@ const handleSubmitfunc = async (formData: any) => {
     console.error('Error updating profile:', error)
     errorMessage.value = error.message || 'Failed to update profile'
   }
-}
+};
+
+onMounted(async () => {
+  window.scrollTo(0, 0);
+  await authStore.checkAuth();
+  console.log('Auth store token:', authStore.token);
+  if (!authStore.token) {
+    console.log("No token available, redirecting to login");
+    router.push('/login');
+    return;
+  }
+  console.log('Auth store user:', authStore.user);
+  if (authStore.user) {
+    user.value = authStore.user;
+  } else {
+    await fetchUserData();
+  }
+  await fetchBookmarks();
+
+});
+
 </script>
 
 <style scoped>

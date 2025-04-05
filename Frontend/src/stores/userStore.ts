@@ -43,6 +43,8 @@ export const useUserStore = defineStore('user', () => {
       }
 
       console.log('Login successful. Token set:', response.token);
+      console.log('Login response user:', response.user);
+
     } catch (error: any) {
       errorMessage.value = error.message;
       console.error('Login error:', error);
