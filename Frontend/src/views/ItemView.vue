@@ -32,10 +32,6 @@ const goToItem = (id: number) => {
   router.push(`/item/${id}`);
 };
 
-const buyItem = (id: number) => {
-  router.push(`/payment/${id}`);
-};
-
 const contactSeller = async () => {
   if (!item.value) return;
 
@@ -193,7 +189,7 @@ onMounted(async () => {
 
         <!-- Action Buttons -->
         <div class="buttons">
-          <button class="buy-button" @click="buyItem(item.id)">
+          <button class="buy-button">
             <i class="fas fa-shopping-cart"></i> Buy Now
           </button>
           <button class="message-button" @click="contactSeller">
