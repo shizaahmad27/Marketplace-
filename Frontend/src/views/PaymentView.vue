@@ -18,6 +18,11 @@ const city = ref('')
 const country = ref('')
 const locationError = ref('')
 
+const cardName = ref('')
+const cardNumber = ref('')
+const expiryDate = ref('')
+const cvv = ref('')
+
 // Computed properties for item coordinates
 const itemLat = computed(() => item?.location.latitude)
 const itemLong = computed(() => item?.location.longitude)
@@ -29,8 +34,35 @@ const handleSubmit = () => {
 
   router.push('/user-profile')
 }
-</script>
 
+const formatCardNumber = (event: Event) => {
+  const input = event.target as HTMLInputElement
+  // Remove all non-digit characters
+  let value = input.value.replace(/\D/g, '')
+  // Limit to 16 digits
+  value = value.substring(0, 16)
+  // Format with spaces every 4 digits
+  const formatted = []
+  for (let i = 0; i < value.length; i += 4) {
+    formatted.push(value.substring(i, i + 4))
+  }
+  cardNumber.value = formatted.join(' ')
+}
+
+const formatExpiryDate = (event: Event) => {
+  const input = event.target as HTMLInputElement
+  // Remove all non-digit characters
+  let value = input.value.replace(/\D/g, '')
+  // Limit to 4 digits
+  value = value.substring(0, 4)
+  // Format as MM/YY
+  if (value.length > 2) {
+    expiryDate.value = value.substring(0, 2) + '/' + value.substring(2)
+  } else {
+    expiryDate.value = value
+  }
+}
+</script>
 <template>
   <div class="container">
     <h1>Payment Information</h1>
@@ -47,26 +79,56 @@ const handleSubmit = () => {
         </div>
       </div>
     </div>
-    <form id="payment-form">
+    <form id="payment-form" @submit="handleSubmit">
       <!-- Card Information -->
       <div class="form-group">
         <label for="card-name">Name on Card</label>
-        <input type="text" id="card-name" name="card-name" placeholder="John Smith" required>
+        <input
+          type="text"
+          id="card-name"
+          v-model="cardName"
+          placeholder="John Smith"
+          maxlength="50"
+          required
+        >
       </div>
 
       <div class="form-group">
         <label for="card-number">Card Number</label>
-        <input type="text" id="card-number" name="card-number" placeholder="1234 5678 9012 3456" maxlength="19" required>
+        <input
+          type="text"
+          id="card-number"
+          v-model="cardNumber"
+          placeholder="1234 5678 9012 3456"
+          maxlength="19"
+          @input="formatCardNumber"
+          required
+        >
       </div>
 
       <div class="card-details">
         <div class="form-group">
           <label for="expiry-date">Expiration Date</label>
-          <input type="text" id="expiry-date" name="expiry-date" placeholder="MM/YY" maxlength="5" required>
+          <input
+            type="text"
+            id="expiry-date"
+            v-model="expiryDate"
+            placeholder="MM/YY"
+            maxlength="5"
+            @input="formatExpiryDate"
+            required
+          >
         </div>
         <div class="form-group">
           <label for="cvv">CVV</label>
-          <input type="text" id="cvv" name="cvv" placeholder="123" maxlength="4" required>
+          <input
+            type="text"
+            id="cvv"
+            v-model="cvv"
+            placeholder="123"
+            maxlength="3"
+            required
+          >
         </div>
       </div>
 
@@ -80,6 +142,7 @@ const handleSubmit = () => {
             v-model="streetAddress"
             type="text"
             placeholder="Storgata 1"
+            maxlength="100"
             required
           />
         </div>
@@ -90,6 +153,8 @@ const handleSubmit = () => {
             v-model="postalCode"
             type="text"
             placeholder="0157"
+            maxlength="10"
+            @keydown="validatePostalCode"
           />
         </div>
         <div class="form-group">
@@ -99,6 +164,7 @@ const handleSubmit = () => {
             v-model="city"
             type="text"
             placeholder="Oslo"
+            maxlength="50"
             required
           />
         </div>
@@ -108,6 +174,7 @@ const handleSubmit = () => {
             id="country"
             v-model="country"
             type="text"
+            maxlength="50"
           />
         </div>
         <div v-if="locationError" class="error-message">
@@ -118,7 +185,10 @@ const handleSubmit = () => {
         </div>
       </div>
 
-      <button type="submit" class="btn-submit"  @click="handleSubmit">Complete Payment</button>
+      <button type="submit" class="btn-submit">Complete Payment</button>
+      <div class="secure-info">
+        <i class="fas fa-lock"></i> Your payment information is secure and encrypted
+      </div>
     </form>
   </div>
 </template>
