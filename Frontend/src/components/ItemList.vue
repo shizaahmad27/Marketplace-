@@ -50,6 +50,8 @@ const editDisplayCards = () => {
       v-for="item in items"
       :key="item.id"
       :class="display === 'card' ? 'item-card' : 'item-list-element'"
+      @click="goToItem(item.id)"
+
     >
       <!-- Action buttons (like archive) -->
       <div v-if="item.actions && item.actions.length" class="item-actions">
@@ -70,7 +72,6 @@ const editDisplayCards = () => {
           v-if="getImage(item.id)?.imageUrl.startsWith('data:image')"
           :src="getImage(item.id)?.imageUrl"
           alt="Base64 Image"
-          @click="goToItem(item.id)"
           class="item-image"
         />
         <img v-else :src="getImage(item.id)?.imageUrl" alt="Product Image" class="item-image" />
