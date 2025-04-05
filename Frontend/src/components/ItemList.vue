@@ -33,7 +33,20 @@ const goToItem = (id) => {
 <template>
   <div v-if="items.length > 0" class="items-grid">
     <div v-for="item in items" :key="item.id" class="item-card">
-      <!-- Find the image that matches the item.id -->
+      <!-- Action buttons (like archive) -->
+      <div v-if="item.actions && item.actions.length" class="item-actions">
+        <button
+          v-for="(action, index) in item.actions"
+          :key="index"
+          :class="action.class"
+          @click.stop="action.onClick"
+          :title="action.label"
+        >
+          <i :class="action.icon"></i>
+        </button>
+      </div>
+
+      <!-- Image container -->
       <div class="image-container">
         <img
           v-if="getImage(item.id)?.imageUrl.startsWith('data:image')"
@@ -49,6 +62,8 @@ const goToItem = (id) => {
           class="item-image"
         />
       </div>
+
+      <!-- Item info -->
       <div class="info-container">
         <h2 class="item-title">{{item.title}}</h2>
         <p class="item-price">{{item.price}} kr</p>
@@ -58,7 +73,6 @@ const goToItem = (id) => {
 
   <p v-else>No items found in this category.</p>
 </template>
-
 <style scoped>
 .items-grid {
   display: grid;
@@ -120,5 +134,36 @@ const goToItem = (id) => {
   font-size: 1rem;
   margin: 4px 0 0 0;
   padding: 0;
+}
+
+.item-card {
+  position: relative;
+}
+
+.item-actions {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+}
+
+.archive-btn {
+  background-color: #0056b3;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.8;
+  transition: opacity 0.2s, background-color 0.2s;
+}
+
+.archive-btn:hover {
+  opacity: 1;
+  background-color: #004494;
 }
 </style>

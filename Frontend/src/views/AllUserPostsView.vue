@@ -1,4 +1,3 @@
-<!-- AllUserPostsView.vue -->
 <template>
   <div class="all-posts-container">
     <header class="page-header">
@@ -69,12 +68,16 @@ import { onMounted, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { useFilterStore } from '@/stores/filterStore';
+import { useItemStore } from '@/stores/itemStore';
+import axios from 'axios';
 import ItemList from '@/components/ItemList.vue';
 
 const router = useRouter();
 const authStore = useAuthStore();
 const filterStore = useFilterStore();
 const activeTab = ref('active');
+const itemStore = useItemStore();
+
 
 const goBack = () => {
   router.push('/user-profile');
@@ -97,11 +100,21 @@ const userPostedItems = computed(() => filterStore.itemsBySeller);
 
 
 const formattedActiveItems = computed(() => {
-  return userPostedItems.value.map(item => ({
-    id: item.id,
-    title: item.name,
-    price: item.price
-  }));
+  return userPostedItems.value
+      .filter(item => item.status !== 'archived' && item.status !== 'sold')
+      .map(item => ({
+        id: item.id,
+        title: item.name,
+        price: item.price,
+        actions: [
+          {
+            icon: 'fas fa-archive',
+            label: 'Archive',
+            class: 'archive-btn',
+            onClick: () => archiveItem(item.id)
+          }
+        ]
+      }));
 });
 
 const formattedArchivedItems = computed(() => {
@@ -127,6 +140,23 @@ const formattedSoldItems = computed(() => {
         status: 'sold'
       }));
 });
+
+const archiveItem = async (itemId: number) => {
+  try {
+    await axios.put(`/api/items/${itemId}/archive`, {}, {
+      headers: {
+        Authorization: `Bearer ${authStore.token}`
+      }
+    });
+
+    // Refresh the items list
+    if (authStore.user?.id) {
+      await filterStore.filterItemsBySellerId(authStore.user.id);
+    }
+  } catch (error) {
+    console.error('Error archiving item:', error);
+  }
+};
 </script>
 
 <style scoped>
