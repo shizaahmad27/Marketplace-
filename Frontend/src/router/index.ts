@@ -69,7 +69,13 @@ const router = createRouter({
       path: '/map',
       name : 'map',
       component: MapView,
-    }
+    },
+    /*
+    {
+      path: '/payment/:itemId',
+      name: 'payment',
+      component: PaymentView,
+    }*/
   ]
 })
 
