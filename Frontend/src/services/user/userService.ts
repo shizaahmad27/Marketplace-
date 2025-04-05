@@ -71,6 +71,20 @@ class UserService extends BaseService {
       console.log("Token removed from localStorage");
     }
   }
+  async deleteUser(): Promise<void> {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+
+    try {
+      await this.delete('profile', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      console.log("User deleted successfully");
+    } finally {
+      localStorage.removeItem('token');
+      console.log("Token removed from localStorage");
+    }
+  }
 }
 
 export default new UserService();

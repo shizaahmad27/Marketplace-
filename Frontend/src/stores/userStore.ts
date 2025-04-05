@@ -94,6 +94,21 @@ export const useUserStore = defineStore('user', () => {
     return user.value?.role === Role.ADMIN;
   }
 
+  async function deleteUser() {
+    try {
+      console.log('Attempting to delete user...');
+      await userService.deleteUser(); // Assuming you have a deleteUser API endpoint
+      user.value = null;
+      token.value = null;
+      localStorage.removeItem('token');
+      localStorage.removeItem('userId');
+      console.log('User deleted successfully.');
+    } catch (error: any) {
+      errorMessage.value = error.message;
+      console.error('Error deleting user:', error);
+    }
+  }
+
   return {
     user,
     token,
@@ -105,5 +120,6 @@ export const useUserStore = defineStore('user', () => {
     setUser,
     setToken,
     isAdmin,
+    deleteUser,
   };
 });
