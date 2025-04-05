@@ -100,12 +100,29 @@ const formattedActiveItems = computed(() => {
           icon: 'fas fa-archive',
           label: 'Archive',
           class: 'archive-btn',
-          onClick: () => archivedItemService.archiveItem(item.id),
+          onClick: () => archiveItem(item.id),
         },
       ],
     }))
 })
 
+async function archiveItem(itemId: number) {
+  try {
+    const response = await archivedItemService.archiveItem(itemId);
+
+    const itemIndex = userPostedItems.value.findIndex(item => item.id === itemId);
+    if (itemIndex !== -1) {
+      userPostedItems.value[itemIndex].status = 'archived';
+    }
+
+    if (authStore.user?.id) {
+      await filterStore.filterItemsBySellerId(authStore.user.id);
+    }
+
+  } catch (error) {
+    console.error('Error archiving item:', error);
+  }
+}
 const formattedArchivedItems = computed(() => {
   return userPostedItems.value
     .filter((item) => item.status === 'archived')
