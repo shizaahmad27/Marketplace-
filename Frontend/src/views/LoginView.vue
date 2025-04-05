@@ -43,7 +43,6 @@ import { useRouter } from "vue-router";
 import { useAuthStore } from '@/stores/auth';
 import { useI18n } from 'vue-i18n';
 import InputComponent from '@/components/input/InputComponent.vue';
-import '@/assets/LoginView.css'
 
 const { t } = useI18n();
 const email = ref<string>('');
@@ -133,3 +132,129 @@ const onRegisterUser = (): void => {
   router.push('/register');
 };
 </script>
+
+<style scoped>
+.login-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.login-form-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 100px 10px;
+  padding: 56px 47px;
+
+  background-color: #f5f5f5;
+  width: auto;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 5px 10px rgba(0, 0, 0, 0.3);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+input[type="text"], input[type="password"] {
+  width: 100%;
+  padding: 10px;
+  margin: 10px 0;
+  border-radius: 5px;
+  border: 1px solid #ccc;
+}
+
+.login {
+  background-color: #1a1a1a;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  padding: 10px 20px;
+  cursor: pointer;
+  margin-top: 10px;
+  font-size: Clamp(0.8rem, 3vw, 1rem);
+}
+
+.login:hover {
+  background-color: #333;
+}
+
+.signup-container {
+  text-align: center;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+
+.signup-container p {
+  margin-right: 6px;
+}
+
+.login-link {
+  color: #2a6eff;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.login-link:hover {
+  text-decoration: underline;
+  color: #5facff;
+}
+
+.error-message {
+  color: red;
+  margin-bottom: 10px;
+}
+.login-text {
+  margin-right: 6px;
+}
+.forgot-password-link {
+  margin-top: 15px;
+  color: #2a6eff;
+  cursor: pointer;
+  font-size: 0.9em;
+}
+
+.forgot-password-link:hover {
+  text-decoration: underline;
+}
+
+h2 {
+  font-size: clamp(1.3rem, 7vw, 1.9rem);
+}
+@media (max-width: 360px) {
+  .signup-container {
+    flex-direction: column;
+  }
+  .login-text {
+    margin-bottom: 0;
+  }
+}
+.spinner {
+  border: 4px solid rgba(255, 255, 255, 0.2);
+  border-top: 4px solid #fff;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  animation: spin 1s linear infinite;
+}
+
+.spinner-image {
+  height: 50px;
+  margin-bottom: 20px;
+}
+.rotating {
+  animation: spin 2s linear infinite;
+}
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+</style>
