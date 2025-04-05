@@ -76,39 +76,36 @@ public class ItemController {
 
 
  @Operation(summary = "Update an existing item", description = "Updates an item with the provided information")
-  @PutMapping("update/{itemId}")
-  public ResponseEntity<String> updateItem(@PathVariable("itemId") Long id, @RequestBody UpdateItemRequestDTO updateRequest) {
-      try {
-          // Create an Item object from the DTO
-          Item item = new Item();
-          item.setId(id);
-          item.setName(updateRequest.getName());
-          item.setBriefDescription(updateRequest.getBrief_description());
-          item.setFullDescription(updateRequest.getFull_description());
-          item.setPrice(updateRequest.getPrice());
+ @PutMapping("update/{itemId}")
+ public ResponseEntity<String> updateItem(@PathVariable("itemId") Long id, @RequestBody UpdateItemRequestDTO updateRequest) {
+   try {
+     Item item = itemService.getItemById(id);
+     if (item == null) {
+       return ResponseEntity.badRequest().body("Item not found");
+     }
 
-          // You'll need to get the Category from the categoryId
-          if (updateRequest.getCategoryId() != null) {
-              // Assuming you have a categoryService to get a category by ID
-              Category category = categoryService.getCategoryById(updateRequest.getCategoryId());
-              item.setCategory(category);
-          }
+     item.setName(updateRequest.getName());
+     item.setBriefDescription(updateRequest.getBrief_description());
+     item.setFullDescription(updateRequest.getFull_description());
+     item.setPrice(updateRequest.getPrice());
 
-          // Set image URL if provided
-          if (updateRequest.getImageUrl() != null && !updateRequest.getImageUrl().isEmpty()) {
-              updateRequest.setImageUrl(updateRequest.getImageUrl());
-          }
+     if (updateRequest.getCategoryId() != null) {
+       Category category = categoryService.getCategoryById(updateRequest.getCategoryId());
+       item.setCategory(category);
+     }
 
-          boolean success = itemService.updateItem(item);
-          if (success) {
-              return ResponseEntity.ok("Item updated successfully");
-          }
-          return ResponseEntity.badRequest().body("Failed to update item");
-      } catch (Exception e) {
-          logger.error("Error updating item: {}", e.getMessage(), e);
-          return ResponseEntity.badRequest().body("Error updating item: " + e.getMessage());
-      }
-  }
+     // No need to update archivedDate if it isn't part of the DTO
+
+     boolean success = itemService.updateItem(item);
+     if (success) {
+       return ResponseEntity.ok("Item updated successfully");
+     }
+     return ResponseEntity.badRequest().body("Failed to update item");
+   } catch (Exception e) {
+     logger.error("Error updating item: {}", e.getMessage(), e);
+     return ResponseEntity.badRequest().body("Error updating item: " + e.getMessage());
+   }
+ }
 
   @Operation(summary = "Delete an item", description = "Deletes an item by its ID")
   @DeleteMapping("/{itemId}")

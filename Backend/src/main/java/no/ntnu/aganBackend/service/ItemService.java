@@ -75,6 +75,17 @@ public class ItemService {
     }
 
     /**
+     * Finds an item by its ID
+     *
+     * @param itemId the ID of the item
+     * @return the item if found, null otherwise
+     */
+
+    public Item getItemById(Long itemId) {
+        LOGGER.info("Fetching item with ID: {}", itemId);
+        return itemRepository.getItemById(itemId);
+    }
+    /**
      * Finds items by seller ID
      *
      * @param sellerId the ID of the seller
@@ -241,4 +252,6 @@ public class ItemService {
       Item item = itemRepository.getItemById(itemId);
       return item != null ? item.getSeller() : null;
   }
+
+
 }

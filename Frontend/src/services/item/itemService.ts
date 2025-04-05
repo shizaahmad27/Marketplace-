@@ -40,11 +40,12 @@ class ItemService extends BaseService {
   }
 
   async updateItem(itemId: number, updatedItem: Partial<Item>): Promise<Item> {
-    console.log('Updating item with ID:', itemId.id);
-    const response = await this.put(`update/${itemId.id}`, updatedItem);
+    console.log('Updating item with ID:', itemId, 'with data:', updatedItem);
+    const response = await this.put(`update/${itemId}`, updatedItem);
     console.log('Response from updating item:', response);
     return response;
   }
+
 
   calculateDistance(origin: Location, destination: Location): number {
     const parseCoordinate = (coordinate: string): number => {

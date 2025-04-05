@@ -103,7 +103,8 @@ const deleteItem = async () => {
 
 const handleItemUpdate = async (updatedItem) => {
   try {
-    await itemService.updateItem(updatedItem);
+    await itemService.updateItem(itemId.value, updatedItem);
+    console.log('Item updated successfully' + itemId.value);
     await itemStore.getItemById(itemId.value);
     showEditModal.value = false;
   } catch (error) {
@@ -111,6 +112,7 @@ const handleItemUpdate = async (updatedItem) => {
     errorMessage.value = error.message || 'Failed to update item';
   }
 };
+
 
 
 const contactSeller = async () => {
