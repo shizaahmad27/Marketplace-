@@ -7,6 +7,10 @@ import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { useUserStore } from '@/stores/userStore';
 import { bookmarkService } from '@/services/bookmark/bookmarkService';
+import {archivedItemService} from "@/services/item/archivedItemService.ts";
+import EditItemComponent from '@/components/userProfile/EditItemComponent.vue';
+import {itemService} from '@/services/item/itemService';
+
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -15,13 +19,43 @@ const route = useRoute();
 const itemStore = useItemStore();
 const imageStore = useImageStore();
 
+const showEditModal = ref(false);
+const currentItem = ref(null);
+const errorMessage = ref('');
+
 const itemId = computed(() => Number(route.params.id));
 const isBookmarked = ref(bookmarkService.checkBookmarkStatus(itemId.value));
 console.log(isBookmarked)
 const bookmarkId = ref<number | null>(null);
 const isLoading = ref(false);
 
+
+const openEditModal = (item) => {
+  currentItem.value = item;
+  showEditModal.value = true;
+};
+
+const closeEditModal = () => {
+  showEditModal.value = false;
+  errorMessage.value = '';
+};
+
 const item = computed(() => itemStore.getItemById(itemId.value));
+
+// Check if current user is the owner of this item
+const isCurrentUserOwner = computed(() => {
+  if (!item.value) return false;
+
+  // Try to get user ID from userStore first
+  const userId = userStore.user?.id ||
+    // Fallback to localStorage if store doesn't have it
+    (localStorage.getItem('userId') ? parseInt(localStorage.getItem('userId')!) : null);
+
+  if (!userId) return false;
+
+  return userId === item.value.seller.id;
+});
+
 
 const imageUrl = computed(() => {
   const image = imageStore.getImageByItemId(itemId.value);
@@ -35,6 +69,51 @@ const goToItem = (id: number) => {
 const buyItem = (id : number) => {
   router.push(`/payment/${id}`);
 };
+
+// Owner actions
+const archiveItem = async () => {
+  try {
+    console.log('Archiving item:', itemId.value);
+    await archivedItemService.archiveItem(itemId.value);
+    alert('Item archived successfully');
+    // Optionally redirect or refresh
+  } catch (error) {
+    console.error('Error archiving item:', error);
+  }
+};
+
+// Update this function in your script section
+const editItem = () => {
+  // Instead of navigating, show the edit modal with current item
+  currentItem.value = { ...item.value };
+  showEditModal.value = true;
+};
+
+const deleteItem = async () => {
+  if (!confirm('Are you sure you want to delete this item?')) return;
+
+  try {
+    await itemStore.deleteItem(itemId.value);
+    alert('Item deleted successfully');
+    await router.push('/user/posts');
+  } catch (error) {
+    console.error('Error deleting item:', error);
+  }
+};
+
+const handleItemUpdate = async (updatedItem) => {
+  try {
+    await itemService.updateItem(itemId.value, updatedItem);
+    console.log('Item updated successfully' + itemId.value);
+    await itemStore.getItemById(itemId.value);
+    showEditModal.value = false;
+  } catch (error) {
+    console.error('Error updating item:', error);
+    errorMessage.value = error.message || 'Failed to update item';
+  }
+};
+
+
 
 const contactSeller = async () => {
   if (!item.value) return;
@@ -50,6 +129,7 @@ const contactSeller = async () => {
   });
 };
 
+/*
 const toggleBookmark = async () => {
   try {
     isLoading.value = true;
@@ -94,10 +174,9 @@ const toggleBookmark = async () => {
     isLoading.value = false;
   }
 };
-
 // Helper function to save bookmark state to localStorage
 const saveBookmarkStateToLocalStorage = (itemId, isBookmarked, bookmarkId) => {
-  if (!authStore.isLoggedIn) return;
+  if (!authStore.isAuthenticated) return;
 
   // Get existing bookmarks from localStorage
   const bookmarksString = localStorage.getItem('userBookmarks') || '{}';
@@ -113,11 +192,11 @@ const saveBookmarkStateToLocalStorage = (itemId, isBookmarked, bookmarkId) => {
 
   // Save back to localStorage
   localStorage.setItem('userBookmarks', JSON.stringify(bookmarks));
-};
+};*/
 
 // Modified onMounted to check both API and localStorage
 onMounted(async () => {
-  if (authStore.isLoggedIn && itemId.value) {
+  if (authStore.isAuthenticated && itemId.value) {
     try {
       isLoading.value = true;
       console.log("Checking bookmark status for item:", itemId.value);
@@ -165,8 +244,7 @@ onMounted(async () => {
     }
   }
 });
-</script> -->
-
+</script>
 <template>
   <div v-if="item" class="item-view-container">
     <div class="item-layout">
@@ -183,7 +261,7 @@ onMounted(async () => {
           <i class="fas fa-map-marker-alt location-icon"></i> {{item.location.city}}
         </p>
         <p class="item-category">
-          <span class="label">Category:</span> {{ item.seller.id}}
+          <span class="label">Category:</span> {{ item.category.name}}
         </p>
 
         <div class="description-container">
@@ -193,15 +271,30 @@ onMounted(async () => {
 
         <!-- Action Buttons -->
         <div class="buttons">
-          <button class="buy-button" @click="buyItem(itemId)">
-            <i class="fas fa-shopping-cart"></i> Buy Now
-          </button>
-          <button class="message-button" @click="contactSeller">
-            <i class="fas fa-comment-dots"></i> Message Seller
-          </button>
-          <button @click="toggleBookmark" >
-            <i class= "fas fa-bookmark">  </i> Bookmark
-          </button>
+          <template v-if="isCurrentUserOwner">
+            <!-- Owner actions -->
+            <button class="archive-button" @click="archiveItem">
+              <i class="fas fa-archive"></i> Archive
+            </button>
+            <button class="edit-button" @click="editItem">
+              <i class="fas fa-edit"></i> Edit
+            </button>
+            <button class="delete-button" @click="deleteItem">
+              <i class="fas fa-trash"></i> Delete
+            </button>
+          </template>
+          <template v-else-if="!isCurrentUserOwner">
+            <!-- Non-owner actions -->
+            <button class="buy-button">
+              <i class="fas fa-shopping-cart"></i> Buy Now
+            </button>
+            <button class="message-button" @click="contactSeller">
+              <i class="fas fa-comment-dots"></i> Message Seller
+            </button>
+            <button @click="toggleBookmark">
+              <i class="fas fa-bookmark"></i> Bookmark
+            </button>
+          </template>
         </div>
       </div>
     </div>
@@ -211,6 +304,15 @@ onMounted(async () => {
     <div class="loading-spinner"></div>
     <p>Loading item...</p>
   </div>
+
+  <!-- Add this to the template -->
+  <EditItemComponent
+    v-if="showEditModal"
+    :initialItem="currentItem"
+    :errorMessage="errorMessage"
+    @handleSubmit="handleItemUpdate"
+    @cancel="closeEditModal"
+  />
 </template>
 
 <style scoped>

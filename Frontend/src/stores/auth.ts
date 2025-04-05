@@ -1,4 +1,3 @@
-// src/stores/useAuthStore.ts
 import { defineStore } from "pinia";
 import userService from "@/services/user/userService";
 import type { User, AuthResponse } from "@/types/types";
