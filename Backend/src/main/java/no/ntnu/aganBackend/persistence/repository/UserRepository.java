@@ -1,5 +1,4 @@
 package no.ntnu.aganBackend.persistence.repository;
-
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.util.ArrayList;
@@ -11,7 +10,9 @@ import no.ntnu.aganBackend.model.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
@@ -29,6 +30,45 @@ public class UserRepository {
   private static final Logger logger = LoggerFactory.getLogger(UserRepository.class);
   @Autowired
   private JdbcTemplate template;
+  @Autowired
+  private ProfileImageRepository profileImageRepository;
+  private RowMapper<User> userRowMapper = (rs, rowNum) -> new User(
+      rs.getLong("id"),
+      rs.getString("firstname"),
+      rs.getString("lastname"),
+      rs.getString("username"),
+      rs.getString("password"),
+      rs.getString("email"),
+      Role.valueOf(rs.getString("role")),
+      // Add these fields to map the profile picture data
+      rs.getBytes("profile_data"),
+      rs.getString("profile_data_type")
+  );
+
+  /**
+   * Updates the profile picture data for a user.
+   *
+   * @param userId           the ID of the user to update
+   * @param profileData      the binary data of the profile picture
+   * @param profileDataType  the MIME type of the profile picture
+   * @return true if the update was successful, false otherwise
+   */
+  public Boolean updateProfilePictureData(Long userId, byte[] profileData, String profileDataType) {
+    String sql = "UPDATE users SET profile_data = ?, profile_data_type = ? WHERE id = ?";
+    try {
+      int rowsAffected = template.update(sql, profileData, profileDataType, userId);
+      if (rowsAffected > 0) {
+        logger.info("Profile picture data for user with id {} updated!", userId);
+        return true;
+      } else {
+        logger.warn("No user found with id {} to update profile picture data", userId);
+        return false;
+      }
+    } catch (Exception e) {
+      logger.error("Could not update profile picture data for user with id {}: {}", userId, e.getMessage());
+      return false;
+    }
+  }
 
 
 
@@ -76,17 +116,29 @@ public class UserRepository {
   public User findUserById(Long id) {
     String sql = "SELECT * FROM users WHERE id = ?; ";
     try {
-      List<Map<String, Object>> result = template.queryForList(sql, id);
-
-      System.out.println(result.getFirst().get("username").toString());
-
-      logger.info("User with id {} is retrieved!", id);
-      return returnUserByList(result);
+      logger.info("User with id {} is being retrieved!", id);
+      return template.queryForObject(sql, new Object[]{id}, userRowMapper);
     } catch (Exception e) {
       logger.error("Could not find user with id: {}", id);
       return null;
     }
   }
+public Boolean updateProfilePicture(Long userId, Long imageId) {
+    String sql = "UPDATE users SET profile_picture_id = ? WHERE id = ?";
+    try {
+        int rowsAffected = template.update(sql, imageId, userId);
+        if (rowsAffected > 0) {
+            logger.info("Profile picture for user with id {} updated to {}!", userId, imageId);
+            return true;
+        } else {
+            logger.warn("No user found with id {} to update profile picture", userId);
+            return false;
+        }
+    } catch (Exception e) {
+        logger.error("Could not update profile picture for user with id {}: {}", userId, e.getMessage());
+        return false;
+    }
+}
 
   /**
    * Finds a user in the database matching the given username.
@@ -217,9 +269,8 @@ public class UserRepository {
   public User findUserByEmail(String email) {
     String sql = "SELECT * FROM users WHERE email = ?; ";
     try {
-      List<Map<String, Object>> result = template.queryForList(sql, email);
 
-      return returnUserByList(result);
+      return template.queryForObject(sql, new Object[]{email}, userRowMapper);
     } catch (NoSuchElementException ne) {
       logger.error("User with email {} does not exist", email);
     }
@@ -243,18 +294,6 @@ public class UserRepository {
    * @return User the user described in the list
    */
 
-  private User returnUserByList(List<Map<String, Object>> list)  {
-    return new User(
-        Long.parseLong(list.getFirst().get("id").toString()),
-        list.getFirst().get("firstname").toString(),
-        list.getFirst().get("lastname").toString(),
-        list.getFirst().get("username").toString(),
-        list.getFirst().get("password").toString(),
-        list.getFirst().get("email").toString(),
-        Role.valueOf(list.getFirst().get("role").toString())
-    );
-  }
-
   /**
    * Retrieves all users from the database.
    *
@@ -263,23 +302,8 @@ public class UserRepository {
   public List<User> findAllUsers() {
     String sql = "SELECT * FROM users;";
     try {
-      List<Map<String, Object>> rows = template.queryForList(sql);
-      List<User> users = new ArrayList<>();
 
-      for (Map<String, Object> row : rows) {
-        User user = new User(
-            Long.parseLong(row.get("id").toString()),
-            row.get("firstname").toString(),
-            row.get("lastname").toString(),
-            row.get("username").toString(),
-            row.get("password").toString(),
-            row.get("email").toString(),
-            Role.valueOf(row.get("role").toString())
-        );
-        users.add(user);
-      }
-
-      return users;
+      return template.query(sql, userRowMapper);
     } catch (Exception e) {
       logger.error("Error retrieving all users: {}", e.getMessage());
       return new ArrayList<>();

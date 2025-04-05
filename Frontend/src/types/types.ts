@@ -23,6 +23,7 @@ export interface User {
   password: string;
   email: string;
   role?: Role;
+  profilePictureUrl?: String;
 }
 
 export enum Role {
@@ -46,6 +47,7 @@ export interface Item {
 }
 
 export interface Image {
+  id?: number;
   image: File;
   item: Item;
 }
