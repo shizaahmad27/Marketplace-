@@ -21,7 +21,7 @@ const handleClick = () => {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  margin: 0 0.75rem;
+  margin-top: 20px;
   padding: 0.75rem 1rem;
   background: none;
   border: none;

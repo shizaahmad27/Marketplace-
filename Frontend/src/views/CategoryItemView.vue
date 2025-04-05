@@ -20,6 +20,29 @@ const categorySlug = ref(route.params.slug as string);
 const loading = ref(true);
 const error = ref<string | null>(null);
 
+const fetchData = async () => {
+  loading.value = true;
+  error.value = null;
+
+  try {
+    await Promise.all([
+      categoryStore.fetchCategories(),
+      itemStore.fetchItems(),
+      imageStore.fetchImages()
+    ]);
+
+    if (categorySlug.value && !categoryStore.getCategoryBySlug(categorySlug.value)) {
+      error.value = "Category not found.";
+    }
+  } catch (error) {
+    error.value = "Failed to load content. Please try again later.";
+    console.error("Error loading category data:", error);
+  } finally {
+    loading.value = false;
+  }
+}
+
+onMounted(() => fetchData());
 
 watch(() => route.params.slug, (newSlug) => {
   if (newSlug !== categorySlug.value) {
@@ -98,6 +121,10 @@ const goToMapPage = () => {
             <ItemsDisplay
               :items="itemStore.getFullItemsByIds(displayItems.map(item => item.id))"
               :images="imageStore.getItemImagesMap()"
+            />
+            <ItemList
+              :items="displayItems"
+              :defaultItemsPerPage="25"
             />
           </div>
           <div v-else class="no-items">
