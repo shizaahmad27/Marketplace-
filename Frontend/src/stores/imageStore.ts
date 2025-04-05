@@ -1,6 +1,6 @@
 import {defineStore} from 'pinia'
 import type {Image} from '@/types/types'
-import {imageService} from '@/services/item/imageService'
+import {imageService} from '@/services/imageService'
 
 export const useImageStore = defineStore('images', {
   state: () => ({
@@ -9,6 +9,15 @@ export const useImageStore = defineStore('images', {
   actions: {
     async fetchImages() {
       this.images = await imageService.getImage()
+    },
+
+    async getImageById(id: number) {
+      const image = this.images.find(image => image.id === id)
+      if (image) {
+        return image
+      } else {
+        throw new Error(`Image with id ${id} not found`)
+      }
     },
 
     getImageByItemId(itemId: number) {
@@ -29,19 +38,20 @@ export const useImageStore = defineStore('images', {
         throw error
       }
     },
+    async updateProfilePicture(formData: FormData) {
+      try {
+        // The service now returns a filepath string, not an Image object
+        const response = await imageService.updateProfilePicture(formData)
 
-    getItemImagesMap() {
-      const imageMap: Record<number, string> = {};
 
-      if (Array.isArray(this.images)) {
-        this.images.forEach(image => {
-          if (image.item && image.item.id && image.url) {
-            imageMap[image.item.id] = image.url;
-          }
-        });
+        // We're not storing image objects anymore for profile pictures,
+        // just returning the filepath
+        return response
+      } catch (error) {
+        console.error("Error updating profile picture:", error)
+        throw error
       }
-
-      return imageMap;
     }
   }
+
 })

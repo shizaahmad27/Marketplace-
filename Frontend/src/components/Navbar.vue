@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
-import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import NotificationList from './NotificationList.vue';
 import LanguageSelector from './LanguageSelector.vue';
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { notificationService, type Notification } from '@/services/notificationService';
+
 
 defineOptions({
   name: 'Navbar',
@@ -13,14 +15,21 @@ const router = useRouter();
 const { t } = useI18n();
 const isMenuOpen = ref(false);
 const isNotificationsVisible = ref(false);
+const showNotifications = ref(false);
+const notifications = ref<Notification[]>([]);
 
+const fetchNotifications = async () => {
+  try {
+    notifications.value = await notificationService.getNotifications();
+  } catch (error) {
+    console.error('Error fetching notifications:', error);
+  }
+};
 const toggleMenu = () => {
   isMenuOpen.value = !isMenuOpen.value;
 };
 
-const toggleNotifications = () => {
-  isNotificationsVisible.value = !isNotificationsVisible.value;
-};
+
 
 const goToHomePage = () => {
   router.push({ name: 'home' });
@@ -45,6 +54,29 @@ const goToUserProfilePage = () => {
 const goToLoginPage = () => {
   router.push({ name: 'login' });
   isMenuOpen.value = false;
+};
+
+const goToMapPage = () => {
+  router.push({ name: 'map' });
+  isMenuOpen.value = false;
+};
+
+// Poll for notifications
+onMounted(() => {
+  fetchNotifications();
+  const interval = setInterval(fetchNotifications, 60000); // Every minute
+  onBeforeUnmount(() => clearInterval(interval));
+});
+
+const unreadCount = computed(() => {
+  return notifications.value.filter(n => n.unread).length;
+});
+
+const toggleNotifications = () => {
+  showNotifications.value = !showNotifications.value;
+  if (showNotifications.value) {
+    fetchNotifications(); // Refresh when opening
+  }
 };
 </script>
 
@@ -72,10 +104,18 @@ const goToLoginPage = () => {
 
     <!-- Desktop navbar - right side items -->
     <div class="desktop-menu">
-      <button class="nav-button" @click="toggleNotifications">
-        <i class="fas fa-bell"></i>
-        <span class="button-text">{{ t('navbar.notifications') }}</span>
+      <button class="nav-button" @click="goToMapPage">
+        <i class="fas fa-map"></i>
+        <span class="button-text">{{ t('navbar.map') }}</span>
       </button>
+      <button class="notification-button" @click="toggleNotifications">
+        <i class="fas fa-bell"></i>
+        <span v-if="unreadCount > 0" class="notification-badge">{{ unreadCount }}</span>
+      </button>
+      <NotificationList
+        v-if="showNotifications"
+        @close="showNotifications = false"
+      />
       <button
         class="nav-button"
         :class="{ 'active': $route.name === 'new-item' }"
@@ -114,10 +154,14 @@ const goToLoginPage = () => {
 
     <!-- Mobile dropdown menu -->
     <div class="mobile-menu" :class="{ 'menu-open': isMenuOpen }">
-      <button class="nav-button" @click="toggleNotifications">
+      <button class="notification-button" @click="toggleNotifications">
         <i class="fas fa-bell"></i>
-        <span>{{ t('navbar.notifications') }}</span>
+        <span v-if="unreadCount > 0" class="notification-badge">{{ unreadCount }}</span>
       </button>
+      <NotificationList
+        v-if="showNotifications"
+        @close="showNotifications = false"
+      />
       <button class="nav-button" @click="goToNewItemPage">
         <i class="fas fa-plus"></i>
         <span>{{ t('navbar.newPost') }}</span>

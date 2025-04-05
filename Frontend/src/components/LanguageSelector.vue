@@ -1,4 +1,3 @@
-// src/components/LanguageSelector.vue
 <template>
   <div class="language-selector">
     <select v-model="selectedLanguage" @change="changeLanguage">
@@ -18,7 +17,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { loadLanguage } from '../i18n' // Use relative path
+import { loadLanguage } from '../i18n/i18nConfig.js'
 
 const { locale } = useI18n()
 const selectedLanguage = ref(locale.value)

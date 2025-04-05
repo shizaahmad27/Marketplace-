@@ -2,9 +2,13 @@ package no.ntnu.aganBackend.model;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.Builder;
 import lombok.Getter;
@@ -12,7 +16,7 @@ import lombok.Setter;
 
 @Setter
 @Getter
-@Builder
+@Entity
 @Table(name = "item_images")
 public class Image {
     @Id
@@ -37,7 +41,8 @@ public class Image {
     private byte[] data;
 
     @Schema(description = "The item id of the image")
-    @Column(name = "item_id")
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "item_id")
     private Item item;
 
     public Image() {

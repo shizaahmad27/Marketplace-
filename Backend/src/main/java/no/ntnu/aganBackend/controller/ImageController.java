@@ -5,7 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import no.ntnu.aganBackend.model.Image;
-import no.ntnu.aganBackend.service.ItemImageService;
+import no.ntnu.aganBackend.service.ImageService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,9 +21,9 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @Slf4j
 @RequestMapping("/api/images")
-public class ItemImageController {
+public class ImageController {
   @Autowired
-  private ItemImageService itemImageService;
+  private ImageService imageService;
 
   private Logger logger = LoggerFactory.getLogger(ItemController.class);
 
@@ -31,29 +31,40 @@ public class ItemImageController {
   @GetMapping()
   public ResponseEntity<List<Image>> getAllImages() {
     logger.info("Getting all images");
-    List<Image> images = itemImageService.getAllImages();
+    List<Image> images = imageService.getAllImages();
     return ResponseEntity.ok(images);
   }
 
   @Operation(summary = "Add new image", description = "Adds a new image to the database")
   @PostMapping("/add")
-  public ResponseEntity<Long> addImage(@RequestParam("image") MultipartFile image, @RequestParam("item") String itemId) {
+  public ResponseEntity<Long> addImage(@RequestParam("image") MultipartFile image,
+                                       @RequestParam("item") String itemId) {
     Long id = Long.parseLong(itemId);
     logger.info("Adding image to item {}", id);
     try {
-      return ResponseEntity.ok().body(itemImageService.saveImage(image, id).getId());
+      return ResponseEntity.ok().body(imageService.saveImage(image, id).getId());
     } catch (Exception e) {
       logger.error("Failed to add image", e);
       return ResponseEntity.badRequest().body(null);
     }
-//    logger.info("Adding image {}", image.getId());
-//
-//    // Save item first
-//
-//    ItemImage itemImage = itemImageService.saveImage(image);
-//    if (itemImage.getId() != null) {
-//      return ResponseEntity.ok("Image added successfully");
-//    }
-//    return ResponseEntity.badRequest().body("Failed to add image");
+  }
+
+
+  @PostMapping("/profile")
+  public ResponseEntity<String> addProfileImage(@RequestParam("image") MultipartFile image,
+                                                @RequestParam("user") String userId) {
+    Long id = Long.parseLong(userId);
+    logger.info("Adding profile image to user {}", id);
+    try {
+      imageService.addUserProfilePicture(image, id);
+      if (imageService.addUserProfilePicture(image, id)) {
+        logger.info("Profile image added for user ID: {}", id);
+        return ResponseEntity.ok().body("Profile picture updated successfully");
+      }
+      return ResponseEntity.badRequest().body("Failed to update profile picture");
+    } catch (Exception e) {
+      logger.error("Failed to add profile image", e);
+      return ResponseEntity.badRequest().body("Error: " + e.getMessage());
+    }
   }
 }

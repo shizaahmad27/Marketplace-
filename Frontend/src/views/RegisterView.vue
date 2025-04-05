@@ -201,7 +201,7 @@ const submitForm = async () => {
     const result = await authStore.register(user);
     console.log("Registration response:", result); // Debug the actual response
 
-    if (result && (result.message?.includes("success") || result.status === 200)) {
+    if (result && (result.message?.includes("success"))) {
       await handleSuccess();
     } else {
       errorMessage.value = t('auth.register.registrationFailed');

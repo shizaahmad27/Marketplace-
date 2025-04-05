@@ -5,9 +5,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
-import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.model.Image;
-import no.ntnu.aganBackend.service.ItemImageService;
+import no.ntnu.aganBackend.model.Item;
+import no.ntnu.aganBackend.service.ImageService;
 import no.ntnu.aganBackend.service.ItemService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,7 +28,7 @@ public class ItemController {
   @Autowired
   private ItemService itemService;
   @Autowired
-  private ItemImageService itemImageService;
+  private ImageService imageService;
 
   private Logger logger = LoggerFactory.getLogger(ItemController.class);
 
@@ -37,7 +37,7 @@ public class ItemController {
   public ResponseEntity<Map<String, Object>> getAllItems() {
     logger.info("Getting all items");
     List<Item> items = itemService.getAllItems();
-    List<Image> images = itemImageService.getAllImages();
+    List<Image> images = imageService.getAllImages();
     return ResponseEntity.ok(Map.of("items", items)); //, "images", images));
   }
 

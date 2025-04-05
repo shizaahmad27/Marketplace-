@@ -88,6 +88,7 @@ defineOptions({
 
 <style scoped>
 .search-container {
+  margin-top: 10px;
   display: flex;
   align-items: center;
   gap: 0.5rem;
