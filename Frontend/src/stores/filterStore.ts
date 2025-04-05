@@ -7,8 +7,6 @@ import { itemService } from '@/services/item/itemService';
     export const useFilterStore = defineStore('filter', () => {
       const searchFilter = ref('');
       const radioFilter = ref('');
-      const categoriesFilter = ref<string[]>([]);
-      const locationFilter = ref<string[]>([]);
       const filterAddress = ref<{ address: string; range: number }>({
         address: '',
         range: 1,
@@ -44,20 +42,6 @@ import { itemService } from '@/services/item/itemService';
             break;
         }
 
-        // Filter by categories if set
-        if (categoriesFilter.value.length) {
-          filtered = filtered.filter((item) =>
-            categoriesFilter.value.includes(item.category.name)
-          );
-        }
-
-        // Filter by location if set
-        if (locationFilter.value.length) {
-          filtered = filtered.filter((item) =>
-            locationFilter.value.includes(item.location.city)
-          );
-        }
-
         if (filterAddress.value.address.trim() !== '') {
           const filterAddr = filterAddress.value.address.toLowerCase();
           const filterRange = filterAddress.value.range;
@@ -80,11 +64,28 @@ import { itemService } from '@/services/item/itemService';
 
         // Filter using search text
         if (searchFilter.value !== '') {
-          filtered = filtered.filter(
-            (item) =>
-              item.name.toLowerCase().includes(searchFilter.value.toLowerCase()) ||
-              item.briefDescription.toLowerCase().includes(searchFilter.value.toLowerCase())
-          );
+          const searchText = searchFilter.value.toLowerCase();
+          filtered = filtered.filter(item => {
+            const fieldsToSearch = [
+              item.name,
+              item.briefDescription,
+              item.fullDescription,
+              item.status,
+              item.category.name,
+              item.category.description,
+              item.location.address,
+              item.location.city,
+              item.location.country,
+              item.seller.firstname,
+              item.seller.lastname,
+              item.seller.username,
+              item.id.toString(),
+              item.price.toString()
+            ];
+            return fieldsToSearch.some(field =>
+              field && field.toLowerCase().includes(searchText)
+            );
+          });
         }
 
         // Filter by price range if set
@@ -105,8 +106,6 @@ import { itemService } from '@/services/item/itemService';
       return {
         searchFilter,
         radioFilter,
-        categoriesFilter,
-        locationFilter,
         filterAddress,
         minPriceFilter,
         maxPriceFilter,

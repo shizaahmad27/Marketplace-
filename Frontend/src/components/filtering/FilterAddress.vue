@@ -1,8 +1,20 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { ref, watch, onMounted } from 'vue';
+
+const props = defineProps<{
+  addressFilter?: { address: string; range: number }
+}>();
 
 const address = ref('');
 const range = ref(1);
+
+// Initialize from props if provided
+onMounted(() => {
+  if (props.addressFilter) {
+    address.value = props.addressFilter.address;
+    range.value = props.addressFilter.range;
+  }
+});
 
 const emit = defineEmits<{
   (event: "filter", filter: { address: string; range: number }): void;

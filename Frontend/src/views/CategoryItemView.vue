@@ -187,6 +187,7 @@ const goToMapPage = () => {
   margin-bottom: 2rem;
   border-bottom: 1px solid #eee;
   padding-bottom: 1rem;
+  padding-top: 10px;
 }
 
 .category-description {
