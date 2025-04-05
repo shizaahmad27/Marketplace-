@@ -1,14 +1,40 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useImageStore } from '@/stores/imageStore'
+import { computed, ref, watch } from 'vue';
+import { useImageStore } from "@/stores/imageStore";
 import { useRouter } from 'vue-router'
 
-const router = useRouter()
-const imageStore = useImageStore()
+const router = useRouter();
+const imageStore = useImageStore();
 
 const props = defineProps<{
-  items: Array<{ id: number; title: string; price: number }>
-}>()
+  items: Array<{ id: number; title: string; price: number; }>;
+  defaultItemsPerPage?: number;
+}>();
+
+// Pagination state
+const currentPage = ref(1);
+const selectedItemsPerPage = ref(props.defaultItemsPerPage || 25); // Default to 12 items per page
+const itemsPerPage = computed(() => selectedItemsPerPage.value);
+
+// Calculate total pages
+const totalPages = computed(() => Math.ceil(props.items.length / itemsPerPage.value));
+
+// Get current page items
+const paginatedItems = computed(() => {
+  const startIndex = (currentPage.value - 1) * itemsPerPage.value;
+  const endIndex = startIndex + itemsPerPage.value;
+  return props.items.slice(startIndex, endIndex);
+});
+
+// Watch for items changes to reset pagination when data changes
+watch(() => props.items, () => {
+  currentPage.value = 1;
+}, { deep: true });
+
+// Watch for items per page changes and reset to first page
+watch(selectedItemsPerPage, () => {
+  currentPage.value = 1;
+});
 
 const displayImages = computed(() => {
   return props.items.map((item) => {
@@ -39,6 +65,24 @@ const editDisplayCards = () => {
     display.value = 'card'
   }
 }
+
+const nextPage = () => {
+  if (currentPage.value < totalPages.value) {
+    currentPage.value++;
+  }
+}
+
+const prevPage = () => {
+  if (currentPage.value > 1) {
+    currentPage.value--;
+  }
+}
+
+const goToPage = (page: number) => {
+  if (page >= 1 && page <= totalPages.value) {
+    currentPage.value = page;
+  }
+}
 </script>
 
 <template>
@@ -47,7 +91,7 @@ const editDisplayCards = () => {
   </div>
   <div v-if="items.length > 0" class="items-grid">
     <div
-      v-for="item in items"
+      v-for="item in paginatedItems"
       :key="item.id"
       :class="display === 'card' ? 'item-card' : 'item-list-element'"
       @click="goToItem(item.id)"
@@ -74,7 +118,12 @@ const editDisplayCards = () => {
           alt="Base64 Image"
           class="item-image"
         />
-        <img v-else :src="getImage(item.id)?.imageUrl" alt="Product Image" class="item-image" />
+        <img
+          v-else
+          :src="getImage(item.id)?.imageUrl"
+          alt="Product Image"
+          class="item-image"
+        />
       </div>
 
       <!-- Item info -->
@@ -165,6 +214,129 @@ const editDisplayCards = () => {
   font-size: 1rem;
   margin: 4px 0 0 0;
   padding: 0;
+}
+
+/* Pagination Styles */
+.pagination-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 20px;
+  gap: 15px;
+}
+
+.pagination-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+.pagination-button {
+  padding: 8px 12px;
+  background-color: #f5f5f5;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.pagination-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination-button:hover:not(:disabled) {
+  background-color: #e0e0e0;
+}
+
+.page-numbers {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.page-number {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  cursor: pointer;
+  background-color: #f5f5f5;
+}
+
+.page-number.active {
+  background-color: #007bff;
+  color: white;
+  border-color: #007bff;
+}
+
+.page-number:hover:not(.active) {
+  background-color: #e0e0e0;
+}
+
+.pagination-info {
+  text-align: center;
+  font-size: 14px;
+  color: #666;
+}
+
+.items-per-page-selector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.items-per-page-dropdown {
+  padding: 6px 10px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background-color: #f5f5f5;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.items-per-page-dropdown:hover {
+  background-color: #e0e0e0;
+}
+
+.items-per-page-dropdown:focus {
+  outline: none;
+  border-color: #007bff;
+}
+
+/* Responsive adjustments */
+@media (max-width: 600px) {
+  .items-grid {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+
+  .item-title {
+    font-size: 1.2rem;
+  }
+
+  .pagination-container {
+    gap: 10px;
+  }
+
+  .pagination-controls {
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .pagination-info {
+    font-size: 12px;
+  }
+
+  .items-per-page-selector {
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    max-width: 150px;
+  }
 }
 
 .item-card {

@@ -12,6 +12,7 @@ import FilterTable from "@/components/filtering/FilterTable.vue";
 import { useImageStore } from '@/stores/imageStore.ts'
 import { useCategoryStore } from '@/stores/categoryStore.ts'
 
+import SearchForm from "@/components/filtering/SearchForm.vue";
 
 const itemStore = useItemStore()
 const { t } = useI18n();
@@ -32,9 +33,7 @@ const goToMapPage = () => {
 };
 
 const displayItems = computed(() => {
-  const items = computed(() => itemStore.items)
-
-  return items.value.map(item => ({
+  return itemStore.items.map(item => ({
     id: item.id,
     title: item.name,
     price: item.price
@@ -45,13 +44,16 @@ const displayItems = computed(() => {
 <template>
   <div>
     <div class="header-container">
-      <Searchbar />
+      <SearchForm />
       <MapButton @click="goToMapPage" />
     </div>
     <div class="layout-table">
       <Category />
       <div class="item-cell">
-        <ItemList :items=displayItems />
+        <ItemList
+          :items="displayItems"
+          :defaultItemsPerPage="25"
+        />
         <CategoryItemView />
       </div>
     </div>
