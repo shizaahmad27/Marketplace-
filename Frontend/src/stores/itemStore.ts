@@ -8,6 +8,7 @@ export const useItemStore = defineStore('items', {
     items: [] as Item[],
   }),
   actions: {
+
     async fetchItems() {
       this.items = await itemService.getItems()
     },

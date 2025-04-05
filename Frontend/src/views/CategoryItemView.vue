@@ -15,9 +15,8 @@ const categorySlug = ref(route.params.slug as string);
 
 onMounted(async () => {
   try {
-    await categoryStore.fetchCategories();
-    await itemStore.fetchItems();
-    await imageStore.fetchImages();
+    // await itemStore.fetchItems();
+    // await imageStore.fetchImages();
   } catch (error) {
     console.error("Error in onMounted:", error);
   }

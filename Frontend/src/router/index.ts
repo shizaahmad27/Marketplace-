@@ -10,6 +10,7 @@ import ItemView from '@/views/ItemView.vue' // New route for individual item det
 import MapComponent from '@/components/map/MapComponent.vue'
 
 import { useAuthStore } from "@/stores/auth.ts";
+import PaymentView from '@/views/PaymentView.vue'
 
 
 const router = createRouter({
@@ -63,6 +64,11 @@ const router = createRouter({
       path: '/map',
       name : 'map',
       component: MapComponent,
+    },
+    {
+      path: '/payment/:itemId',
+      name: 'payment',
+      component: PaymentView,
     }
   ]
 })
