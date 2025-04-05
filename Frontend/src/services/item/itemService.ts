@@ -16,15 +16,16 @@ class ItemService extends BaseService {
 
     return Array.isArray(response) ? response : [];
   }
-async buyItem(itemId: number): Promise<boolean> {
-  const buyerId = localStorage.getItem('userId');
-  const response = await this.post('buy', {
-    itemId: itemId.toString(),
-    buyerId: buyerId
-  });
-  console.log('Response from buying item:', response);
-  return response;
-}
+
+  async buyItem(itemId: number): Promise<boolean> {
+    const buyerId = localStorage.getItem('userId');
+    const response = await this.post('buy', {
+      itemId: itemId.toString(),
+      buyerId: buyerId
+    });
+    console.log('Response from buying item:', response);
+    return response;
+  }
 
   async addItem(newItem: Omit<Item, 'id'>): Promise<Item> {
     console.log('Adding new item by seller:', newItem.seller.id);
@@ -36,6 +37,13 @@ async buyItem(itemId: number): Promise<boolean> {
   async deleteItem(itemId: number): Promise<void> {
     const response = await this.delete(`delete/${itemId}`);
     console.log('Response from deleting item:', response);
+  }
+
+  async updateItem(itemId: number, updatedItem: Partial<Item>): Promise<Item> {
+    console.log('Updating item with ID:', itemId.id);
+    const response = await this.put(`update/${itemId.id}`, updatedItem);
+    console.log('Response from updating item:', response);
+    return response;
   }
 
   calculateDistance(origin: Location, destination: Location): number {

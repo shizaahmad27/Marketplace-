@@ -104,8 +104,7 @@ const deleteItem = async () => {
 const handleItemUpdate = async (updatedItem) => {
   try {
     await itemService.updateItem(updatedItem);
-    // Refresh the item data after update
-    await itemStore.fetchItemById(itemId.value);
+    await itemStore.getItemById(itemId.value);
     showEditModal.value = false;
   } catch (error) {
     console.error('Error updating item:', error);
