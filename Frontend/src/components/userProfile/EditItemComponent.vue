@@ -9,7 +9,7 @@
         <form @submit.prevent="submitForm">
           <div class="edit-item-container">
             <header>
-              <h2>{{ $t('editItem') }}</h2>
+              <h2>{{ $t('Edit item') }}</h2>
             </header>
 
             <h3>{{ $t('title') }}</h3>
@@ -72,7 +72,7 @@
 <script setup lang="ts">
 import { ref, computed, defineEmits, defineProps, reactive, onMounted } from 'vue';
 import InputComponent from "@/components/input/InputComponent.vue";
-import categoryService from '@/services/category/categoryService';
+import {categoryService} from '@/services/category/categoryService';
 
 interface Category {
   id: number;

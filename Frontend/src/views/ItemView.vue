@@ -9,7 +9,7 @@ import { useUserStore } from '@/stores/userStore';
 import { bookmarkService } from '@/services/bookmark/bookmarkService';
 import {archivedItemService} from "@/services/item/archivedItemService.ts";
 import EditItemComponent from '@/components/userProfile/EditItemComponent.vue';
-import itemService from '@/services/item/itemService';
+import {itemService} from '@/services/item/itemService';
 
 
 const router = useRouter();
