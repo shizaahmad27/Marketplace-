@@ -7,6 +7,10 @@ import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { useUserStore } from '@/stores/userStore';
 import { bookmarkService } from '@/services/bookmark/bookmarkService';
+import {archivedItemService} from "@/services/item/archivedItemService.ts";
+import EditItemComponent from '@/components/userProfile/EditItemComponent.vue';
+import itemService from '@/services/item/itemService';
+
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -15,11 +19,26 @@ const route = useRoute();
 const itemStore = useItemStore();
 const imageStore = useImageStore();
 
+const showEditModal = ref(false);
+const currentItem = ref(null);
+const errorMessage = ref('');
+
 const itemId = computed(() => Number(route.params.id));
 const isBookmarked = ref(bookmarkService.checkBookmarkStatus(itemId.value));
 console.log(isBookmarked)
 const bookmarkId = ref<number | null>(null);
 const isLoading = ref(false);
+
+
+const openEditModal = (item) => {
+  currentItem.value = item;
+  showEditModal.value = true;
+};
+
+const closeEditModal = () => {
+  showEditModal.value = false;
+  errorMessage.value = '';
+};
 
 const item = computed(() => itemStore.getItemById(itemId.value));
 
@@ -54,9 +73,8 @@ const buyItem = (id : number) => {
 // Owner actions
 const archiveItem = async () => {
   try {
-    // This would need to be implemented in your itemService
     console.log('Archiving item:', itemId.value);
-    // After implementation: await itemService.archiveItem(itemId.value);
+    await archivedItemService.archiveItem(itemId.value);
     alert('Item archived successfully');
     // Optionally redirect or refresh
   } catch (error) {
@@ -64,8 +82,11 @@ const archiveItem = async () => {
   }
 };
 
+// Update this function in your script section
 const editItem = () => {
-  router.push(`/item/${itemId.value}/edit`);
+  // Instead of navigating, show the edit modal with current item
+  currentItem.value = { ...item.value };
+  showEditModal.value = true;
 };
 
 const deleteItem = async () => {
@@ -79,6 +100,19 @@ const deleteItem = async () => {
     console.error('Error deleting item:', error);
   }
 };
+
+const handleItemUpdate = async (updatedItem) => {
+  try {
+    await itemService.updateItem(updatedItem);
+    // Refresh the item data after update
+    await itemStore.fetchItemById(itemId.value);
+    showEditModal.value = false;
+  } catch (error) {
+    console.error('Error updating item:', error);
+    errorMessage.value = error.message || 'Failed to update item';
+  }
+};
+
 
 const contactSeller = async () => {
   if (!item.value) return;
@@ -269,6 +303,15 @@ onMounted(async () => {
     <div class="loading-spinner"></div>
     <p>Loading item...</p>
   </div>
+
+  <!-- Add this to the template -->
+  <EditItemComponent
+    v-if="showEditModal"
+    :initialItem="currentItem"
+    :errorMessage="errorMessage"
+    @handleSubmit="handleItemUpdate"
+    @cancel="closeEditModal"
+  />
 </template>
 
 <style scoped>

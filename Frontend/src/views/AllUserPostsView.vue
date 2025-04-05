@@ -150,6 +150,9 @@ async function archiveItem(itemId: number) {
       await filterStore.filterItemsBySellerId(authStore.user.id);
     }
 
+    router.push({ path: '/AllUserPosts' });
+
+
   } catch (error) {
     console.error('Error archiving item:', error);
   }
