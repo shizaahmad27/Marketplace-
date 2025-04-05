@@ -6,8 +6,8 @@ import NewItemView from '@/views/NewItemView.vue'
 import MessageView from '@/views/MessageView.vue'
 import UserProfileView from '@/views/UserProfileView.vue'
 import CategoryItemView from '@/views/CategoryItemView.vue'
-import ItemView from '@/views/ItemView.vue' // New route for individual item details
-import MapComponent from '@/components/map/MapComponent.vue'
+import ItemView from '@/views/ItemView.vue'
+import MapView from '@/views/MapView.vue'
 
 import { useAuthStore } from "@/stores/auth.ts";
 import PaymentView from '@/views/PaymentView.vue'
@@ -21,6 +21,12 @@ const router = createRouter({
       name: 'home',
       component: HomeView,
       meta: { requiresAuth: true },
+    },
+    {
+      path: '/user/posts',
+      name: 'AllUserPosts',
+      component: () => import('@/views/AllUserPostsView.vue'),
+      meta: { requiresAuth: true }
     },
     {
       path: '/new-item',
@@ -63,7 +69,7 @@ const router = createRouter({
     {
       path: '/map',
       name : 'map',
-      component: MapComponent,
+      component: MapView,
     },
     {
       path: '/payment/:itemId',
