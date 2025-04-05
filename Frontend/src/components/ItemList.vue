@@ -134,8 +134,85 @@ const goToPage = (page: number) => {
     </div>
   </div>
 
+  <!-- Pagination Controls -->
+  <div class="pagination-container" v-if="totalPages > 1 || items.length > 0">
+    <div class="items-per-page-selector">
+      <label for="items-per-page">Items per page:</label>
+      <select
+        id="items-per-page"
+        v-model="selectedItemsPerPage"
+        class="items-per-page-dropdown"
+      >
+        <option :value="10">10</option>
+        <option :value="25">25</option>
+        <option :value="50">50</option>
+      </select>
+    </div>
+
+    <div class="pagination-controls" v-if="totalPages > 1">
+      <button
+        @click="prevPage"
+        :disabled="currentPage === 1"
+        class="pagination-button"
+      >
+        Previous
+      </button>
+
+      <div class="page-numbers">
+        <!-- First page -->
+        <button
+          @click="goToPage(1)"
+          class="page-number"
+          :class="{ active: currentPage === 1 }"
+        >
+          1
+        </button>
+
+        <!-- Ellipsis for many pages -->
+        <span v-if="currentPage > 3">...</span>
+
+        <!-- Pages around current page -->
+        <template v-for="page in totalPages" :key="page">
+          <button
+            v-if="page !== 1 && page !== totalPages && page >= currentPage - 1 && page <= currentPage + 1"
+            @click="goToPage(page)"
+            class="page-number"
+            :class="{ active: currentPage === page }"
+          >
+            {{ page }}
+          </button>
+        </template>
+
+        <!-- Ellipsis for many pages -->
+        <span v-if="currentPage < totalPages - 2">...</span>
+
+        <!-- Last page if we have more than 1 page -->
+        <button
+          v-if="totalPages > 1"
+          @click="goToPage(totalPages)"
+          class="page-number"
+          :class="{ active: currentPage === totalPages }"
+        >
+          {{ totalPages }}
+        </button>
+      </div>
+
+      <button
+        @click="nextPage"
+        :disabled="currentPage === totalPages"
+        class="pagination-button"
+      >
+        Next
+      </button>
+    </div>
+
+    <div class="pagination-info" v-if="items.length > 0">
+      Showing {{ (currentPage - 1) * itemsPerPage + 1 }}-{{ Math.min(currentPage * itemsPerPage, items.length) }} of {{ items.length }} items
+    </div>
+  </div>
   <p v-else>No items found in this category.</p>
 </template>
+
 <style scoped>
 .items-grid {
   display: grid;
