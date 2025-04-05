@@ -53,7 +53,7 @@ const getSelectedLabel = () => {
 <template>
   <div class="sorting-filter">
     <div class="dropdown-container">
-      <button @click="toggleDropdown" class="dropdown-button">
+      <button @click="toggleDropdown" class="style-button dropdown-button">
         {{ getSelectedLabel() }}
         <span class="dropdown-arrow">{{ isDropdownOpen ? '▲' : '▼' }}</span>
       </button>
@@ -87,19 +87,15 @@ const getSelectedLabel = () => {
 .dropdown-button {
   background-color: #f5f5f5;
   border: 1px solid #ddd;
-  border-radius: 4px;
-  padding: 8px 12px;
-  font-size: 14px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
   justify-content: space-between;
   min-width: 150px;
-  text-align: left;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+
 }
 
 .dropdown-button:hover {
   background-color: #eaeaea;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
 }
 
 .dropdown-arrow {

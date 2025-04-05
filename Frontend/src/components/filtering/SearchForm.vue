@@ -3,10 +3,13 @@ import { useFilterStore } from '@/stores/filterStore';
 
 const filterStore = useFilterStore();
 
+const emit = defineEmits(['search']);
+
 const search = (e: Event) => {
   const target = e.target as HTMLInputElement;
   if (target) {
     filterStore.searchFilter = target.value;
+    emit('search', target.value);
   }
 };
 </script>

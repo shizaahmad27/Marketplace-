@@ -3,15 +3,22 @@ import FilterRadios from '@/components/filtering/FilterRadios.vue'
 import FilterAddress from '@/components/filtering/FilterAddress.vue'
 import PriceFilter from '@/components/filtering/FilterPrice.vue'
 import SortingFilter from '@/components/filtering/SortingFilter.vue'
+import MapComponent from '@/components/map/MapComponent.vue'
 
 import { computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useItemStore } from '@/stores/itemStore'
 import { useFilterStore } from '@/stores/filterStore'
 import { useImageStore } from '@/stores/imageStore'
 
+const route = useRoute()
 const itemStore = useItemStore()
 const filterStore = useFilterStore()
 const imageStore = useImageStore()
+
+const isMapPage = computed(() => {
+  return route.name === 'map' || route.path.includes('/map')
+})
 
 onMounted(async () => {
   try {
@@ -63,19 +70,29 @@ const displayItems = computed(() => {
     </div>
 
     <div class="filter-section">
-
       <FilterRadios
         :selectedFilter="filterStore.radioFilter"
         @filter="handleRadioFilter" />
-
-      <FilterAddress
-        :addressFilter="filterStore.filterAddress"
-        @filter="handleAddressFilter" />
 
       <PriceFilter
         :minPrice="filterStore.minPriceFilter"
         :maxPrice="filterStore.maxPriceFilter"
         @filter="handlePriceFilter" />
+
+      <FilterAddress
+        :addressFilter="filterStore.filterAddress"
+        @filter="handleAddressFilter" />
+
+      <div class="filter-map-container" v-if="!isMapPage">
+        <h4>Area in map</h4>
+        <div class="mini-map-wrapper">
+          <MapComponent />
+        </div>
+        <div class="map-distance">
+          <span>Distance</span>
+          <span>{{ filterStore.filterAddress.range }} km</span>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -108,6 +125,34 @@ const displayItems = computed(() => {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   width: 100%;
   box-sizing: border-box;
+}
+
+.filter-map-container {
+  margin-top: 0;
+}
+
+.mini-map-wrapper {
+  height: 400px;
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 0.5rem 0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.map-distance {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  color: #666;
+}
+
+h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #333;
 }
 
 @media screen and (max-width: 768px) {
