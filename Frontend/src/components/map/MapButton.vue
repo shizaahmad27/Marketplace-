@@ -10,7 +10,7 @@ const handleClick = () => {
 </script>
 
 <template>
-  <button class="map-button" @click="handleClick">
+  <button class="style-button map-button" @click="handleClick">
     <i class="fas fa-map"></i>
     <span class="button-text">{{t('buttons.map')}}</span>
   </button>
@@ -18,29 +18,12 @@ const handleClick = () => {
 
 <style scoped>
 .map-button {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
   margin-top: 20px;
-  padding: 0.75rem 1rem;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 0.9rem;
-  border-radius: 4px;
-  transition: background-color 0.2s;
+  transition: background-color 0.2s, box-shadow 0.2s;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 .map-button:hover {
-  background-color: rgba(0, 0, 0, 0.05);
-}
-
-.map-button.active {
-  background-color: rgba(0, 0, 0, 0.08);
-  font-weight: 500;
-}
-
-.map-button i {
-  font-size: 1.25rem;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
 }
 </style>

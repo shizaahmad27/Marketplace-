@@ -7,7 +7,6 @@ import {useImageStore} from "@/stores/imageStore";
 import ItemList from '@/components/ItemList.vue';
 import FilterTable from '@/components/filtering/FilterTable.vue';
 import { useFilterStore } from '@/stores/filterStore';
-import ItemsDisplay from '@/components/item/ItemsDisplay.vue';
 import MapButton from '@/components/map/MapButton.vue';
 import SearchForm from '@/components/filtering/SearchForm.vue';
 
@@ -120,16 +119,10 @@ const goToMapPage = () => {
 
         <!-- Right content area with items -->
         <div class="items-area">
-          <h2 class="items-header">Items in this category</h2>
-
           <div v-if="displayItems.length > 0">
             <ItemList
               :items="displayItems"
               :defaultItemsPerPage="10"
-            />
-            <ItemsDisplay
-              :items="itemStore.getFullItemsByIds(displayItems.map(item => item.id))"
-              :images="imageStore.getItemImagesMap()"
             />
           </div>
           <div v-else class="no-items">
@@ -216,11 +209,6 @@ const goToMapPage = () => {
 
 .items-area {
   flex: 1;
-}
-
-.items-header {
-  margin-bottom: 1.5rem;
-  font-size: 1.5rem;
 }
 
 .no-items {

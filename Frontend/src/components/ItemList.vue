@@ -88,11 +88,9 @@ const editDisplayCards = () => {
 </script>
 
 <template>
-  <div class="display-button-container">
-    <button class="display-button" @click="editDisplayCards">
-      <i :class="displayIcon"></i>
-    </button>
-  </div>
+  <button class="style-button display-button" @click="editDisplayCards">
+    <i :class="displayIcon"></i>
+  </button>
   <div v-if="items.length > 0" class="items-grid">
     <div
       v-for="item in paginatedItems"
@@ -218,36 +216,14 @@ const editDisplayCards = () => {
 </template>
 
 <style scoped>
-.display-button-container{
-
-}
 .display-button {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
   margin-top: 20px;
-  padding: 0.75rem 1rem;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 0.9rem;
-  border-radius: 4px;
   transition: background-color 0.2s, box-shadow 0.2s;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 .display-button:hover {
-  background-color: rgba(0, 0, 0, 0.05);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-}
-
-.display-button.active {
-  background-color: rgba(0, 0, 0, 0.08);
-  font-weight: 500;
-}
-
-.display-button i {
-  font-size: 1.25rem;
 }
 
 .items-grid {

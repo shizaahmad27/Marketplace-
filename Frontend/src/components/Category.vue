@@ -6,7 +6,6 @@ import { useRouter } from 'vue-router'
 const categoryStore = useCategoryStore()
 const router = useRouter()
 
-// Hent kategoriene når komponenten monteres
 onMounted(() => {
   categoryStore.fetchCategories()
 })
@@ -23,7 +22,7 @@ const goToCategory = (categorySlug) => {
         v-for="category in categoryStore.categories"
         :key="category.id"
         @click="goToCategory(category.slug)"
-        class="category-button"
+        class="style-button category-button"
       >
         {{ category.name }}
       </button>
@@ -45,16 +44,22 @@ const goToCategory = (categorySlug) => {
 }
 
 .category-button {
-  padding: 10px 20px;
-  border: none;
-  background-color: #007bff;
   color: white;
-  cursor: pointer;
-  border-radius: 5px;
-  transition: background 0.3s;
+  background: #3A6EA5;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 .category-button:hover {
-  background-color: #0056b3;
+  background-color: #2C5882;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.category-button.active {
+  background-color: #3A6EA5;
+  font-weight: 500;
+}
+
+.category-button i {
+  font-size: 1.25rem;
 }
 </style>
