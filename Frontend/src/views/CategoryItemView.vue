@@ -123,6 +123,10 @@ const goToMapPage = () => {
               :items="itemStore.getFullItemsByIds(displayItems.map(item => item.id))"
               :images="imageStore.getItemImagesMap()"
             />
+            <ItemList
+              :items="displayItems"
+              :defaultItemsPerPage="25"
+            />
           </div>
           <div v-else class="no-items">
             <p>No items found matching your criteria.</p>

@@ -23,9 +23,7 @@ const goToMapPage = () => {
 };
 
 const displayItems = computed(() => {
-  const items = computed(() => itemStore.items)
-
-  return items.value.map(item => ({
+  return itemStore.items.map(item => ({
     id: item.id,
     title: item.name,
     price: item.price
@@ -42,7 +40,10 @@ const displayItems = computed(() => {
     <div class="layout-table">
       <Category />
       <div class="item-cell">
-        <ItemList :items=displayItems />
+        <ItemList
+          :items="displayItems"
+          :defaultItemsPerPage="25"
+        />
         <CategoryItemView />
       </div>
     </div>
