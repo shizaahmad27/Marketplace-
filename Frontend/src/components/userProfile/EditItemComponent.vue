@@ -22,11 +22,22 @@
               :validationRules="titleValidationRules"
             />
 
-            <h3>Description</h3>
+            <h3>Brief Description</h3>
             <textarea
-              id="description-field"
-              v-model="item.description"
-              placeholder="Description"
+              id="brief-description-field"
+              v-model="item.briefDescription"
+              placeholder="Brief summary of your item"
+              rows="2"
+              maxlength="150"
+              class="description-input"
+            ></textarea>
+            <small class="char-count">{{ item.briefDescription.length }}/150 characters</small>
+
+            <h3>Full Description</h3>
+            <textarea
+              id="full-description-field"
+              v-model="item.fullDescription"
+              placeholder="Detailed description of your item"
               rows="4"
               class="description-input"
             ></textarea>
@@ -42,17 +53,19 @@
             />
 
             <h3>Category</h3>
-            <select v-model="item.categoryId" class="category-select">
-              <option v-for="category in categories" :key="category.id" :value="category.id">
-                {{ category.name }}
-              </option>
-            </select>
+            <div v-if="isLoadingCategories">Loading categories...</div>
+            <div v-else>
+              <div v-if="currentCategoryName" class="current-category">
+                Current category: <strong>{{ currentCategoryName }}</strong>
+              </div>
+              <select v-model="item.categoryId" class="category-select">
+                <option disabled :value="0">Select a category</option>
+                <option v-for="category in categoriesList" :key="category.id" :value="category.id">
+                  {{ category.name }}
+                </option>
+              </select>
+            </div>
 
-            <h3>Status</h3>
-            <select v-model="item.status" class="status-select">
-              <option value="active">Active</option>
-              <option value="archived">Archived</option>
-            </select>
 
             <div v-if="errorMessage" class="error-message">
               {{ errorMessage }}
@@ -72,21 +85,21 @@
 <script setup lang="ts">
 import { ref, computed, defineEmits, defineProps, reactive, onMounted } from 'vue';
 import InputComponent from "@/components/input/InputComponent.vue";
-// Use the correct service import path that exists in your project
 import {categoryService} from '@/services/category/categoryService';
 
 interface Category {
   id: number;
   name: string;
+  description?: string;
 }
 
 interface ItemProps {
   id: number;
   name: string;
-  description: string;
+  briefDescription: string;
+  fullDescription: string;
   price: string | number;
   categoryId: number;
-  status: string;
 }
 
 interface Props {
@@ -104,31 +117,58 @@ const emit = defineEmits<{
 const item = reactive({
   id: props.initialItem.id,
   name: props.initialItem.name || '',
-  description: props.initialItem.description || '',
+  briefDescription: props.initialItem.briefDescription || '',
+  fullDescription: props.initialItem.fullDescription || '',
   price: props.initialItem.price || '',
-  categoryId: props.initialItem.categoryId || 0,
-  status: props.initialItem.status || 'active',
+  categoryId: Number(props.initialItem.categoryId) || 0
 });
 
 // Local state
 const isModalVisible = ref<boolean>(true);
 const errorMessage = ref<string>(props.errorMessage || '');
-const categories = ref<Category[]>([]);
+const categoriesList = ref<Category[]>([]);
+const isLoadingCategories = ref(true);
 
 // Fetch categories on component mount
 onMounted(async () => {
   try {
-    const response = await categoryService.getAllCategories();
-    categories.value = response.data;
+    isLoadingCategories.value = true;
+    // Direct call to get categories
+    const result = await categoryService.getCategories();
+
+    // Direct assignment to categoriesList
+    if (Array.isArray(result)) {
+      categoriesList.value = result;
+    } else if (result && Array.isArray(result.data)) {
+      categoriesList.value = result.data;
+    } else {
+      console.error('Unexpected categories response format:', result);
+    }
+
+    console.log('Directly accessed categories:', categoriesList.value);
+
+    // Ensure categoryId is a number
+    item.categoryId = Number(item.categoryId);
+
+    isLoadingCategories.value = false;
   } catch (error) {
     console.error('Error fetching categories:', error);
     errorMessage.value = 'Failed to load categories';
+    isLoadingCategories.value = false;
   }
 });
 
 // Validation computed properties with proper type handling
 const isTitleValid = computed(() => {
   return typeof item.name === 'string' && item.name.trim().length > 0;
+});
+
+const isBriefDescriptionValid = computed(() => {
+  return typeof item.briefDescription === 'string' && item.briefDescription.trim().length > 0;
+});
+
+const isFullDescriptionValid = computed(() => {
+  return typeof item.fullDescription === 'string' && item.fullDescription.trim().length > 0;
 });
 
 const isPriceValid = computed(() => {
@@ -159,7 +199,11 @@ const priceValidationRules = {
 };
 
 const canSubmit = computed(() => {
-  return isTitleValid.value && isPriceValid.value && item.categoryId > 0;
+  return isTitleValid.value &&
+    isBriefDescriptionValid.value &&
+    isFullDescriptionValid.value &&
+    isPriceValid.value &&
+    item.categoryId > 0;
 });
 
 // Emit the updated data when form is submitted
@@ -168,10 +212,10 @@ const submitForm = (): void => {
     emit('handleSubmit', {
       id: item.id,
       name: item.name,
-      description: item.description,
+      briefDescription: item.briefDescription,
+      fullDescription: item.fullDescription,
       price: item.price,
-      categoryId: item.categoryId,
-      status: item.status
+      categoryId: item.categoryId
     });
   }
 };
@@ -180,109 +224,114 @@ const cancelForm = (): void => {
   emit('cancel');
 };
 </script>
-
 <style scoped>
-/* CSS styles unchanged */
 .modal-container {
-  width: 40%;
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  background-color: white;
-  padding: 20px;
-  border: none;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  border-radius: 10px;
-  z-index: 1001;
+width: 40%;
+position: fixed;
+top: 50%;
+left: 50%;
+transform: translate(-50%, -50%);
+background-color: white;
+padding: 20px;
+border: none;
+box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+border-radius: 10px;
+z-index: 1001;
 }
 .modal-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
-  z-index: 1000;
+position: fixed;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+background-color: rgba(0, 0, 0, 0.5);
+z-index: 1000;
 }
 .modal-content {
-  display: flex;
-  color: black;
-  flex-direction: column;
-  margin-right: 40px;
+display: flex;
+color: black;
+flex-direction: column;
+margin-right: 40px;
 }
 .description-input {
-  width: 100%;
-  padding: 8px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  margin-bottom: 15px;
-  resize: vertical;
+width: 100%;
+padding: 8px;
+border: 1px solid #ccc;
+border-radius: 4px;
+margin-bottom: 15px;
+resize: vertical;
 }
-.category-select, .status-select {
-  width: 100%;
-  padding: 8px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-  margin-bottom: 15px;
-  background-color: white;
+.char-count {
+text-align: right;
+color: #666;
+font-size: 0.8rem;
+margin-top: -10px;
+margin-bottom: 15px;
+}
+.category-select {
+width: 100%;
+padding: 8px;
+border: 1px solid #ccc;
+border-radius: 4px;
+margin-bottom: 15px;
+background-color: white;
 }
 footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
+display: flex;
+justify-content: flex-end;
+gap: 10px;
 }
 h2, h3 {
-  margin-top: 0;
+margin-top: 0;
 }
 h3 {
-  text-align: center;
-  margin-bottom: 8px;
-  font-weight: normal;
+text-align: center;
+margin-bottom: 8px;
+font-weight: normal;
 }
 h2 {
-  font-weight: 400;
+font-weight: 400;
 }
 .edit-item-container {
-  border: none;
-  border-radius: 4px;
-  padding: 1px;
-  margin-bottom: 3px;
+border: none;
+border-radius: 4px;
+padding: 1px;
+margin-bottom: 3px;
 }
 button[type="submit"] {
-  background-color: #0056b3;
-  color: white;
-  border: none;
-  padding: 10px 20px;
-  border-radius: 5px;
-  cursor: pointer;
+background-color: #0056b3;
+color: white;
+border: none;
+padding: 10px 20px;
+border-radius: 5px;
+cursor: pointer;
 }
 button[type="submit"]:hover {
-  background-color: #003d82;
+background-color: #003d82;
 }
 button[type="submit"]:disabled {
-  background-color: #cccccc;
-  cursor: not-allowed;
+background-color: #cccccc;
+cursor: not-allowed;
 }
 .cancel {
-  background-color: #f0f0f0;
-  color: #000;
-  border: none;
-  padding: 10px 20px;
-  border-radius: 5px;
-  cursor: pointer;
+background-color: #f0f0f0;
+color: #000;
+border: none;
+padding: 10px 20px;
+border-radius: 5px;
+cursor: pointer;
 }
 .cancel:hover {
-  background-color: #e0e0e0;
+background-color: #e0e0e0;
 }
 .error-message {
-  color: #171616;
-  margin-bottom: 12px;
-  font-size: 0.9em;
+color: #171616;
+margin-bottom: 12px;
+font-size: 0.9em;
 }
 @media (max-width: 768px) {
-  .modal-container {
-    width: 80%;
-  }
+.modal-container {
+width: 80%;
+}
 }
 </style>

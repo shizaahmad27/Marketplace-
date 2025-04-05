@@ -260,7 +260,7 @@ onMounted(async () => {
           <i class="fas fa-map-marker-alt location-icon"></i> {{item.location.city}}
         </p>
         <p class="item-category">
-          <span class="label">Category:</span> {{ item.seller.id}}
+          <span class="label">Category:</span> {{ item.category.name}}
         </p>
 
         <div class="description-container">
