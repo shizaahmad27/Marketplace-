@@ -8,6 +8,7 @@ import {useItemStore} from "@/stores/itemStore";
 import ItemList from "@/components/ItemList.vue";
 import CategoryItemView from "@/views/CategoryItemView.vue";
 import MapButton from "@/components/map/MapButton.vue";
+import SearchForm from "@/components/filtering/SearchForm.vue";
 
 const itemStore = useItemStore()
 const { t } = useI18n();
@@ -35,7 +36,7 @@ const displayItems = computed(() => {
 <template>
   <div>
     <div class="header-container">
-      <Searchbar />
+      <SearchForm />
       <MapButton @click="goToMapPage" />
     </div>
     <div class="layout-table">

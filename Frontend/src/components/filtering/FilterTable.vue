@@ -5,7 +5,6 @@ import FilterRadios from '@/components/filtering/FilterRadios.vue'
 import FilterLocation from '@/components/filtering/FilterLocation.vue'
 import FilterAddress from '@/components/filtering/FilterAddress.vue'
 import PriceFilter from '@/components/filtering/FilterPrice.vue'
-import ItemList from '@/components/ItemList.vue'
 
 import { computed, onMounted } from 'vue'
 import { useItemStore } from '@/stores/itemStore'
@@ -28,7 +27,6 @@ onMounted(async () => {
 const handleSearch = (search: string) => {
   filterStore.searchFilter = search
 }
-
 
 const handleRadioFilter = (filter: string) => {
   filterStore.radioFilter = filter
@@ -64,7 +62,6 @@ const displayItems = computed(() => {
 
 <template>
   <div class="filter-container">
-    <SearchForm @search="handleSearch" />
     <div class="filter-section">
       <FilterRadios @filter="handleRadioFilter" />
       <FilterDropdown @filter="handleCheckboxFilter" />
