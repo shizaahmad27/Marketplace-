@@ -28,6 +28,20 @@ export const useImageStore = defineStore('images', {
         console.error("Error adding image:", error)
         throw error
       }
+    },
+
+    getItemImagesMap() {
+      const imageMap: Record<number, string> = {};
+
+      if (Array.isArray(this.images)) {
+        this.images.forEach(image => {
+          if (image.item && image.item.id && image.url) {
+            imageMap[image.item.id] = image.url;
+          }
+        });
+      }
+
+      return imageMap;
     }
   }
 })
