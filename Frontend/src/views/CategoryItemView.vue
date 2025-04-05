@@ -36,7 +36,7 @@ const fetchData = async () => {
       error.value = "Category not found.";
     }
   } catch (error) {
-    error.value = "Failed to load contant. Please try again later.";
+    error.value = "Failed to load content. Please try again later.";
     console.error("Error loading category data:", error);
   } finally {
     loading.value = false;
