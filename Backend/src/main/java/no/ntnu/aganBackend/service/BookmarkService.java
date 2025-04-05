@@ -85,6 +85,6 @@ public class BookmarkService {
    * @return true if the user has bookmarked the item, false otherwise
    */
   public boolean hasUserBookmarkedItem(Long userId, Long itemId) {
-      return bookmarkRepository.existsByUserIdAndItemId(userId, itemId);
+    return bookmarkRepository.findByUserIdAndItemId(userId, itemId);
   }
 }

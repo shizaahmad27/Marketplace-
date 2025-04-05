@@ -7,7 +7,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import no.ntnu.aganBackend.model.Bookmark;
-import no.ntnu.aganBackend.persistence.dto.BookmarkDTO;
 import no.ntnu.aganBackend.service.BookmarkService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,7 +19,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/bookmarks")
@@ -34,19 +32,18 @@ public class BookmarkController {
 
   @Operation(summary = "Create a new bookmark", description = "Creates a bookmark for the specified item")
   @PostMapping("/bookmarkItem")
-  public ResponseEntity<Long> createBookmark(@RequestBody Map<String, Long> payload) {
+  public ResponseEntity<?> toggleBookmark(@RequestBody Map<String, Long> payload) {
+      Long userId = payload.get("userId");
+      Long itemId = payload.get("itemId");
 
-    Long userId = payload.get("userId");
-    Long itemId = payload.get("itemId");
+      if (userId == null || itemId == null) {
+        return ResponseEntity.badRequest().build();
+      }
 
-    if (userId == null || itemId == null) {
-      return ResponseEntity.badRequest().build();
+      LOGGER.info("Creating bookmark for user ID {} and item ID {}", userId, itemId);
+      Long bookmarkId = bookmarkService.createBookmark(userId, itemId);
+      return ResponseEntity.status(HttpStatus.CREATED).body(bookmarkId);
     }
-
-    LOGGER.info("Creating bookmark for user ID {} and item ID {}", userId, itemId);
-    Long bookmarkId = bookmarkService.createBookmark(userId, itemId);
-    return ResponseEntity.status(HttpStatus.CREATED).body(bookmarkId);
-  }
 
   @Operation(summary = "Delete a bookmark", description = "Deletes a bookmark by its ID")
   @DeleteMapping("/{bookmarkId}")
@@ -63,32 +60,27 @@ public class BookmarkController {
 
   @Operation(summary = "Get bookmarks by user ID", description = "Retrieves all bookmarks for a specific user")
   @GetMapping("/user/{userId}")
-  public ResponseEntity<List<BookmarkDTO>> getBookmarksByUserId(@PathVariable Long userId) {
-      LOGGER.info("Fetching bookmarks for user ID {}", userId);
-      List<Bookmark> bookmarks = bookmarkService.getBookmarksByUserId(userId);
-      List<BookmarkDTO> bookmarkDTOs = bookmarks.stream()
-          .map(BookmarkDTO::fromBookmark)
-          .collect(Collectors.toList());
-      return ResponseEntity.ok(bookmarkDTOs);
+  public ResponseEntity<List<Bookmark>> getBookmarksByUserId(@PathVariable Long userId) {
+    LOGGER.info("Fetching bookmarks for user ID {}", userId);
+    List<Bookmark> bookmarks = bookmarkService.getBookmarksByUserId(userId);
+    return ResponseEntity.ok(bookmarks);
   }
 
   @Operation(summary = "Get current user's bookmarks", description = "Retrieves all bookmarks for the authenticated user")
-  @GetMapping("/user")
-  public ResponseEntity<List<BookmarkDTO>> getCurrentUserBookmarks() {
-      Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-      String email = authentication.getName();
+  @GetMapping("/userBookmarks")
+  public ResponseEntity<List<Bookmark>> getCurrentUserBookmarks() {
+    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    String email = authentication.getName();
 
-      LOGGER.info("Fetching bookmarks for authenticated user with email {}", email);
-      List<Bookmark> bookmarks = bookmarkService.getBookmarksByUserEmail(email);
-      List<BookmarkDTO> bookmarkDTOs = bookmarks.stream()
-          .map(BookmarkDTO::fromBookmark)
-          .collect(Collectors.toList());
-      return ResponseEntity.ok(bookmarkDTOs);
+    LOGGER.info("Fetching bookmarks for authenticated user with email {}", email);
+    List<Bookmark> bookmarks = bookmarkService.getBookmarksByUserEmail(email);
+    return ResponseEntity.ok(bookmarks);
   }
 
   @Operation(summary = "Check if user has bookmarked an item", description = "Checks if a user has bookmarked a specific item")
   @GetMapping("/checkBookmarkStatus")
-  public boolean checkBookmarkStatus(@RequestParam Long itemId, @RequestParam Long userId) {
+
+ public boolean checkBookmarkStatus(@RequestParam Long itemId, @RequestParam Long userId) {
       return bookmarkService.hasUserBookmarkedItem(userId, itemId);
   }
 

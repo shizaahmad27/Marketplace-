@@ -1,19 +1,24 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useItemStore } from '@/stores/itemStore';
 import { useImageStore } from '@/stores/imageStore';
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
+import { useUserStore } from '@/stores/userStore';
 import { bookmarkService } from '@/services/bookmark/bookmarkService';
 
 const router = useRouter();
 const authStore = useAuthStore();
+const userStore = useUserStore();
 const route = useRoute();
 const itemStore = useItemStore();
 const imageStore = useImageStore();
 
 const itemId = computed(() => Number(route.params.id));
+const isBookmarked = ref(bookmarkService.checkBookmarkStatus(itemId.value));
+const bookmarkId = ref<number | null>(null);
+const isLoading = ref(false);
 
 const item = computed(() => itemStore.getItemById(itemId.value));
 
@@ -22,7 +27,6 @@ const imageUrl = computed(() => {
   return image ? `data:${image.fileType};base64,${image.data}` : '/placeholder-image.jpg';
 });
 
-
 const goToItem = (id: number) => {
   router.push(`/item/${id}`);
 };
@@ -30,7 +34,7 @@ const goToItem = (id: number) => {
 const contactSeller = async () => {
   if (!item.value) return;
 
-  const sellerId = item.value.seller.id; // Make sure property name matches your model
+  const sellerId = item.value.seller.id;
 
   router.push({
     path: '/message',
@@ -41,22 +45,123 @@ const contactSeller = async () => {
   });
 };
 
-const bookmarkItem = async () => {
-  if (!item.value) return;
-
-  const userId = authStore.userId;
-  const itemIdValue = itemId.value;
-
+// Ensure the bookmark state is stored and retrieved correctly
+const toggleBookmark = async () => {
   try {
-    await bookmarkService.bookmarkItem(userId, itemIdValue);
-    alert('Item bookmarked successfully!');
+    isLoading.value = true;
+    console.log("Toggle bookmark for item:", itemId.value);
+
+    if (isBookmarked.value) {
+      // Remove bookmark
+      if (bookmarkId.value) {
+        console.log("Removing bookmark with ID:", bookmarkId.value);
+        await bookmarkService.unbookmarkItem(bookmarkId.value);
+        isBookmarked.value = false;
+        bookmarkId.value = null;
+
+        // Update localStorage to reflect the unbookmarked state
+        saveBookmarkStateToLocalStorage(itemId.value, false, null);
+      }
+    } else {
+      // Add bookmark
+      console.log("Adding bookmark for item:", itemId.value);
+      // Check if userId is in localStorage
+      const storedUserId = localStorage.getItem('userId');
+      console.log("User ID from localStorage:", storedUserId);
+
+      // Use user ID from store if available, otherwise fallback to localStorage
+      const userId = userStore.user?.id || (storedUserId ? parseInt(storedUserId) : null);
+
+      if (!userId) {
+        throw new Error("User ID not available. Please log in again.");
+      }
+
+      console.log("Using user ID for bookmark:", userId);
+      bookmarkId.value = await bookmarkService.bookmarkItem(itemId.value);
+      isBookmarked.value = true;
+
+      // Save the bookmark state to localStorage
+      saveBookmarkStateToLocalStorage(itemId.value, true, bookmarkId.value);
+    }
   } catch (error) {
-    console.error('Error bookmarking item:', error);
-    alert('Failed to bookmark the item.');
+    console.error('Error toggling bookmark:', error);
+    // Show error message to user
+  } finally {
+    isLoading.value = false;
   }
 };
 
-</script>
+// Helper function to save bookmark state to localStorage
+const saveBookmarkStateToLocalStorage = (itemId, isBookmarked, bookmarkId) => {
+  if (!authStore.isLoggedIn) return;
+
+  // Get existing bookmarks from localStorage
+  const bookmarksString = localStorage.getItem('userBookmarks') || '{}';
+  const bookmarks = JSON.parse(bookmarksString);
+
+  // Update the specific item's bookmark state
+  if (isBookmarked) {
+    bookmarks[itemId] = { isBookmarked, bookmarkId };
+  } else {
+    // Remove the bookmark entry if it's unbookmarked
+    delete bookmarks[itemId];
+  }
+
+  // Save back to localStorage
+  localStorage.setItem('userBookmarks', JSON.stringify(bookmarks));
+};
+
+// Modified onMounted to check both API and localStorage
+onMounted(async () => {
+  if (authStore.isLoggedIn && itemId.value) {
+    try {
+      isLoading.value = true;
+      console.log("Checking bookmark status for item:", itemId.value);
+
+      // First check localStorage for faster initial state
+      const bookmarksString = localStorage.getItem('userBookmarks') || '{}';
+      const bookmarks = JSON.parse(bookmarksString);
+      const savedBookmark = bookmarks[itemId.value];
+
+      if (savedBookmark) {
+        isBookmarked.value = savedBookmark.isBookmarked;
+        bookmarkId.value = savedBookmark.bookmarkId;
+        console.log("Retrieved bookmark state from localStorage:", isBookmarked.value);
+      }
+
+      // Then verify with the server (source of truth)
+      const serverBookmarkStatus = await bookmarkService.checkBookmarkStatus(itemId.value);
+      console.log("Server says item is bookmarked:", serverBookmarkStatus);
+
+      // If there's a mismatch or no localStorage data, update from server
+      if (isBookmarked.value !== serverBookmarkStatus) {
+        isBookmarked.value = serverBookmarkStatus;
+
+        // If it's bookmarked according to server, we should also fetch the bookmarkId
+        if (serverBookmarkStatus) {
+          const userBookmarks = await bookmarkService.getCurrentUserBookmarks();
+          console.log("User bookmarks:", userBookmarks);
+          const bookmark = userBookmarks.find(b => b.item.id === itemId.value);
+          if (bookmark) {
+            bookmarkId.value = bookmark.id;
+            console.log("Found bookmark ID:", bookmarkId.value);
+
+            // Update localStorage with correct data from server
+            saveBookmarkStateToLocalStorage(itemId.value, true, bookmark.id);
+          }
+        } else {
+          // If server says it's not bookmarked but localStorage says it is, fix localStorage
+          saveBookmarkStateToLocalStorage(itemId.value, false, null);
+        }
+      }
+    } catch (error) {
+      console.error('Error checking bookmark status:', error);
+    } finally {
+      isLoading.value = false;
+    }
+  }
+});
+</script> -->
 
 <template>
   <div v-if="item" class="item-view-container">
@@ -90,8 +195,13 @@ const bookmarkItem = async () => {
           <button class="message-button" @click="contactSeller">
             <i class="fas fa-comment-dots"></i> Message Seller
           </button>
-          <button class="bookmark-button" @click="bookmarkItem">
-            <i class="fas fa-bookmark"></i> Bookmark
+          <button
+            @click="toggleBookmark"
+            :disabled="isLoading"
+            :class="{ 'bg-blue-500 text-white': isBookmarked, 'bg-gray-200': !isBookmarked }"
+          >
+            {{ isBookmarked ? 'Bookmarked' : 'Bookmark' }}
+            <span v-if="isLoading">...</span>
           </button>
         </div>
       </div>

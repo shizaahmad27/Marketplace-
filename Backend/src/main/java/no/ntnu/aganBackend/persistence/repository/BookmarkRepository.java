@@ -38,6 +38,12 @@ public class BookmarkRepository {
 
   public Long addBookmark(Bookmark bookmark) {
 
+    if (findByUserIdAndItemId(bookmark.getUser().getId(), bookmark.getItem().getId())) {
+      LOGGER.info("Bookmark already exists for user {} and item {}",
+              bookmark.getUser().getId(), bookmark.getItem().getId());
+      return bookmark.getId();
+    }
+
     String sql = "INSERT INTO bookmarks (user_id, item_id) VALUES (?, ?)";
     KeyHolder keyHolder = new GeneratedKeyHolder();
     template.update(connection -> {
@@ -73,13 +79,13 @@ public class BookmarkRepository {
     return template.query(sql, new Object[]{userId}, createBookmarkRowMapper());
   }
 
-
-  public boolean existsByUserIdAndItemId(Long userId, Long itemId) {
+  public boolean findByUserIdAndItemId(Long userId, Long itemId) {
     String sql = "SELECT COUNT(*) FROM bookmarks WHERE user_id = ? AND item_id = ?";
     Integer count = template.queryForObject(sql, Integer.class, userId, itemId);
     System.out.println("SQL: " + count);
     return count != null && count > 0;
 }
+
   /**
    * Returns a list of bookmarks belonging to a user with the given email address.
    *
