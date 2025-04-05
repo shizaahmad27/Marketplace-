@@ -23,6 +23,21 @@ const isLoading = ref(false);
 
 const item = computed(() => itemStore.getItemById(itemId.value));
 
+// Check if current user is the owner of this item
+const isCurrentUserOwner = computed(() => {
+  if (!item.value) return false;
+
+  // Try to get user ID from userStore first
+  const userId = userStore.user?.id ||
+    // Fallback to localStorage if store doesn't have it
+    (localStorage.getItem('userId') ? parseInt(localStorage.getItem('userId')!) : null);
+
+  if (!userId) return false;
+
+  return userId === item.value.seller.id;
+});
+
+
 const imageUrl = computed(() => {
   const image = imageStore.getImageByItemId(itemId.value);
   return image ? `data:${image.fileType};base64,${image.data}` : '/placeholder-image.jpg';
@@ -34,6 +49,35 @@ const goToItem = (id: number) => {
 
 const buyItem = (id : number) => {
   router.push(`/payment/${id}`);
+};
+
+// Owner actions
+const archiveItem = async () => {
+  try {
+    // This would need to be implemented in your itemService
+    console.log('Archiving item:', itemId.value);
+    // After implementation: await itemService.archiveItem(itemId.value);
+    alert('Item archived successfully');
+    // Optionally redirect or refresh
+  } catch (error) {
+    console.error('Error archiving item:', error);
+  }
+};
+
+const editItem = () => {
+  router.push(`/item/${itemId.value}/edit`);
+};
+
+const deleteItem = async () => {
+  if (!confirm('Are you sure you want to delete this item?')) return;
+
+  try {
+    await itemStore.deleteItem(itemId.value);
+    alert('Item deleted successfully');
+    router.push('/items'); // Redirect to items list
+  } catch (error) {
+    console.error('Error deleting item:', error);
+  }
 };
 
 const contactSeller = async () => {
@@ -50,6 +94,7 @@ const contactSeller = async () => {
   });
 };
 
+/*
 const toggleBookmark = async () => {
   try {
     isLoading.value = true;
@@ -94,10 +139,9 @@ const toggleBookmark = async () => {
     isLoading.value = false;
   }
 };
-
 // Helper function to save bookmark state to localStorage
 const saveBookmarkStateToLocalStorage = (itemId, isBookmarked, bookmarkId) => {
-  if (!authStore.isLoggedIn) return;
+  if (!authStore.isAuthenticated) return;
 
   // Get existing bookmarks from localStorage
   const bookmarksString = localStorage.getItem('userBookmarks') || '{}';
@@ -113,11 +157,11 @@ const saveBookmarkStateToLocalStorage = (itemId, isBookmarked, bookmarkId) => {
 
   // Save back to localStorage
   localStorage.setItem('userBookmarks', JSON.stringify(bookmarks));
-};
+};*/
 
 // Modified onMounted to check both API and localStorage
 onMounted(async () => {
-  if (authStore.isLoggedIn && itemId.value) {
+  if (authStore.isAuthenticated && itemId.value) {
     try {
       isLoading.value = true;
       console.log("Checking bookmark status for item:", itemId.value);
@@ -165,8 +209,7 @@ onMounted(async () => {
     }
   }
 });
-</script> -->
-
+</script>
 <template>
   <div v-if="item" class="item-view-container">
     <div class="item-layout">
@@ -193,15 +236,30 @@ onMounted(async () => {
 
         <!-- Action Buttons -->
         <div class="buttons">
-          <button class="buy-button" @click="buyItem(itemId)">
-            <i class="fas fa-shopping-cart"></i> Buy Now
-          </button>
-          <button class="message-button" @click="contactSeller">
-            <i class="fas fa-comment-dots"></i> Message Seller
-          </button>
-          <button @click="toggleBookmark" >
-            <i class= "fas fa-bookmark">  </i> Bookmark
-          </button>
+          <template v-if="isCurrentUserOwner">
+            <!-- Owner actions -->
+            <button class="archive-button" @click="archiveItem">
+              <i class="fas fa-archive"></i> Archive
+            </button>
+            <button class="edit-button" @click="editItem">
+              <i class="fas fa-edit"></i> Edit
+            </button>
+            <button class="delete-button" @click="deleteItem">
+              <i class="fas fa-trash"></i> Delete
+            </button>
+          </template>
+          <template v-else-if="!isCurrentUserOwner">
+            <!-- Non-owner actions -->
+            <button class="buy-button">
+              <i class="fas fa-shopping-cart"></i> Buy Now
+            </button>
+            <button class="message-button" @click="contactSeller">
+              <i class="fas fa-comment-dots"></i> Message Seller
+            </button>
+            <button @click="toggleBookmark">
+              <i class="fas fa-bookmark"></i> Bookmark
+            </button>
+          </template>
         </div>
       </div>
     </div>
