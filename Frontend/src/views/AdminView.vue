@@ -7,6 +7,7 @@ import type { Category } from "@/types/types";
 
 const categoryStore = useCategoryStore();
 const itemStore = useItemStore();
+const userStore = useUserStore();
 
 // Category fields
 const categoryName = ref('');
@@ -21,13 +22,9 @@ const categoryError = ref('');
 // Categories list
 const categories = computed(() => categoryStore.categories);
 const items = computed(() => itemStore.items);
-const users = computed(() => userStore.users);
+const users = computed(() => userStore.user);
 
 onMounted(() => {
-  if (users.value.length === 0) {
-    userStore.fetchUserData()
-  }
-
   // Load categories if not already loaded
   if (categories.value.length === 0) {
     categoryStore.fetchCategories()
