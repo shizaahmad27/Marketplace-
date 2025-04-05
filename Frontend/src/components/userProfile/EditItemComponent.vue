@@ -9,49 +9,49 @@
         <form @submit.prevent="submitForm">
           <div class="edit-item-container">
             <header>
-              <h2>{{ $t('Edit item') }}</h2>
+              <h2>Edit Item</h2>
             </header>
 
-            <h3>{{ $t('title') }}</h3>
+            <h3>Title</h3>
             <InputComponent
               field-id="title-field"
-              :placeholder="$t('title')"
+              placeholder="Title"
               v-model="item.name"
               :isPassword="false"
               :isValid="isTitleValid"
               :validationRules="titleValidationRules"
             />
 
-            <h3>{{ $t('description') }}</h3>
+            <h3>Description</h3>
             <textarea
               id="description-field"
               v-model="item.description"
-              :placeholder="$t('description')"
+              placeholder="Description"
               rows="4"
               class="description-input"
             ></textarea>
 
-            <h3>{{ $t('price') }}</h3>
+            <h3>Price</h3>
             <InputComponent
               field-id="price-field"
-              :placeholder="$t('price')"
+              placeholder="Price"
               v-model="item.price"
               :isPassword="false"
               :isValid="isPriceValid"
               :validationRules="priceValidationRules"
             />
 
-            <h3>{{ $t('category') }}</h3>
+            <h3>Category</h3>
             <select v-model="item.categoryId" class="category-select">
               <option v-for="category in categories" :key="category.id" :value="category.id">
                 {{ category.name }}
               </option>
             </select>
 
-            <h3>{{ $t('status') }}</h3>
+            <h3>Status</h3>
             <select v-model="item.status" class="status-select">
-              <option value="active">{{ $t('active') }}</option>
-              <option value="archived">{{ $t('archived') }}</option>
+              <option value="active">Active</option>
+              <option value="archived">Archived</option>
             </select>
 
             <div v-if="errorMessage" class="error-message">
@@ -59,8 +59,8 @@
             </div>
 
             <footer>
-              <button type="submit" :disabled="!canSubmit">{{ $t('save') }}</button>
-              <button type="button" @click="cancelForm" class="cancel">{{ $t('close') }}</button>
+              <button type="submit" :disabled="!canSubmit">Save</button>
+              <button type="button" @click="cancelForm" class="cancel">Close</button>
             </footer>
           </div>
         </form>
@@ -72,6 +72,7 @@
 <script setup lang="ts">
 import { ref, computed, defineEmits, defineProps, reactive, onMounted } from 'vue';
 import InputComponent from "@/components/input/InputComponent.vue";
+// Use the correct service import path that exists in your project
 import {categoryService} from '@/services/category/categoryService';
 
 interface Category {
@@ -102,10 +103,10 @@ const emit = defineEmits<{
 // Reactive item data initialized from props
 const item = reactive({
   id: props.initialItem.id,
-  name: props.initialItem.name,
+  name: props.initialItem.name || '',
   description: props.initialItem.description || '',
-  price: props.initialItem.price,
-  categoryId: props.initialItem.categoryId,
+  price: props.initialItem.price || '',
+  categoryId: props.initialItem.categoryId || 0,
   status: props.initialItem.status || 'active',
 });
 
@@ -125,28 +126,34 @@ onMounted(async () => {
   }
 });
 
-// Validation computed properties
-const isTitleValid = computed(() => item.name.trim().length > 0);
+// Validation computed properties with proper type handling
+const isTitleValid = computed(() => {
+  return typeof item.name === 'string' && item.name.trim().length > 0;
+});
+
 const isPriceValid = computed(() => {
-  const priceValue = parseFloat(item.price.toString());
+  const priceValue = parseFloat(String(item.price));
   return !isNaN(priceValue) && priceValue > 0;
 });
 
-// Validation rules
+// Validation rules with proper type handling
 const titleValidationRules = {
   required: {
-    validator: (value: string) => value.trim() !== '',
+    validator: (value: any) => typeof value === 'string' && value.trim() !== '',
     message: 'Title is required.',
   }
 };
 
 const priceValidationRules = {
   required: {
-    validator: (value: string) => value.trim() !== '',
+    validator: (value: any) => value !== null && value !== undefined && String(value).length > 0,
     message: 'Price is required.',
   },
   isNumber: {
-    validator: (value: string) => !isNaN(parseFloat(value)) && parseFloat(value) > 0,
+    validator: (value: any) => {
+      const num = parseFloat(String(value));
+      return !isNaN(num) && num > 0;
+    },
     message: 'Price must be a positive number.',
   }
 };
@@ -175,6 +182,7 @@ const cancelForm = (): void => {
 </script>
 
 <style scoped>
+/* CSS styles unchanged */
 .modal-container {
   width: 40%;
   position: fixed;
