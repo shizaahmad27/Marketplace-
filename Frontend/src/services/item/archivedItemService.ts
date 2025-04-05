@@ -1,5 +1,7 @@
 import BaseService from "../baseService";
 import type { Item, Location } from "@/types/types";
+import {useRouter} from "vue-router";
+const router = useRouter()
 
 class ArchivedItemService extends BaseService {
   constructor() {
@@ -9,7 +11,7 @@ class ArchivedItemService extends BaseService {
  async archiveItem(itemId: number): Promise<string> {
     const response = await this.post(`items/${itemId}`, {});
     console.log('Response from archiving item:', response);
-    return response;
+   return response;
   }
 
   async unarchiveItem(itemId: number): Promise<string> {

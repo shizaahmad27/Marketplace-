@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+
+import jakarta.transaction.Transactional;
 import no.ntnu.aganBackend.model.Category;
 import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.model.Location;
@@ -76,7 +78,6 @@ public class ItemRepository {
     /**
      * Buy item boolean.
      *
-     * @param item the item
      * @return the boolean
      */
     public boolean buyItem(Long itemId, Long buyerId) {
@@ -92,10 +93,28 @@ public class ItemRepository {
    * @param itemId the item id
    * @return the boolean
    */
-  public boolean deleteItemById(Long itemId) {
-    String sql = "DELETE FROM items WHERE id = ?";
-    int rowsAffected = template.update(sql, itemId);
-    return rowsAffected > 0;
+  @Transactional
+  public boolean deleteItemAndChildRecords(Long itemId) {
+    // Delete child records first
+    String deleteBookmarksSql = "DELETE FROM bookmarks WHERE item_id = ?";
+    int bookmarksDeleted = template.update(deleteBookmarksSql, itemId);
+
+
+    //images
+    String deleteImagesSql = "DELETE FROM images WHERE item_id = ?";
+    int imagesDeleted = template.update(deleteImagesSql, itemId);
+
+
+    // Optionally, log or handle the number of deleted bookmarks
+    logger.info("Deleted {} bookmarks for item ID: {}", bookmarksDeleted, itemId);
+    logger.info("Deleted {} images for item ID: {}", imagesDeleted, itemId);
+
+
+    // Now delete the item itself
+    String deleteItemSql = "DELETE FROM items WHERE id = ?";
+    int itemDeleted = template.update(deleteItemSql, itemId);
+
+    return itemDeleted > 0;
   }
 
   /**
@@ -119,11 +138,6 @@ public class ItemRepository {
       Double price =
           item.getPrice() != null ? item.getPrice() : (Double) existingItemData.get("price");
 
-      // Handle status with default to existing value
-      Status status = item.getStatus() != null ? item.getStatus() :
-          (existingItemData.get("status") != null ?
-              Status.valueOf((String) existingItemData.get("status")) :
-              Status.AVAILABLE);
 
       Long categoryId = (item.getCategory() != null && item.getCategory().getId() != null) ?
           item.getCategory().getId() : ((Number) existingItemData.get("category_id")).longValue();
@@ -153,14 +167,15 @@ public class ItemRepository {
       // Execute update with merged data
       String updateSql =
           "UPDATE items SET name = ?, brief_description = ?, full_description = ?, price = ?, " +
-              "status = ?, category_id = ?, location_id = ?, seller_id = ?, buyer_id = ? " +
+              "category_id = ?, location_id = ?, seller_id = ?, buyer_id = ? " +
               "WHERE id = ?";
 //              "archived = ?, archived_date = ? WHERE id = ?";
 
       int rowsAffected = template.update(updateSql,
-          name, briefDesc, fullDesc, price, status.toString(),
-          categoryId, locationId, sellerId, buyerId,
-          archived, archivedDate, item.getId());
+              name, briefDesc, fullDesc, price,
+              categoryId, locationId, sellerId, buyerId,
+              item.getId());
+
 
       logger.info("Updated item with ID: {}", item.getId());
       return rowsAffected > 0;
