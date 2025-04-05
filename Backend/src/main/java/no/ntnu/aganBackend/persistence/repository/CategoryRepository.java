@@ -57,4 +57,32 @@ public class CategoryRepository {
       return null;
     }
   }
+  public boolean addCategory(Category category) {
+    String sql = "INSERT INTO categories (name, description) VALUES (?, ?);";
+    try {
+      template.update(sql, category.getName(), category.getDescription());
+      logger.info("Category added: {}", category.getName());
+      return true;
+    } catch (Exception e) {
+      logger.error("Could not add category: {}", category.getName(), e);
+      return false;
+    }
+  }
+
+  public boolean deleteCategoryById(Long id) {
+    String sql = "DELETE FROM categories WHERE id = ?;";
+    try {
+      int rowsAffected = template.update(sql, id);
+      if (rowsAffected > 0) {
+        logger.info("Category with id {} deleted", id);
+        return true;
+      } else {
+        logger.warn("No category found to delete with id {}", id);
+        return false;
+      }
+    } catch (Exception e) {
+      logger.error("Could not delete category with id: {}", id, e);
+      return false;
+    }
+  }
 }

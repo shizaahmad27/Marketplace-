@@ -22,4 +22,7 @@ public class CategoryService {
   public Category getCategoryById(Long id) {
     return categoryRepository.findCategoryById(id);
   }
+  public boolean addCategory(Category category) { return categoryRepository.addCategory(category); }
+
+  public boolean deleteCategory(Long id) { return categoryRepository.deleteCategoryById(id); }
 }

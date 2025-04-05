@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 
 @Tag(name = "Item", description = "Endpoints for managing items")
 @RestController
@@ -69,15 +71,15 @@ public class ItemController {
 //    return ResponseEntity.badRequest().body("Failed to update item");
 //  }
 //
-//  @Operation(summary = "Delete an item", description = "Deletes an item by its ID")
-//  @DeleteMapping("/{id}")
-//  public ResponseEntity<String> deleteItem(@PathVariable("id") Long id) {
-//    boolean success = itemService.deleteItem(id);
-//    if (success) {
-//      return ResponseEntity.ok("Item deleted successfully");
-//    }
-//    return ResponseEntity.badRequest().body("Failed to delete item");
-//  }
+@Operation(summary = "Delete an item", description = "Deletes an item by its ID")
+  @DeleteMapping("/{id}")
+  public ResponseEntity<String> deleteItem(@PathVariable("id") Long id) {
+    boolean success = itemService.deleteItem(id);
+    if (success) {
+      return ResponseEntity.ok("Item deleted successfully");
+    }
+    return ResponseEntity.badRequest().body("Failed to delete item");
+  }
 //
 //  @Operation(summary = "Mark an item as sold", description = "Marks an item as sold by setting a buyer")
 //  @PostMapping("/{id}/markSold")
