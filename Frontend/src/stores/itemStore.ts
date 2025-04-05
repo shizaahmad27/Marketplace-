@@ -33,6 +33,14 @@ export const useItemStore = defineStore('items', {
       const response = await itemService.addItem(newItem);
       console.log('Response from adding item:', response);
       return response;
+    },
+
+    getFullItemsByIds(ids: number[]) {
+      if (!Array.isArray(this.items)) {
+        console.warn('Items is not an array when filtering by IDs');
+        return [];
+      }
+      return this.items.filter(item => ids.includes(item.id));
     }
   }
 })
