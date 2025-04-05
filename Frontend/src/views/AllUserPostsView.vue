@@ -106,6 +106,37 @@ const formattedActiveItems = computed(() => {
     }))
 })
 
+const formattedArchivedItems = computed(() => {
+  return userPostedItems.value
+    .filter((item) => item.status === 'archived')
+    .map((item) => ({
+      id: item.id,
+      title: item.name,
+      price: item.price,
+      status: 'archived',
+      actions: [
+        {
+          icon: 'fas fa-box-open', // Icon for unarchive
+          label: 'Unarchive',
+          class: 'unarchive-btn',
+          onClick: () => unarchiveItem(item.id),
+        },
+      ],
+    }))
+})
+
+const formattedSoldItems = computed(() => {
+  return userPostedItems.value
+    .filter((item) => item.status === 'sold')
+    .map((item) => ({
+      id: item.id,
+      title: item.name,
+      price: item.price,
+      image: item.image || '/placeholder-image.jpg',
+      status: 'sold',
+    }))
+})
+
 async function archiveItem(itemId: number) {
   try {
     const response = await archivedItemService.archiveItem(itemId);
@@ -123,29 +154,24 @@ async function archiveItem(itemId: number) {
     console.error('Error archiving item:', error);
   }
 }
-const formattedArchivedItems = computed(() => {
-  return userPostedItems.value
-    .filter((item) => item.status === 'archived')
-    .map((item) => ({
-      id: item.id,
-      title: item.name,
-      price: item.price,
-      image: item.image || '/placeholder-image.jpg',
-      status: 'archived',
-    }))
-})
 
-const formattedSoldItems = computed(() => {
-  return userPostedItems.value
-    .filter((item) => item.status === 'sold')
-    .map((item) => ({
-      id: item.id,
-      title: item.name,
-      price: item.price,
-      image: item.image || '/placeholder-image.jpg',
-      status: 'sold',
-    }))
-})
+async function unarchiveItem(itemId: number) {
+  try {
+    const response = await archivedItemService.unarchiveItem(itemId);
+
+    const itemIndex = userPostedItems.value.findIndex(item => item.id === itemId);
+    if (itemIndex !== -1) {
+      userPostedItems.value[itemIndex].status = 'active';
+    }
+
+    if (authStore.user?.id) {
+      await filterStore.filterItemsBySellerId(authStore.user.id);
+    }
+
+  } catch (error) {
+    console.error('Error unarchiving item:', error);
+  }
+}
 </script>
 
 <style scoped>

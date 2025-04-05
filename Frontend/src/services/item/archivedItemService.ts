@@ -12,6 +12,11 @@ class ArchivedItemService extends BaseService {
     return response;
   }
 
+  async unarchiveItem(itemId: number): Promise<string> {
+    const response = await this.post(`items/${itemId}/restore`, {});
+    console.log('Response from unarchiving item:', response);
+    return response;
+  }
 }
 
 export const archivedItemService = new ArchivedItemService();
