@@ -16,6 +16,15 @@ class ItemService extends BaseService {
 
     return Array.isArray(response) ? response : [];
   }
+async buyItem(itemId: number): Promise<boolean> {
+  const buyerId = localStorage.getItem('userId');
+  const response = await this.post('buy', {
+    itemId: itemId.toString(),
+    buyerId: buyerId
+  });
+  console.log('Response from buying item:', response);
+  return response;
+}
 
   async addItem(newItem: Omit<Item, 'id'>): Promise<Item> {
     console.log('Adding new item by seller:', newItem.seller.id);

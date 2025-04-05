@@ -91,6 +91,27 @@
               </div>
             </div>
           </div>
+<!--          <h2>Bookmarked posts</h2>-->
+<!--          <div class="posts-grid">-->
+<!--            <div v-if="bookmarkedItems.length === 0" class="no-bookmarks">-->
+<!--              <p>No bookmarks available</p>-->
+<!--            </div>-->
+<!--            <div-->
+<!--              v-for="(bookmark, index) in bookmarkedItems"-->
+<!--              :key="index"-->
+<!--              class="bookmark-item"-->
+<!--              @click="navigateToItem(bookmark.item.id)"-->
+<!--            >-->
+<!--              <div class="bookmark-image">-->
+<!--                <img v-if="bookmark.item.imageUrl" :src="bookmark.item.imageUrl" :alt="bookmark.item.name" />-->
+<!--                <div v-else class="no-image">No Image</div>-->
+<!--              </div>-->
+<!--              <div class="bookmark-details">-->
+<!--                <h3>{{ bookmark.item.name }}</h3>-->
+<!--                <p class="price">{{ bookmark.item.price }}kr</p>-->
+<!--              </div>-->
+<!--            </div>-->
+<!--          </div>-->
         </div>
 
         <!-- Profile Sidebar Section -->

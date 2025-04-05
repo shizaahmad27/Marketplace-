@@ -56,11 +56,6 @@ const goToLoginPage = () => {
   isMenuOpen.value = false;
 };
 
-const goToMapPage = () => {
-  router.push({ name: 'map' });
-  isMenuOpen.value = false;
-};
-
 // Poll for notifications
 onMounted(() => {
   fetchNotifications();
@@ -104,10 +99,6 @@ const toggleNotifications = () => {
 
     <!-- Desktop navbar - right side items -->
     <div class="desktop-menu">
-      <button class="nav-button" @click="goToMapPage">
-        <i class="fas fa-map"></i>
-        <span class="button-text">{{ t('navbar.map') }}</span>
-      </button>
       <button class="notification-button" @click="toggleNotifications">
         <i class="fas fa-bell"></i>
         <span v-if="unreadCount > 0" class="notification-badge">{{ unreadCount }}</span>

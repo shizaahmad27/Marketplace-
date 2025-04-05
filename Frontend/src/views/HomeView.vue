@@ -8,13 +8,23 @@ import {useItemStore} from "@/stores/itemStore";
 import ItemList from "@/components/ItemList.vue";
 import CategoryItemView from "@/views/CategoryItemView.vue";
 import MapButton from "@/components/map/MapButton.vue";
+import FilterTable from "@/components/filtering/FilterTable.vue";
+import { useImageStore } from '@/stores/imageStore.ts'
+import { useCategoryStore } from '@/stores/categoryStore.ts'
+
 
 const itemStore = useItemStore()
 const { t } = useI18n();
 const router = useRouter();
+const imageStore = useImageStore()
+const categoryStore = useCategoryStore()
 
 onMounted(() => {
   itemStore.fetchItems()
+  imageStore.fetchImages()
+  categoryStore.fetchCategories();
+
+
 });
 
 const goToMapPage = () => {
