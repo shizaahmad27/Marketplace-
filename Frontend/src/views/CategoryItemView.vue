@@ -43,7 +43,7 @@ const fetchData = async () => {
   }
 }
 
-onMounted(fetchData());
+onMounted(() => fetchData());
 
 watch(() => route.params.slug, (newSlug) => {
   if (newSlug !== categorySlug.value) {

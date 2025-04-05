@@ -51,7 +51,19 @@ export const useImageStore = defineStore('images', {
         console.error("Error updating profile picture:", error)
         throw error
       }
+    },
+
+    getItemImagesMap() {
+      const ImageMap: Record<number, string> = {};
+
+      if (!Array.isArray(this.images)) {
+        this.images.forEach(image => {
+          if (image.item && image.item.id && image.url) {
+            imageMap[image.item.id] = image.url;
+          }
+        });
+      }
+      return ImageMap;
     }
   }
-
 })
