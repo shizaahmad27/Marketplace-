@@ -18,9 +18,19 @@
       <div class="app-name">Your Profile</div>
       <nav>
         <div class="menu-icons">
+            <!-- Only show this button if user is an admin -->
+          <button
+            class="admin-button"
+            v-if="isUserAdmin"
+            @click="goToAdminPage"
+          >
+            <span class="material-icons">admin_panel_settings</span> Admin
+          </button>
+
           <button class="edit-button" @click="showModalFunc">
             <span class="material-icons">edit</span> Edit Profile
           </button>
+
           <button class="logout-button" @click="logout">
             <span class="material-icons">exit_to_app</span> Log out
           </button>
@@ -95,11 +105,13 @@ import userService from '@/services/user/userService'
 import EditUserProfileComponent from '@/components/userProfile/EditUserProfileComponent.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useImageStore } from '@/stores/imageStore'
+import { useUserStore } from '@/stores/userStore'
 
 const authStore = useAuthStore()
 const router = useRouter()
 
 const imageStore = useImageStore()
+const userStore = useUserStore()
 const user = ref<any>({})
 const showModal = ref(false)
 const isUploading = ref(false)
@@ -118,6 +130,23 @@ const likedPosts = ref([
 const hover = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const defaultProfileImage = '/images/profilePage/profile-pic.jpg'
+
+const isMenuOpen = ref(false);
+const goToAdminPage = () => {
+  router.push({ name: 'admin' });
+  console.log('Admin button clicked, redirecting to admin page...')
+  isMenuOpen.value = false;
+};
+
+const isUserAdmin = computed(() => {
+  // Check both stores and the local user object
+  return (
+    userStore.isAdmin() ||
+    authStore.user?.role === 'ADMIN' ||
+    user.value?.role === 'ADMIN'
+  )
+})
+
 
 // Create a computed property to get the profile image source - focusing only on base64 data
 const getProfileImageSrc = computed(() => {
@@ -357,6 +386,19 @@ header {
 }
 
 .edit-button:hover {
+  background-color: rgb(94, 150, 214);
+}
+.admin-button{
+  margin-top: 10px;
+  padding: 8px 16px;
+  background-color: #0056b3;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.admin-button:hover {
   background-color: rgb(94, 150, 214);
 }
 

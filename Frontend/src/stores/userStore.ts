@@ -2,6 +2,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import type { User } from '@/types/types';
+import { Role } from '@/types/types';
 import userService from '@/services/user/userService';
 
 export const useUserStore = defineStore('user', () => {
@@ -87,6 +88,10 @@ export const useUserStore = defineStore('user', () => {
     localStorage.setItem('token', newToken);
   }
 
+  function isAdmin(): boolean {
+    return user.value?.role === Role.ADMIN;
+  }
+
   return {
     user,
     token,
@@ -97,5 +102,6 @@ export const useUserStore = defineStore('user', () => {
     logout,
     setUser,
     setToken,
+    isAdmin,
   };
 });
