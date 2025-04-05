@@ -6,6 +6,8 @@ import {useRouter} from "vue-router";
 import {useI18n} from "vue-i18n";
 import {useItemStore} from "@/stores/itemStore";
 import ItemList from "@/components/ItemList.vue";
+import CategoryItemView from "@/views/CategoryItemView.vue";
+import MapButton from "@/components/map/MapButton.vue";
 
 const itemStore = useItemStore()
 const { t } = useI18n();
@@ -34,15 +36,13 @@ const displayItems = computed(() => {
   <div>
     <div class="header-container">
       <Searchbar />
-      <button class="map-button" @click="goToMapPage">
-        <i class="fas fa-map"></i>
-        <span class="button-text">{{t('buttons.map')}}</span>
-      </button>
+      <MapButton @click="goToMapPage" />
     </div>
     <div class="layout-table">
       <Category />
       <div class="item-cell">
         <ItemList :items=displayItems />
+        <CategoryItemView />
       </div>
     </div>
   </div>
@@ -58,33 +58,6 @@ const displayItems = computed(() => {
 .layout-table {
   width: 100%;
   border-collapse: collapse;
-}
-
-.map-button {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 0 0.75rem;
-  padding: 0.75rem 1rem;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 0.9rem;
-  border-radius: 4px;
-  transition: background-color 0.2s;
-}
-
-.map-button:hover {
-  background-color: rgba(0, 0, 0, 0.05);
-}
-
-.map-button.active {
-  background-color: rgba(0, 0, 0, 0.08);
-  font-weight: 500;
-}
-
-.map-button i {
-  font-size: 1.25rem;
 }
 
 .item-cell {
