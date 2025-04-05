@@ -64,8 +64,8 @@ const goToMapPage = () => {
   <div class="category-view">
     <!-- Loading state -->
     <div v-if="loading" class="loading-container">
-      <div class="loading-spinner"></div>
-      <p>Loading category...</p>
+<!--      <div class="loading-spinner"></div>-->
+<!--      <p>Loading category...</p>-->
     </div>
 
     <!-- Error state -->

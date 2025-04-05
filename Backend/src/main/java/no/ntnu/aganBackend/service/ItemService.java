@@ -53,6 +53,11 @@ public class ItemService {
         return itemRepository.deleteItemById(itemId);
     }
 
+    public Boolean buyItem(Long itemId, Long buyerId) {
+        LOGGER.info("Buying item with ID: {}", itemId);
+        return itemRepository.buyItem(itemId, buyerId);
+    }
+
     /**
      * Updates an existing item in the database
      *

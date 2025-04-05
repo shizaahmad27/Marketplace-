@@ -56,31 +56,3 @@ const displayItems = computed(() => {
     </div>
   </div>
 </template>
-
-<style scoped>
-.header-container {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.layout-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.item-cell {
-  vertical-align: top;
-  padding: 1rem;
-  width: 70%;
-}
-
-@media screen and (max-width: 768px) {
-  .layout-table,
-  .layout-table tr,
-  .layout-table td {
-    display: block;
-    width: 100%;
-  }
-}
-</style>

@@ -30,6 +30,13 @@ export const useItemStore = defineStore('items', {
       return item || null;
     },
 
+    async buyItem(itemId: number): Promise<boolean> {
+      console.log('Buying item with ID:', itemId);
+      const response = await itemService.buyItem(itemId);
+      console.log('Response from buying item:', response);
+      return response;
+    },
+
     async addItem(newItem: Omit<Item, 'id'>): Promise<any> {
       const response = await itemService.addItem(newItem);
       console.log('Response from adding item:', response);

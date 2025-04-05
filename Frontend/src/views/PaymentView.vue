@@ -23,20 +23,10 @@ const itemLat = computed(() => item?.location.latitude)
 const itemLong = computed(() => item?.location.longitude)
 
 const handleSubmit = () => {
-  if (!streetAddress.value || !city.value) {
-    locationError.value = 'Please fill in all required fields.'
-    return
-  }
+  console.log("buying item with id: ", itemId)
 
-  // Here you would typically handle the form submission, e.g., send the data to your backend
-  console.log('Form submitted with:', {
-    streetAddress: streetAddress.value,
-    postalCode: postalCode.value,
-    city: city.value,
-    country: country.value,
-  })
+  itemStore.buyItem(parseInt(itemId));
 
-  // Redirect to a success page or show a success message
   router.push('/user-profile')
 }
 </script>
