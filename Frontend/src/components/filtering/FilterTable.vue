@@ -63,32 +63,23 @@ const displayItems = computed(() => {
 </script>
 
 <template>
-  <table class="layout-table">
-    <tr>
-      <td class="filter-cell">
-        <div class="filter-container">
-          <SearchForm @search="handleSearch" />
-          <div class="filter-section">
-            <FilterRadios @filter="handleRadioFilter" />
-            <FilterDropdown @filter="handleCheckboxFilter" />
-            <FilterLocation @filter="handleLocationFilter" />
-            <FilterAddress @filter="handleAddressFilter" />
-            <PriceFilter @filter="handlePriceFilter" />
-          </div>
-        </div>
-      </td>
-      <td class="item-cell">
-        <ItemList :items=displayItems />
-      </td>
-    </tr>
-  </table>
+  <div class="filter-container">
+    <SearchForm @search="handleSearch" />
+    <div class="filter-section">
+      <FilterRadios @filter="handleRadioFilter" />
+      <FilterDropdown @filter="handleCheckboxFilter" />
+      <FilterLocation @filter="handleLocationFilter" />
+      <FilterAddress @filter="handleAddressFilter" />
+      <PriceFilter @filter="handlePriceFilter" />
+    </div>
+  </div>
 </template>
 
 <style scoped>
 .filter-section {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.5rem;
 }
 
 .filter-container {
@@ -96,38 +87,27 @@ const displayItems = computed(() => {
   background-color: #f9f9f9;
   border-radius: 8px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-.layout-table {
   width: 100%;
-  border-collapse: collapse;
+  box-sizing: border-box;
 }
 
-.filter-cell {
-  vertical-align: top;
-  padding: 1rem;
-  width: 30%;
-  border-right: 1px solid #ddd;
-}
-
-.item-cell {
-  vertical-align: top;
-  padding: 1rem;
-  width: 70%;
-}
-
-/* Optional: adjust the layout in smaller screens */
 @media screen and (max-width: 768px) {
-  .layout-table,
-  .layout-table tr,
-  .layout-table td {
-    display: block;
+  .filter-container {
+    padding: 0.75rem;
     width: 100%;
+    box-sizing: border-box;
   }
 
-  .filter-cell {
-    border-right: none;
-    border-bottom: 1px solid #ddd;
+  .filter-section {
+    gap: 0.5rem;
+  }
+
+  .filter-container input,
+  .filter-container select,
+  .filter-container button {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 0.5rem;
   }
 }
 </style>

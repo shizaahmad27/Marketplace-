@@ -23,6 +23,12 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/user/posts',
+      name: 'AllUserPosts',
+      component: () => import('@/views/AllUserPostsView.vue'),
+      meta: { requiresAuth: true }
+    },
+    {
       path: '/new-item',
       name: 'new-item',
       component: NewItemView,
@@ -63,7 +69,7 @@ const router = createRouter({
     {
       path: '/map',
       name : 'map',
-      component: MapComponent,
+      component: MapView,
     },
     {
     path: '/admin',

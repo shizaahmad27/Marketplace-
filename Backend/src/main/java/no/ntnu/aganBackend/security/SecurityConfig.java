@@ -41,7 +41,9 @@ public class SecurityConfig {
                     .requestMatchers("/api/items/**").permitAll()
                     .requestMatchers("/api/categories/**").permitAll()
                     .requestMatchers("/api/images/**").permitAll()
-                    .requestMatchers("/api/user/**").permitAll() // Add this line
+                    .requestMatchers("/api/user/**").permitAll()
+                    .requestMatchers("/api/notifications/**").permitAll()
+                    .requestMatchers("/api/bookmarks/**").permitAll()
                     .requestMatchers("/api/messages/**").authenticated()
                     .anyRequest().authenticated()
             )

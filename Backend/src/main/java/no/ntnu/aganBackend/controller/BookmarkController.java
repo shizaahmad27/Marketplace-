@@ -31,32 +31,21 @@ public class BookmarkController {
   private BookmarkService bookmarkService;
 
   @Operation(summary = "Create a new bookmark", description = "Creates a bookmark for the specified item")
-  @ApiResponses(value = {
-          @ApiResponse(responseCode = "201", description = "Bookmark created successfully",
-                  content = @Content(schema = @Schema(implementation = Long.class))),
-          @ApiResponse(responseCode = "400", description = "Invalid input"),
-          @ApiResponse(responseCode = "401", description = "Unauthorized")
-  })
-  @PostMapping
-  public ResponseEntity<Long> createBookmark(@RequestBody Map<String, Long> payload) {
-    Long userId = payload.get("userId");
-    Long itemId = payload.get("itemId");
+  @PostMapping("/bookmarkItem")
+  public ResponseEntity<?> toggleBookmark(@RequestBody Map<String, Long> payload) {
+      Long userId = payload.get("userId");
+      Long itemId = payload.get("itemId");
 
-    if (userId == null || itemId == null) {
-      return ResponseEntity.badRequest().build();
+      if (userId == null || itemId == null) {
+        return ResponseEntity.badRequest().build();
+      }
+
+      LOGGER.info("Creating bookmark for user ID {} and item ID {}", userId, itemId);
+      Long bookmarkId = bookmarkService.createBookmark(userId, itemId);
+      return ResponseEntity.status(HttpStatus.CREATED).body(bookmarkId);
     }
 
-    LOGGER.info("Creating bookmark for user ID {} and item ID {}", userId, itemId);
-    Long bookmarkId = bookmarkService.createBookmark(userId, itemId);
-    return ResponseEntity.status(HttpStatus.CREATED).body(bookmarkId);
-  }
-
   @Operation(summary = "Delete a bookmark", description = "Deletes a bookmark by its ID")
-  @ApiResponses(value = {
-          @ApiResponse(responseCode = "204", description = "Bookmark deleted successfully"),
-          @ApiResponse(responseCode = "404", description = "Bookmark not found"),
-          @ApiResponse(responseCode = "401", description = "Unauthorized")
-  })
   @DeleteMapping("/{bookmarkId}")
   public ResponseEntity<Void> deleteBookmark(@PathVariable Long bookmarkId) {
     LOGGER.info("Deleting bookmark with ID {}", bookmarkId);
@@ -70,11 +59,6 @@ public class BookmarkController {
   }
 
   @Operation(summary = "Get bookmarks by user ID", description = "Retrieves all bookmarks for a specific user")
-  @ApiResponses(value = {
-          @ApiResponse(responseCode = "200", description = "Bookmarks retrieved successfully",
-                  content = @Content(schema = @Schema(implementation = Bookmark.class))),
-          @ApiResponse(responseCode = "401", description = "Unauthorized")
-  })
   @GetMapping("/user/{userId}")
   public ResponseEntity<List<Bookmark>> getBookmarksByUserId(@PathVariable Long userId) {
     LOGGER.info("Fetching bookmarks for user ID {}", userId);
@@ -83,12 +67,7 @@ public class BookmarkController {
   }
 
   @Operation(summary = "Get current user's bookmarks", description = "Retrieves all bookmarks for the authenticated user")
-  @ApiResponses(value = {
-          @ApiResponse(responseCode = "200", description = "Bookmarks retrieved successfully",
-                  content = @Content(schema = @Schema(implementation = Bookmark.class))),
-          @ApiResponse(responseCode = "401", description = "Unauthorized")
-  })
-  @GetMapping("/me")
+  @GetMapping("/userBookmarks")
   public ResponseEntity<List<Bookmark>> getCurrentUserBookmarks() {
     Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
     String email = authentication.getName();
@@ -99,17 +78,9 @@ public class BookmarkController {
   }
 
   @Operation(summary = "Check if user has bookmarked an item", description = "Checks if a user has bookmarked a specific item")
-  @ApiResponses(value = {
-          @ApiResponse(responseCode = "200", description = "Check completed",
-                  content = @Content(schema = @Schema(implementation = Boolean.class))),
-          @ApiResponse(responseCode = "401", description = "Unauthorized")
-  })
-  @GetMapping("/check")
-  public ResponseEntity<Boolean> checkBookmarkStatus(
-          @RequestParam Long userId,
-          @RequestParam Long itemId) {
-    LOGGER.info("Checking if user ID {} has bookmarked item ID {}", userId, itemId);
-    boolean hasBookmarked = bookmarkService.hasUserBookmarkedItem(userId, itemId);
-    return ResponseEntity.ok(hasBookmarked);
+  @GetMapping("/checkBookmarkStatus")
+ public boolean checkBookmarkStatus(@RequestParam Long itemId, @RequestParam Long userId) {
+      return bookmarkService.hasUserBookmarkedItem(userId, itemId);
   }
+
 }

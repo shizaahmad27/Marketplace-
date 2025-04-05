@@ -82,7 +82,6 @@ import { useAuthStore } from '@/stores/auth';
 import { useI18n } from 'vue-i18n';
 import PasswordValidationComponent from "@/components/register/PasswordValidationComponent.vue";
 import InputComponent from "@/components/input/InputComponent.vue";
-import '@/assets/RegisterView.css';
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -219,3 +218,111 @@ const navigateToLogin = () => {
   router.push('/login');
 };
 </script>
+
+<style scoped>
+.wrapper-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.registration-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 100px 10px;
+  padding: 40px;
+  background-color: #f5f5f5;
+  width: auto;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 5px 10px rgba(0, 0, 0, 0.3);
+}
+
+.registration-button {
+  background-color: #1a1a1a;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  padding: 10px 20px;
+  cursor: pointer;
+  margin-top: 10px;
+  font-size: Clamp(0.8rem, 3vw, 1rem);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.registration-button:hover {
+  background-color: #575757;
+}
+
+.alreadyHaveAUser-container {
+  text-align: center;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+
+.signup-link {
+  color:#2a6eff;
+  text-decoration: none;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.signup-link:hover {
+  text-decoration: underline;
+  color: #5facff;
+}
+
+.signup-text {
+  margin-right: 6px;
+}
+
+.error-message {
+  color: red;
+}
+
+@media (max-width: 360px) {
+  .alreadyHaveAUser-container {
+    flex-direction: column;
+  }
+  .signup-text {
+    margin-bottom: 0;
+  }
+}
+.spinner {
+  border: 4px solid rgba(255, 255, 255, 0.2);
+  border-top: 4px solid #fff;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  animation: spin 1s linear infinite;
+}
+
+.spinner-image {
+  height: 50px;
+  margin-bottom: 20px;
+
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+h1 {
+  font-size: 2rem;
+  color: #333;
+  margin-bottom: 20px;
+}
+.rotating {
+  animation: spin 2s linear infinite;
+}
+</style>
