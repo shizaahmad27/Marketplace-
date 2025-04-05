@@ -10,8 +10,6 @@ const mapContainer = ref<HTMLDivElement | null>(null)
 
 onMounted(async () => {
   try {
-    await itemStore.fetchItems()
-    await imageStore.fetchImages()
     console.log('Items fetched: ', itemStore.items)
   } catch (error) {
     console.error('Error fetching items: ', error)
