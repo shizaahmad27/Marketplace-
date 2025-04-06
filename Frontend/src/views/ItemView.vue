@@ -328,7 +328,7 @@ onMounted(async () => {
           </template>
           <template v-else-if="!isCurrentUserOwner">
             <!-- Non-owner actions -->
-            <button class="buy-button" @click="buyItem"><i class="fas fa-shopping-cart"></i> Buy Now</button>
+            <button class="buy-button" @click="buyItem(itemId)"><i class="fas fa-shopping-cart"></i> Buy Now</button>
             <button class="message-button" @click="contactSeller">
               <i class="fas fa-comment-dots"></i> Message Seller
             </button>
