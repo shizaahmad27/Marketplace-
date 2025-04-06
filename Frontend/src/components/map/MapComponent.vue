@@ -37,7 +37,7 @@ onMounted(async () => {
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     })
 
-    if (mao.value) {
+    if (map.value) {
       tileLayer.addTo(map.value)
     }
 
