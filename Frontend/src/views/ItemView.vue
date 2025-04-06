@@ -131,7 +131,7 @@ const handleItemUpdate = async (updatedItem: ItemProps) => {
     const partialItem = convertToPartialItem(updatedItem)
     await itemService.updateItem(itemId.value, partialItem)
     console.log('Item updated successfully' + itemId.value)
-    await itemStore.getItemById(itemId.value)
+    itemStore.getItemById(itemId.value)
     showEditModal.value = false
   } catch (error: unknown) {
     const errorMsg = error instanceof Error ? error.message : 'Failed to update item'
@@ -145,7 +145,7 @@ const contactSeller = async () => {
 
   const sellerId = item.value.seller.id
 
-  router.push({
+  await router.push({
     path: '/message',
     query: {
       userId: sellerId,
@@ -158,7 +158,6 @@ const reserveItem = async () => {
   try {
     console.log('Reserving item:', itemId.value)
     await itemStore.reserveItem(itemId.value)
-    alert('Item reserved successfully')
   } catch (error) {
     console.error('Error reserving item:', error)
   }
@@ -343,8 +342,13 @@ onMounted(async () => {
                 <i :class="['fas', isBookmarked ? 'fa-bookmark' : 'fa-bookmark']"></i>
                 {{ isBookmarked ? 'Bookmarked' : 'Bookmark' }}
               </button>
-              <button class="btn btn-secondary" @click="reserveItem">
-                <i class="fas fa-calendar-check"></i> Reserve
+              <button
+                class="btn"
+                :class="item.status === 'reserved' ? 'btn-reserved' : 'btn-secondary'"
+                @click="reserveItem"
+                :disabled="item.status === 'reserved'">
+                <i class="fas" :class="item.status === 'reserved' ? 'fa-calendar-times' : 'fa-calendar-check'"></i>
+                {{ item.status === 'reserved' ? 'Reserved' : 'Reserve' }}
               </button>
             </div>
           </template>
@@ -533,7 +537,19 @@ onMounted(async () => {
   height: 50px;
   font-size: 17px;
 }
+/* Reserved Button */
+.btn-reserved {
+  background-color: #e2e8f0;
+  color: #718096;
+  border: 1px solid #cbd5e0;
+  cursor: not-allowed;
+}
 
+.btn-reserved:hover {
+  background-color: #e2e8f0;
+  transform: none;
+  box-shadow: none;
+}
 .btn-primary:hover {
   background-color: #1e4e8c;
   transform: translateY(-2px);

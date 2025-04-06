@@ -46,6 +46,15 @@ class ItemService extends BaseService {
     return response;
   }
 
+  async reserveItem(itemId: number): Promise<boolean> {
+    const userId = localStorage.getItem('userId');
+    const response = await this.post(`${itemId}/reserve`, null, {
+      params: { userId }
+    });
+    console.log('Response from reserving item:', response);
+    return response === "Item reserved successfully";
+  }
+
   calculateDistance(origin: Location, destination: Location): number {
     const parseCoordinate = (coordinate: string): number => {
       const value = parseFloat(coordinate.trim());

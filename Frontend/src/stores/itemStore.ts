@@ -98,6 +98,27 @@ export const useItemStore = defineStore('items', {
         }
       }
       return response;
+    },
+
+  async reserveItem(itemId: number): Promise<boolean> {
+    console.log('VNEKJNSKJNE item with ID:', itemId);
+    try {
+      const response = await itemService.reserveItem(itemId);
+      console.log('Response from reserving item:', response);
+
+      // Assuming the service was successful if no errors were thrown
+      const itemIndex = this.items.findIndex(item => item.id === itemId);
+      if (itemIndex !== -1) {
+        this.items[itemIndex] = {
+          ...this.items[itemIndex],
+          status: 'reserved'
+        };
+      }
+      return true;
+    } catch (error) {
+      console.error('Error reserving item:', error);
+      return false;
     }
+  }
   }
 })
