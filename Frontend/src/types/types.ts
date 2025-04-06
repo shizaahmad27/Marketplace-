@@ -130,6 +130,7 @@ export interface Message {
   timestamp: string;
   read: boolean;
   isSentByMe?: boolean;
+  itemId?: number;
 }
 
 export interface Conversation {
@@ -139,6 +140,8 @@ export interface Conversation {
   unreadCount: number;
   lastMessage?: Message;
   isRemoteUser?: boolean;
+  itemId?: number;
+  conversationKey?: string;
 }
 
 export interface CustomNotification {
