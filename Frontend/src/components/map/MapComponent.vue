@@ -4,7 +4,11 @@ import L from 'leaflet'
 import { useItemStore } from '@/stores/itemStore'
 import { useImageStore } from '@/stores/imageStore'
 import { useFilterStore } from '@/stores/filterStore'
-import { itemService } from '@/services/item/itemService'
+import { Item } from '@/types/types'
+
+import 'leaflet'
+
+type SafeLeafletMap = L.Map & { _layers?: any };
 
 const itemStore = useItemStore()
 const imageStore = useImageStore()
@@ -15,8 +19,10 @@ const markers = ref<L.Marker[]>([])
 const circle = ref<L.Circle | null>(null)
 const isAddressLoading = ref(false)
 
+// Get filtered items from the filter store
 const filteredItems = computed(() => filterStore.filteredItems)
 
+// Initialize map
 onMounted(async () => {
   try {
     // await itemStore.fetchItems()
@@ -30,38 +36,48 @@ onMounted(async () => {
     map.value = L.map(mapContainer.value).setView([63.4305, 10.395], 13)
     console.log('Map initialized: ', map.value)
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map.value)
+    })
 
+    if (map.value) {
+      const safeMap = map.value as any;
+      tileLayer.addTo(safeMap);
+    }
+
+    // Initial markers
     updateMarkers(filteredItems.value)
 
+    // Check if there's an initial address filter to apply
     if (filterStore.filterAddress.address) {
-      updateMapForAddress(filterStore.filterAddress.address, filterStore.filterAddress.range)
+      await updateMapForAddress(filterStore.filterAddress.address, filterStore.filterAddress.range)
     }
   } else {
     console.error('Map container is not available')
   }
 })
 
+// Function to update markers based on filtered items
 const updateMarkers = (items: Item[]) => {
   if (!map.value) return
 
+  // Clear existing markers
   markers.value.forEach(marker => marker.remove())
   markers.value = []
 
+  // Add new markers
   items.forEach((item) => {
     const lat = parseFloat(item.location.latitude)
     const lng = parseFloat(item.location.longitude)
 
     if (isNaN(lat) || isNaN(lng)) {
-      console.warn('Invalid coordinates for item: ${item.id}')
+      console.warn(`Invalid coordinates for item: ${item.id}`)
       return
     }
 
     const getItemImage = (itemId: number) => {
-      const image = imageStore.getImageByItemId(itemId)
+      const image = imageStore.getImageByItemId(itemId) as any
       return image ? `data:${image.fileType};base64,${image.data}` : null
     }
 
@@ -80,16 +96,21 @@ const updateMarkers = (items: Item[]) => {
       </div>`
 
     const marker = L.marker([lat, lng])
-      .addTo(map.value!)
-      .bindPopup(popupContent, {
+
+    if (map.value) {
+      const safeMap = map.value as any;
+      marker.addTo(safeMap);
+      marker.bindPopup(popupContent, {
         className: 'custom-popup'
-      })
+      });
+    }
 
     markers.value.push(marker)
     console.log('Marker added at: ', item.name, lat, lng)
   })
 }
 
+// Function to update map based on address (using existing items)
 const updateMapForAddress = async (address: string, range: number) => {
   if (!map.value || !address.trim()) {
     if (circle.value) {
@@ -102,56 +123,120 @@ const updateMapForAddress = async (address: string, range: number) => {
   try {
     isAddressLoading.value = true
 
-    const coordinates = await itemService.geocodeAddress(address)
+    // First, trying to find an item with a matching address
+    const addressLower = address.toLowerCase()
+    const matchingItem = itemStore.items.find(item =>
+      item.location.address.toLowerCase().includes(addressLower) ||
+      (item.location.city && item.location.city.toLowerCase().includes(addressLower))
+    )
 
-    if (coordinates) {
-      console.log('Addresses geocoded to: ${coordinates.latitude}, ${coordinates.longitude}')
+    let lat, lng
 
-      const lat = parseFloat(coordinates.location.latitude)
-      const lng = parseFloat(coordinates.location.longitude)
+    if (matchingItem) {
+      // Using coordinates from the matching item
+      lat = parseFloat(matchingItem.location.latitude)
+      lng = parseFloat(matchingItem.location.longitude)
+      console.log(`Found matching item with coordinates: ${lat}, ${lng}`)
+    } else {
+      // If no matching item found, only then using Nominatim geocoding
+      console.log('No matching item found, geocoding address...')
+      const geocodedCoords = await geocodeAddress(address)
 
-      if (isNaN(lat) || isNaN(lng)) {
-        console.warn('Invalid coordinates returned from geocoding')
+      if (!geocodedCoords) {
+        console.warn('Could not geocode address:', address)
+        isAddressLoading.value = false
         return
       }
 
-      if (circle.value) {
-        circle.value.remove()
-      }
+      lat = geocodedCoords.lat
+      lng = geocodedCoords.lng
+    }
 
-      circle.value = L.circle([lat, lng], {
-        color: '#4264fb',
-        fillColor: '#4264fb',
-        fillOpacity: 0.2,
-        radius: range * 1000
-      }).addTo(map.value)
+    if (isNaN(lat) || isNaN(lng)) {
+      console.warn('Invalid coordinates')
+      isAddressLoading.value = false
+      return
+    }
 
+    // Remove existing circle
+    if (circle.value) {
+      circle.value.remove()
+    }
+
+    // Create the circle
+    const circleObj = L.circle([lat, lng], {
+      color: '#4264fb',
+      fillColor: '#4264fb',
+      fillOpacity: 0.2,
+      radius: range * 1000
+    })
+
+    // Add circle to map with type workarounde
+    if (map.value) {
+      const safeMap = map.value as any;
+      circleObj.addTo(safeMap);
+      circle.value = circleObj
+    }
+
+    // Center map on the address
+    if (map.value) {
       map.value.flyTo([lat, lng], 13)
     }
+
+    // Store coordinates in the filter store for distance calculations
+    filterStore.setGeocodedCoordinates({
+      latitude: lat.toString(),
+      longitude: lng.toString()
+    })
   } catch (error) {
-    console.error("Error updating address circle:", error)
+    console.error("Error handling address: ", error)
   } finally {
     isAddressLoading.value = false
   }
 }
 
+// Only use geocoding as a fallback when no matching items are found
+const geocodeAddress = async (address: string): Promise<{lat: number, lng: number} | null> => {
+  try {
+    const encodedQuery = encodeURIComponent(address)
+    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedQuery}&limit=1`
+
+    const response = await fetch(url, {
+      headers: {
+        Accept: 'application/json',
+        'User-Agent': 'YourApp/1.0',
+      },
+    })
+
+    if (!response.ok) {
+      throw new Error('Network response was not ok')
+    }
+
+    const data = await response.json()
+
+    if (data && data.length > 0) {
+      return {
+        lat: parseFloat(data[0].lat),
+        lng: parseFloat(data[0].lon)
+      }
+    }
+
+    return null
+  } catch (error) {
+    console.error('Error geocoding address:', error)
+    return null
+  }
+}
+
+// Watch for changes in address filter
 watch(() => filterStore.filterAddress, (newFilter) => {
   updateMapForAddress(newFilter.address, newFilter.range)
 }, { deep: true })
 
+// Watch for changes in filtered items
 watch(filteredItems, (newItems) => {
   updateMarkers(newItems)
 }, { deep: true })
-
-const displayItems = computed(() => {
-  const items = computed(() => itemStore.items)
-
-  return items.value.map((item) => ({
-    id: item.id,
-    title: item.name,
-    price: item.price,
-  }))
-})
 </script>
 
 <template>

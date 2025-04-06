@@ -60,14 +60,11 @@ const displayItems = computed(() => {
     return [];
   }
 
-  return itemStore.items.filter(item =>
+  const categoryItems = itemStore.items.filter(item =>
     item.category.id === currentCategory.id
   );
- /* return filterStore.filteredItems.map(item => ({
-      id: item.id,
-      title: item.name,
-      price: item.price
-    }));*/
+
+  return filterStore.applyFilters(categoryItems)
 });
 
 const goBackToAllCategories = () => {
