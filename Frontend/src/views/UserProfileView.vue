@@ -107,7 +107,25 @@
               </div>
             </div>
           </div>
+
+          <!-- Reserved Items Section -->
+
+          <div class="items-section">
+            <div class="section-header">
+              <h2>Reserved Items</h2>
+            </div>
+            <div class="items-grid">
+              <div v-if="boughtItems.length === 0" class="no-items-message">
+                <span class="material-icons">shopping_bag</span>
+                <p>No purchased items yet</p>
+              </div>
+              <div class="scrollable-container">
+                <ItemList :items="limitedBoughtItems" />
+              </div>
+            </div>
+          </div>
         </div>
+
 
         <!-- Profile Sidebar Section -->
         <aside class="profile-section">
