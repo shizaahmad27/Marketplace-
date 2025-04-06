@@ -55,12 +55,14 @@ watch(() => route.params.slug, (newSlug) => {
 const category = computed(() => categoryStore.getCategoryBySlug(categorySlug.value));
 
 const displayItems = computed(() => {
-  if (!category.value) return [];
+  const currentCategory = category.value;
+  if (currentCategory === undefined || currentCategory === null) {
+    return [];
+  }
 
   return itemStore.items.filter(item =>
-    item.category.id === category.value.id
+    item.category.id === currentCategory.id
   );
-
  /* return filterStore.filteredItems.map(item => ({
       id: item.id,
       title: item.name,
