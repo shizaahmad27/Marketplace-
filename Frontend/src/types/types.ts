@@ -26,6 +26,13 @@ export interface User {
   profilePictureUrl?: String;
 }
 
+export interface ApiResponse {
+  data: {
+    profileData: string;
+    profileDataType?: string;
+  };
+}
+
 export enum Role {
   USER = "USER",
   ADMIN = "ADMIN"
@@ -44,6 +51,7 @@ export interface Item {
   location: Location;
   seller: User;
   buyer?: User;
+  imageUrl?: string;
 }
 
 export interface Image {
