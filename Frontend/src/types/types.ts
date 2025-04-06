@@ -141,7 +141,7 @@ export interface Conversation {
   lastMessage?: Message;
   isRemoteUser?: boolean;
   itemId?: number;
-
+  conversationKey?: string;
 }
 
 export interface CustomNotification {

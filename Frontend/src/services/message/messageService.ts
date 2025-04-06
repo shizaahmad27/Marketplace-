@@ -13,10 +13,12 @@ class MessageService extends BaseService {
       return (response.data || response).map((conv: any) => ({
         userId: conv.userId,
         userName: conv.userName || 'Unknown User',
+        itemId: conv.itemId,
+        itemName: conv.itemName,
         messages: conv.messages || [],
         unreadCount: conv.unreadCount || 0,
         lastMessage: conv.lastMessage,
-        itemId: conv.itemId // Make sure to map the itemId
+        conversationKey: conv.conversationKey
       }));
     } catch (error: any) {
       throw new Error(error.response?.data?.message || "Failed to load conversations");

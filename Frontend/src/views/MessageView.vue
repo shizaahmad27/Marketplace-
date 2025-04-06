@@ -61,7 +61,7 @@
       <!-- Message header with item and seller info -->
       <div class="message-header">
         <!-- Item being discussed - Moved to top for prominence -->
-<!-- Item being discussed - Moved to top for prominence -->
+        <!-- Item being discussed - Moved to top for prominence -->
         <div v-if="item" class="item-preview" @click="viewItemDetails()">
           <div class="item-image-container">
             <img :src="item.imageUrl || '/placeholder-image.jpg'" alt="Item" class="item-image">
@@ -316,7 +316,6 @@ const selectConversation = (conversation: Conversation) => {
     item.value = null;
   }
 }
-
 // Fetch item details
 const fetchItemDetails = async (itemId: number) => {
   console.log("Fetching item details for ID:", itemId);
@@ -554,29 +553,58 @@ const fetchConversations = async () => {
     const rawConversations = await messageService.getConversations()
     console.log('Raw conversations fetched:', rawConversations)
 
-    // Process conversations
-    conversations.value = rawConversations.map((conversation) => {
-      // Ensure messages are correctly identified as sent/received relative to current user
-      const processedMessages = conversation.messages.map((message) => ({
-        ...message,
-        // Explicitly mark if the current user is the sender
-        isSentByMe: message.senderId === currentUserId.value,
+    // Inside fetchConversations
+// Group messages by both userId and itemId
+    const groupedConversations: { [key: string]: Conversation } = {};
 
-      }));
+// Process the raw messages
+    rawConversations.forEach(rawConversation => {
+      // Process each message
+      rawConversation.messages.forEach(message => {
+        if (!message.itemId) return; // Skip messages without itemId
 
-      // Find the last message
-      const lastMessage = processedMessages.length > 0
-        ? processedMessages[processedMessages.length - 1]
-        : undefined;
+        const conversationKey = `${rawConversation.userId}-${message.itemId}`;
 
-      // Return a properly structured conversation object
-      return {
-        ...conversation,
-        messages: processedMessages,
-        lastMessage,
-        isRemoteUser: conversation.userId !== currentUserId.value,
-        itemId: conversation.itemId
-      };
+        if (!groupedConversations[conversationKey]) {
+          // Create a new conversation for this user-item combination
+          groupedConversations[conversationKey] = {
+            userId: rawConversation.userId,
+            userName: rawConversation.userName,
+            messages: [],
+            unreadCount: 0,
+            itemId: message.itemId,
+            conversationKey: conversationKey
+          };
+        }
+
+        // Add the message to its specific conversation
+        const processedMessage = {
+          ...message,
+          isSentByMe: message.senderId === currentUserId.value
+        };
+
+        groupedConversations[conversationKey].messages.push(processedMessage);
+
+        // Update unread count
+        if (!processedMessage.isSentByMe && !message.read) {
+          groupedConversations[conversationKey].unreadCount++;
+        }
+      });
+    });
+
+// Convert the grouped conversations to array and set last message
+    conversations.value = Object.values(groupedConversations).map(conv => {
+      // Sort messages by timestamp
+      conv.messages.sort((a, b) =>
+        new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+      );
+
+      // Set the last message
+      if (conv.messages.length > 0) {
+        conv.lastMessage = conv.messages[conv.messages.length - 1];
+      }
+
+      return conv;
     });
 
     // Sort conversations by most recent message first
@@ -612,7 +640,7 @@ const sendMessage = async () => {
     return
   }
 
-  // Determine the receiver ID - either from URL or selected conversation
+  // Determine the receiver ID and item ID
   let receiverId
   let itemId = selectedConversation.value?.itemId
 
@@ -635,6 +663,12 @@ const sendMessage = async () => {
   const adjustedReceiverId = receiverId === 1 ? 2 : receiverId
   console.log(`Determined receiverId: ${adjustedReceiverId}, itemId: ${itemId}`)
 
+  if (!itemId) {
+    console.error('No item ID available for this conversation')
+    error.value = 'Unable to send message: missing item information.'
+    return
+  }
+
   // Get message content and clear input
   const messageContent = newMessage.value.trim()
   newMessage.value = ''
@@ -651,26 +685,35 @@ const sendMessage = async () => {
       timestamp: new Date().toISOString(),
       read: false,
       isSentByMe: true,
-      itemId: itemId // Add itemId to the temporary message
+      itemId: itemId
     }
 
-    // Create or update conversation
-    if (!selectedConversation.value) {
-      // Create new conversation if none exists
-      selectedConversation.value = {
+    // Create a unique conversation ID that combines user and item
+    const conversationKey = `${adjustedReceiverId}-${itemId}`
+
+    // Find or create conversation based on both user and item
+    let existingConversation = conversations.value.find(
+      c => c.userId === adjustedReceiverId && c.itemId === itemId
+    )
+
+    if (!existingConversation) {
+      // Create new conversation if none exists for this user+item combination
+      const newConversation = {
         userId: adjustedReceiverId,
-        userName: 'Seller', // Will be updated after API response
+        userName: selectedConversation.value?.userName || 'Seller',
         messages: [tempMessage],
         unreadCount: 0,
         lastMessage: tempMessage,
-        itemId: itemId // Add itemId to the new conversation
+        itemId: itemId,
+        conversationKey: conversationKey // Add this for easy lookup
       }
 
-      // Add to conversations list
-      if (!conversations.value.some((c) => c.userId === adjustedReceiverId)) {
-        conversations.value.push(selectedConversation.value)
-      }
+      conversations.value.push(newConversation)
+      selectedConversation.value = newConversation
     } else {
+      // Use existing conversation for this user+item
+      selectedConversation.value = existingConversation
+
       // Ensure messages array exists
       if (!selectedConversation.value.messages) {
         selectedConversation.value.messages = []
@@ -682,7 +725,7 @@ const sendMessage = async () => {
 
       // Move this conversation to the top of the list
       const conversationIndex = conversations.value.findIndex(
-        (c) => c.userId === selectedConversation.value?.userId,
+        c => c.userId === adjustedReceiverId && c.itemId === itemId
       )
       if (conversationIndex > 0) {
         const conversation = conversations.value.splice(conversationIndex, 1)[0]
@@ -707,13 +750,13 @@ const sendMessage = async () => {
       console.log('Message notification sent to user:', adjustedReceiverId)
     } catch (notificationError) {
       console.error('Failed to send notification:', notificationError)
-      // Continue even if notification fails
     }
   } catch (error: any) {
     console.error('Error sending message:', error)
     error.value = 'Failed to send message. Please try again.'
   }
 }
+
 const markConversationAsRead = async (conversation: Conversation) => {
   // Filter messages that are not sent by the current user and are not marked as read
   const unreadMessages = conversation.messages.filter((msg) => !msg.isSentByMe && !msg.read)

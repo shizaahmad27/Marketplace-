@@ -15,6 +15,8 @@ public class ConversationDTO {
     private int unreadCount;
     private MessageDTO lastMessage;
     private Long itemId;
+    private String itemName; // Added field for item name
+    private String conversationKey; // Composite key for identifying conversations
 
     // Getters and setters
     public Long getUserId() {
@@ -63,5 +65,30 @@ public class ConversationDTO {
 
     public void setItemId(Long itemId) {
         this.itemId = itemId;
+    }
+
+    // New getters and setters for the added fields
+    public String getItemName() {
+        return itemName;
+    }
+
+    public void setItemName(String itemName) {
+        this.itemName = itemName;
+    }
+
+    public String getConversationKey() {
+        return conversationKey;
+    }
+
+    public void setConversationKey(String conversationKey) {
+        this.conversationKey = conversationKey;
+    }
+
+    /**
+     * Generates a conversation key based on user ID and item ID
+     * This creates a unique identifier for conversations about specific items
+     */
+    public void generateConversationKey() {
+        this.conversationKey = "user_" + userId + "_item_" + (itemId != null ? itemId : "null");
     }
 }
