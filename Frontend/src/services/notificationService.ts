@@ -1,5 +1,6 @@
 import BaseService from '@/services/baseService';
 import type { CustomNotification } from '@/types/types';
+export type Notification = CustomNotification;
 
 export class NotificationService extends BaseService {
   constructor() {
