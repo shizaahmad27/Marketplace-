@@ -226,6 +226,29 @@ const imageDetails = computed(() => {
   }
 })
 
+// Add these computed properties to your script setup
+const isSoldItem = computed(() => {
+  return item.value?.status === 'SOLD' && isCurrentUserOwner.value;
+});
+
+const isBoughtItem = computed(() => {
+  // Check if current user is the buyer
+  if (!item.value || !userStore.user) return false;
+
+  // Assuming there's a buyer property on SOLD items
+  // You might need to adjust this based on your data structure
+  return item.value.status === 'SOLD' && item.value.buyer?.id === userStore.user.id;
+});
+
+const showActionButtons = computed(() => {
+  return !isSoldItem.value && !isBoughtItem.value;
+});
+
+const buyerName = computed(() => {
+  if (!item.value?.buyer) return 'Someone';
+  return item.value.buyer.username || 'A user';
+});
+
 onMounted(async () => {
   if (itemStore.items.length === 0) {
     await itemStore.fetchItems()
@@ -265,6 +288,17 @@ onMounted(async () => {
           <p class="item-category"><span class="label">Category:</span> {{ item.category.name }}</p>
         </div>
 
+        <!-- Transaction Status Indicators -->
+        <div v-if="isSoldItem" class="transaction-status sold">
+          <i class="fas fa-check-circle"></i>
+          <span>{{ buyerName }} has bought this item from you</span>
+        </div>
+
+        <div v-if="isBoughtItem" class="transaction-status bought">
+          <i class="fas fa-shopping-bag"></i>
+          <span>You have bought this item</span>
+        </div>
+
         <div class="description-container">
           <p class="brief-description">{{ item.briefDescription || 'No description available' }}</p>
           <div class="description-divider"></div>
@@ -272,7 +306,7 @@ onMounted(async () => {
         </div>
 
         <!-- Action Buttons -->
-        <div class="button-container">
+        <div v-if="showActionButtons" class="button-container">
           <template v-if="isCurrentUserOwner">
             <!-- Owner actions -->
             <div class="button-grid">
@@ -341,8 +375,33 @@ onMounted(async () => {
     @cancel="closeEditModal"
   />
 </template>
-
 <style scoped>
+.transaction-status {
+  display: flex;
+  align-items: center;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.transaction-status i {
+  margin-right: 10px;
+  font-size: 20px;
+}
+
+.sold {
+  background-color: #f0fff4;
+  color: #38a169;
+  border: 1px solid #c6f6d5;
+}
+
+.bought {
+  background-color: #ebf8ff;
+  color: #3182ce;
+  border: 1px solid #bee3f8;
+}
 .item-view-container {
   max-width: 1200px;
   margin: 0 auto;
