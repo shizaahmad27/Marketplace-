@@ -56,7 +56,7 @@ export const useUserStore = defineStore('user', () => {
     try {
       console.log('Fetching user profile data...');
       const response = await userService.getUserProfile();
-      user.value = response.user;
+      user.value = response;
       console.log('Fetched user profile:', response);
     } catch (error: any) {
       errorMessage.value = error.message;
