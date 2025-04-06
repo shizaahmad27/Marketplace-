@@ -60,7 +60,6 @@ import { onMounted, ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useFilterStore } from '@/stores/filterStore'
-import { useItemStore } from '@/stores/itemStore'
 import { archivedItemService } from '@/services/item/archivedItemService'
 import ItemList from '@/components/ItemList.vue'
 
@@ -68,7 +67,6 @@ const router = useRouter()
 const authStore = useAuthStore()
 const filterStore = useFilterStore()
 const activeTab = ref('active')
-const itemStore = useItemStore()
 
 const goBack = () => {
   router.push('/user-profile')
@@ -77,7 +75,7 @@ const goBack = () => {
 onMounted(async () => {
   await authStore.checkAuth()
   if (!authStore.token) {
-    router.push('/login')
+    await router.push('/login')
     return
   }
 
@@ -90,11 +88,9 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 
 const formattedActiveItems = computed(() => {
   return userPostedItems.value
-    .filter((item) => item.status !== 'archived' && item.status !== 'sold')
-    .map((item) => ({
-      id: item.id,
-      title: item.name,
-      price: item.price,
+    .filter(item => item.status !== 'archived' && item.status !== 'sold')
+    .map(item => ({
+      ...item, // spread the full Item object so that all required fields (like location and seller) are preserved
       actions: [
         {
           icon: 'fas fa-archive',
@@ -103,43 +99,41 @@ const formattedActiveItems = computed(() => {
           onClick: () => archiveItem(item.id),
         },
       ],
-    }))
-})
+    }));
+});
 
 const formattedArchivedItems = computed(() => {
   return userPostedItems.value
-    .filter((item) => item.status === 'archived')
-    .map((item) => ({
-      id: item.id,
-      title: item.name,
-      price: item.price,
+    .filter(item => item.status === 'archived')
+    .map(item => ({
+      ...item,
       status: 'archived',
       actions: [
         {
-          icon: 'fas fa-box-open', // Icon for unarchive
+          icon: 'fas fa-box-open',
           label: 'Unarchive',
           class: 'unarchive-btn',
           onClick: () => unarchiveItem(item.id),
         },
       ],
-    }))
-})
+    }));
+});
 
 const formattedSoldItems = computed(() => {
   return userPostedItems.value
-    .filter((item) => item.status === 'sold')
-    .map((item) => ({
-      id: item.id,
-      title: item.name,
-      price: item.price,
-      image: item.image || '/placeholder-image.jpg',
+    .filter(item => item.status === 'sold')
+    .map(item => ({
+      ...item,
+      // You can override properties if needed (for example, if you want to set a default image)
+      imageUrl: item.imageUrl || '/placeholder-image.jpg',
       status: 'sold',
-    }))
-})
+    }));
+});
+
 
 async function archiveItem(itemId: number) {
   try {
-    const response = await archivedItemService.archiveItem(itemId);
+    await archivedItemService.archiveItem(itemId);
 
     const itemIndex = userPostedItems.value.findIndex(item => item.id === itemId);
     if (itemIndex !== -1) {
@@ -147,10 +141,10 @@ async function archiveItem(itemId: number) {
     }
 
     if (authStore.user?.id) {
-      await filterStore.filterItemsBySellerId(authStore.user.id);
+       filterStore.filterItemsBySellerId(authStore.user.id);
     }
 
-    router.push({ path: '/AllUserPosts' });
+    await router.push({ path: '/AllUserPosts' });
 
 
   } catch (error) {
@@ -160,7 +154,7 @@ async function archiveItem(itemId: number) {
 
 async function unarchiveItem(itemId: number) {
   try {
-    const response = await archivedItemService.unarchiveItem(itemId);
+    await archivedItemService.unarchiveItem(itemId);
 
     const itemIndex = userPostedItems.value.findIndex(item => item.id === itemId);
     if (itemIndex !== -1) {
@@ -168,7 +162,7 @@ async function unarchiveItem(itemId: number) {
     }
 
     if (authStore.user?.id) {
-      await filterStore.filterItemsBySellerId(authStore.user.id);
+       filterStore.filterItemsBySellerId(authStore.user.id);
     }
 
   } catch (error) {
@@ -295,24 +289,6 @@ async function unarchiveItem(itemId: number) {
   background-color: #f9f9f9;
   border-radius: 8px;
   color: #666;
-}
-
-.create-button {
-  margin-top: 16px;
-  background-color: #28a745;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  padding: 10px 16px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background-color 0.2s;
-  display: inline-flex;
-  align-items: center;
-}
-
-.create-button:hover {
-  background-color: #218838;
 }
 
 .create-button i {

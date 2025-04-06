@@ -1,7 +1,7 @@
 export interface Category {
   id: number;
   name: string;
-  description: string;
+  description?: string;
   slug?: string; // Add this property
 }
 
@@ -15,6 +15,20 @@ export interface Location {
   country: string;
 }
 
+
+export interface ItemProps {
+  id: number;
+  name: string;
+  briefDescription: string;
+  fullDescription: string;
+  price: string | number;
+  categoryId: number;
+}
+
+export interface Props {
+  errorMessage?: string;
+  initialItem: ItemProps;
+}
 export interface User {
   id: number;
   firstname: string;
@@ -58,6 +72,20 @@ export interface Item {
     label?: string;
     icon?: string;
   }>;
+}
+
+interface FormattedItem {
+  id: number;
+  title: string;
+  price: number;
+  status: string;
+  actions?: Array<{
+    icon: string;
+    label: string;
+    class: string;
+    onClick: () => Promise<void>;
+  }>;
+  image?: any;
 }
 
 export interface FileItem {

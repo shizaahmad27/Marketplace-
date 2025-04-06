@@ -6,11 +6,10 @@ import { useImageStore } from '@/stores/imageStore'
 import { useAuthStore } from '@/stores/auth'
 import { useUserStore } from '@/stores/userStore'
 import { bookmarkService } from '@/services/bookmark/bookmarkService'
-import { archivedItemService } from '@/services/item/archivedItemService.ts'
+import { archivedItemService } from '@/services/item/archivedItemService'
 import EditItemComponent from '@/components/userProfile/EditItemComponent.vue'
 import { itemService } from '@/services/item/itemService'
-import { Item } from '@/types/types.ts'
-import { ItemProps } from '@/types/types.ts'
+import { Item, ItemProps } from '@/types/types'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -20,11 +19,14 @@ const itemStore = useItemStore()
 const imageStore = useImageStore()
 
 const showEditModal = ref<boolean>(false)
+// Keep currentItem as Item type
 const currentItem = ref<Item | null>(null)
+// Add a new ref for the converted ItemProps version
+const currentItemProps = ref<ItemProps | null>(null)
 const errorMessage = ref<string>('')
 
 const itemId = computed(() => Number(route.params.id))
-let isBookmarked = ref<boolean>(false)
+const isBookmarked = ref<boolean>(false)
 console.log(isBookmarked)
 const bookmarkId = ref<number | null>(null)
 const isLoading = ref<boolean>(false)
@@ -56,15 +58,6 @@ const isCurrentUserOwner = computed(() => {
   return userId === item.value.seller.id
 })
 
-const imageUrl = computed(() => {
-  const imageObj = imageStore.getImageByItemId(itemId.value)
-  if (imageObj && imageObj.image) {
-    // Access the type from the nested image object
-    return `data:${imageObj.image.type};base64,${imageObj.image.bytes || ''}`
-  }
-  return '/placeholder-image.jpg'
-})
-
 const goToItem = (id: number) => {
   router.push(`/item/${id}`)
 }
@@ -87,9 +80,25 @@ const archiveItem = async () => {
 
 // Update this function in your script section
 const editItem = () => {
-  // Use .value to modify the ref value
-  currentItem.value = { ...item.value }
-  showEditModal.value = true
+  if (item.value) {
+    // Store the original Item
+    currentItem.value = { ...item.value }
+    // Also create a converted version for the edit form
+    currentItemProps.value = convertToItemProps(item.value)
+    showEditModal.value = true
+  }
+}
+
+// Helper function to convert Item to ItemProps
+const convertToItemProps = (item: Item): ItemProps => {
+  return {
+    id: item.id,
+    name: item.name,
+    briefDescription: item.briefDescription,
+    fullDescription: item.fullDescription,
+    price: item.price,
+    categoryId: item.category.id,
+  }
 }
 
 const deleteItem = async () => {
@@ -104,15 +113,34 @@ const deleteItem = async () => {
   }
 }
 
+// Convert ItemProps to Partial<Item> for the update operation
+const convertToPartialItem = (itemProps: ItemProps): Partial<Item> => {
+  return {
+    id: itemProps.id,
+    name: itemProps.name,
+    briefDescription: itemProps.briefDescription,
+    fullDescription: itemProps.fullDescription,
+    price: typeof itemProps.price === 'string' ? parseFloat(itemProps.price) : itemProps.price,
+    category: {
+      id: itemProps.categoryId,
+      name: item.value?.category.name || '', // Use current item's category name if available
+    },
+    // Other fields from Item are optional in Partial<Item>
+  }
+}
+
 const handleItemUpdate = async (updatedItem: ItemProps) => {
   try {
-    await itemService.updateItem(itemId.value, updatedItem)
+    // Convert the ItemProps to Partial<Item> before passing to updateItem
+    const partialItem = convertToPartialItem(updatedItem)
+    await itemService.updateItem(itemId.value, partialItem)
     console.log('Item updated successfully' + itemId.value)
     await itemStore.getItemById(itemId.value)
     showEditModal.value = false
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const errorMsg = error instanceof Error ? error.message : 'Failed to update item'
     console.error('Error updating item:', error)
-    errorMessage.value = error.message || 'Failed to update item'
+    errorMessage.value = errorMsg
   }
 }
 
@@ -200,21 +228,27 @@ const saveBookmarkStateToLocalStorage = (
   // Save back to localStorage
   localStorage.setItem('userBookmarks', JSON.stringify(bookmarks))
 }
+const imageDetails = computed(() => {
+  if (!item.value) return { itemId: undefined, imageUrl: '/placeholder-image.jpg' }
 
+  const image = imageStore.getImageByItemId(item.value.id) as any
+  const imageUrl = image ? `data:${image.fileType};base64,${image.data}` : '/placeholder-image.jpg'
+
+  return {
+    itemId: item.value.id,
+    imageUrl: imageUrl,
+  }
+})
 // Modified onMounted to check both API and localStorage
 onMounted(async () => {
   if (authStore.isAuthenticated && itemId.value) {
     try {
       isLoading.value = true
 
-      isBookmarked.value = await bookmarkService.checkBookmarkStatus(itemId.value)
-
-      console.log('Checking bookmark status for item:', itemId.value)
-
       // First check localStorage for faster initial state
       const bookmarksString = localStorage.getItem('userBookmarks') || '{}'
       const bookmarks = JSON.parse(bookmarksString)
-      const savedBookmark = bookmarks[itemId.value]
+      const savedBookmark = bookmarks[itemId.value.toString()]
 
       if (savedBookmark) {
         isBookmarked.value = savedBookmark.isBookmarked
@@ -263,7 +297,7 @@ onMounted(async () => {
     <div class="item-layout">
       <div class="image-gallery">
         <!-- Display the image for the item -->
-        <img :src="imageUrl" :alt="item.name" class="item-image" />
+        <img :src="imageDetails.imageUrl" :alt="item.name" class="item-image" />
       </div>
 
       <div class="item-details">
@@ -312,8 +346,8 @@ onMounted(async () => {
 
   <!-- Add this to the template -->
   <EditItemComponent
-    v-if="showEditModal"
-    :initialItem="currentItem || {}"
+    v-if="showEditModal && currentItemProps"
+    :initialItem="currentItemProps"
     :errorMessage="errorMessage"
     @handleSubmit="handleItemUpdate"
     @cancel="closeEditModal"

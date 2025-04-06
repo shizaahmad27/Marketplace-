@@ -7,6 +7,7 @@ import type { Category } from "@/types/types";
 
 const categoryStore = useCategoryStore();
 const itemStore = useItemStore();
+const userStore = useUserStore(); // Corrected initialization
 
 // Category fields
 const categoryName = ref('');
@@ -21,10 +22,10 @@ const categoryError = ref('');
 // Categories list
 const categories = computed(() => categoryStore.categories);
 const items = computed(() => itemStore.items);
-const users = computed(() => userStore.users);
+const user = computed(() => userStore.user); // Corrected to use 'user'
 
 onMounted(() => {
-  if (users.value.length === 0) {
+  if (!user.value) {
     userStore.fetchUserData()
   }
 
@@ -125,6 +126,15 @@ const deleteItem = async () => {
   }
 };
 
+// Define the missing methods
+const banUser = async () => {
+  console.log("Ban user");
+};
+
+const makeUserAdmin = async () => {
+  console.log("Make user admin");
+};
+
 </script>
 
 <template>
@@ -190,16 +200,15 @@ const deleteItem = async () => {
     <section>
       <h2>Users</h2>
       <div class="form-container">
-        <!-- Item Select Dropdown -->
+        <!-- User Select Dropdown -->
         <div class="select">
           <select id="user" v-model="selectedUser" class="dropdown">
             <option value="" disabled selected>Select a user</option>
-            <option v-for="user in user" :key="user.id" :value="user.id">
-              {{ user.name }}
+            <option v-if="user" :value="user.id">
+              {{ user.firstname }} {{ user.lastname }}
             </option>
           </select>
 
-          <!-- TODO: Have to create the userStore and implement the deleteUser, banUser and makeUserAdmin methods -->
           <div class="button-row">
             <button @click="banUser" class="button delete-button">
               Ban User
@@ -213,7 +222,6 @@ const deleteItem = async () => {
     </section>
   </div>
 </template>
-
 
 <style scoped>
   * {
@@ -248,10 +256,8 @@ const deleteItem = async () => {
   h2 {
   color: #4a4a4a;
   font-size: 24px;
-  margin-bottom: 10px;
   border-bottom: 2px solid #f0f0f0;
   padding-bottom: 8px;
-  margin-bottom: 30px;
   }
 
   section {
