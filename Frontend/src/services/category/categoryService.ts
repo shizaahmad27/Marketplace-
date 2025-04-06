@@ -12,13 +12,13 @@ class CategoryService extends BaseService {
     return response.categories;
   }
 
-  async deleteCategory(id: string): Promise<void> {
+  async deleteCategory(id: number): Promise<void> {
     try {
-      const response = await this.delete(id);
+      const response = await this.delete(`delete/${id}`);
       console.log('Category deleted:', response);
     } catch (error) {
       console.error('Failed to delete category', error);
-      throw error; // Re-throw so it can be handled by the caller
+      throw error;
     }
   }
   async addCategory(category: Omit<Category, 'id'>): Promise<Category> {
@@ -29,7 +29,7 @@ class CategoryService extends BaseService {
       }
 
       // Use the post method from BaseService
-      const newCategory = await this.post('', category);
+      const newCategory = await this.post('add', category);
 
       return newCategory as Category;
     } catch (error) {

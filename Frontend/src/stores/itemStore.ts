@@ -3,22 +3,153 @@ import type {Item} from '@/types/types'
 import {itemService} from '@/services/item/itemService'
 import {bookmarkService} from '@/services/bookmark/bookmarkService'
 import { archivedItemService } from '@/services/item/archivedItemService'
+import {useRouter} from "vue-router";
+
+const router = useRouter()
 
 export const useItemStore = defineStore('items', {
   state: () => ({
     items: [] as Item[],
+    bookmarkedItems: [] as number[],
+    loading: false,
+    error: null as Error | null,
   }),
+
   actions: {
     async fetchItems() {
-      this.items = await itemService.getItems()
+      this.loading = true;
+      try {
+        const items = await itemService.getItems();
+        this.items = items;
+        localStorage.setItem('storedItems', JSON.stringify(items));
+        this.error = null;
+      } catch (error) {
+        this.error = error as Error;
+        console.error('Error fetching items:', error);
+      } finally {
+        this.loading = false;
+      }
+    },
+    async isItemBookmarked(itemId: number): Promise<boolean> {
+      return this.bookmarkedItems.includes(itemId);
     },
 
-    getItemsByCategory(categoryId: number) {
-      if (!Array.isArray(this.items)) {
-        console.warn('Items is not an array when filtering by category');
-        return [];
+ async addBookmark(itemId: number): Promise<void> {
+   try {
+     const success = await bookmarkService.bookmarkItem(itemId);
+
+     if (success && !this.bookmarkedItems.includes(itemId)) {
+       this.bookmarkedItems.push(itemId);
+     }
+   } catch (error) {
+     console.error('Error adding bookmark:', error);
+     throw error;
+   }
+ },
+    async getRecommendedItems(itemId: number): Promise<Item[]> {
+      const response = await itemService.getRecommendedItems(itemId);
+      console.log('Fetched recommended items:', response);
+
+      return response;
+    },
+
+    async bookmarkItem(itemId: number): Promise<void> {
+      const response = await bookmarkService.bookmarkItem(itemId);
+      console.log('Response from bookmarking item:', response);
+    },
+
+    async removeBookmark(itemId: number): Promise<void> {
+      try {
+        const success = await bookmarkService.unbookmarkItem(itemId);
+
+        if (success) {
+          this.bookmarkedItems = this.bookmarkedItems.filter(id => id !== itemId);
+          // Save to localStorage
+          this.saveBookmarksToStorage();
+        }
+      } catch (error) {
+        console.error('Error removing bookmark:', error);
+        throw error;
       }
-      return this.items.filter(item => item.category?.id === categoryId);
+    },
+
+
+async fetchUserBookmarks(): Promise<void> {
+   try {
+     const bookmarks = await bookmarkService.getUserBookmarks();
+     // Handle both possible structures
+     this.bookmarkedItems = bookmarks.map((bookmark: any) => {
+       // If the bookmark has an item object with an id
+       if (bookmark.item && bookmark.item.id) {
+         return bookmark.item.id;
+       }
+       // If the bookmark has a direct itemId property
+       else if (bookmark.itemId) {
+         return bookmark.itemId;
+       }
+       // If the bookmark itself has an id
+       else if (bookmark.id) {
+         return bookmark.id;
+       }
+       return null;
+     }).filter(id => id !== null);
+
+     // Save to localStorage after fetching from server
+     this.saveBookmarksToStorage();
+   } catch (error) {
+     console.error('Error fetching user bookmarks:', error);
+   }
+ },
+    // Save bookmarks to localStorage
+    saveBookmarksToStorage(): void {
+      localStorage.setItem('bookmarkedItems', JSON.stringify(this.bookmarkedItems));
+    },
+
+    // Restore bookmarks from localStorage
+    restoreBookmarks(): boolean {
+    const storedBookmarks = localStorage.getItem('bookmarkedItems');
+    if (storedBookmarks) {
+      this.bookmarkedItems = JSON.parse(storedBookmarks);
+      return true;
+    }
+    return false;
+  },
+
+
+    restoreItems() {
+      const storedItems = localStorage.getItem('storedItems');
+      if (storedItems) {
+        this.items = JSON.parse(storedItems);
+        return true;
+      }
+      return false;
+    },
+
+    async reserveItem(itemId: number): Promise<boolean> {
+      console.log('Reserving item with ID:', itemId);
+      try {
+        const userId = localStorage.getItem('userId');
+        const response = await itemService.reserveItem(itemId, userId);
+        console.log('Response from reserving item:', response);
+
+        if (response === "Item reserved successfully") {
+          const itemIndex = this.items.findIndex(item => item.id === itemId);
+          if (itemIndex !== -1) {
+            // Update the item status in the store
+            this.items[itemIndex] = {
+              ...this.items[itemIndex],
+              status: 'RESERVED'
+            };
+            // Update localStorage
+            localStorage.setItem('storedItems', JSON.stringify(this.items));
+          }
+          return true;
+        }
+        return false;
+      } catch (error) {
+        console.error('Error reserving item:', error);
+        return false;
+      }
     },
 
     getItemById(itemId: number): Item | null {
@@ -47,6 +178,14 @@ export const useItemStore = defineStore('items', {
       }
     },
 
+    getItemsByCategory(categoryId: number) {
+      if (!Array.isArray(this.items)) {
+        console.warn('Items is not an array when filtering by category');
+        return [];
+      }
+      return this.items.filter(item => item.category?.id === categoryId);
+    },
+
     async buyItem(itemId: number): Promise<boolean> {
       console.log('Buying item with ID:', itemId);
       const response = await itemService.buyItem(itemId);
@@ -69,22 +208,10 @@ export const useItemStore = defineStore('items', {
       console.log('Response from adding item:', response);
       return response;
     },
+
     async deleteItem(itemId: number): Promise<void> {
       const response = await itemService.deleteItem(itemId);
       console.log('Response from deleting item:', response);
-    },
-
-    async bookmarkItem(itemId: number): Promise<void> {
-      const response = await bookmarkService.bookmarkItem(itemId);
-      console.log('Response from bookmarking item:', response);
-    },
-
-    getFullItemByIds(ids: number[]) {
-      if (!Array.isArray(this.items)) {
-        console.warn('Items is not an array when searching by IDs');
-        return [];
-      }
-      return this.items.filter(item => ids.includes(item.id));
     },
 
     async archiveItem(itemId: number): Promise<string> {
@@ -99,7 +226,24 @@ export const useItemStore = defineStore('items', {
           };
         }
       }
+      await router.push({
+        name: 'AllUserPosts',
+        query: { tab: 'active' } // This could be used to activate the active tab
+      });
       return response;
+    },
+
+    // In itemStore.ts
+    async unreserveItem(itemId: number): Promise<string> {
+      try {
+        const response = await itemService.unreserveItem(itemId);
+        // Refresh items after unreserving
+        await this.fetchItems();
+        return response;
+      } catch (error) {
+        console.error('Error unreserving item:', error);
+        throw error;
+      }
     },
 
     async unarchiveItem(itemId: number): Promise<string> {
@@ -114,28 +258,11 @@ export const useItemStore = defineStore('items', {
           };
         }
       }
+      await router.push({
+        name: 'AllUserPosts',
+        query: { tab: 'active' } // This could be used to activate the active tab
+      });
       return response;
     },
-
-  async reserveItem(itemId: number): Promise<boolean> {
-    console.log('VNEKJNSKJNE item with ID:', itemId);
-    try {
-      const response = await itemService.reserveItem(itemId);
-      console.log('Response from reserving item:', response);
-
-      // Assuming the service was successful if no errors were thrown
-      const itemIndex = this.items.findIndex(item => item.id === itemId);
-      if (itemIndex !== -1) {
-        this.items[itemIndex] = {
-          ...this.items[itemIndex],
-          status: 'reserved'
-        };
-      }
-      return true;
-    } catch (error) {
-      console.error('Error reserving item:', error);
-      return false;
-    }
-  }
   }
 })

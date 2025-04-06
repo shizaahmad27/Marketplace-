@@ -1,9 +1,20 @@
 import BaseService from "../baseService";
 import type { Item, Location } from "@/types/types";
+import router from "@/router";
 
 class ItemService extends BaseService {
   constructor() {
     super('items');
+  }
+
+  async getItemById(itemId: number): Promise<Item> {
+    try {
+      const response = await this.get(`${itemId}`);
+      return response.data || response;
+    } catch (error: any) {
+      console.error('Error fetching item:', error);
+      throw new Error(error.response?.data?.message || "Failed to load item data");
+    }
   }
 
   async getItems(): Promise<Item[]> {
@@ -21,10 +32,20 @@ class ItemService extends BaseService {
     const buyerId = localStorage.getItem('userId');
     const response = await this.post('buy', {
       itemId: itemId.toString(),
-      buyerId: buyerId
+      buyerId: buyerId?.toString()
     });
     console.log('Response from buying item:', response);
     return response;
+  }
+  async getRecommendedItems(itemId: number): Promise<Item[]> {
+    const response = await this.get(`recommendations/${itemId}`);
+    console.log('Fetched recommended items based on item:', response);
+
+    if (response && typeof response === 'object' && Array.isArray(response.items)) {
+      return response.items;
+    }
+
+    return Array.isArray(response) ? response : [];
   }
 
   async addItem(newItem: Omit<Item, 'id'>): Promise<Item> {
@@ -46,14 +67,23 @@ class ItemService extends BaseService {
     return response;
   }
 
-  async reserveItem(itemId: number): Promise<boolean> {
-    const userId = localStorage.getItem('userId');
+  // In your itemService.ts
+  async reserveItem(itemId: number, userId: string | null): Promise<string> {
     const response = await this.post(`${itemId}/reserve`, null, {
       params: { userId }
     });
-    console.log('Response from reserving item:', response);
-    return response === "Item reserved successfully";
+    return response;
   }
+
+ async unreserveItem(itemId: number): Promise<string> {
+   const response = await this.post(`${itemId}/cancelReservation`, null);
+   console.log('Response from unreserving item:', response);
+
+   await router.push({ path: '/user/posts' });
+
+   await this.getItems();
+   return response;
+ }
 
   calculateDistance(origin: Location, destination: Location): number {
     const parseCoordinate = (coordinate: string): number => {

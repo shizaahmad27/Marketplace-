@@ -46,9 +46,19 @@ public class MessageRepository {
         message.setTimestamp(rs.getTimestamp("timestamp"));
         message.setSeen(rs.getBoolean("seen"));
 
+        // Add this line to retrieve the item_id
+        try {
+            message.setItemId(rs.getLong("item_id"));
+            if (rs.wasNull()) {
+                message.setItemId(null);
+            }
+        } catch (Exception e) {
+            // Handle older records that might not have the column
+            message.setItemId(null);
+        }
+
         return message;
     };
-
     /**
      * Adds a new message to the database.
      *
@@ -61,7 +71,7 @@ public class MessageRepository {
 
             template.update(connection -> {
                 PreparedStatement ps = connection.prepareStatement(
-                        "INSERT INTO messages (sender_id, receiver_id, message, timestamp, seen) VALUES (?, ?, ?, ?, ?)",
+                        "INSERT INTO messages (sender_id, receiver_id, message, timestamp, seen, item_id) VALUES (?, ?, ?, ?, ?, ?)",
                         Statement.RETURN_GENERATED_KEYS
                 );
                 ps.setLong(1, message.getSender().getId());
@@ -69,6 +79,14 @@ public class MessageRepository {
                 ps.setString(3, message.getMessage());
                 ps.setTimestamp(4, message.getTimestamp());
                 ps.setBoolean(5, message.isSeen());
+
+                // Set the item_id, handling null values
+                if (message.getItemId() != null) {
+                    ps.setLong(6, message.getItemId());
+                } else {
+                    ps.setNull(6, java.sql.Types.BIGINT);
+                }
+
                 return ps;
             }, keyHolder);
 
@@ -84,7 +102,6 @@ public class MessageRepository {
             return false;
         }
     }
-
     /**
      * Gets messages between two users.
      *
@@ -206,7 +223,7 @@ public class MessageRepository {
         }
 
         try {
-            String sql = "UPDATE messages SET sender_id = ?, receiver_id = ?, message = ?, timestamp = ?, seen = ? WHERE id = ?";
+            String sql = "UPDATE messages SET sender_id = ?, receiver_id = ?, message = ?, timestamp = ?, seen = ?, item_id = ? WHERE id = ?";
 
             int updated = template.update(sql,
                     message.getSender().getId(),
@@ -214,6 +231,7 @@ public class MessageRepository {
                     message.getMessage(),
                     message.getTimestamp(),
                     message.isSeen(),
+                    message.getItemId(), // Add the item_id
                     message.getId());
 
             return updated > 0;
@@ -222,7 +240,6 @@ public class MessageRepository {
             return false;
         }
     }
-
     /**
      * Deletes a message by its ID.
      *

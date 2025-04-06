@@ -1,5 +1,6 @@
 package no.ntnu.aganBackend.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -32,7 +33,8 @@ public class BookmarkController {
 
   @Operation(summary = "Create a new bookmark", description = "Creates a bookmark for the specified item")
   @PostMapping("/bookmarkItem")
-  public ResponseEntity<?> toggleBookmark(@RequestBody Map<String, Long> payload) {
+  public ResponseEntity<?> toggleBookmark(@RequestBody Map<String, Long> payload)
+      throws JsonProcessingException {
       Long userId = payload.get("userId");
       Long itemId = payload.get("itemId");
 

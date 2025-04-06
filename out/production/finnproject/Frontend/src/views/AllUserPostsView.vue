@@ -1,0 +1,361 @@
+<template>
+  <div class="all-posts-container">
+    <header class="page-header">
+      <div class="header-content">
+        <h1>Your Marketplace Items</h1>
+        <button class="back-button" @click="goBack">
+          <i class="fas fa-arrow-left"></i> Back to Profile
+        </button>
+      </div>
+    </header>
+
+    <main class="posts-main">
+      <div class="tabs-container">
+        <div class="tab" :class="{ active: activeTab === 'active' }" @click="activeTab = 'active'">
+          Active Items
+          <span class="count-badge">{{ formattedActiveItems.length }}</span>
+        </div>
+        <div
+          class="tab"
+          :class="{ active: activeTab === 'archived' }"
+          @click="activeTab = 'archived'"
+        >
+          Archived Items
+          <span class="count-badge">{{ formattedArchivedItems.length }}</span>
+        </div>
+        <div class="tab" :class="{ active: activeTab === 'sold' }" @click="activeTab = 'sold'">
+          Sold Items
+          <span class="count-badge">{{ formattedSoldItems.length }}</span>
+        </div>
+        <div class="tab" :class="{ active: activeTab === 'bought' }" @click="activeTab = 'bought'">
+          Bought Items
+          <span class="count-badge">{{ formattedBoughtItems.length }}</span>
+        </div>
+      </div>
+
+      <div class="tab-content">
+        <div v-if="activeTab === 'active'" class="items-container">
+          <transition-group name="item-transition" tag="div" class="items-wrapper">
+            <ItemList :items="formattedActiveItems" />
+            <div v-if="formattedActiveItems.length === 0" class="no-items">
+              <p>You don't have any active items.</p>
+            </div>
+          </transition-group>
+        </div>
+
+        <div v-if="activeTab === 'archived'" class="items-container">
+          <transition-group name="item-transition" tag="div" class="items-wrapper">
+            <ItemList :items="formattedArchivedItems" />
+            <div v-if="formattedArchivedItems.length === 0" class="no-items">
+              <p>You don't have any archived items.</p>
+            </div>
+          </transition-group>
+        </div>
+
+        <div v-if="activeTab === 'sold'" class="items-container">
+          <ItemList :items="formattedSoldItems" />
+          <div v-if="formattedSoldItems.length === 0" class="no-items">
+            <p>You haven't sold any items yet.</p>
+          </div>
+        </div>
+
+        <div v-if="activeTab === 'bought'" class="items-container">
+          <ItemList :items="formattedBoughtItems" />
+          <div v-if="formattedBoughtItems.length === 0" class="no-items">
+            <p>You haven't bought any items yet.</p>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { onMounted, ref, computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { useFilterStore } from '@/stores/filterStore'
+import { useItemStore } from '@/stores/itemStore'
+import ItemList from '@/components/ItemList.vue'
+
+const itemStore = useItemStore();
+const router = useRouter()
+const authStore = useAuthStore()
+const filterStore = useFilterStore()
+const activeTab = ref('active')
+
+const goBack = () => {
+  router.push('/user-profile')
+}
+
+onMounted(async () => {
+  await authStore.checkAuth();
+  if (!authStore.token) {
+    await router.push('/login');
+    return;
+  }
+
+  if (authStore.user && authStore.user.id) {
+    console.log("Filtering items for seller ID:", authStore.user.id);
+     filterStore.filterItemsBySellerId(authStore.user.id);
+    console.log("Items returned by filterItemsBySellerId:", filterStore.itemsBySeller);
+
+    // Add this to fetch bought items
+    filterStore.filterItemsByBuyerId(authStore.user.id);
+    console.log("Bought items:", filterStore.itemsBought);
+  }
+});
+
+const userPostedItems = computed(() => filterStore.itemsBySeller)
+
+const formattedActiveItems = computed(() => {
+  return userPostedItems.value
+    .filter(item => item.archived !== true && item.status.toLowerCase() !== 'sold')
+    .map(item => ({
+      ...item,
+      actions: [
+        {
+          icon: 'fas fa-archive',
+          label: 'Archive',
+          class: 'archive-btn',
+          onClick: () => archiveItem(item.id),
+        },
+      ],
+    }));
+});
+
+const formattedArchivedItems = computed(() => {
+  return userPostedItems.value
+    .filter(item => item.archived === true)
+    .map(item => ({
+      ...item,
+      archived: true,
+      actions: [
+        {
+          icon: 'fas fa-box-open',
+          label: 'Unarchive',
+          class: 'unarchive-btn',
+          onClick: () => unarchiveItem(item.id),
+        },
+      ],
+    }));
+});
+
+const formattedSoldItems = computed(() => {
+  console.log("All items in userPostedItems:", userPostedItems.value);
+  console.log("User ID selling items:", authStore.user?.id);
+
+  const soldItems = userPostedItems.value.filter(item => item.status.toLowerCase() === 'sold');
+  console.log("Filtered sold items:", soldItems);
+
+  return soldItems.map(item => ({
+    ...item,
+    imageUrl: item.imageUrl || '/placeholder-image.jpg',
+    status: 'sold',
+  }));
+});
+
+const formattedBoughtItems = computed(() => {
+  return filterStore.itemsBought?.map(item => ({
+    ...item,
+    imageUrl: item.imageUrl || '/placeholder-image.jpg',
+    status: 'bought',
+  })) || [];
+});
+
+async function archiveItem(itemId: number) {
+  try {
+    await itemStore.archiveItem(itemId);
+
+    if (authStore.user?.id) {
+       filterStore.filterItemsBySellerId(authStore.user.id);
+      // Switch to archived tab to show the user where their item went
+      activeTab.value = 'archived';
+    }
+  } catch (error) {
+    console.error('Error archiving item:', error);
+  }
+}
+
+async function unarchiveItem(itemId: number) {
+  try {
+    await itemStore.unarchiveItem(itemId);
+
+    if (authStore.user?.id) {
+       filterStore.filterItemsBySellerId(authStore.user.id);
+      // Switch to active tab to show the user where their item went
+      activeTab.value = 'active';
+    }
+  } catch (error) {
+    console.error('Error unarchiving item:', error);
+  }
+}
+
+</script>
+
+<style scoped>
+/* Add this to your <style> section */
+.item-transition-move {
+  transition: transform 0.5s;
+}
+
+.item-transition-enter-active,
+.item-transition-leave-active {
+  transition: all 0.5s;
+}
+
+.item-transition-enter-from,
+.item-transition-leave-to {
+  opacity: 0;
+  transform: translateY(30px);
+}
+
+.items-wrapper {
+  position: relative;
+}
+.all-posts-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans',
+    'Helvetica Neue', sans-serif;
+}
+
+.page-header {
+  background-color: #ffffff;
+  padding: 20px;
+  margin-bottom: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.header-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.header-content h1 {
+  font-size: 24px;
+  color: #333;
+  margin: 0;
+}
+
+.back-button {
+  display: flex;
+  align-items: center;
+  background-color: #0056b3;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 8px 16px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.back-button:hover {
+  background-color: #004494;
+}
+
+.back-button i {
+  margin-right: 8px;
+}
+
+.posts-main {
+  background-color: #ffffff;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+}
+
+.tabs-container {
+  display: flex;
+  border-bottom: 1px solid #eaeaea;
+  background-color: #f9f9f9;
+}
+
+.tab {
+  padding: 16px 24px;
+  font-size: 15px;
+  color: #666;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.tab:hover {
+  background-color: #f0f0f0;
+  color: #333;
+}
+
+.tab.active {
+  color: #0056b3;
+  font-weight: 600;
+  border-bottom: 3px solid #0056b3;
+  background-color: #fff;
+}
+
+.count-badge {
+  background-color: #eaeaea;
+  color: #666;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  margin-left: 8px;
+  font-weight: 500;
+}
+
+.tab.active .count-badge {
+  background-color: #0056b3;
+  color: white;
+}
+
+.tab-content {
+  padding: 24px;
+  min-height: 300px;
+}
+
+.items-container {
+  margin-top: 0;
+}
+
+.no-items {
+  text-align: center;
+  padding: 40px;
+  background-color: #f9f9f9;
+  border-radius: 8px;
+  color: #666;
+}
+
+.create-button i {
+  margin-right: 8px;
+}
+
+/* Add to your <style> section */
+.items-container {
+  max-height: 600px;
+  overflow-y: auto;
+  display: grid;
+  gap: 16px;
+}
+
+/* For WebKit browsers (Chrome, Safari) to customize scrollbar */
+.items-container::-webkit-scrollbar {
+  width: 6px;
+}
+
+.items-container::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+.items-container::-webkit-scrollbar-thumb {
+  background: #0056b3;
+  border-radius: 3px;
+}
+</style>

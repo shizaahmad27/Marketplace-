@@ -1,0 +1,70 @@
+import BaseService from "../baseService";
+import type { Item, Location } from "@/types/types";
+
+class ItemService extends BaseService {
+  constructor() {
+    super('items');
+  }
+
+  async getItems(): Promise<Item[]> {
+    const response = await this.get();
+    console.log('Fetched items:', response);
+
+    if (response && typeof response === 'object' && Array.isArray(response.items)) {
+      return response.items;
+    }
+
+    return Array.isArray(response) ? response : [];
+  }
+
+  async addItem(newItem: Omit<Item, 'id'>): Promise<Item> {
+    console.log('Adding new item by seller:', newItem.seller.id);
+    const response = await this.post('add', newItem);
+    console.log('Response from adding item:', response);
+    return response;
+  }
+
+  async deleteItem(itemId: number): Promise<void> {
+    const response = await this.delete(`delete/${itemId}`);
+    console.log('Response from deleting item:', response);
+  }
+
+  calculateDistance(origin: Location, destination: Location): number {
+    const parseCoordinate = (coordinate: string): number => {
+      const value = parseFloat(coordinate.trim());
+      return isNaN(value) ? NaN : value;
+    };
+
+    const originLat = parseCoordinate(origin.latitude);
+    const originLon = parseCoordinate(origin.longitude);
+    const destLat = parseCoordinate(destination.latitude);
+    const destLon = parseCoordinate(destination.longitude);
+
+    if (
+      isNaN(originLat) ||
+      isNaN(originLon) ||
+      isNaN(destLat) ||
+      isNaN(destLon)
+    ) {
+      throw new Error('Invalid coordinates');
+    }
+
+    const toRadians = (degree: number) => degree * (Math.PI / 180);
+    const R = 6371;
+    const dLat = toRadians(destLat - originLat);
+    const dLon = toRadians(destLon - originLon);
+    const a =
+      Math.sin(dLat / 2) *
+      Math.sin(dLat / 2) +
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2) *
+      Math.cos(toRadians(originLat)) *
+      Math.cos(toRadians(destLat));
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+    const distance = R * c;
+    return distance;
+  }
+}
+
+export const itemService = new ItemService();
