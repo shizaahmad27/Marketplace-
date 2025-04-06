@@ -69,21 +69,37 @@ public class ItemService {
     LOGGER.info("Buying item with ID: {}", itemId);
     Item item = itemRepository.getItemById(itemId);
     try {
-      Notification notification = new Notification();
-      notification.setType("sold");
-      notification.setTime(LocalDateTime.now());
-      notification.setClickable(true);
-      notification.setUnread(true);
-      notification.setUser(userRepository.findUserById(item.getSeller().getId()));
+      Notification soldNotification = new Notification();
+      soldNotification.setType("sold");
+      soldNotification.setTime(LocalDateTime.now());
+      soldNotification.setClickable(true);
+      soldNotification.setUnread(true);
+      soldNotification.setUser(userRepository.findUserById(item.getSeller().getId()));
 
       // Create notification data
       Map<String, Object> notificationData = new HashMap<>();
       notificationData.put("name", item.getName());
       notificationData.put("itemId", item.getId());
-      notification.setData(objectMapper.writeValueAsString(notificationData));
+      soldNotification.setData(objectMapper.writeValueAsString(notificationData));
 
       // Save notification
-      notificationRepository.save(notification);
+      notificationRepository.save(soldNotification);
+
+      Notification boughtNotification = new Notification();
+        boughtNotification.setType("bought");
+        boughtNotification.setTime(LocalDateTime.now());
+        boughtNotification.setClickable(true);
+        boughtNotification.setUnread(true);
+        boughtNotification.setUser(userRepository.findUserById(buyerId));
+
+        // Create notification data
+        Map<String, Object> boughtNotificationData = new HashMap<>();
+        boughtNotificationData.put("name", item.getName());
+        boughtNotificationData.put("itemId", item.getId());
+        boughtNotification.setData(objectMapper.writeValueAsString(boughtNotificationData));
+
+        // Save notification
+        notificationRepository.save(boughtNotification);
 
       return itemRepository.buyItem(itemId, buyerId);
     } catch (Exception e) {
@@ -211,7 +227,6 @@ public class ItemService {
    * @return true if the item was successfully reserved, false otherwise
    */
   public boolean reserveItem(Long itemId, Long userId) {
-    LOGGER.info("Buying item with ID: {}", itemId);
     Item item = itemRepository.getItemById(itemId);
     try {
       Notification notification = new Notification();

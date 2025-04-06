@@ -143,7 +143,7 @@ export interface Conversation {
 
 export interface CustomNotification {
   id: number;
-  type: 'message' | 'system' | 'sold' | 'reserved' | 'unreserved' | 'recommended' | 'bookmark';
+  type: 'message' | 'system' | 'sold' | 'reserved' | 'bought' | 'bookmark';
   time: string;
   clickable: boolean;
   unread: boolean;

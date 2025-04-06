@@ -103,6 +103,7 @@
     "itemSold": "Your item {item} has been sold",
     "itemReserved": "Your item {item} has been reserved",
     "itemBookmarked": "Your item {item} has been bookmarked",
+    "itemBought": "You have bought {item}",
     "newNotification": "You have a new notification"
   },
   "time": {

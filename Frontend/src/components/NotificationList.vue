@@ -32,6 +32,8 @@ const getIconClass = (notification: Notification) => {
       return 'fas fa-bookmark'
     case 'reserved':
       return 'fas fa-calendar-check'
+    case 'bought':
+      return 'fas fa-shopping-cart'
     default:
       return 'fas fa-bell'
   }
@@ -57,7 +59,7 @@ const formatTime = (timestamp: string) => {
 }
 
 // In NotificationList.vue, add this computed property or method
-const parseNotificationData = (notification :Notification) => {
+const parseNotificationData = (notification: Notification) => {
   if (!notification.data) return {}
 
   // If data is already an object, return it
@@ -90,7 +92,8 @@ const handleNotificationClick = async (notification: Notification) => {
     } else if (
       notification.type === 'sold' ||
       notification.type === 'reserved' ||
-      notification.type === 'bookmark'
+      notification.type === 'bookmark' ||
+      notification.type === 'bought'
     ) {
       console.log('Navigating to sold item:', parsedData.itemId)
       router.push({
@@ -118,6 +121,8 @@ const getNotificationMessage = (notification: Notification) => {
       return t('notifications.itemReserved', { item: parsedData.name })
     case 'bookmark':
       return t('notifications.itemBookmarked', { item: parsedData.name })
+    case 'bought':
+      return t('notifications.itemBought', { item: parsedData.name })
     default:
       return t('notifications.newNotification')
   }
