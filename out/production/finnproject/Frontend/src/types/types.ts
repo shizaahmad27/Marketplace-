@@ -1,0 +1,166 @@
+export interface Category {
+  id: number;
+  name: string;
+  description?: string;
+  slug?: string; // Add this property
+}
+
+export interface Location {
+  id: number;
+  latitude: string;
+  longitude: string;
+  address: string;
+  city: string;
+  areaCode: string;
+  country: string;
+}
+
+
+export interface ItemProps {
+  id: number;
+  name: string;
+  briefDescription: string;
+  fullDescription: string;
+  price: string | number;
+  categoryId: number;
+}
+
+export interface Props {
+  errorMessage?: string;
+  initialItem: ItemProps;
+}
+export interface User {
+  id: number;
+  firstname: string;
+  lastname: string;
+  username: string;
+  password: string;
+  email: string;
+  role?: Role;
+  profilePictureUrl?: String;
+}
+
+export interface ApiResponse {
+  data: {
+    profileData: string;
+    profileDataType?: string;
+  };
+}
+
+export enum Role {
+  USER = "USER",
+  ADMIN = "ADMIN"
+}
+
+export interface Item {
+  id: number;
+  name: string;
+  briefDescription: string;
+  fullDescription: string;
+  price: number;
+  archived: boolean;
+  archivedDate?: string; // Using string to represent Timestamp (ISO format recommended)
+  status: string;
+  category: Category;
+  location: Location;
+  seller: User;
+  buyer?: User;
+  imageUrl?: string;
+  actions?: Array<{
+    class?: string;
+    onClick?: () => void;
+    label?: string;
+    icon?: string;
+  }>;
+}
+
+interface FormattedItem {
+  id: number;
+  title: string;
+  price: number;
+  status: string;
+  actions?: Array<{
+    icon: string;
+    label: string;
+    class: string;
+    onClick: () => Promise<void>;
+  }>;
+  image?: any;
+}
+
+export interface FileItem {
+  id?: number;
+  image: File;
+  fileType: string;
+  data: any;
+}
+
+export interface Image {
+  id?: number;
+  image: File;
+  item: Item;
+}
+export interface RecommendedItem {
+  id: number;
+  userId: number;
+  itemId: number;
+  recommendationDate: string; // Using string to represent LocalDateTime (ISO format recommended)
+  user: User;
+  item: Item;
+}
+
+export interface UserSearchHistory {
+  id: number;
+  userId: number;
+  searchQuery: string;
+  searchTimestamp: string; // Using string to represent LocalDateTime (ISO format recommended)
+  user: User;
+}
+export interface AuthResponse {
+  message: string;
+  user: User | null;
+  token: string;
+}
+
+export interface Message {
+  id: number;
+  senderId: number;
+  receiverId: number;
+  content: string;
+  timestamp: string;
+  read: boolean;
+  isSentByMe?: boolean;
+}
+
+export interface Conversation {
+  userId: number;
+  userName: string;
+  messages: Message[];
+  unreadCount: number;
+  lastMessage?: Message;
+  isRemoteUser?: boolean;
+}
+
+export interface CustomNotification {
+  id: number;
+  type: 'message' | 'bookmark' | 'reserve' | 'system';
+  time: string;
+  clickable: boolean;
+  unread: boolean;
+  data?: {
+    name?: string;
+    userId?: number;
+    conversationId?: number;
+    itemId?: number;
+    itemName?: string;
+  }
+}
+
+export interface Bookmark {
+    id: number;
+    userId: number;
+    itemId: number;
+    item?: Item;
+    createdAt: string;
+  }
+
