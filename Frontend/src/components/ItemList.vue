@@ -2,12 +2,13 @@
 import { computed, ref, watch } from 'vue';
 import { useImageStore } from "@/stores/imageStore";
 import { useRouter } from 'vue-router'
+import { Item, FileItem } from "@/types/types";
 
 const router = useRouter();
 const imageStore = useImageStore();
 
 const props = defineProps<{
-  items: Array<{ id: number; title: string; price: number; }>;
+  items: Item[];
   defaultItemsPerPage?: number;
 }>();
 
@@ -53,7 +54,7 @@ function getImage(itemId: number) {
   return displayImages.value.find((image) => image.itemId === itemId)
 }
 
-const goToItem = (id) => {
+const goToItem = (id: number) => {
   router.push(`/item/${id}`)
 }
 const display = ref('card') // or 'list', depending on your needs
@@ -102,11 +103,11 @@ const goToPage = (page: number) => {
         <button
           v-for="(action, index) in item.actions"
           :key="index"
-          :class="action.class"
-          @click.stop="action.onClick"
-          :title="action.label"
+          :class="action?.class"
+          @click.stop="action?.onClick"
+          :title="action?.label"
         >
-          <i :class="action.icon"></i>
+          <i :class="action?.icon"></i>
         </button>
       </div>
 
@@ -128,7 +129,7 @@ const goToPage = (page: number) => {
 
       <!-- Item info -->
       <div class="info-container">
-        <h2 class="item-title">{{ item.title }}</h2>
+        <h2 class="item-title">{{ item.name }}</h2>
         <p class="item-price">{{ item.price }} kr</p>
       </div>
     </div>
@@ -425,27 +426,5 @@ const goToPage = (page: number) => {
   top: 10px;
   right: 10px;
   z-index: 5;
-}
-
-.archive-btn {
-  background-color: #0056b3;
-  color: white;
-  border: none;
-  border-radius: 50%;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  opacity: 0.8;
-  transition:
-    opacity 0.2s,
-    background-color 0.2s;
-}
-
-.archive-btn:hover {
-  opacity: 1;
-  background-color: #004494;
 }
 </style>

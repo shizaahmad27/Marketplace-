@@ -52,6 +52,19 @@ export interface Item {
   seller: User;
   buyer?: User;
   imageUrl?: string;
+  actions?: Array<{
+    class?: string;
+    onClick?: () => void;
+    label?: string;
+    icon?: string;
+  }>;
+}
+
+export interface FileItem {
+  id?: number;
+  image: File;
+  fileType: string;
+  data: any;
 }
 
 export interface Image {
@@ -100,7 +113,7 @@ export interface Conversation {
   isRemoteUser?: boolean;
 }
 
-export interface Notification {
+export interface CustomNotification {
   id: number;
   type: 'message' | 'bookmark' | 'reserve' | 'system';
   time: string;
