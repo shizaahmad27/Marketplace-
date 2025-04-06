@@ -209,4 +209,18 @@ public class MessageService {
         messageRepository.save(message);
         return true;
     }
+
+    /**
+     * Gets messages between two users as DTOs.
+     *
+     * @param user1Email the email of the first user
+     * @param user2Email the email of the second user
+     * @return the messages between the users as DTOs
+     */
+    public List<MessageDTO> getMessagesBetweenAsDTO(String user1Email, String user2Email) {
+        List<Message> messages = getMessagesBetween(user1Email, user2Email);
+        return messages.stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
 }

@@ -139,10 +139,8 @@ package no.ntnu.aganBackend.controller;
           if (currentUser == null || otherUser == null) {
               return ResponseEntity.badRequest().body(null);
           }
-
           List<MessageDTO> messages = messageService.getMessagesBetweenAsDTO(
                   currentUser.getEmail(), otherUser.getEmail());
-
           // Mark messages as seen
           messageService.markMessagesAsSeen(otherUser.getEmail(), currentUser.getEmail());
 
