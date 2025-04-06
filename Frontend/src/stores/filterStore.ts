@@ -29,8 +29,7 @@ export const useFilterStore = defineStore('filter', () => {
 
   // Computed property that applies filtering logic
   const applyFilters = (items: Item[]): Item[] => {
-    let filtered = [...items];
-   // let filtered = items.filter(item => item.status.toLowerCase() !== 'sold');
+    let filtered = items.filter(item => item.status.toLowerCase() !== 'sold' && !item.archived);
 
 
     // Filter using radio filter logic (e.g. free or sale)

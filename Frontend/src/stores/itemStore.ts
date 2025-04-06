@@ -2,6 +2,7 @@ import {defineStore} from 'pinia'
 import type {Item} from '@/types/types'
 import {itemService} from '@/services/item/itemService'
 import {bookmarkService} from '@/services/bookmark/bookmarkService'
+import { archivedItemService } from '@/services/item/archivedItemService'
 
 export const useItemStore = defineStore('items', {
   state: () => ({
@@ -67,6 +68,36 @@ export const useItemStore = defineStore('items', {
         return [];
       }
       return this.items.filter(item => ids.includes(item.id));
+    },
+
+    async archiveItem(itemId: number): Promise<string> {
+      const response = await archivedItemService.archiveItem(itemId);
+
+      if (response) {
+        const itemIndex = this.items.findIndex(item => item.id === itemId);
+        if (itemIndex !== -1) {
+          this.items[itemIndex] = {
+            ...this.items[itemIndex],
+            status: 'archived'
+          };
+        }
+      }
+      return response;
+    },
+
+    async unarchiveItem(itemId: number): Promise<string> {
+      const response = await archivedItemService.unarchiveItem(itemId);
+
+      if (response) {
+        const itemIndex = this.items.findIndex(item => item.id === itemId);
+        if (itemIndex !== -1) {
+          this.items[itemIndex] = {
+            ...this.items[itemIndex],
+            status: 'active'
+          };
+        }
+      }
+      return response;
     }
   }
 })

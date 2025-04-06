@@ -320,8 +320,11 @@ const handleSubmitfunc = async (formData: any) => {
 
 
 const formattedPostedItems = computed<Item[]>(() => {
-  return userPostedItems.value.map(item => ({
-    ...item,
+  return userPostedItems.value.filter(item =>
+    (!item.archived &&
+     item.status?.toLowerCase() !== 'sold')
+  ).map(item => ({
+    ...item
   }));
 });
 
