@@ -1,22 +1,12 @@
 <template>
-  <div>
-    <!-- Profile Header Section -->
-    <div class="profile">
-      <h1>User Profile</h1>
-      <div v-if="user && user.name">
-        <p>Name: {{ user.name }}</p>
-        <p>Email: {{ user.email }}</p>
-        <!-- Add more user fields as needed -->
-      </div>
-    </div>
-
+  <div class="profile-page">
     <!-- Include Material Icons -->
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
 
     <!-- Navigation Header -->
-    <header>
+    <header class="app-header">
       <div class="app-name">Your Profile</div>
-      <nav>
+      <nav class="nav-actions">
         <div class="menu-icons">
           <button class="edit-button" @click="showModalFunc">
             <span class="material-icons">edit</span> Edit Profile
@@ -24,110 +14,14 @@
           <button class="logout-button" @click="logout">
             <span class="material-icons">exit_to_app</span> Log out
           </button>
-          <div v-if="showModal" class="modal-backdrop">
-            <edit-user-profile-component
-              v-if="user"
-              :initialProfile="{
-                firstname: user.firstname || '',
-                lastname: user.lastname || '',
-                username: user.username || '',
-              }"
-              @cancel="closeModal"
-              @handleSubmit="handleSubmitfunc"
-              :errorMessage="errorMessage"
-            />
-          </div>
         </div>
       </nav>
     </header>
 
     <!-- Main Content Section -->
-    <main>
+    <main class="main-container">
       <section class="user-content">
-        <!-- Main Content Area -->
-        <div class="content-section">
-          <!-- Listed Items Section -->
-          <div class="items-section">
-            <div class="section-header">
-              <h2>Your Listed Items</h2>
-              <button class="show-all-button" @click="goToAllUserPosts">
-                <span class="material-icons">visibility</span> Show All
-              </button>
-            </div>
-
-            <div class="items-grid">
-              <div class="scrollable-container">
-                <ItemList :items="limitedPostedItems" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Bookmarked Items Section -->
-          <div class="items-section">
-            <div class="section-header">
-              <h2>Bookmarked Items</h2>
-            </div>
-            <div class="items-grid">
-              <div v-if="bookmarkedItems.length === 0" class="no-items-message">
-                <span class="material-icons">bookmark_border</span>
-                <p>No bookmarked items available</p>
-              </div>
-              <div
-                v-for="(bookmark, index) in bookmarkedItems"
-                :key="`bookmark-${index}`"
-                class="item-card"
-                @click="bookmark.item && navigateToItem(bookmark.item.id)"
-              >
-                <div class="item-image">
-                  <img v-if="bookmark.item?.imageUrl" :src="bookmark.item?.imageUrl" :alt="bookmark.item.name" />
-                  <div v-else class="no-image">
-                    <span class="material-icons">image_not_supported</span>
-                  </div>
-                </div>
-                <div class="item-details">
-                  <h3>{{ bookmark.item?.name }}</h3>
-                  <p class="price">{{ bookmark.item?.price }}kr</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Bought Items Section -->
-          <div class="items-section">
-            <div class="section-header">
-              <h2>Bought Items</h2>
-            </div>
-            <div class="items-grid">
-              <div v-if="boughtItems.length === 0" class="no-items-message">
-                <span class="material-icons">shopping_bag</span>
-                <p>No purchased items yet</p>
-              </div>
-              <div class="scrollable-container">
-                <ItemList :items="limitedBoughtItems" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Reserved Items Section -->
-
-          <div class="items-section">
-            <div class="section-header">
-              <h2>Reserved Items</h2>
-            </div>
-            <div class="items-grid">
-              <div v-if="reservedItems.length === 0" class="no-items-message">
-                <span class="material-icons">shopping_bag</span>
-                <p>No reserved items yet</p>
-              </div>
-              <div class="scrollable-container">
-                <ItemList :items="limitedReservedItems" />
-              </div>
-            </div>
-          </div>
-        </div>
-
-
-        <!-- Profile Sidebar Section -->
+        <!-- Profile Sidebar Section - Moved to top on mobile -->
         <aside class="profile-section">
           <div class="profile-container">
             <div class="image-wrapper" @mouseover="hover = true" @mouseleave="hover = false">
@@ -172,8 +66,110 @@
             </div>
           </div>
         </aside>
+
+        <!-- Main Content Area -->
+        <div class="content-section">
+          <!-- Listed Items Section -->
+          <div class="items-section">
+            <div class="section-header">
+              <h2>Your Listed Items</h2>
+              <button class="show-all-button" @click="goToAllUserPosts">
+                <span class="material-icons">visibility</span> Show All
+              </button>
+            </div>
+
+            <div class="items-container">
+              <div class="scrollable-container">
+                <ItemList :items="limitedPostedItems" />
+              </div>
+              <div v-if="formattedPostedItems.length === 0" class="no-items-message">
+                <span class="material-icons">inventory_2</span>
+                <p>No listed items yet</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bookmarked Items Section -->
+          <div class="items-section">
+            <div class="section-header">
+              <h2>Bookmarked Items</h2>
+            </div>
+            <div class="items-container">
+              <div v-if="bookmarkedItems.length === 0" class="no-items-message">
+                <span class="material-icons">bookmark_border</span>
+                <p>No bookmarked items available</p>
+              </div>
+              <div v-else class="items-grid">
+                <div
+                  v-for="(bookmark, index) in bookmarkedItems"
+                  :key="`bookmark-${index}`"
+                  class="item-card"
+                  @click="bookmark.item && navigateToItem(bookmark.item.id)"
+                >
+                  <div class="item-image">
+                    <img v-if="bookmark.item?.imageUrl" :src="bookmark.item?.imageUrl" :alt="bookmark.item.name" />
+                    <div v-else class="no-image">
+                      <span class="material-icons">image_not_supported</span>
+                    </div>
+                  </div>
+                  <div class="item-details">
+                    <h3>{{ bookmark.item?.name }}</h3>
+                    <p class="price">{{ bookmark.item?.price }}kr</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bought Items Section -->
+          <div class="items-section">
+            <div class="section-header">
+              <h2>Bought Items</h2>
+            </div>
+            <div class="items-container">
+              <div v-if="boughtItems.length === 0" class="no-items-message">
+                <span class="material-icons">shopping_bag</span>
+                <p>No purchased items yet</p>
+              </div>
+              <div v-else class="scrollable-container">
+                <ItemList :items="limitedBoughtItems" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Reserved Items Section -->
+          <div class="items-section">
+            <div class="section-header">
+              <h2>Reserved Items</h2>
+            </div>
+            <div class="items-container">
+              <div v-if="reservedItems.length === 0" class="no-items-message">
+                <span class="material-icons">shopping_bag</span>
+                <p>No reserved items yet</p>
+              </div>
+              <div v-else class="scrollable-container">
+                <ItemList :items="limitedReservedItems" />
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
+
+    <!-- Modal for editing profile -->
+    <div v-if="showModal" class="modal-backdrop">
+      <edit-user-profile-component
+        v-if="user"
+        :initialProfile="{
+          firstname: user.firstname || '',
+          lastname: user.lastname || '',
+          username: user.username || '',
+        }"
+        @cancel="closeModal"
+        @handleSubmit="handleSubmitfunc"
+        :errorMessage="errorMessage"
+      />
+    </div>
   </div>
 </template>
 
@@ -431,8 +427,7 @@ onMounted(async () => {
       console.log('User ID for filtering:', user.value.id);
       filterStore.filterItemsBySellerId(user.value.id);
       await fetchBoughtItems();
-      await fetchReservedItems(); // Add this line
-
+      await fetchReservedItems();
     }
   } else {
     await fetchUserData();
@@ -441,19 +436,15 @@ onMounted(async () => {
       console.log('Filtering items by seller ID:', user.value.id);
       filterStore.filterItemsBySellerId(user.value.id)
       await fetchBoughtItems();
-      await fetchReservedItems(); // Add this line
-
+      await fetchReservedItems();
     }
   }
 
   await imageStore.fetchImages()
   await fetchBookmarks();
-
 });
 
 const userPostedItems = computed(() => filterStore.itemsBySeller)
-
-
 </script>
 
 <style scoped>
@@ -463,20 +454,25 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   box-sizing: border-box;
 }
 
-body {
+.profile-page {
   font-family: 'Roboto', Arial, sans-serif;
-  background: #f9f9f9;
+  background: #f5f7fa;
   color: #333;
+  min-height: 100vh;
 }
 
-header {
+/* Header Styling */
+.app-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 15px 30px;
   background: linear-gradient(to right, #2c3e50, #4a6572);
   color: white;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  position: sticky;
+  top: 12%;
+  z-index: 20;
 }
 
 .app-name {
@@ -485,24 +481,85 @@ header {
   letter-spacing: 0.5px;
 }
 
+.nav-actions {
+  display: flex;
+  align-items: center;
+}
+
 .menu-icons {
   display: flex;
   gap: 15px;
 }
 
+/* Buttons */
+.edit-button, .logout-button {
+  display: flex;
+  align-items: center;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.edit-button {
+  background-color: #3498db;
+  color: white;
+}
+
+.edit-button:hover {
+  background-color: #2980b9;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.logout-button {
+  background-color: rgba(255, 255, 255, 0.2);
+  color: white;
+}
+
+.logout-button:hover {
+  background-color: rgba(255, 255, 255, 0.3);
+  transform: translateY(-2px);
+}
+
+.material-icons {
+  font-size: 18px;
+  margin-right: 6px;
+}
+
+/* Main Container */
+.main-container {
+  width: 100%;
+  margin-top: 12%;
+
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.user-content {
+  display: flex;
+  gap: 30px;
+  position: relative;
+}
+
+/* Section Headers */
 .section-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
+  padding-bottom: 12px;
   border-bottom: 2px solid #eaeaea;
-  padding-bottom: 8px;
 }
 
 .section-header h2 {
   font-size: 20px;
   color: #2c3e50;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .show-all-button {
@@ -512,14 +569,16 @@ header {
   color: white;
   border: none;
   border-radius: 4px;
-  padding: 6px 12px;
+  padding: 8px 16px;
   cursor: pointer;
   font-size: 14px;
-  transition: background-color 0.2s;
+  transition: all 0.2s ease;
 }
 
 .show-all-button:hover {
   background-color: #2980b9;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
 .show-all-button .material-icons {
@@ -527,52 +586,208 @@ header {
   font-size: 16px;
 }
 
-.user-content {
-  display: flex;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px;
-  gap: 30px;
+/* Profile Section */
+.profile-section {
+  width: 320px;
+  flex-shrink: 0;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  transition: all 0.3s ease;
+  height: fit-content;
+  position: sticky;
+  top: 23%;
 }
 
+.profile-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 30px 20px;
+}
+
+.image-wrapper {
+  position: relative;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  overflow: hidden;
+  margin-bottom: 25px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  border: 4px solid #fff;
+  transition: all 0.3s ease;
+}
+
+.image-wrapper:hover {
+  transform: scale(1.03);
+  box-shadow: 0 12px 25px rgba(0, 0, 0, 0.15);
+}
+
+.image-wrapper img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: all 0.3s ease;
+}
+
+.edit-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: white;
+  background-color: rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  transition: opacity 0.3s;
+  cursor: pointer;
+}
+
+.edit-overlay .material-icons {
+  font-size: 32px;
+  margin: 0;
+}
+
+.image-wrapper:hover .edit-overlay {
+  opacity: 1;
+}
+
+.loading-indicator {
+  margin-top: 10px;
+  color: #3498db;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+}
+
+.loading-icon {
+  animation: spin 1s infinite linear;
+  margin-right: 8px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.profile-info {
+  text-align: center;
+  margin-bottom: 25px;
+  width: 100%;
+}
+
+.profile-info h2 {
+  font-size: 22px;
+  margin-bottom: 8px;
+  color: #2c3e50;
+}
+
+.user-email, .user-name {
+  color: #666;
+  margin-bottom: 5px;
+  font-size: 14px;
+}
+
+.stats-container {
+  display: flex;
+  justify-content: space-around;
+  width: 100%;
+  padding: 20px 0;
+  border-top: 1px solid #eaeaea;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.2s ease;
+  padding: 5px 10px;
+}
+
+.stat-item:hover {
+  transform: translateY(-3px);
+}
+
+.stat-count {
+  font-size: 20px;
+  font-weight: bold;
+  color: #2c3e50;
+}
+
+.stat-label {
+  font-size: 13px;
+  color: #666;
+  margin-top: 3px;
+}
+
+/* Content Section */
 .content-section {
   flex: 1;
+  margin-top: 5%;
   display: flex;
   flex-direction: column;
   gap: 30px;
+  min-width: 0; /* Important for proper flex behavior with text overflow */
+  z-index: 1;
+  overflow: visible;
 }
 
 .items-section {
   background: white;
-  border-radius: 8px;
-  padding: 20px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  border-radius: 12px;
+  padding: 25px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+}
+
+.items-section:hover {
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+}
+
+/* Better container for items to handle overflow */
+.items-container {
+  position: relative;
+}
+
+.scrollable-container {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 10px; /* Space for potential scrollbar */
+  margin: 0 -10px; /* Negative margin to offset padding on item-grid */
 }
 
 .items-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 20px;
+  padding: 0 10px; /* Padding to prevent items touching the edge */
 }
 
 .item-card {
-  border-radius: 8px;
+  border-radius: 10px;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition: all 0.25s ease;
   background: white;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .item-card:hover {
   transform: translateY(-5px);
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
 }
 
 .item-image {
-  height: 140px;
+  height: 160px;
   overflow: hidden;
-  background-color: #f5f5f5;
+  background-color: #f7f9fc;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -582,6 +797,11 @@ header {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.item-card:hover .item-image img {
+  transform: scale(1.05);
 }
 
 .no-image {
@@ -596,224 +816,179 @@ header {
 }
 
 .no-image .material-icons {
-  font-size: 32px;
-  margin-bottom: 5px;
+  font-size: 38px;
+  margin-bottom: 8px;
 }
 
 .item-details {
-  padding: 12px;
+  padding: 15px;
+  flex-grow: 1;
 }
 
 .item-details h3 {
   font-size: 16px;
-  margin-bottom: 5px;
+  margin-bottom: 8px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  color: #2c3e50;
 }
 
 .price {
   font-weight: bold;
-  color: #2c3e50;
-}
-
-.purchase-date {
-  font-size: 12px;
-  color: #666;
-  margin-top: 5px;
-}
-
-.profile-section {
-  width: 300px;
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-}
-
-.profile-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 20px;
-}
-
-.edit-button, .logout-button {
-  display: flex;
-  align-items: center;
-  padding: 8px 16px;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: background-color 0.2s;
-}
-
-.edit-button {
-  background-color: #3498db;
-  color: white;
-}
-
-.edit-button:hover {
-  background-color: #2980b9;
-}
-
-.logout-button {
-  background-color: #f5f5f5;
-  color: #333;
-}
-
-.logout-button:hover {
-  background-color: #e0e0e0;
-}
-
-.material-icons {
-  font-size: 18px;
-  margin-right: 5px;
-}
-
-.image-wrapper {
-  position: relative;
-  width: 150px;
-  height: 150px;
-  border-radius: 50%;
-  overflow: hidden;
-  margin-bottom: 20px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-.image-wrapper img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: filter 0.3s;
-}
-
-.edit-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  color: white;
-  background-color: rgba(0, 0, 0, 0.5);
-  opacity: 0;
-  transition: opacity 0.3s;
-  cursor: pointer;
-}
-
-.edit-overlay .material-icons {
-  font-size: 28px;
-  margin: 0;
-}
-
-.image-wrapper:hover .edit-overlay {
-  opacity: 1;
-}
-
-.loading-indicator {
-  margin-top: 10px;
   color: #3498db;
-  font-weight: bold;
-  display: flex;
-  align-items: center;
-}
-
-.loading-icon {
-  animation: spin 1s infinite linear;
-  margin-right: 5px;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-.profile-info {
-  text-align: center;
-  margin-bottom: 20px;
-}
-
-.profile-info h2 {
-  font-size: 20px;
-  margin-bottom: 5px;
-}
-
-.user-email, .user-name {
-  color: #666;
-  margin-bottom: 5px;
-}
-
-.stats-container {
-  display: flex;
-  justify-content: space-around;
-  width: 100%;
-  padding: 15px 0;
-  border-top: 1px solid #eaeaea;
-}
-
-.stat-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.stat-count {
-  font-size: 18px;
-  font-weight: bold;
-  color: #2c3e50;
-}
-
-.stat-label {
-  font-size: 12px;
-  color: #666;
+  font-size: 16px;
 }
 
 .no-items-message {
-  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 30px;
-  color: #aaa;
+  padding: 40px 20px;
+  color: #999;
   background: #f9f9f9;
   border-radius: 8px;
+  text-align: center;
 }
 
 .no-items-message .material-icons {
   font-size: 48px;
-  margin-bottom: 10px;
+  margin-bottom: 16px;
+  color: #bbb;
 }
 
+.no-items-message p {
+  font-size: 16px;
+}
+
+/* Modal */
 .modal-backdrop {
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: rgba(0, 0, 0, 0.7);
   display: flex;
   justify-content: center;
   align-items: center;
   z-index: 1000;
-  backdrop-filter: blur(3px);
+  backdrop-filter: blur(4px);
 }
 
-@media (max-width: 900px) {
+/* Profile banner */
+.profile-banner {
+  background: linear-gradient(135deg, #3498db, #2c3e50);
+  color: white;
+  padding: 40px 30px;
+  text-align: center;
+  margin-bottom: 30px;
+  border-radius: 0 0 15px 15px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.profile-banner h1 {
+  font-size: 32px;
+  margin-bottom: 10px;
+}
+
+/* Responsive Design */
+@media (max-width: 1100px) {
   .user-content {
     flex-direction: column;
   }
 
   .profile-section {
     width: 100%;
-    order: -1;
-    margin-bottom: 20px;
+    position: static;
+    margin-bottom: 30px;
   }
 
   .items-grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .app-header {
+    padding: 12px 15px;
+    flex-direction: column;
+    gap: 10px;
+    text-align: center;
+  }
+
+  .main-container {
+    padding: 15px;
+  }
+
+  .items-section {
+    padding: 20px 15px;
+  }
+
+  .section-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .show-all-button {
+    align-self: flex-end;
+  }
+
+  .profile-container {
+    padding: 20px 15px;
+  }
+
+  .stats-container {
+    flex-wrap: wrap;
+  }
+
+  .stat-item {
+    flex-basis: 50%;
+    margin-bottom: 15px;
+  }
+
+  .items-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 15px;
+  }
+
+  .item-image {
+    height: 130px;
+  }
+}
+
+@media (max-width: 480px) {
+  .menu-icons {
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .edit-button, .logout-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .items-grid {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px;
+  }
+
+  .item-image {
+    height: 110px;
+  }
+
+  .item-details {
+    padding: 10px;
+  }
+
+  .item-details h3 {
+    font-size: 14px;
+  }
+
+  .price {
+    font-size: 14px;
   }
 }
 </style>
