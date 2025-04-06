@@ -10,6 +10,7 @@ import { bookmarkService } from '@/services/bookmark/bookmarkService';
 import {archivedItemService} from "@/services/item/archivedItemService.ts";
 import EditItemComponent from '@/components/userProfile/EditItemComponent.vue';
 import {itemService} from '@/services/item/itemService';
+import { Item } from '@/types';
 
 
 const router = useRouter();
@@ -20,7 +21,7 @@ const itemStore = useItemStore();
 const imageStore = useImageStore();
 
 const showEditModal = ref(false);
-const currentItem = ref(null);
+const currentItem = ref<Item | null>(null);
 const errorMessage = ref('');
 
 const itemId = computed(() => Number(route.params.id));

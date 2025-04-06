@@ -1,26 +1,29 @@
 <script setup lang="ts">
+import { useFilterStore } from '@/stores/filterStore';
 
-const emit = defineEmits<{
-  search: [value: string];
-}>();
+const filterStore = useFilterStore();
+
+const emit = defineEmits(['search']);
 
 const search = (e: Event) => {
   const target = e.target as HTMLInputElement;
   if (target) {
-    emit("search", target.value);
+    filterStore.searchFilter = target.value;
+    emit('search', target.value);
   }
 };
 </script>
 
 <template>
   <div class="search-container">
-    <form class="py-3 px-4 flex items-center">
+    <form class="py-3 px-4 flex items-center" @submit.prevent>
       <label for="search-input" class="sr-only">Search</label>
       <div class="relative w-full">
         <input
           id="search-input"
           type="text"
           @input="search"
+          :value="filterStore.searchFilter"
           placeholder="Search..."
           class="input-field"/>
       </div>

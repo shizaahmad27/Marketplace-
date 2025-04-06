@@ -7,10 +7,11 @@ import {useImageStore} from "@/stores/imageStore";
 import ItemList from '@/components/ItemList.vue';
 import FilterTable from '@/components/filtering/FilterTable.vue';
 import { useFilterStore } from '@/stores/filterStore';
-import ItemsDisplay from '@/components/item/ItemsDisplay.vue';
 import MapButton from '@/components/map/MapButton.vue';
+import SearchForm from '@/components/filtering/SearchForm.vue';
 
 const route = useRoute();
+const router = useRouter();
 const categoryStore = useCategoryStore();
 const itemStore = useItemStore();
 const imageStore = useImageStore();
@@ -64,8 +65,7 @@ const displayItems = computed(() => {
       return categoryId === category.value.id;
     });
 
-  return filterStore.applyFilters(categoryItems)
-    .map(item => ({
+  return filterStore.filteredItems.map(item => ({
       id: item.id,
       title: item.name,
       price: item.price
@@ -103,7 +103,10 @@ const goToMapPage = () => {
         <h1 v-if="category">{{ category.name }}</h1>
         <h1 v-else class="not-found">Category not found</h1>
         <p v-if="category" class="category-description">{{ category.description }}</p>
-        <MapButton @click="goToMapPage" />
+        <div class="header-container">
+          <SearchForm />
+          <MapButton @click="goToMapPage" />
+        </div>
       </div>
 
       <!-- Two-column layout with filter and items -->
@@ -115,16 +118,10 @@ const goToMapPage = () => {
 
         <!-- Right content area with items -->
         <div class="items-area">
-          <h2 class="items-header">Items in this category</h2>
-
           <div v-if="displayItems.length > 0">
-            <ItemsDisplay
-              :items="itemStore.getFullItemsByIds(displayItems.map(item => item.id))"
-              :images="imageStore.getItemImagesMap()"
-            />
             <ItemList
               :items="displayItems"
-              :defaultItemsPerPage="25"
+              :defaultItemsPerPage="10"
             />
           </div>
           <div v-else class="no-items">
@@ -143,11 +140,15 @@ const goToMapPage = () => {
 </template>
 
 <style scoped>
+.header-container {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
 .category-view {
   width: 100%;
-  max-width: 1400px;
   margin: 0 auto;
-  padding: 1.5rem;
 }
 
 .loading-container {
@@ -185,6 +186,7 @@ const goToMapPage = () => {
   margin-bottom: 2rem;
   border-bottom: 1px solid #eee;
   padding-bottom: 1rem;
+  padding-top: 10px;
 }
 
 .category-description {
@@ -207,11 +209,6 @@ const goToMapPage = () => {
 
 .items-area {
   flex: 1;
-}
-
-.items-header {
-  margin-bottom: 1.5rem;
-  font-size: 1.5rem;
 }
 
 .no-items {
