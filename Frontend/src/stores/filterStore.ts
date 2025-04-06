@@ -16,6 +16,20 @@ export const useFilterStore = defineStore('filter', () => {
   const itemsBySeller = ref<Item[]>([]);
   const itemStore = useItemStore();
   const sortOrder = ref('relevant');
+  const itemsBought = ref<Item[]>([]);
+
+  // Add this function to your store
+  const filterItemsByBuyerId = (buyerId: string | number) => {
+    const buyerIdNumber = typeof buyerId === 'string' ? parseInt(buyerId) : buyerId;
+    console.log('Filtering items by buyer ID:', buyerIdNumber);
+    itemsBought.value = itemStore.items.filter(item => {
+      console.log('Checking item for buyer:', item);
+      return item.status.toLowerCase() === 'sold' &&
+             item.buyer &&
+             item.buyer.id === buyerIdNumber;
+    });
+    console.log('Filtered bought items result:', itemsBought.value);
+  };
 
  const filterItemsBySellerId = (sellerId: string | number) => {
    const sellerIdNumber = typeof sellerId === 'string' ? parseInt(sellerId) : sellerId;
@@ -26,6 +40,7 @@ export const useFilterStore = defineStore('filter', () => {
    });
    console.log('Filtered items result:', itemsBySeller.value);
  };
+
 
   // Computed property that applies filtering logic
   const applyFilters = (items: Item[]): Item[] => {
@@ -139,6 +154,8 @@ export const useFilterStore = defineStore('filter', () => {
     maxPriceFilter,
     filteredItems,
     itemsBySeller,
+    itemsBought,
+    filterItemsByBuyerId,
     filterItemsBySellerId,
     applyFilters,
     sortOrder,

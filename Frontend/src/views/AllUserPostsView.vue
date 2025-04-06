@@ -27,6 +27,10 @@
           Sold Items
           <span class="count-badge">{{ formattedSoldItems.length }}</span>
         </div>
+        <div class="tab" :class="{ active: activeTab === 'bought' }" @click="activeTab = 'bought'">
+          Bought Items
+          <span class="count-badge">{{ formattedBoughtItems.length }}</span>
+        </div>
       </div>
 
       <div class="tab-content">
@@ -54,6 +58,14 @@
             <p>You haven't sold any items yet.</p>
           </div>
         </div>
+
+        <div v-if="activeTab === 'bought'" class="items-container">
+          <ItemList :items="formattedBoughtItems" />
+          <div v-if="formattedBoughtItems.length === 0" class="no-items">
+            <p>You haven't bought any items yet.</p>
+          </div>
+        </div>
+
       </div>
     </main>
   </div>
@@ -86,8 +98,12 @@ onMounted(async () => {
 
   if (authStore.user && authStore.user.id) {
     console.log("Filtering items for seller ID:", authStore.user.id);
-    await filterStore.filterItemsBySellerId(authStore.user.id);
+     filterStore.filterItemsBySellerId(authStore.user.id);
     console.log("Items returned by filterItemsBySellerId:", filterStore.itemsBySeller);
+
+    // Add this to fetch bought items
+    filterStore.filterItemsByBuyerId(authStore.user.id);
+    console.log("Bought items:", filterStore.itemsBought);
   }
 });
 
@@ -140,13 +156,20 @@ const formattedSoldItems = computed(() => {
   }));
 });
 
+const formattedBoughtItems = computed(() => {
+  return filterStore.itemsBought?.map(item => ({
+    ...item,
+    imageUrl: item.imageUrl || '/placeholder-image.jpg',
+    status: 'bought',
+  })) || [];
+});
 
 async function archiveItem(itemId: number) {
   try {
     await itemStore.archiveItem(itemId);
 
     if (authStore.user?.id) {
-      await filterStore.filterItemsBySellerId(authStore.user.id);
+       filterStore.filterItemsBySellerId(authStore.user.id);
       // Switch to archived tab to show the user where their item went
       activeTab.value = 'archived';
     }
@@ -160,7 +183,7 @@ async function unarchiveItem(itemId: number) {
     await itemStore.unarchiveItem(itemId);
 
     if (authStore.user?.id) {
-      await filterStore.filterItemsBySellerId(authStore.user.id);
+       filterStore.filterItemsBySellerId(authStore.user.id);
       // Switch to active tab to show the user where their item went
       activeTab.value = 'active';
     }
