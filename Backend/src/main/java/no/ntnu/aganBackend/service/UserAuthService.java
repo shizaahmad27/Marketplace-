@@ -120,5 +120,18 @@ public class UserAuthService {
       }
       return userRepository.updateUser(user);
   }
+  /**
+   * Delete user.
+   *
+   * @param userId the user id
+   * @return true if delete was successful, false otherwise
+   */
+  public boolean deleteUser(Long userId) {
+      logger.info("Service: Deleting user with ID: {}", userId);
+      if (userId == null) {
+          throw new IllegalArgumentException("User ID cannot be null");
+      }
+      return userRepository.deleteUser(userId);
 
+  }
 }

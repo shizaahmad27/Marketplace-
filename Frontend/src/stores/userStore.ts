@@ -11,6 +11,9 @@ export const useUserStore = defineStore('user', () => {
   const token = ref<string | null>(localStorage.getItem('token'));
   const errorMessage = ref('');
 
+  // Add a new state for all users (for admin functionality)
+  const allUsers = ref<User[]>([]);
+
   // Actions
   async function register(userData: any) {
     try {
@@ -24,7 +27,6 @@ export const useUserStore = defineStore('user', () => {
       console.error('Registration error:', error);
     }
   }
-
 
   async function login(credentials: { email: string; password: string }) {
     try {
@@ -95,10 +97,11 @@ export const useUserStore = defineStore('user', () => {
     return user.value?.role === Role.ADMIN;
   }
 
-  async function deleteUser() {
+  async function deleteUser(userId: number) {
     try {
       console.log('Attempting to delete user...');
-      await userService.deleteUser(); // Assuming you have a deleteUser API endpoint
+      console.log('User ID to delete:', userId);
+      await userService.deleteUser(userId); // Assuming you have a deleteUser API endpoint
       user.value = null;
       token.value = null;
       localStorage.removeItem('token');
@@ -110,10 +113,51 @@ export const useUserStore = defineStore('user', () => {
     }
   }
 
+  // New admin functions
+
+  // Fetch all users - for admin view
+  async function fetchAllUsers(): Promise<User[]> {
+    try {
+      console.log('Fetching all users...');
+      const response = await userService.getAllUsers();
+      allUsers.value = response;
+      console.log('Fetched all users:', response);
+      return response;
+    } catch (error: any) {
+      errorMessage.value = error.message;
+      console.error('Error fetching all users:', error);
+      throw error;
+    }
+  }
+
+
+  // Make a user an admin
+  async function makeUserAdmin(userId: number): Promise<void> {
+    try {
+      console.log('Making user admin with ID:', userId);
+      await userService.makeUserAdmin(userId);
+      console.log('User made admin successfully');
+
+      // Update the local state
+      const index = allUsers.value.findIndex(u => u.id === userId);
+      if (index !== -1) {
+        allUsers.value[index] = {
+          ...allUsers.value[index],
+          role: Role.ADMIN
+        };
+      }
+    } catch (error: any) {
+      errorMessage.value = error.message;
+      console.error('Error making user admin:', error);
+      throw error;
+    }
+  }
+
   return {
     user,
     token,
     errorMessage,
+    allUsers,
     register,
     login,
     fetchUserData,
@@ -122,5 +166,7 @@ export const useUserStore = defineStore('user', () => {
     setToken,
     isAdmin,
     deleteUser,
+    fetchAllUsers,
+    makeUserAdmin
   };
 });

@@ -57,6 +57,7 @@ class UserService extends BaseService {
     console.log('User profile updated successfully:', response);
     return response;
   }
+
   async logout(): Promise<void> {
     const token = localStorage.getItem('token');
     if (!token) return;
@@ -71,18 +72,47 @@ class UserService extends BaseService {
       console.log("Token removed from localStorage");
     }
   }
-  async deleteUser(): Promise<void> {
-    const token = localStorage.getItem('token');
-    if (!token) return;
 
+  async deleteUser(userId: number): Promise<void> {
     try {
-      await this.delete('profile', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      console.log("User deleted successfully");
-    } finally {
-      localStorage.removeItem('token');
-      console.log("Token removed from localStorage");
+      console.log('Attempting to delete user with ID:', userId);
+      const fullUrl = `${userId}`;
+      console.log('Full delete URL:', fullUrl);
+
+      const response = await this.delete(fullUrl);
+      console.log("User deleted successfully:", response);
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      throw error;
+    }
+  }
+
+  // Admin-specific methods
+
+  async getAllUsers(): Promise<User[]> {
+    try {
+      console.log('Fetching all users (admin)...');
+      const response = await this.get('users');
+      console.log('All users fetched successfully:', response);
+      return response;
+    } catch (error) {
+      console.error('Error fetching all users:', error);
+      throw error;
+    }
+  }
+
+
+  async makeUserAdmin(userId: number): Promise<void> {
+    try {
+      console.log('Making user admin with ID:', userId);
+
+      const fullUrl = `${userId}/role`;
+      // Check if this endpoint is correctly implemented on the backend
+      await this.put(fullUrl, { role: 'ADMIN' });
+      console.log('User made admin successfully');
+    } catch (error) {
+      console.error('Error making user admin:', error);
+      throw error;
     }
   }
 }

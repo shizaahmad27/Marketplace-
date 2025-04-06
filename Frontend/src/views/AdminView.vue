@@ -3,11 +3,11 @@ import { ref, computed, onMounted } from 'vue';
 import { useCategoryStore } from '@/stores/categoryStore';
 import { useItemStore } from '@/stores/itemStore';
 import { useUserStore } from '@/stores/userStore';
-import type { Category } from "@/types/types";
+import type { Category, User } from "@/types/types";
 
 const categoryStore = useCategoryStore();
 const itemStore = useItemStore();
-const userStore = useUserStore(); // Corrected initialization
+const userStore = useUserStore();
 
 // Category fields
 const categoryName = ref('');
@@ -16,28 +16,50 @@ const categoryDescription = ref('');
 const selectedCategory = ref<number | null>(null);
 const selectedItem = ref<number | null>(null);
 const selectedUser = ref<number | null>(null);
+
 // Error message handling
 const categoryError = ref('');
+const userError = ref('');
 
-// Categories list
+// Computed properties
 const categories = computed(() => categoryStore.categories);
 const items = computed(() => itemStore.items);
-const user = computed(() => userStore.user); // Corrected to use 'user'
+const currentUser = computed(() => userStore.user);
 
-onMounted(() => {
-  if (!user.value) {
-    userStore.fetchUserData()
+// Add a new ref for users list
+const users = ref<User[]>([]);
+
+onMounted(async () => {
+  if (!currentUser.value) {
+    await userStore.fetchUserData();
   }
 
   // Load categories if not already loaded
   if (categories.value.length === 0) {
-    categoryStore.fetchCategories()
+    await categoryStore.fetchCategories();
+  }
+
+  // Load items if not already loaded
+  if (items.value.length === 0) {
+    await itemStore.fetchItems();
+  }
+
+  // Fetch users for admin
+  try {
+    // You'll need to implement this method in your userStore
+    // This is assuming you'll create a fetchAllUsers method
+    const fetchedUsers = await userStore.fetchAllUsers();
+    users.value = fetchedUsers;
+  } catch (error) {
+    console.error("Error fetching users:", error);
+    userError.value = "Failed to load users";
   }
 })
+
 const postCategory = async () => {
   if (
-      !categoryName.value ||
-      !categoryDescription.value
+    !categoryName.value ||
+    !categoryDescription.value
   ){
     alert('Please fill out all required fields!')
     return
@@ -46,9 +68,9 @@ const postCategory = async () => {
   const newCategory: Omit<Category, "id"> = {
     name: categoryName.value,
     description: categoryDescription.value,
-
   }
-  // Create the item first using the itemStore
+
+  // Create the category using the categoryStore
   const categoryId = await categoryStore.addCategory(newCategory)
   console.log("Created category:", categoryId)
 
@@ -59,7 +81,6 @@ const postCategory = async () => {
   categoryDescription.value = ''
 }
 
-// Add this function to your component's script section
 const deleteCategory = async () => {
   // Validate that a category is selected
   if (!selectedCategory.value) {
@@ -126,15 +147,73 @@ const deleteItem = async () => {
   }
 };
 
-// Define the missing methods
+// Implement user management methods
 const banUser = async () => {
-  console.log("Ban user");
+  if (!selectedUser.value) {
+    userError.value = 'Please select a user to delete';
+    return;
+  }
+
+  const userToDelete = users.value.find(u => u.id === selectedUser.value);
+  if (!userToDelete) {
+    userError.value = 'User not found';
+    return;
+  }
+
+  if (!confirm(`Are you sure you want to delete ${userToDelete.username} ? This action cannot be undone.`)) {
+    return;
+  }
+
+  try {
+    // Call the method to delete the user
+    await userStore.deleteUser(selectedUser.value);
+    console.log("User deleted:", selectedUser.value);
+
+    // Refresh the users list
+    const updatedUsers = await userStore.fetchAllUsers();
+    users.value = updatedUsers;
+
+    selectedUser.value = null;
+    alert('User deleted successfully!');
+    userError.value = '';
+  } catch (error) {
+    console.error("Error deleting user:", error);
+    userError.value = error instanceof Error ? error.message : 'Failed to delete user';
+  }
 };
 
 const makeUserAdmin = async () => {
-  console.log("Make user admin");
-};
+  if (!selectedUser.value) {
+    userError.value = 'Please select a user to make admin';
+    return;
+  }
 
+  const userToPromote = users.value.find(u => u.id === selectedUser.value);
+  if (!userToPromote) {
+    userError.value = 'User not found';
+    return;
+  }
+
+  if (!confirm(`Are you sure you want to make ${userToPromote.email} an admin?`)) {
+    return;
+  }
+
+  try {
+    // Call a method to promote the user - you need to implement this in userStore
+    await userStore.makeUserAdmin(selectedUser.value);
+
+    // Refresh the users list
+    const updatedUsers = await userStore.fetchAllUsers();
+    users.value = updatedUsers;
+
+    selectedUser.value = null;
+    alert('User promoted to admin successfully!');
+    userError.value = '';
+  } catch (error) {
+    console.error("Error promoting user:", error);
+    userError.value = error instanceof Error ? error.message : 'Failed to make user admin';
+  }
+};
 </script>
 
 <template>
@@ -143,7 +222,6 @@ const makeUserAdmin = async () => {
 
     <section>
       <h2>Categories</h2>
-    <!-- Category Name Input -->
       <div class="form-container">
         <!-- Category Name Input -->
         <div class="input-container">
@@ -204,15 +282,19 @@ const makeUserAdmin = async () => {
         <div class="select">
           <select id="user" v-model="selectedUser" class="dropdown">
             <option value="" disabled selected>Select a user</option>
-            <option v-if="user in users" :value="user.id">
-              {{ user.firstname }} {{ user.lastname }}
+            <option v-for="userItem in users" :key="userItem.id" :value="userItem.id">
+              {{ userItem.email}}
             </option>
           </select>
 
-          <!-- TODO: Have to create the userStore and implement the deleteUser, banUser and makeUserAdmin methods -->
+          <!-- Error Message for User Actions -->
+          <div v-if="userError" class="error-message">
+            {{ userError }}
+          </div>
+
           <div class="button-row">
             <button @click="banUser" class="button delete-button">
-              Ban User
+              Delete User
             </button>
             <button @click="makeUserAdmin" class="button make-admin-button">
               Make Admin
@@ -225,81 +307,81 @@ const makeUserAdmin = async () => {
 </template>
 
 <style scoped>
-  * {
+* {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
   font-family: Arial, sans-serif;
-  }
+}
 
-  body {
+body {
   background-color: #f4f7fc;
   padding: 20px;
-  }
+}
 
-  .admin-container {
+.admin-container {
   max-width: 1200px;
   margin: 0 auto;
   background-color: #fff;
   padding: 20px;
   border-radius: 8px;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-  }
+}
 
-  /* Heading Styles */
-  h1 {
+/* Heading Styles */
+h1 {
   text-align: center;
   color: #333;
   font-size: 32px;
   margin-bottom: 40px;
-  }
+}
 
-  h2 {
+h2 {
   color: #4a4a4a;
   font-size: 24px;
   border-bottom: 2px solid #f0f0f0;
   padding-bottom: 8px;
-  }
+}
 
-  section {
+section {
   margin-bottom: 40px;
-  }
+}
 
-  .form-container {
+.form-container {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  }
+}
 
-  .select, .input-container, .button-container {
+.select, .input-container, .button-container {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  }
+}
 
-  .dropdown {
+.dropdown {
   padding: 12px;
   font-size: 16px;
   border: 1px solid #ddd;
   border-radius: 4px;
   outline: none;
   background-color: #f9f9f9;
-  }
+}
 
-  .input-field {
+.input-field {
   padding: 12px;
   font-size: 16px;
   border: 1px solid #ddd;
   border-radius: 4px;
   outline: none;
   background-color: #f9f9f9;
-  }
+}
 
-  .input-field::placeholder {
+.input-field::placeholder {
   color: #888;
-  }
+}
 
-  .button {
+.button {
   margin-top: 5px;
   padding: 12px 20px;
   background-color: #3498db;
@@ -309,13 +391,13 @@ const makeUserAdmin = async () => {
   font-size: 16px;
   cursor: pointer;
   transition: background-color 0.3s;
-  }
+}
 
-  .button:hover {
+.button:hover {
   background-color: #2980b9;
-  }
+}
 
-  .error-message {
+.error-message {
   color: #d9534f;
   font-size: 14px;
   padding: 5px;
@@ -323,34 +405,33 @@ const makeUserAdmin = async () => {
   border: 1px solid #d9534f;
   border-radius: 4px;
   margin-top: 10px;
-  }
+}
 
-  .button-row {
-    display: flex;
-    gap: 10px;
-    width: 100%;
-  }
+.button-row {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
 
-  .button-row .button {
-    flex: 1; /* This makes both buttons take up equal space */
-  }
+.button-row .button {
+  flex: 1; /* This makes both buttons take up equal space */
+}
 
-  /* Red Delete Button */
-  .delete-button {
-    background-color: #e74c3c;
-  }
+/* Red Delete Button */
+.delete-button {
+  background-color: #e74c3c;
+}
 
-  .delete-button:hover {
-    background-color: #c0392b;
-  }
+.delete-button:hover {
+  background-color: #c0392b;
+}
 
-  /* Blue Admin Button */
-  .make-admin-button {
-    background-color: #3498db;
-  }
+/* Blue Admin Button */
+.make-admin-button {
+  background-color: #3498db;
+}
 
-  .make-admin-button:hover {
-    background-color: #2980b9;
-  }
-
+.make-admin-button:hover {
+  background-color: #2980b9;
+}
 </style>
