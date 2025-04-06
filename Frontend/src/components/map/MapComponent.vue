@@ -32,10 +32,14 @@ onMounted(async () => {
     map.value = L.map(mapContainer.value).setView([63.4305, 10.395], 13)
     console.log('Map initialized: ', map.value)
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map.value)
+    })
+
+    if (mao.value) {
+      tileLayer.addTo(map.value)
+    }
 
     // Initial markers
     updateMarkers(filteredItems.value)
@@ -87,10 +91,13 @@ const updateMarkers = (items: Item[]) => {
       </div>`
 
     const marker = L.marker([lat, lng])
-      .addTo(map.value as L.Map)
-      .bindPopup(popupContent, {
-        className: 'custom-popup'
-      })
+
+    if (map.value) {
+      marker.addTo(map.value)
+        .bindPopup(popupContent, {
+          className: 'custom-popup'
+        })
+    }
 
     markers.value.push(marker)
     console.log('Marker added at: ', item.name, lat, lng)
@@ -150,16 +157,22 @@ const updateMapForAddress = async (address: string, range: number) => {
       circle.value.remove()
     }
 
-    // Add new circle
-    circle.value = L.circle([lat, lng], {
+    const circleObj = L.circle([lat, lng], {
       color: '#4264fb',
       fillColor: '#4264fb',
       fillOpacity: 0.2,
       radius: range * 1000 // Convert km to meters
-    }).addTo(map.value as L.Map)
+    })
+
+    if (map.value) {
+      circleObj.addTo(map.value)
+      circle.value = circleObj
+    }
 
     // Center map on the address
-    map.value.flyTo([lat, lng], 13)
+    if (map.value) {
+      map.value.flyTo([lat, lng], 13)
+    }
 
     // Store coordinates in the filter store for distance calculations
     filterStore.setGeocodedCoordinates({
