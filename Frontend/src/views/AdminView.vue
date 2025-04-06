@@ -168,7 +168,7 @@ const makeUserAdmin = async () => {
         <div class="select">
           <select id="category" v-model="selectedCategory" class="dropdown">
             <option value="" disabled selected>Select a category</option>
-            <option v-for="category in categories" :key="category.id" :value="category.id">
+            <option v-for="category in categories.filter(c => c.id !== 11)" :key="category.id" :value="category.id">
               {{ category.name }}
             </option>
           </select>
@@ -204,7 +204,7 @@ const makeUserAdmin = async () => {
         <div class="select">
           <select id="user" v-model="selectedUser" class="dropdown">
             <option value="" disabled selected>Select a user</option>
-            <option v-if="user" :value="user.id">
+            <option v-if="user in users" :value="user.id">
               {{ user.firstname }} {{ user.lastname }}
             </option>
           </select>
