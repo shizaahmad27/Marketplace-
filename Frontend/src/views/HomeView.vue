@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Category from "@/components/Category.vue";
-import {onMounted, computed} from "vue";
+import {onMounted, computed, ref, watch} from "vue";
 import {useRouter} from "vue-router";
 import {useI18n} from "vue-i18n";
 import {useItemStore} from "@/stores/itemStore";
@@ -10,6 +10,9 @@ import { useImageStore } from '@/stores/imageStore.ts'
 import { useCategoryStore } from '@/stores/categoryStore.ts'
 import SearchForm from "@/components/filtering/SearchForm.vue";
 import { useFilterStore } from '@/stores/filterStore.ts'
+import { useUserStore } from '@/stores/userStore.ts'
+import { Item } from '@/types/types.ts'
+import { useSearchStore } from '@/stores/searchStore.ts'
 
 const itemStore = useItemStore()
 const { t } = useI18n();
@@ -17,21 +20,31 @@ const router = useRouter();
 const imageStore = useImageStore()
 const categoryStore = useCategoryStore()
 const filterStore = useFilterStore()
+const userStore = useUserStore();
+const searchStore = useSearchStore()
+
+const recommendedItems = ref<Item[]>([]);
+
 
 onMounted(() => {
-  itemStore.fetchItems()
-  imageStore.fetchImages()
-  categoryStore.fetchCategories();
+  Promise.all([
+    userStore.fetchUserData(),
+    itemStore.fetchItems(),
+    imageStore.fetchImages(),
+    categoryStore.fetchCategories()
+  ]).then(() => {loadRecommendedItems()})
 });
 
 const goToMapPage = () => {
   router.push({ name: 'map' });
 };
 
-const displayItems = computed(() => {
-  return filterStore.filteredItems;
-});
-
+const loadRecommendedItems = async () => {
+  console.log("getting recommendations for user", userStore.user?.firstname)
+  if(userStore.$id) {
+    recommendedItems.value = await searchStore.getRecommendedItems(userStore?.user?.id || 0);
+  }
+};
 </script>
 
 <template>
@@ -45,7 +58,7 @@ const displayItems = computed(() => {
       <div class="item-cell">
         <h1>Recommended posts</h1>
         <ItemList
-          :items="displayItems"
+          :items="recommendedItems"
           :defaultItemsPerPage="10"
         />
       </div>
