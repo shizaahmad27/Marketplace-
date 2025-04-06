@@ -63,12 +63,12 @@ const updateMarkers = (items: Item[]) => {
     const lng = parseFloat(item.location.longitude)
 
     if (isNaN(lat) || isNaN(lng)) {
-      console.warn('Invalid coordinates for item: ${item.id}')
+      console.warn(`Invalid coordinates for item: ${item.id}`)
       return
     }
 
     const getItemImage = (itemId: number) => {
-      const image = imageStore.getImageByItemId(itemId)
+      const image = imageStore.getImageByItemId(itemId) as any
       return image ? `data:${image.fileType};base64,${image.data}` : null
     }
 
@@ -87,7 +87,7 @@ const updateMarkers = (items: Item[]) => {
       </div>`
 
     const marker = L.marker([lat, lng])
-      .addTo(map.value!)
+      .addTo(map.value as L.Map)
       .bindPopup(popupContent, {
         className: 'custom-popup'
       })
@@ -125,7 +125,7 @@ const updateMapForAddress = async (address: string, range: number) => {
       lng = parseFloat(matchingItem.location.longitude)
       console.log(`Found matching item with coordinates: ${lat}, ${lng}`)
     } else {
-      // If no matching item found, only then use Nominatim geocoding
+      // If no matching item found, only then using Nominatim geocoding
       console.log('No matching item found, geocoding address...')
       const geocodedCoords = await geocodeAddress(address)
 
@@ -156,7 +156,7 @@ const updateMapForAddress = async (address: string, range: number) => {
       fillColor: '#4264fb',
       fillOpacity: 0.2,
       radius: range * 1000 // Convert km to meters
-    }).addTo(map.value)
+    }).addTo(map.value as L.Map)
 
     // Center map on the address
     map.value.flyTo([lat, lng], 13)
@@ -187,7 +187,7 @@ const geocodeAddress = async (address: string): Promise<{lat: number, lng: numbe
     })
 
     if (!response.ok) {
-      new Error('Network response was not ok')
+      throw new Error('Network response was not ok')
     }
 
     const data = await response.json()
