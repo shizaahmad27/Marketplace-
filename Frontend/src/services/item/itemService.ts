@@ -28,6 +28,16 @@ class ItemService extends BaseService {
     console.log('Response from buying item:', response);
     return response;
   }
+  async getRecommendedItems(itemId: number): Promise<Item[]> {
+    const response = await this.get(`recommendations/${itemId}`);
+    console.log('Fetched recommended items based on item:', response);
+
+    if (response && typeof response === 'object' && Array.isArray(response.items)) {
+      return response.items;
+    }
+
+    return Array.isArray(response) ? response : [];
+  }
 
   async addItem(newItem: Omit<Item, 'id'>): Promise<Item> {
     console.log('Adding new item by seller:', newItem.seller.id);

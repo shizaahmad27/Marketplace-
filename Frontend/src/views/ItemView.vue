@@ -9,6 +9,7 @@ import { archivedItemService } from '@/services/item/archivedItemService'
 import EditItemComponent from '@/components/userProfile/EditItemComponent.vue'
 import { itemService } from '@/services/item/itemService'
 import { Item, ItemProps } from '@/types/types'
+import ItemCollection from '@/components/ItemCollection.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -26,6 +27,7 @@ const isBookmarkLoading = ref<boolean>(false)
 
 const itemId = computed(() => Number(route.params.id))
 const isLoading = ref<boolean>(false)
+const items = ref<Item[]>([]);
 
 // Add this function
 const toggleBookmark = async () => {
@@ -49,24 +51,23 @@ const toggleBookmark = async () => {
   }
 }
 
-
 const handleReserve = async () => {
   console.log('Toggling reservation for item:', itemId.value)
-  if (!item.value) return;
+  if (!item.value) return
 
   try {
     if (item.value.status === 'RESERVED') {
-      await itemStore.unreserveItem(item.value.id);
+      await itemStore.unreserveItem(item.value.id)
     } else {
-      await itemStore.reserveItem(item.value.id);
+      await itemStore.reserveItem(item.value.id)
     }
 
     // Refresh the item data to update the UI
-    await itemStore.getItemById(itemId.value);
+    await itemStore.getItemById(itemId.value)
   } catch (error) {
-    console.error('Error toggling reservation:', error);
+    console.error('Error toggling reservation:', error)
   }
-};
+}
 const openEditModal = (item: Item | null) => {
   currentItem.value = item
   showEditModal.value = true
@@ -115,25 +116,24 @@ const archiveItem = async () => {
 }
 
 const unarchiveItem = async () => {
-  if (!item.value) return;
+  if (!item.value) return
 
   try {
     // Call the itemStore method
-    await itemStore.unarchiveItem(item.value.id);
+    await itemStore.unarchiveItem(item.value.id)
 
     // Refresh item data after unarchiving
     if (itemId.value) {
-      await itemStore.getItemById(itemId.value);
+      await itemStore.getItemById(itemId.value)
     }
 
     // Optional: You could add a toast notification here
     // to inform the user of successful unarchiving
-
   } catch (error) {
-    console.error('Error unarchiving item:', error);
+    console.error('Error unarchiving item:', error)
     // Optional: You could add error handling UI here
   }
-};
+}
 
 const editItem = () => {
   if (item.value) {
@@ -199,6 +199,12 @@ const handleItemUpdate = async (updatedItem: ItemProps) => {
     errorMessage.value = errorMsg
   }
 }
+const getRecommendations = async () => {
+  if (userStore.user) {
+    const recommendations = await itemStore.getRecommendedItems(itemId.value)
+    return recommendations
+  }
+}
 
 const contactSeller = async () => {
   if (!item.value) return
@@ -228,28 +234,31 @@ const imageDetails = computed(() => {
 
 // Add these computed properties to your script setup
 const isSoldItem = computed(() => {
-  return item.value?.status === 'SOLD' && isCurrentUserOwner.value;
-});
+  return item.value?.status === 'SOLD' && isCurrentUserOwner.value
+})
 
 const isBoughtItem = computed(() => {
   // Check if current user is the buyer
-  if (!item.value || !userStore.user) return false;
+  if (!item.value || !userStore.user) return false
 
   // Assuming there's a buyer property on SOLD items
   // You might need to adjust this based on your data structure
-  return item.value.status === 'SOLD' && item.value.buyer?.id === userStore.user.id;
-});
+  return item.value.status === 'SOLD' && item.value.buyer?.id === userStore.user.id
+})
 
 const showActionButtons = computed(() => {
-  return !isSoldItem.value && !isBoughtItem.value;
-});
+  return !isSoldItem.value && !isBoughtItem.value
+})
 
 const buyerName = computed(() => {
-  if (!item.value?.buyer) return 'Someone';
-  return item.value.buyer.username || 'A user';
-});
+  if (!item.value?.buyer) return 'Someone'
+  return item.value.buyer.username || 'A user'
+})
 
 onMounted(async () => {
+  const recommendations = await getRecommendations()
+  items.value = recommendations || [] // Ensure items.value is always an array
+
   if (itemStore.items.length === 0) {
     await itemStore.fetchItems()
   }
@@ -316,14 +325,16 @@ onMounted(async () => {
               <button
                 v-if="isCurrentUserOwner && !item.archived"
                 class="action-button archive-btn"
-                @click="archiveItem">
+                @click="archiveItem"
+              >
                 <i class="fas fa-archive"></i> Archive
               </button>
 
               <button
                 v-if="isCurrentUserOwner && item.archived"
                 class="action-button unarchive-btn"
-                @click="unarchiveItem">
+                @click="unarchiveItem"
+              >
                 <i class="fas fa-box-open"></i> Unarchive
               </button>
               <button class="btn btn-delete" @click="deleteItem">
@@ -344,15 +355,20 @@ onMounted(async () => {
               <button
                 class="btn btn-secondary"
                 @click.prevent="toggleBookmark"
-                :disabled="isBookmarkLoading">
+                :disabled="isBookmarkLoading"
+              >
                 <i :class="isBookmarked ? 'fas fa-bookmark' : 'far fa-bookmark'"></i>
                 {{ isBookmarked ? 'Bookmarked' : 'Bookmark' }}
               </button>
               <button
                 class="btn"
                 :class="item.status === 'RESERVED' ? 'btn-reserved' : 'btn-secondary'"
-                @click="handleReserve">
-                <i class="fas" :class="item.status === 'RESERVED' ? 'fa-calendar-times' : 'fa-calendar-check'"></i>
+                @click="handleReserve"
+              >
+                <i
+                  class="fas"
+                  :class="item.status === 'RESERVED' ? 'fa-calendar-times' : 'fa-calendar-check'"
+                ></i>
                 {{ item.status === 'RESERVED' ? 'Unreserve' : 'Reserve' }}
               </button>
             </div>
@@ -361,7 +377,6 @@ onMounted(async () => {
       </div>
     </div>
   </div>
-
   <div v-else class="loading-container">
     <div class="loading-spinner"></div>
     <p>Loading item...</p>
@@ -374,7 +389,11 @@ onMounted(async () => {
     @handleSubmit="handleItemUpdate"
     @cancel="closeEditModal"
   />
+  <div class="recommended-items-container">
+    <ItemCollection :items=items />
+  </div>
 </template>
+
 <style scoped>
 .transaction-status {
   display: flex;
@@ -402,6 +421,7 @@ onMounted(async () => {
   color: #3182ce;
   border: 1px solid #bee3f8;
 }
+
 .item-view-container {
   max-width: 1200px;
   margin: 0 auto;
@@ -475,7 +495,8 @@ onMounted(async () => {
   margin-top: -8px;
 }
 
-.item-location, .item-category {
+.item-location,
+.item-category {
   font-size: 16px;
   color: #555;
   display: flex;
@@ -558,6 +579,7 @@ onMounted(async () => {
   text-align: center;
   outline: none;
 }
+
 /* Add this to your style section */
 .btn-bookmarked {
   background-color: #fef3c7;
@@ -569,6 +591,7 @@ onMounted(async () => {
   background-color: #fde68a;
   color: #b45309;
 }
+
 /* Primary Button - Buy Now */
 .btn-primary {
   background-color: #2b6cb0;
@@ -577,7 +600,6 @@ onMounted(async () => {
   height: 50px;
   font-size: 17px;
 }
-
 
 .btn-primary:hover {
   background-color: #1e4e8c;
@@ -664,7 +686,11 @@ onMounted(async () => {
 }
 
 @keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
 }
 </style>

@@ -42,6 +42,7 @@ public class SecurityConfig {
                     .requestMatchers("/api/items/**").permitAll()
                     .requestMatchers("/api/items/update/**").permitAll()
                     .requestMatchers("/api/items/delete/**").permitAll()
+                    .requestMatchers("/api/items/recommendations/**").permitAll()
                     .requestMatchers("/api/categories/**").permitAll()
                     .requestMatchers("/api/images/**").permitAll()
                     .requestMatchers("/api/user/**").permitAll()

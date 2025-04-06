@@ -46,6 +46,12 @@ export const useItemStore = defineStore('items', {
      throw error;
    }
  },
+    async getRecommendedItems(itemId: number): Promise<Item[]> {
+      const response = await itemService.getRecommendedItems(itemId);
+      console.log('Fetched recommended items:', response);
+
+      return response;
+    },
 
     async bookmarkItem(itemId: number): Promise<void> {
       const response = await bookmarkService.bookmarkItem(itemId);
