@@ -98,6 +98,8 @@ package no.ntnu.aganBackend.controller;
           message.setMessage(messageRequest.getMessage());
           message.setTimestamp(new Timestamp(System.currentTimeMillis()));
           message.setSeen(false);
+          message.setItemId(messageRequest.getItemId()); // Save the itemId
+
 
           boolean success = messageService.sendMessage(message);
 
@@ -112,6 +114,7 @@ package no.ntnu.aganBackend.controller;
               messageDTO.setContent(message.getMessage());
               messageDTO.setTimestamp(message.getTimestamp().toString());
               messageDTO.setRead(message.isSeen());
+              messageDTO.setItemId(message.getItemId());
 
               return ResponseEntity.status(HttpStatus.CREATED).body(messageDTO);
           } else {
@@ -136,10 +139,8 @@ package no.ntnu.aganBackend.controller;
           if (currentUser == null || otherUser == null) {
               return ResponseEntity.badRequest().body(null);
           }
-
           List<MessageDTO> messages = messageService.getMessagesBetweenAsDTO(
                   currentUser.getEmail(), otherUser.getEmail());
-
           // Mark messages as seen
           messageService.markMessagesAsSeen(otherUser.getEmail(), currentUser.getEmail());
 

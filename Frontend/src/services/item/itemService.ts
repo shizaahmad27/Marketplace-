@@ -7,6 +7,15 @@ class ItemService extends BaseService {
     super('items');
   }
 
+  async getItemById(itemId: number): Promise<Item> {
+    try {
+      const response = await this.get(`${itemId}`);
+      return response.data || response;
+    } catch (error: any) {
+      console.error('Error fetching item:', error);
+      throw new Error(error.response?.data?.message || "Failed to load item data");
+    }
+  }
 
   async getItems(): Promise<Item[]> {
     const response = await this.get();
