@@ -592,7 +592,7 @@ public class ItemRepository {
     String sql =
         "SELECT i.* FROM items i " +
             "JOIN categories c ON i.category_id = c.id " +
-            "WHERE c.name LIKE ? AND (i.archived = FALSE OR i.archived IS NULL); ";
+            "WHERE c.name LIKE ? AND (i.archived = FALSE AND i.status = 'AVAILABLE' ); ";
 
     String wildcardTerm = "%" + searchTerm + "%";
 

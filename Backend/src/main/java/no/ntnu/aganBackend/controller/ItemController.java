@@ -6,18 +6,26 @@ import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import no.ntnu.aganBackend.model.Category;
-import no.ntnu.aganBackend.model.Image;
 import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.model.Status;
 import no.ntnu.aganBackend.persistence.dto.UpdateItemRequestDTO;
 import no.ntnu.aganBackend.service.CategoryService;
 import no.ntnu.aganBackend.service.ImageService;
 import no.ntnu.aganBackend.service.ItemService;
+import no.ntnu.aganBackend.service.SearchRecommendationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "Item", description = "Endpoints for managing items")
 @RestController
@@ -31,6 +39,9 @@ public class ItemController {
   private ImageService imageService;
   @Autowired
   private CategoryService categoryService;
+
+  @Autowired
+  private SearchRecommendationService searchRecommendationService;
 
   private Logger logger = LoggerFactory.getLogger(ItemController.class);
 
@@ -74,37 +85,51 @@ public class ItemController {
   }
 
 
- @Operation(summary = "Update an existing item", description = "Updates an item with the provided information")
- @PutMapping("update/{itemId}")
- public ResponseEntity<String> updateItem(@PathVariable("itemId") Long id, @RequestBody UpdateItemRequestDTO updateRequest) {
-   try {
-     Item item = itemService.getItemById(id);
-     if (item == null) {
-       return ResponseEntity.badRequest().body("Item not found");
-     }
+  @Operation(summary = "Update an existing item", description = "Updates an item with the provided information")
+  @PutMapping("update/{itemId}")
+  public ResponseEntity<String> updateItem(@PathVariable("itemId") Long id,
+                                           @RequestBody UpdateItemRequestDTO updateRequest) {
+    try {
+      Item item = itemService.getItemById(id);
+      if (item == null) {
+        return ResponseEntity.badRequest().body("Item not found");
+      }
 
-     item.setName(updateRequest.getName());
-     item.setBriefDescription(updateRequest.getBrief_description());
-     item.setFullDescription(updateRequest.getFull_description());
-     item.setPrice(updateRequest.getPrice());
+      item.setName(updateRequest.getName());
+      item.setBriefDescription(updateRequest.getBrief_description());
+      item.setFullDescription(updateRequest.getFull_description());
+      item.setPrice(updateRequest.getPrice());
 
-     if (updateRequest.getCategoryId() != null) {
-       Category category = categoryService.getCategoryById(updateRequest.getCategoryId());
-       item.setCategory(category);
-     }
+      if (updateRequest.getCategoryId() != null) {
+        Category category = categoryService.getCategoryById(updateRequest.getCategoryId());
+        item.setCategory(category);
+      }
 
-     // No need to update archivedDate if it isn't part of the DTO
+      // No need to update archivedDate if it isn't part of the DTO
 
-     boolean success = itemService.updateItem(item);
-     if (success) {
-       return ResponseEntity.ok("Item updated successfully");
-     }
-     return ResponseEntity.badRequest().body("Failed to update item");
-   } catch (Exception e) {
-     logger.error("Error updating item: {}", e.getMessage(), e);
-     return ResponseEntity.badRequest().body("Error updating item: " + e.getMessage());
-   }
- }
+      boolean success = itemService.updateItem(item);
+      if (success) {
+        return ResponseEntity.ok("Item updated successfully");
+      }
+      return ResponseEntity.badRequest().body("Failed to update item");
+    } catch (Exception e) {
+      logger.error("Error updating item: {}", e.getMessage(), e);
+      return ResponseEntity.badRequest().body("Error updating item: " + e.getMessage());
+    }
+  }
+
+  @Operation(summary = "Get recommendations based on an item", description = "Returns a list of recommended items based on the given item ID")
+  @GetMapping("/recommendations/{itemId}")
+    public ResponseEntity<List<Map<String, Object>>> getRecommendations(@PathVariable("itemId") Long itemId) {
+    logger.info("Getting recommendations for item ID: {}", itemId);
+    try {
+      List<Map<String, Object>> recommendations = searchRecommendationService.generateSuggestionsByItem(itemId);
+      return ResponseEntity.ok(recommendations);
+    } catch (Exception e) {
+        logger.error("Error getting recommendations for item ID: {}", itemId, e);
+        return ResponseEntity.badRequest().body(null);
+    }
+    }
 
   @Operation(summary = "Delete an item", description = "Deletes an item by its ID")
   @DeleteMapping("/{itemId}")
@@ -191,14 +216,16 @@ public class ItemController {
 
   @Operation(summary = "Get items by category ID", description = "Returns a list of items for a given category")
   @GetMapping("/category/{categoryId}")
-  public ResponseEntity<List<Item>> getItemsByCategoryId(@PathVariable("categoryId") Long categoryId) {
+  public ResponseEntity<List<Item>> getItemsByCategoryId(
+      @PathVariable("categoryId") Long categoryId) {
     List<Item> items = itemService.getItemsByCategoryId(categoryId);
     return ResponseEntity.ok(items);
   }
 
   @Operation(summary = "Get items by location ID", description = "Returns a list of items for a given location")
   @GetMapping("/location/{locationId}")
-  public ResponseEntity<List<Item>> getItemsByLocationId(@PathVariable("locationId") Long locationId) {
+  public ResponseEntity<List<Item>> getItemsByLocationId(
+      @PathVariable("locationId") Long locationId) {
     List<Item> items = itemService.getItemsByLocationId(locationId);
     return ResponseEntity.ok(items);
   }

@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
+import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.model.UserSearchHistory;
 import no.ntnu.aganBackend.persistence.repository.ItemRepository;
 import no.ntnu.aganBackend.persistence.repository.UserSearchHistoryRepository;
@@ -89,6 +90,52 @@ public class SearchRecommendationService {
     recommendationsCache.put(userId, recommendations);
 
     return recommendations;
+  }
+
+  public List<Map<String, Object>> generateSuggestionsByItem(Long itemId) {
+    try {
+      Item item = itemRepository.getItemById(itemId);
+      List<Map<String, Object>> suggestions = new ArrayList<>();
+      suggestions.addAll(recommendBasedOnString(item.getName()));
+      suggestions.addAll(recommendBasedOnString(item.getBriefDescription()));
+      suggestions.addAll(recommendBasedOnString(item.getFullDescription()));
+      suggestions.addAll(recommendBasedOnString(item.getCategory().getName()));
+
+        // Remove duplicates
+        Set<Long> uniqueItemIds = new HashSet<>();
+        suggestions = suggestions.stream()
+            .filter(itemMap -> uniqueItemIds.add(((Number) itemMap.get("id")).longValue()))
+            .collect(Collectors.toList());
+
+        // Add additional information to suggestions
+        for (Map<String, Object> suggestion : suggestions) {
+          Long suggestionId = ((Number) suggestion.get("id")).longValue();
+          Item suggestionItem = itemRepository.getItemById(suggestionId);
+          suggestion.put("item", suggestionItem);
+          suggestion.put("recommendation_date", LocalDateTime.now());
+        }
+
+        // Remove the original item from suggestions
+        suggestions.removeIf(suggestion -> ((Number) suggestion.get("id")).longValue() == itemId);
+
+        // Limit the number of suggestions
+        if (suggestions.size() > 5) {
+          suggestions = suggestions.subList(0, 5);
+        }
+      return suggestions;
+    } catch (Exception e) {
+      logger.error("Error generating suggestions for item {}: {}", itemId, e.getMessage(), e);
+      return new ArrayList<>();
+    }
+  }
+
+  private List<Map<String, Object>> recommendBasedOnString(String string) {
+    List<Map<String, Object>> items = new ArrayList<>();
+    items.addAll(itemRepository.findItemsByDescriptionMatch(string));
+    items.addAll(itemRepository.findItemsByNameMatch(string));
+    items.addAll(itemRepository.findItemsByCategoryMatch(string));
+
+    return items;
   }
 
   /**
