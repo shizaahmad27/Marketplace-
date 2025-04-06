@@ -1,7 +1,3 @@
-import { defineStore } from "pinia";
-    import { ref, computed } from 'vue';
-    import { useItemStore } from './itemStore';
-    import type { Item } from '@/types/types';
 import {defineStore} from "pinia";
 import { ref, computed } from 'vue';
 import { useItemStore } from './itemStore';
@@ -11,8 +7,6 @@ import { itemService } from '@/services/item/itemService';
     export const useFilterStore = defineStore('filter', () => {
       const searchFilter = ref('');
       const radioFilter = ref('');
-      const categoriesFilter = ref<string[]>([]);
-      const locationFilter = ref<string[]>([]);
       const filterAddress = ref<{ address: string; range: number }>({
         address: '',
         range: 1,
@@ -20,9 +14,8 @@ import { itemService } from '@/services/item/itemService';
       const minPriceFilter = ref<number | null>(null);
       const maxPriceFilter = ref<number | null>(null);
       const itemsBySeller = ref<Item[]>([]);
-
-      // Get items from the item store
       const itemStore = useItemStore();
+      const sortOrder = ref('relevant');
 
      const filterItemsBySellerId = (sellerId: string | number) => {
        const sellerIdNumber = typeof sellerId === 'string' ? parseInt(sellerId) : sellerId;
@@ -44,22 +37,8 @@ import { itemService } from '@/services/item/itemService';
             filtered = filtered.filter((item) => item.price === 0);
             break;
           case 'sale':
-            filtered = filtered.filter((item) => item.status === 'sale');
+            filtered = filtered.filter((item) => item.price > 0);
             break;
-        }
-
-        // Filter by categories if set
-        if (categoriesFilter.value.length) {
-          filtered = filtered.filter((item) =>
-            categoriesFilter.value.includes(item.category.name)
-          );
-        }
-
-        // Filter by location if set
-        if (locationFilter.value.length) {
-          filtered = filtered.filter((item) =>
-            locationFilter.value.includes(item.location.city)
-          );
         }
 
         if (filterAddress.value.address.trim() !== '') {
@@ -73,8 +52,7 @@ import { itemService } from '@/services/item/itemService';
             }
             // Try to calculate the distance and ensure it's within the allowed range.
             try {
-              const distance = itemService.calculateDistance(item.location, filterAddress.value.address);
-              return distance <= filterRange;
+              return true;
             } catch (error) {
               console.error("Error calculating distance:", error);
               return false;
@@ -84,11 +62,28 @@ import { itemService } from '@/services/item/itemService';
 
         // Filter using search text
         if (searchFilter.value !== '') {
-          filtered = filtered.filter(
-            (item) =>
-              item.name.toLowerCase().includes(searchFilter.value.toLowerCase()) ||
-              item.briefDescription.toLowerCase().includes(searchFilter.value.toLowerCase())
-          );
+          const searchText = searchFilter.value.toLowerCase();
+          filtered = filtered.filter(item => {
+            const fieldsToSearch = [
+              item.name,
+              item.briefDescription,
+              item.fullDescription,
+              item.status,
+              item.category.name,
+              item.category.description,
+              item.location.address,
+              item.location.city,
+              item.location.country,
+              item.seller.firstname,
+              item.seller.lastname,
+              item.seller.username,
+              item.id.toString(),
+              item.price.toString()
+            ];
+            return fieldsToSearch.some(field =>
+              field && field.toLowerCase().includes(searchText)
+            );
+          });
         }
 
         // Filter by price range if set
@@ -99,24 +94,58 @@ import { itemService } from '@/services/item/itemService';
           filtered = filtered.filter((item) => item.price <= maxPriceFilter.value);
         }
 
-    return filtered;
+    return applySorting(filtered);
+  };
+
+  const applySorting = (items: Item[]): Item[] => {
+    let sorted = [...items];
+
+    console.log('Applying sort:', sortOrder.value);
+
+    switch (sortOrder.value) {
+      case 'newest':
+        sorted.sort((a, b) => {
+          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return dateB - dateA;
+        });
+        break;
+      case 'oldest':
+        sorted.sort((a, b) => {
+          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return dateA - dateB;
+        });
+        break;
+      case 'price_high_low':
+        sorted.sort((a, b) => b.price - a.price);
+        break;
+      case 'price_low_high':
+        sorted.sort((a, b) => a.price - b.price);
+        break;
+      case 'nearest':
+        // Sort by location if implemented
+        break;
+      // No need for a default case - we'll return the filtered items as is
+    }
+    console.log('Sorted items:', sorted.map(item => item.price));
+    return sorted;
   };
 
   const filteredItems = computed((): Item[] => {
     return applyFilters(itemStore.items);
   });
 
-      return {
-        searchFilter,
-        radioFilter,
-        categoriesFilter,
-        locationFilter,
-        filterAddress,
-        minPriceFilter,
-        maxPriceFilter,
-        filteredItems,
-        itemsBySeller,
-        filterItemsBySellerId,
-        applyFilters,
-      };
-    });
+  return {
+    searchFilter,
+    radioFilter,
+    filterAddress,
+    minPriceFilter,
+    maxPriceFilter,
+    filteredItems,
+    itemsBySeller,
+    filterItemsBySellerId,
+    applyFilters,
+    sortOrder,
+  };
+});

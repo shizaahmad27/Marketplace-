@@ -13,7 +13,7 @@ const props = defineProps<{
 
 // Pagination state
 const currentPage = ref(1);
-const selectedItemsPerPage = ref(props.defaultItemsPerPage || 25); // Default to 12 items per page
+const selectedItemsPerPage = ref(props.defaultItemsPerPage || 10);
 const itemsPerPage = computed(() => selectedItemsPerPage.value);
 
 // Calculate total pages
@@ -56,15 +56,6 @@ function getImage(itemId: number) {
 const goToItem = (id) => {
   router.push(`/item/${id}`)
 }
-const display = ref('card') // or 'list', depending on your needs
-
-const editDisplayCards = () => {
-  if (display.value === 'card') {
-    display.value = 'list'
-  } else {
-    display.value = 'card'
-  }
-}
 
 const nextPage = () => {
   if (currentPage.value < totalPages.value) {
@@ -83,12 +74,23 @@ const goToPage = (page: number) => {
     currentPage.value = page;
   }
 }
+
+const display = ref('card')
+
+const displayIcon = computed(() => {
+  return display.value === 'card' ? 'fa fa-list' : 'fa fa-th-large';
+});
+
+const editDisplayCards = () => {
+  display.value = display.value === 'card' ? 'list' : 'card';
+};
+
 </script>
 
 <template>
-  <div class="display-button-container">
-    <button class="display" @click="editDisplayCards">{{ display }}</button>
-  </div>
+  <button class="style-button display-button" @click="editDisplayCards">
+    <i :class="displayIcon"></i>
+  </button>
   <div v-if="items.length > 0" class="items-grid">
     <div
       v-for="item in paginatedItems"
@@ -214,6 +216,16 @@ const goToPage = (page: number) => {
 </template>
 
 <style scoped>
+.display-button {
+  margin-top: 20px;
+  transition: background-color 0.2s, box-shadow 0.2s;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.display-button:hover {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
 .items-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
