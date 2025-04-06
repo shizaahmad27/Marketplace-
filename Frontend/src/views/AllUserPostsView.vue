@@ -10,84 +10,96 @@
     </header>
 
     <main class="posts-main">
-      <div class="tabs-container">
-        <div class="tab" :class="{ active: activeTab === 'active' }" @click="activeTab = 'active'">
-          Active Items
-          <span class="count-badge">{{ formattedActiveItems.length }}</span>
+      <!-- First Tab Container: Your Items -->
+      <div class="tab-section">
+        <h2 class="section-title">Your Items</h2>
+        <div class="tabs-container">
+          <div class="tab" :class="{ active: activeItemsTab === 'active' }" @click="activeItemsTab = 'active'">
+            Active Items
+            <span class="count-badge">{{ formattedActiveItems.length }}</span>
+          </div>
+          <div
+            class="tab"
+            :class="{ active: activeItemsTab === 'archived' }"
+            @click="activeItemsTab = 'archived'"
+          >
+            Archived Items
+            <span class="count-badge">{{ formattedArchivedItems.length }}</span>
+          </div>
+          <div class="tab" :class="{ active: activeItemsTab === 'bookmarked' }" @click="activeItemsTab = 'bookmarked'">
+            Bookmarked Items
+            <span class="count-badge">{{ formattedBookmarkedItems.length }}</span>
+          </div>
+          <div class="tab" :class="{ active: activeItemsTab === 'reserved' }" @click="activeItemsTab = 'reserved'">
+            Reserved Items
+            <span class="count-badge">{{ formattedReservedItems.length }}</span>
+          </div>
         </div>
-        <div
-          class="tab"
-          :class="{ active: activeTab === 'archived' }"
-          @click="activeTab = 'archived'"
-        >
-          Archived Items
-          <span class="count-badge">{{ formattedArchivedItems.length }}</span>
-        </div>
-        <div class="tab" :class="{ active: activeTab === 'bookmarked' }" @click="activeTab = 'bookmarked'">
-          Bookmarked Items
-          <span class="count-badge">{{ formattedBookmarkedItems.length }}</span>
-        </div>
-        <div class="tab" :class="{ active: activeTab === 'reserved' }" @click="activeTab = 'reserved'">
-          Reserved Items
-          <span class="count-badge">{{ formattedReservedItems.length }}</span>
-        </div>
-        <div class="tab" :class="{ active: activeTab === 'sold' }" @click="activeTab = 'sold'">
-          Sold Items
-          <span class="count-badge">{{ formattedSoldItems.length }}</span>
-        </div>
-        <div class="tab" :class="{ active: activeTab === 'bought' }" @click="activeTab = 'bought'">
-          Bought Items
-          <span class="count-badge">{{ formattedBoughtItems.length }}</span>
+
+        <div class="tab-content">
+          <div v-if="activeItemsTab === 'active'" class="items-container">
+            <transition-group name="item-transition" tag="div" class="items-wrapper">
+              <ItemList :items="formattedActiveItems" />
+              <div v-if="formattedActiveItems.length === 0" class="no-items">
+                <p>You don't have any active items.</p>
+              </div>
+            </transition-group>
+          </div>
+
+          <div v-if="activeItemsTab === 'archived'" class="items-container">
+            <transition-group name="item-transition" tag="div" class="items-wrapper">
+              <ItemList :items="formattedArchivedItems" />
+              <div v-if="formattedArchivedItems.length === 0" class="no-items">
+                <p>You don't have any archived items.</p>
+              </div>
+            </transition-group>
+          </div>
+
+          <div v-if="activeItemsTab === 'bookmarked'" class="items-container">
+            <ItemList :items="formattedBookmarkedItems" />
+            <div v-if="formattedBookmarkedItems.length === 0" class="no-items">
+              <p>You haven't bookmarked any items yet.</p>
+            </div>
+          </div>
+
+          <div v-if="activeItemsTab === 'reserved'" class="items-container">
+            <ItemList :items="formattedReservedItems" />
+            <div v-if="formattedReservedItems.length === 0" class="no-items">
+              <p>You haven't reserved any items yet.</p>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="tab-content">
-        <div v-if="activeTab === 'active'" class="items-container">
-          <transition-group name="item-transition" tag="div" class="items-wrapper">
-            <ItemList :items="formattedActiveItems" />
-            <div v-if="formattedActiveItems.length === 0" class="no-items">
-              <p>You don't have any active items.</p>
+      <!-- Second Tab Container: Transactions -->
+      <div class="tab-section">
+        <h2 class="section-title">Transactions</h2>
+        <div class="tabs-container">
+          <div class="tab" :class="{ active: activeTransactionsTab === 'sold' }" @click="activeTransactionsTab = 'sold'">
+            Sold Items
+            <span class="count-badge">{{ formattedSoldItems.length }}</span>
+          </div>
+          <div class="tab" :class="{ active: activeTransactionsTab === 'bought' }" @click="activeTransactionsTab = 'bought'">
+            Bought Items
+            <span class="count-badge">{{ formattedBoughtItems.length }}</span>
+          </div>
+        </div>
+
+        <div class="tab-content">
+          <div v-if="activeTransactionsTab === 'sold'" class="items-container">
+            <ItemList :items="formattedSoldItems" />
+            <div v-if="formattedSoldItems.length === 0" class="no-items">
+              <p>You haven't sold any items yet.</p>
             </div>
-          </transition-group>
-        </div>
+          </div>
 
-        <div v-if="activeTab === 'archived'" class="items-container">
-          <transition-group name="item-transition" tag="div" class="items-wrapper">
-            <ItemList :items="formattedArchivedItems" />
-            <div v-if="formattedArchivedItems.length === 0" class="no-items">
-              <p>You don't have any archived items.</p>
+          <div v-if="activeTransactionsTab === 'bought'" class="items-container">
+            <ItemList :items="formattedBoughtItems" />
+            <div v-if="formattedBoughtItems.length === 0" class="no-items">
+              <p>You haven't bought any items yet.</p>
             </div>
-          </transition-group>
-        </div>
-
-        <div v-if="activeTab === 'sold'" class="items-container">
-          <ItemList :items="formattedSoldItems" />
-          <div v-if="formattedSoldItems.length === 0" class="no-items">
-            <p>You haven't sold any items yet.</p>
           </div>
         </div>
-
-        <div v-if="activeTab === 'bought'" class="items-container">
-          <ItemList :items="formattedBoughtItems" />
-          <div v-if="formattedBoughtItems.length === 0" class="no-items">
-            <p>You haven't bought any items yet.</p>
-          </div>
-        </div>
-
-        <div v-if="activeTab === 'reserved'" class="items-container">
-          <ItemList :items="formattedReservedItems" />
-          <div v-if="formattedReservedItems.length === 0" class="no-items">
-            <p>You haven't reserved any items yet.</p>
-          </div>
-        </div>
-
-        <div v-if="activeTab === 'bookmarked'" class="items-container">
-          <ItemList :items="formattedBookmarkedItems" />
-          <div v-if="formattedBookmarkedItems.length === 0" class="no-items">
-            <p>You haven't reserved any items yet.</p>
-          </div>
-        </div>
-
       </div>
     </main>
   </div>
@@ -108,7 +120,8 @@ const itemStore = useItemStore();
 const router = useRouter()
 const authStore = useAuthStore()
 const filterStore = useFilterStore()
-const activeTab = ref('active')
+const activeItemsTab = ref('active')
+const activeTransactionsTab = ref('sold')
 
 const goBack = () => {
   router.push('/user-profile')
@@ -123,13 +136,12 @@ onMounted(async () => {
 
   if (authStore.user && authStore.user.id) {
     console.log("Filtering items for seller ID:", authStore.user.id);
-     filterStore.filterItemsBySellerId(authStore.user.id);
+    filterStore.filterItemsBySellerId(authStore.user.id);
     console.log("Items returned by filterItemsBySellerId:", filterStore.itemsBySeller);
 
     // Add this to fetch bought items
     filterStore.filterItemsByBuyerId(authStore.user.id);
     console.log("Bought items:", filterStore.itemsBought);
-
 
     // Add this to fetch reserved items
     filterStore.filterReservedItemsByBuyerId(authStore.user.id);
@@ -179,8 +191,6 @@ const formattedActiveItems = computed(() => {
       ],
     }));
 });
-
-
 
 const formattedBookmarkedItems = computed(() => {
   return bookmarkedItems.value.map(item => ({
@@ -242,9 +252,9 @@ async function archiveItem(itemId: number) {
     await itemStore.archiveItem(itemId);
 
     if (authStore.user?.id) {
-       filterStore.filterItemsBySellerId(authStore.user.id);
+      filterStore.filterItemsBySellerId(authStore.user.id);
       // Switch to archived tab to show the user where their item went
-      activeTab.value = 'archived';
+      activeItemsTab.value = 'archived';
     }
   } catch (error) {
     console.error('Error archiving item:', error);
@@ -256,19 +266,18 @@ async function unarchiveItem(itemId: number) {
     await itemStore.unarchiveItem(itemId);
 
     if (authStore.user?.id) {
-       filterStore.filterItemsBySellerId(authStore.user.id);
+      filterStore.filterItemsBySellerId(authStore.user.id);
       // Switch to active tab to show the user where their item went
-      activeTab.value = 'active';
+      activeItemsTab.value = 'active';
     }
   } catch (error) {
     console.error('Error unarchiving item:', error);
   }
 }
-
 </script>
 
 <style scoped>
-/* Add this to your <style> section */
+/* Animation transitions */
 .item-transition-move {
   transition: transform 0.5s;
 }
@@ -287,6 +296,7 @@ async function unarchiveItem(itemId: number) {
 .items-wrapper {
   position: relative;
 }
+
 .all-posts-container {
   max-width: 1200px;
   margin: 0 auto;
@@ -339,10 +349,25 @@ async function unarchiveItem(itemId: number) {
 }
 
 .posts-main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.tab-section {
   background-color: #ffffff;
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   overflow: hidden;
+}
+
+.section-title {
+  padding: 16px 24px;
+  margin: 0;
+  font-size: 18px;
+  color: #333;
+  background-color: #f5f7fa;
+  border-bottom: 1px solid #eaeaea;
 }
 
 .tabs-container {
@@ -352,7 +377,7 @@ async function unarchiveItem(itemId: number) {
 }
 
 .tab {
-  padding: 16px 24px;
+  padding: 14px 20px;
   font-size: 15px;
   color: #666;
   cursor: pointer;
@@ -360,6 +385,9 @@ async function unarchiveItem(itemId: number) {
   position: relative;
   display: flex;
   align-items: center;
+  flex: 1;
+  justify-content: center;
+  max-width: 200px;
 }
 
 .tab:hover {
@@ -396,6 +424,10 @@ async function unarchiveItem(itemId: number) {
 
 .items-container {
   margin-top: 0;
+  max-height: 450px; /* Reduced height for each tab content area */
+  overflow-y: auto;
+  display: grid;
+  gap: 16px;
 }
 
 .no-items {
@@ -404,18 +436,6 @@ async function unarchiveItem(itemId: number) {
   background-color: #f9f9f9;
   border-radius: 8px;
   color: #666;
-}
-
-.create-button i {
-  margin-right: 8px;
-}
-
-/* Add to your <style> section */
-.items-container {
-  max-height: 600px;
-  overflow-y: auto;
-  display: grid;
-  gap: 16px;
 }
 
 /* For WebKit browsers (Chrome, Safari) to customize scrollbar */
@@ -430,5 +450,24 @@ async function unarchiveItem(itemId: number) {
 .items-container::-webkit-scrollbar-thumb {
   background: #0056b3;
   border-radius: 3px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .tabs-container {
+    flex-wrap: wrap;
+  }
+
+  .tab {
+    flex-basis: 50%;
+    max-width: 50%;
+  }
+}
+
+@media (max-width: 480px) {
+  .tab {
+    flex-basis: 100%;
+    max-width: 100%;
+  }
 }
 </style>
