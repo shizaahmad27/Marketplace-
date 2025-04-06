@@ -8,7 +8,7 @@ import UserProfileView from '@/views/UserProfileView.vue'
 import CategoryItemView from '@/views/CategoryItemView.vue'
 import ItemView from '@/views/ItemView.vue'
 import MapView from '@/views/MapView.vue'
-
+import AdminView from "@/views/AdminView.vue";
 import { useAuthStore } from "@/stores/auth.ts";
 import PaymentView from '@/views/PaymentView.vue'
 
@@ -70,6 +70,11 @@ const router = createRouter({
       path: '/map',
       name : 'map',
       component: MapView,
+    },
+    {
+    path: '/admin',
+    name: 'admin',
+    component: AdminView
     },
     {
       path: '/payment/:itemId',

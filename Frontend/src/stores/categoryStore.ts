@@ -89,7 +89,7 @@ import {itemService} from "@/services/item/itemService";
 
       try {
         // Call the delete method from the service
-        await categoryService.deleteCategory(categoryId.toString());
+        await categoryService.deleteCategory(categoryId);
 
         // Remove from local store
         categories.value = categories.value.filter(cat => cat.id !== categoryId);

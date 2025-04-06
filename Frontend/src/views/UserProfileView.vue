@@ -8,9 +8,19 @@
       <div class="app-name">Your Profile</div>
       <nav class="nav-actions">
         <div class="menu-icons">
+            <!-- Only show this button if user is an admin -->
+          <button
+            class="admin-button"
+            v-if="isUserAdmin"
+            @click="goToAdminPage"
+          >
+            <span class="material-icons">admin_panel_settings</span> Admin
+          </button>
+
           <button class="edit-button" @click="showModalFunc">
             <span class="material-icons">edit</span> Edit Profile
           </button>
+
           <button class="logout-button" @click="logout">
             <span class="material-icons">exit_to_app</span> Log out
           </button>
@@ -181,6 +191,7 @@ import {bookmarkService} from '@/services/bookmark/bookmarkService'
 import EditUserProfileComponent from '@/components/userProfile/EditUserProfileComponent.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useImageStore } from '@/stores/imageStore'
+import { useUserStore } from '@/stores/userStore'
 import { useFilterStore } from '@/stores/filterStore'
 import ItemList from '@/components/ItemList.vue'
 import { ApiResponse, Item, Bookmark } from '@/types/types';
@@ -191,6 +202,7 @@ const bookmarkedItems = ref<Bookmark[]>([])
 const boughtItems = ref<Item[]>([])
 const reservedItems = ref<Item[]>([]);
 const imageStore = useImageStore()
+const userStore = useUserStore()
 const user = ref<any>({})
 const showModal = ref(false)
 const isUploading = ref(false)
@@ -202,6 +214,23 @@ const filterStore = useFilterStore()
 const hover = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const defaultProfileImage = '/images/profilePage/profile-pic.jpg'
+
+const isMenuOpen = ref(false);
+const goToAdminPage = () => {
+  router.push({ name: 'admin' });
+  console.log('Admin button clicked, redirecting to admin page...')
+  isMenuOpen.value = false;
+};
+
+const isUserAdmin = computed(() => {
+  // Check both stores and the local user object
+  return (
+    userStore.isAdmin() ||
+    authStore.user?.role === 'ADMIN' ||
+    user.value?.role === 'ADMIN'
+  )
+})
+
 
 // Create a computed property to get the profile image source - focusing only on base64 data
 const getProfileImageSrc = computed(() => {
@@ -293,6 +322,7 @@ const closeModal = () => {
   errorMessage.value = ''
 }
 
+// Fetch user profile data from the backend
 const fetchUserData = async () => {
   try {
     console.log('Fetching user data from backend...')
@@ -359,6 +389,7 @@ const updateProfilePicture = async (event: Event) => {
   }
 }
 
+// Update the handleSubmitfunc in UserProfileView.vue
 const handleSubmitfunc = async (formData: any) => {
   console.log('handleSubmitfunc triggered with:', formData)
   try {
@@ -598,6 +629,19 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   height: fit-content;
   position: sticky;
   top: 23%;
+}
+.admin-button{
+  margin-top: 10px;
+  padding: 8px 16px;
+  background-color: #0056b3;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.admin-button:hover {
+  background-color: rgb(94, 150, 214);
 }
 
 .profile-container {

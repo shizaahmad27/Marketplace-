@@ -1,0 +1,126 @@
+{
+  "general": {
+    "appName": "Finn Prosjekt",
+    "welcome": "Velkommen til applikasjonen vår",
+    "search": "Søk",
+    "home": "Hjem",
+    "about": "Om oss",
+    "contact": "Kontakt oss"
+  },
+  "navbar": {
+    "home": "Hjem",
+    "notifications": "Varsler",
+    "newPost": "Nytt innlegg",
+    "messages": "Meldinger",
+    "profile": "Profil",
+    "login": "Logg inn",
+    "language": "Språk"
+  },
+  "listings": {
+    "title": "Annonser",
+    "noResults": "Ingen resultater funnet",
+    "price": "Pris",
+    "location": "Sted",
+    "category": "Kategori"
+},
+  "buttons": {
+    "submit": "Send inn",
+    "cancel": "Avbryt",
+    "save": "Lagre",
+    "delete": "Slett"
+  },
+  "notifications": {
+    "title": "Varsler",
+    "noNotifications": "Ingen varsler",
+    "messageReceived": "{name} sendte deg en melding",
+    "itemBookmarked": "{name} la til din vare \"{item}\" som favoritt",
+    "itemReserved": "{name} reserverte din vare \"{item}\"",
+    "systemUpdate": "Systemoppdatering fullført"
+  },
+  "messages": {
+    "title": "Meldinger",
+    "loading": "Laster samtaler...",
+    "newMessage": "Ny melding",
+    "noConversations": "Du har ingen samtaler ennå",
+    "startNew": "Klikk \"Ny melding\" for å starte en",
+    "selectUser": "Velg en bruker å sende melding til",
+    "loadingUsers": "Laster brukere...",
+    "noUsers": "Ingen brukere tilgjengelig for meldinger",
+    "selectConversation": "Velg en samtale",
+    "chooseOrStart": "Velg en samtale fra listen eller start en ny",
+    "startNewBtn": "Start ny samtale",
+    "typeMessage": "Skriv en melding...",
+    "send": "Send",
+    "searchConversations": "Søk i samtaler...",
+    "loadingConversations": "Laster samtaler...",
+    "retry": "Prøv igjen",
+    "noConversationsFound": "Ingen samtaler funnet",
+    "noMessages": "Ingen meldinger ennå",
+    "chooseFromSidebar": "Velg en samtale fra sidepanelet for å begynne å sende meldinger"
+  },
+    "auth": {
+      "login": {
+        "title": "Logg inn",
+        "email": "E-post",
+        "password": "Passord",
+        "loginButton": "Logg inn",
+        "forgotPassword": "Glemt passord?",
+        "noAccount": "Har du ikke konto?",
+        "register": "Registrer bruker",
+        "allFieldsRequired": "Alle felt er påkrevd",
+        "loginError": "Det oppstod en feil under innlogging"
+      },
+      "register": {
+        "title": "Opprett bruker",
+        "firstname": "Fornavn",
+        "lastname": "Etternavn",
+        "username": "Brukernavn",
+        "email": "E-post",
+        "password": "Passord",
+        "confirmPassword": "Bekreft passord",
+        "registerButton": "Registrer bruker",
+        "alreadyUser": "Har du allerede en konto?",
+        "login": "Logg inn",
+        "formValidation": "Vennligst fyll ut alle felt korrekt!",
+        "registrationFailed": "Registrering mislyktes. Vennligst prøv igjen.",
+        "registrationError": "Det oppstod en feil under registrering. Vennligst prøv igjen."
+      },
+      "validation": {
+        "nameRequired": "Navn er påkrevd",
+        "nameLength": "Navn må være minst 3 tegn",
+        "emailRequired": "E-post er påkrevd",
+        "emailFormat": "E-postadressen er ikke gyldig",
+        "passwordRequired": "Passord er påkrevd",
+        "passwordLength": "Passord må være minst 8 tegn",
+        "passwordCharacters": "Passord må inneholde minst ett tall eller spesialtegn",
+        "confirmPasswordRequired": "Bekreftelse av passord er påkrevd",
+        "passwordsMatch": "Passordene er ikke like"
+      }
+    },
+      "common": {
+        "visibility": {
+          "show": "se passord",
+          "hide": "ikke se passord"
+        }
+      },
+  "search": {
+    "placeholder": "Søk...",
+    "button": "Søk"
+  },
+    "editProfile": "Rediger profil",
+    "firstname": "Fornavn",
+    "lastname": "Etternavn",
+    "username": "Brukernavn",
+    "currentPassword": "Nåværende passord",
+    "newPassword": "Nytt passord",
+   "confirmNewPassword": "Bekreft nytt passord",
+    "updateProfile": "Oppdater profil",
+    "profileUpdated": "Profil oppdatert",
+    "profileUpdateError": "Feil under oppdatering av profil",
+    "passwordUpdated": "Passord oppdatert",
+    "passwordUpdateError": "Feil under oppdatering av passord",
+    "save": "Lagre",
+    "close": "Lukk",
+    "currentPasswordRequired": "Nåværende passord er påkrevd",
+    "passwordsDoNotMatch": "Passordene stemmer ikke overens"
+  }

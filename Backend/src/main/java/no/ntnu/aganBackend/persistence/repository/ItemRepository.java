@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import jakarta.transaction.Transactional;
 import no.ntnu.aganBackend.model.Category;
 import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.model.Location;

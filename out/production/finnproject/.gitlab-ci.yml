@@ -1,0 +1,36 @@
+image: node:18
+
+stages:
+  - build
+  - test
+
+variables:
+  SPRING_DATASOURCE_URL: jdbc:mysql://mysql.stud.ntnu.no:3306/shizaa_FinnProject
+  SPRING_DATASOURCE_USERNAME: shizaa_shiza
+  SPRING_DATASOURCE_PASSWORD: addielarue
+
+# Frontend Build Job
+frontend_build:
+  stage: build
+  script:
+    - cd Frontend
+    - npm install
+    - npm install vue-i18n
+    - npm run build
+  artifacts:
+    paths:
+      - Frontend/dist
+
+# Backend Test Job with Maven and Jacoco Coverage
+backend_tests:
+  stage: test
+  image: maven:3.9.4-eclipse-temurin-21
+  script:
+    - cd Backend
+    - mvn clean verify
+  artifacts:
+    reports:
+      junit: Backend/target/surefire-reports/*.xml
+    paths:
+      - Backend/target/site/jacoco
+  coverage: '/Total Coverage: (\d+\.\d+)%/'

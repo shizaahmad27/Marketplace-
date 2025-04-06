@@ -10,6 +10,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import no.ntnu.aganBackend.model.Category;
 
 @RestController
 @RequestMapping("/api/categories")
@@ -30,6 +32,25 @@ public class CategoryController {
     } catch (Exception e) {
       LOGGER.error("An error occurred while getting all categories", e);
       return ResponseEntity.badRequest().body(Map.of("message", "Failed to retrieve categories"));
+    }
+  }
+  @Operation(summary = "Add a new category")
+  @PostMapping("/add")
+  public ResponseEntity<Map<String, Object>> addCategory(@RequestBody Category category) {
+    if (categoryService.addCategory(category)) {
+      return ResponseEntity.ok(Map.of("message", "Category added successfully"));
+    } else {
+      return ResponseEntity.badRequest().body(Map.of("message", "Failed to add category"));
+    }
+  }
+
+  @Operation(summary = "Delete a category by ID")
+  @DeleteMapping("/delete/{id}")
+  public ResponseEntity<Map<String, Object>> deleteCategory(@PathVariable Long id) {
+    if (categoryService.deleteCategory(id)) {
+      return ResponseEntity.ok(Map.of("message", "Category deleted successfully"));
+    } else {
+      return ResponseEntity.badRequest().body(Map.of("message", "Failed to delete category"));
     }
   }
 }
