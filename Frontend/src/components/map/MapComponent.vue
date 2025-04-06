@@ -7,11 +7,8 @@ import { useFilterStore } from '@/stores/filterStore'
 import { Item } from '@/types/types'
 
 import 'leaflet'
-declare module 'leaflet' {
-  interface Layer {
-    _map?: Map;
-  }
-}
+
+type SafeLeafletMap = L.Map & { _layers?: any };
 
 const itemStore = useItemStore()
 const imageStore = useImageStore()
@@ -45,7 +42,8 @@ onMounted(async () => {
     })
 
     if (map.value) {
-      tileLayer.addTo(map.value)
+      const safeMap = map.value as any;
+      tileLayer.addTo(safeMap);
     }
 
     // Initial markers
@@ -100,8 +98,8 @@ const updateMarkers = (items: Item[]) => {
     const marker = L.marker([lat, lng])
 
     if (map.value) {
-      const mapInstance: L.Map = map.value;
-      marker.addTo(mapInstance);
+      const safeMap = map.value as any;
+      marker.addTo(safeMap);
       marker.bindPopup(popupContent, {
         className: 'custom-popup'
       });
@@ -173,10 +171,10 @@ const updateMapForAddress = async (address: string, range: number) => {
       radius: range * 1000
     })
 
-    // Add circle to map with explicit Map type
+    // Add circle to map with type workarounde
     if (map.value) {
-      const mapInstance: L.Map = map.value;
-      circleObj.addTo(mapInstance);
+      const safeMap = map.value as any;
+      circleObj.addTo(safeMap);
       circle.value = circleObj
     }
 
