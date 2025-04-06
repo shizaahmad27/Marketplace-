@@ -60,6 +60,20 @@ export interface Item {
   }>;
 }
 
+interface FormattedItem {
+  id: number;
+  title: string;
+  price: number;
+  status: string;
+  actions?: Array<{
+    icon: string;
+    label: string;
+    class: string;
+    onClick: () => Promise<void>;
+  }>;
+  image?: any;
+}
+
 export interface FileItem {
   id?: number;
   image: File;
