@@ -117,7 +117,7 @@
             <div class="items-grid">
               <div v-if="boughtItems.length === 0" class="no-items-message">
                 <span class="material-icons">shopping_bag</span>
-                <p>No purchased items yet</p>
+                <p>No reserved items yet</p>
               </div>
               <div class="scrollable-container">
                 <ItemList :items="limitedBoughtItems" />

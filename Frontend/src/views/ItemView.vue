@@ -28,6 +28,15 @@ const isBookmarked = ref<boolean>(false)
 const bookmarkId = ref<number | null>(null)
 const isLoading = ref<boolean>(false)
 
+
+const handleReserve = async () => {
+  if (!item.value) return;
+
+  if (item.value.status !== 'RESERVED') {
+    await itemStore.reserveItem(item.value.id);
+  }
+};
+
 const openEditModal = (item: Item | null) => {
   currentItem.value = item
   showEditModal.value = true
@@ -238,6 +247,9 @@ const imageDetails = computed(() => {
 
 // Modified onMounted to check both API and localStorage
 onMounted(async () => {
+  if (itemStore.items.length === 0) {
+    await itemStore.fetchItems();
+  }
   if (authStore.isAuthenticated && itemId.value) {
     try {
       isLoading.value = true
@@ -344,11 +356,11 @@ onMounted(async () => {
               </button>
               <button
                 class="btn"
-                :class="item.status === 'reserved' ? 'btn-reserved' : 'btn-secondary'"
-                @click="reserveItem"
-                :disabled="item.status === 'reserved'">
-                <i class="fas" :class="item.status === 'reserved' ? 'fa-calendar-times' : 'fa-calendar-check'"></i>
-                {{ item.status === 'reserved' ? 'Reserved' : 'Reserve' }}
+                :class="item.status === 'RESERVED' ? 'btn-reserved' : 'btn-secondary'"
+                @click="handleReserve"
+                :disabled="item.status === 'RESERVED'">
+                <i class="fas" :class="item.status === 'RESERVED' ? 'fa-calendar-times' : 'fa-calendar-check'"></i>
+                {{ item.status === 'RESERVED' ? 'Reserved' : 'Reserve' }}
               </button>
             </div>
           </template>

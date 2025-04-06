@@ -7,18 +7,61 @@ import { archivedItemService } from '@/services/item/archivedItemService'
 export const useItemStore = defineStore('items', {
   state: () => ({
     items: [] as Item[],
+    loading: false,
+    error: null as Error | null,
   }),
+
   actions: {
     async fetchItems() {
-      this.items = await itemService.getItems()
+      this.loading = true;
+      try {
+        const items = await itemService.getItems();
+        this.items = items;
+        localStorage.setItem('storedItems', JSON.stringify(items));
+        this.error = null;
+      } catch (error) {
+        this.error = error as Error;
+        console.error('Error fetching items:', error);
+      } finally {
+        this.loading = false;
+      }
     },
 
-    getItemsByCategory(categoryId: number) {
-      if (!Array.isArray(this.items)) {
-        console.warn('Items is not an array when filtering by category');
-        return [];
+    // Add method to restore items from localStorage
+    restoreItems() {
+      const storedItems = localStorage.getItem('storedItems');
+      if (storedItems) {
+        this.items = JSON.parse(storedItems);
+        return true;
       }
-      return this.items.filter(item => item.category?.id === categoryId);
+      return false;
+    },
+
+    async reserveItem(itemId: number): Promise<boolean> {
+      console.log('Reserving item with ID:', itemId);
+      try {
+        const userId = localStorage.getItem('userId');
+        const response = await itemService.reserveItem(itemId, userId);
+        console.log('Response from reserving item:', response);
+
+        if (response === "Item reserved successfully") {
+          const itemIndex = this.items.findIndex(item => item.id === itemId);
+          if (itemIndex !== -1) {
+            // Update the item status in the store
+            this.items[itemIndex] = {
+              ...this.items[itemIndex],
+              status: 'RESERVED'
+            };
+            // Update localStorage
+            localStorage.setItem('storedItems', JSON.stringify(this.items));
+          }
+          return true;
+        }
+        return false;
+      } catch (error) {
+        console.error('Error reserving item:', error);
+        return false;
+      }
     },
 
     getItemById(itemId: number): Item | null {
@@ -28,6 +71,14 @@ export const useItemStore = defineStore('items', {
       }
       const item = this.items.find(item => item.id === itemId);
       return item || null;
+    },
+
+    getItemsByCategory(categoryId: number) {
+      if (!Array.isArray(this.items)) {
+        console.warn('Items is not an array when filtering by category');
+        return [];
+      }
+      return this.items.filter(item => item.category?.id === categoryId);
     },
 
     async buyItem(itemId: number): Promise<boolean> {
@@ -62,14 +113,6 @@ export const useItemStore = defineStore('items', {
       console.log('Response from bookmarking item:', response);
     },
 
-    getFullItemByIds(ids: number[]) {
-      if (!Array.isArray(this.items)) {
-        console.warn('Items is not an array when searching by IDs');
-        return [];
-      }
-      return this.items.filter(item => ids.includes(item.id));
-    },
-
     async archiveItem(itemId: number): Promise<string> {
       const response = await archivedItemService.archiveItem(itemId);
 
@@ -99,26 +142,5 @@ export const useItemStore = defineStore('items', {
       }
       return response;
     },
-
-  async reserveItem(itemId: number): Promise<boolean> {
-    console.log('VNEKJNSKJNE item with ID:', itemId);
-    try {
-      const response = await itemService.reserveItem(itemId);
-      console.log('Response from reserving item:', response);
-
-      // Assuming the service was successful if no errors were thrown
-      const itemIndex = this.items.findIndex(item => item.id === itemId);
-      if (itemIndex !== -1) {
-        this.items[itemIndex] = {
-          ...this.items[itemIndex],
-          status: 'reserved'
-        };
-      }
-      return true;
-    } catch (error) {
-      console.error('Error reserving item:', error);
-      return false;
-    }
-  }
   }
 })

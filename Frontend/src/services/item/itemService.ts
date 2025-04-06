@@ -46,13 +46,12 @@ class ItemService extends BaseService {
     return response;
   }
 
-  async reserveItem(itemId: number): Promise<boolean> {
-    const userId = localStorage.getItem('userId');
+  // In your itemService.ts
+  async reserveItem(itemId: number, userId: string | null): Promise<string> {
     const response = await this.post(`${itemId}/reserve`, null, {
       params: { userId }
     });
-    console.log('Response from reserving item:', response);
-    return response === "Item reserved successfully";
+    return response;
   }
 
   calculateDistance(origin: Location, destination: Location): number {
