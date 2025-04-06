@@ -1,6 +1,7 @@
 import {defineStore} from 'pinia'
 import type {Item} from '@/types/types'
 import {itemService} from '@/services/item/itemService'
+import {bookmarkService} from '@/services/bookmark/bookmarkService'
 
 export const useItemStore = defineStore('items', {
   state: () => ({
@@ -24,9 +25,15 @@ export const useItemStore = defineStore('items', {
         console.warn('Items is not an array when searching by ID');
         return null;
       }
-      // Find the item by its ID
       const item = this.items.find(item => item.id === itemId);
       return item || null;
+    },
+
+    async buyItem(itemId: number): Promise<boolean> {
+      console.log('Buying item with ID:', itemId);
+      const response = await itemService.buyItem(itemId);
+      console.log('Response from buying item:', response);
+      return response;
     },
 
     async addItem(newItem: Omit<Item, 'id'>): Promise<any> {
@@ -38,5 +45,18 @@ export const useItemStore = defineStore('items', {
       const response = await itemService.deleteItem(itemId);
       console.log('Response from deleting item:', response);
     },
+
+    async bookmarkItem(itemId: number): Promise<void> {
+      const response = await bookmarkService.bookmarkItem(itemId);
+      console.log('Response from bookmarking item:', response);
+    },
+
+    getFullItemByIds(ids: number[]) {
+      if (!Array.isArray(this.items)) {
+        console.warn('Items is not an array when searching by IDs');
+        return [];
+      }
+      return this.items.filter(item => ids.includes(item.id));
+    }
   }
 })

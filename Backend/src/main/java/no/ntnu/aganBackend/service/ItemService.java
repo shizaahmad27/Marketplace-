@@ -50,7 +50,12 @@ public class ItemService {
      */
     public boolean deleteItem(Long itemId) {
         LOGGER.info("Deleting item with ID: {}", itemId);
-        return itemRepository.deleteItemById(itemId);
+        return itemRepository.deleteItemAndChildRecords(itemId);
+    }
+
+    public Boolean buyItem(Long itemId, Long buyerId) {
+        LOGGER.info("Buying item with ID: {}", itemId);
+        return itemRepository.buyItem(itemId, buyerId);
     }
 
     /**
@@ -69,6 +74,17 @@ public class ItemService {
         return itemRepository.updateItem(item);
     }
 
+    /**
+     * Finds an item by its ID
+     *
+     * @param itemId the ID of the item
+     * @return the item if found, null otherwise
+     */
+
+    public Item getItemById(Long itemId) {
+        LOGGER.info("Fetching item with ID: {}", itemId);
+        return itemRepository.getItemById(itemId);
+    }
     /**
      * Finds items by seller ID
      *
@@ -236,4 +252,6 @@ public class ItemService {
       Item item = itemRepository.getItemById(itemId);
       return item != null ? item.getSeller() : null;
   }
+
+
 }

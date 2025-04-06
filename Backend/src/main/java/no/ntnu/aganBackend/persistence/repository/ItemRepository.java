@@ -8,6 +8,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+
+import jakarta.transaction.Transactional;
 import no.ntnu.aganBackend.model.Category;
 import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.model.Location;
@@ -16,7 +18,9 @@ import no.ntnu.aganBackend.model.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
@@ -37,8 +41,6 @@ public class ItemRepository {
   @Autowired
   private CategoryRepository categoryRepository;
 
-  @Autowired
-  private UserRepository userRepository;
 
   /**
    * Gets all items that are not archived.
@@ -50,6 +52,8 @@ public class ItemRepository {
 //    WHERE archived = FALSE OR archived IS NULL";
     return returnItemsByList(template.queryForList(sql));
   }
+  @Autowired
+  private UserRepository userRepository;
 
   /**
    * Gets all items including archived ones.
@@ -71,16 +75,46 @@ public class ItemRepository {
     return items;
   }
 
+    /**
+     * Buy item boolean.
+     *
+     * @return the boolean
+     */
+    public boolean buyItem(Long itemId, Long buyerId) {
+      String sql = "UPDATE items SET status = ?, buyer_id = ? WHERE id = ?";
+      int rowsAffected =
+          template.update(sql, Status.SOLD.toString(), buyerId, itemId);
+      return rowsAffected > 0;
+    }
+
   /**
    * Delete item by id boolean.
    *
    * @param itemId the item id
    * @return the boolean
    */
-  public boolean deleteItemById(Long itemId) {
-    String sql = "DELETE FROM items WHERE id = ?";
-    int rowsAffected = template.update(sql, itemId);
-    return rowsAffected > 0;
+  @Transactional
+  public boolean deleteItemAndChildRecords(Long itemId) {
+    // Delete child records first
+    String deleteBookmarksSql = "DELETE FROM bookmarks WHERE item_id = ?";
+    int bookmarksDeleted = template.update(deleteBookmarksSql, itemId);
+
+
+    //images
+    String deleteImagesSql = "DELETE FROM images WHERE item_id = ?";
+    int imagesDeleted = template.update(deleteImagesSql, itemId);
+
+
+    // Optionally, log or handle the number of deleted bookmarks
+    logger.info("Deleted {} bookmarks for item ID: {}", bookmarksDeleted, itemId);
+    logger.info("Deleted {} images for item ID: {}", imagesDeleted, itemId);
+
+
+    // Now delete the item itself
+    String deleteItemSql = "DELETE FROM items WHERE id = ?";
+    int itemDeleted = template.update(deleteItemSql, itemId);
+
+    return itemDeleted > 0;
   }
 
   /**
@@ -104,11 +138,6 @@ public class ItemRepository {
       Double price =
           item.getPrice() != null ? item.getPrice() : (Double) existingItemData.get("price");
 
-      // Handle status with default to existing value
-      Status status = item.getStatus() != null ? item.getStatus() :
-          (existingItemData.get("status") != null ?
-              Status.valueOf((String) existingItemData.get("status")) :
-              Status.AVAILABLE);
 
       Long categoryId = (item.getCategory() != null && item.getCategory().getId() != null) ?
           item.getCategory().getId() : ((Number) existingItemData.get("category_id")).longValue();
@@ -138,14 +167,15 @@ public class ItemRepository {
       // Execute update with merged data
       String updateSql =
           "UPDATE items SET name = ?, brief_description = ?, full_description = ?, price = ?, " +
-              "status = ?, category_id = ?, location_id = ?, seller_id = ?, buyer_id = ? " +
+              "category_id = ?, location_id = ?, seller_id = ?, buyer_id = ? " +
               "WHERE id = ?";
 //              "archived = ?, archived_date = ? WHERE id = ?";
 
       int rowsAffected = template.update(updateSql,
-          name, briefDesc, fullDesc, price, status.toString(),
-          categoryId, locationId, sellerId, buyerId,
-          archived, archivedDate, item.getId());
+              name, briefDesc, fullDesc, price,
+              categoryId, locationId, sellerId, buyerId,
+              item.getId());
+
 
       logger.info("Updated item with ID: {}", item.getId());
       return rowsAffected > 0;
@@ -447,18 +477,20 @@ public class ItemRepository {
    *
    * @param itemMap the map containing item data
    * @return Item the item described in the map
-   * @see ArchivedItemRepository
    */
   public Item returnItemByMap(Map<String, Object> itemMap) {
     Item item = new Item();
     item.setId(((Number) itemMap.get("id")).longValue());
-    item.setName(itemMap.get("name").toString());
+    item.setName(itemMap.get("name") != null ? itemMap.get("name").toString() : null);
     item.setBriefDescription(itemMap.get("brief_description") != null ?
         itemMap.get("brief_description").toString() : null);
     item.setFullDescription(itemMap.get("full_description") != null ?
         itemMap.get("full_description").toString() : null);
-    item.setPrice(((Number) itemMap.get("price")).doubleValue());
-    item.setStatus(Status.valueOf(itemMap.get("status").toString()));
+    item.setPrice(itemMap.get("price") != null ? ((Number) itemMap.get("price")).doubleValue() : null);
+
+    if (itemMap.get("status") != null) {
+      item.setStatus(Status.valueOf(itemMap.get("status").toString()));
+    }
 
     if (itemMap.get("category_id") != null) {
       Category category = categoryRepository.findCategoryById(
@@ -488,8 +520,20 @@ public class ItemRepository {
       item.setArchived((Boolean) itemMap.get("archived"));
     }
 
+    // Fix for the LocalDateTime to Timestamp conversion issue
     if (itemMap.get("archived_date") != null) {
-      item.setArchivedDate((Timestamp) itemMap.get("archived_date"));
+      if (itemMap.get("archived_date") instanceof java.time.LocalDateTime) {
+        // Convert LocalDateTime to Timestamp
+        java.time.LocalDateTime localDateTime = (java.time.LocalDateTime) itemMap.get("archived_date");
+        item.setArchivedDate(java.sql.Timestamp.valueOf(localDateTime));
+      } else if (itemMap.get("archived_date") instanceof java.sql.Timestamp) {
+        // Directly set Timestamp
+        item.setArchivedDate((java.sql.Timestamp) itemMap.get("archived_date"));
+      } else {
+        // Log unexpected type
+        logger.warn("Unexpected type for archived_date: {}",
+            itemMap.get("archived_date").getClass().getName());
+      }
     }
 
     return item;

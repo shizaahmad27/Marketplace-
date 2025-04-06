@@ -1,10 +1,5 @@
 package no.ntnu.aganBackend.persistence.repository;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.util.ArrayList;
-import java.util.List;
 import no.ntnu.aganBackend.model.Message;
 import no.ntnu.aganBackend.model.User;
 import org.slf4j.Logger;
@@ -12,151 +7,266 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
-/**
- * The type Message repository.
- */
+import java.sql.PreparedStatement;
+import java.sql.Statement;
+import java.util.List;
+import java.util.Optional;
+
 @Repository
 public class MessageRepository {
-  private static final Logger logger = LoggerFactory.getLogger(UserRepository.class);
-  private UserRepository userRepository = new UserRepository();
 
-  @Autowired
-  private JdbcTemplate template;
+    private static final Logger logger = LoggerFactory.getLogger(MessageRepository.class);
 
-  private final RowMapper<Message> messageRowMapper = new RowMapper<Message>() {
-    @Override
-    public Message mapRow(ResultSet rs, int rowNum) throws SQLException {
-      Message message = new Message();
-      message.setId(rs.getLong("id"));
-      message.setSender(userRepository.findUserById(rs.getLong("sender_id")));
-      message.setReceiver(userRepository.findUserById(rs.getLong("receiver_id")));
-      message.setMessage((rs.getString("message")));
-      message.setTimestamp(rs.getTimestamp("timestamp"));
-      // Map the seen status if the column exists
-      try {
+    @Autowired
+    private JdbcTemplate template;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    /**
+     * Row mapper for Message objects
+     */
+    private final RowMapper<Message> messageRowMapper = (rs, rowNum) -> {
+        Message message = new Message();
+        message.setId(rs.getLong("id"));
+
+        Long senderId = rs.getLong("sender_id");
+        Long receiverId = rs.getLong("receiver_id");
+
+        User sender = userRepository.findUserById(senderId);
+        User receiver = userRepository.findUserById(receiverId);
+
+        message.setSender(sender);
+        message.setReceiver(receiver);
+        message.setMessage(rs.getString("message"));
+        message.setTimestamp(rs.getTimestamp("timestamp"));
         message.setSeen(rs.getBoolean("seen"));
-      } catch (SQLException e) {
-        // Column might not exist yet in older database versions
-        message.setSeen(false);
-      }
-      return message;
-    }
-  };
 
-  /**
-   * Add message boolean.
-   *
-   * @param message the message
-   * @return the boolean
-   */
-  public Boolean addMessage(Message message) {
-    String sql = "INSERT INTO messages (sender_id, receiver_id, message, timestamp, seen) VALUES (?, ?, ?, ?, ?)";
-    Timestamp timestamp = message.getTimestamp() != null ? new Timestamp(message.getTimestamp().getTime()) : null;
-    boolean seen = message.isSeen();
+        return message;
+    };
 
-    try {
-      template.update(sql, message.getSender().getId(), message.getReceiver().getId(),
-                     message.getMessage(), timestamp, seen);
-      logger.info("Message from {} to {} is added!", message.getSender().getId(), message.getReceiver().getId());
-      return true;
-    } catch (Exception e) {
-      logger.error("Could not add message from {} to {}! Error: {}",
-                  message.getSender().getId(), message.getReceiver().getId(), e.getMessage());
-      return false;
-    }
-  }
+    /**
+     * Adds a new message to the database.
+     *
+     * @param message The message to add
+     * @return true if successful, false otherwise
+     */
+    public boolean addMessage(Message message) {
+        try {
+            KeyHolder keyHolder = new GeneratedKeyHolder();
 
-  /**
-   * Gets messages sent by a user with the given email.
-   *
-   * @param fromEmail the email of the sender
-   * @return the messages sent by the user
-   */
-  public List<Message> getMessagesSentBy(String fromEmail) {
-    User user = userRepository.findUserByEmail(fromEmail);
-    if (user == null) {
-      logger.error("User with email {} not found", fromEmail);
-      return new ArrayList<>(); // Return empty list if user not found
+            template.update(connection -> {
+                PreparedStatement ps = connection.prepareStatement(
+                        "INSERT INTO messages (sender_id, receiver_id, message, timestamp, seen) VALUES (?, ?, ?, ?, ?)",
+                        Statement.RETURN_GENERATED_KEYS
+                );
+                ps.setLong(1, message.getSender().getId());
+                ps.setLong(2, message.getReceiver().getId());
+                ps.setString(3, message.getMessage());
+                ps.setTimestamp(4, message.getTimestamp());
+                ps.setBoolean(5, message.isSeen());
+                return ps;
+            }, keyHolder);
+
+            if (keyHolder.getKeys() != null && keyHolder.getKeys().containsKey("id")) {
+                message.setId((Long) keyHolder.getKeys().get("id"));
+            } else if (keyHolder.getKey() != null) {
+                message.setId(keyHolder.getKey().longValue());
+            }
+
+            return true;
+        } catch (Exception e) {
+            logger.error("Error adding message: {}", e.getMessage(), e);
+            return false;
+        }
     }
 
-    String sql = "SELECT * FROM messages WHERE sender_id = ? ORDER BY timestamp DESC";
-    return template.query(sql, messageRowMapper, user.getId());
-  }
+    /**
+     * Gets messages between two users.
+     *
+     * @param user1Email the email of the first user
+     * @param user2Email the email of the second user
+     * @return the messages between the users
+     */
+    public List<Message> getMessagesBetween(String user1Email, String user2Email) {
+        String sql = "SELECT m.* FROM messages m " +
+                "JOIN users s ON m.sender_id = s.id " +
+                "JOIN users r ON m.receiver_id = r.id " +
+                "WHERE (s.email = ? AND r.email = ?) OR (s.email = ? AND r.email = ?) " +
+                "ORDER BY m.timestamp ASC";
 
-  /**
-   * Gets messages received by.
-   *
-   * @param toEmail the to email
-   * @return the messages received by
-   */
-  public List<Message> getMessagesReceivedBy(String toEmail) {
-    User user = userRepository.findUserByEmail(toEmail);
-    if (user == null) {
-      logger.error("User with email {} not found", toEmail);
-      return new ArrayList<>(); // Return empty list if user not found
+        return template.query(sql, messageRowMapper, user1Email, user2Email, user2Email, user1Email);
     }
 
-    String sql = "SELECT * FROM messages WHERE receiver_id = ? ORDER BY timestamp DESC";
-    return template.query(sql, messageRowMapper, user.getId());
-  }
+    /**
+     * Marks messages as seen.
+     *
+     * @param senderEmail the email of the sender
+     * @param receiverEmail the email of the receiver
+     * @return true if successful, false otherwise
+     */
+    public boolean markMessagesAsSeen(String senderEmail, String receiverEmail) {
+        String sql = "UPDATE messages m " +
+                "JOIN users s ON m.sender_id = s.id " +
+                "JOIN users r ON m.receiver_id = r.id " +
+                "SET m.seen = TRUE " +
+                "WHERE s.email = ? AND r.email = ? AND m.seen = FALSE";
 
-  /**
-   * Gets messages between.
-   *
-   * @param fromEmail the from email
-   * @param toEmail   the to email
-   * @return the messages between
-   */
-  public List<Message> getMessagesBetween(String fromEmail, String toEmail) {
-    User fromUser = userRepository.findUserByEmail(fromEmail);
-    User toUser = userRepository.findUserByEmail(toEmail);
-
-    if (fromUser == null || toUser == null) {
-      logger.error("One or both users not found: from={}, to={}", fromEmail, toEmail);
-      return new ArrayList<>(); // Return empty list if either user not found
+        try {
+            template.update(sql, senderEmail, receiverEmail);
+            return true;
+        } catch (Exception e) {
+            logger.error("Error marking messages as seen: {}", e.getMessage(), e);
+            return false;
+        }
     }
 
-    String sql = "SELECT * FROM messages WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?) ORDER BY timestamp ASC";
-    return template.query(sql, messageRowMapper, fromUser.getId(), toUser.getId(), toUser.getId(), fromUser.getId());
-  }
-
-  /**
-   * Marks messages from one user to another as seen
-   *
-   * @param fromEmail sender's email
-   * @param toEmail receiver's email
-   */
-  public void markMessagesAsSeen(String fromEmail, String toEmail) {
-    User fromUser = userRepository.findUserByEmail(fromEmail);
-    User toUser = userRepository.findUserByEmail(toEmail);
-
-    if (fromUser == null || toUser == null) {
-      logger.error("Cannot mark messages as seen. One or both users not found: from={}, to={}", fromEmail, toEmail);
-      return;
+    /**
+     * Gets messages sent by a user with the given ID.
+     *
+     * @param userId the ID of the sender
+     * @return the messages sent by the user
+     */
+    public List<Message> getMessagesSentByUserId(Long userId) {
+        String sql = "SELECT * FROM messages WHERE sender_id = ? ORDER BY timestamp DESC";
+        return template.query(sql, messageRowMapper, userId);
     }
 
-    // Mark messages from sender to receiver as seen (received by the current user)
-    String sql = "UPDATE messages SET seen = TRUE WHERE sender_id = ? AND receiver_id = ? AND seen = FALSE";
-    int updatedRows = template.update(sql, fromUser.getId(), toUser.getId());
-    logger.info("Marked {} messages from {} to {} as seen", updatedRows, fromEmail, toEmail);
-  }
-
-  /**
-   * Counts the number of unseen messages for a user
-   *
-   * @param email user's email
-   * @return count of unseen messages
-   */
-  public int countUnseenMessagesForUser(String email) {
-    User user = userRepository.findUserByEmail(email);
-    if (user == null) {
-      logger.error("Cannot count unseen messages. User not found: {}", email);
-      return 0;
+    /**
+     * Gets messages received by a user with the given ID.
+     *
+     * @param userId the ID of the receiver
+     * @return the messages received by the user
+     */
+    public List<Message> getMessagesReceivedByUserId(Long userId) {
+        String sql = "SELECT * FROM messages WHERE receiver_id = ? ORDER BY timestamp DESC";
+        return template.query(sql, messageRowMapper, userId);
     }
 
-    String sql = "SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND seen = FALSE";
-    return template.queryForObject(sql, Integer.class, user.getId());
-  }
+    /**
+     * Gets all messages for a user sorted by timestamp.
+     *
+     * @param userId the user ID
+     * @return all messages sent or received by the user
+     */
+    public List<Message> getAllMessagesForUser(Long userId) {
+        String sql = "SELECT * FROM messages " +
+                "WHERE sender_id = ? OR receiver_id = ? " +
+                "ORDER BY timestamp DESC";
+
+        return template.query(sql, messageRowMapper, userId, userId);
+    }
+
+    /**
+     * Gets a message by its ID.
+     *
+     * @param messageId the message ID
+     * @return the message, or null if not found
+     */
+    public Message getMessageById(Long messageId) {
+        try {
+            String sql = "SELECT * FROM messages WHERE id = ?";
+            return template.queryForObject(sql, messageRowMapper, messageId);
+        } catch (Exception e) {
+            logger.debug("Message not found with ID: {}", messageId);
+            return null;
+        }
+    }
+
+    /**
+     * Finds a message by its ID and returns as Optional
+     *
+     * @param messageId ID of the message to find
+     * @return Optional containing the message or empty if not found
+     */
+    public Optional<Message> findById(Long messageId) {
+        try {
+            Message message = getMessageById(messageId);
+            return Optional.ofNullable(message);
+        } catch (Exception e) {
+            logger.error("Error finding message by ID {}: {}", messageId, e.getMessage(), e);
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Updates a message in the database
+     *
+     * @param message the message to update
+     * @return true if successful, false otherwise
+     */
+    public boolean save(Message message) {
+        if (message == null || message.getId() == null) {
+            logger.warn("Attempted to save null message or message with null ID");
+            return false;
+        }
+
+        try {
+            String sql = "UPDATE messages SET sender_id = ?, receiver_id = ?, message = ?, timestamp = ?, seen = ? WHERE id = ?";
+
+            int updated = template.update(sql,
+                    message.getSender().getId(),
+                    message.getReceiver().getId(),
+                    message.getMessage(),
+                    message.getTimestamp(),
+                    message.isSeen(),
+                    message.getId());
+
+            return updated > 0;
+        } catch (Exception e) {
+            logger.error("Error updating message with ID {}: {}", message.getId(), e.getMessage(), e);
+            return false;
+        }
+    }
+
+    /**
+     * Deletes a message by its ID.
+     *
+     * @param messageId the message ID
+     * @return true if successful, false otherwise
+     */
+    public boolean deleteMessage(Long messageId) {
+        try {
+            String sql = "DELETE FROM messages WHERE id = ?";
+            return template.update(sql, messageId) > 0;
+        } catch (Exception e) {
+            logger.error("Error deleting message with ID {}: {}", messageId, e.getMessage(), e);
+            return false;
+        }
+    }
+
+    /**
+     * Counts unread messages for a user.
+     *
+     * @param userId the user ID
+     * @return the count of unread messages
+     */
+    public int countUnreadMessagesForUser(Long userId) {
+        String sql = "SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND seen = FALSE";
+        return template.queryForObject(sql, Integer.class, userId);
+    }
+
+    /**
+     * Gets the most recent message between two users.
+     *
+     * @param user1Id the ID of the first user
+     * @param user2Id the ID of the second user
+     * @return the most recent message, or null if none exists
+     */
+    public Message getLatestMessageBetween(Long user1Id, Long user2Id) {
+        try {
+            String sql = "SELECT * FROM messages " +
+                    "WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?) " +
+                    "ORDER BY timestamp DESC LIMIT 1";
+
+            return template.queryForObject(sql, messageRowMapper, user1Id, user2Id, user2Id, user1Id);
+        } catch (Exception e) {
+            logger.debug("No messages found between users {} and {}", user1Id, user2Id);
+            return null;
+        }
+    }
 }

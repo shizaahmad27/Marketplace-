@@ -27,7 +27,8 @@
     "submit": "Send inn",
     "cancel": "Avbryt",
     "save": "Lagre",
-    "delete": "Slett"
+    "delete": "Slett",
+    "map": "Kart"
   },
   "notifications": {
     "title": "Varsler",
@@ -50,7 +51,13 @@
     "chooseOrStart": "Velg en samtale fra listen eller start en ny",
     "startNewBtn": "Start ny samtale",
     "typeMessage": "Skriv en melding...",
-    "send": "Send"
+    "send": "Send",
+    "searchConversations": "Søk i samtaler...",
+    "loadingConversations": "Laster samtaler...",
+    "retry": "Prøv igjen",
+    "noConversationsFound": "Ingen samtaler funnet",
+    "noMessages": "Ingen meldinger ennå",
+    "chooseFromSidebar": "Velg en samtale fra sidepanelet for å begynne å sende meldinger"
   },
     "auth": {
       "login": {

@@ -68,7 +68,6 @@ public class ArchivedItemRepository {
      */
     public boolean unarchiveItem(Long itemId) {
         try {
-            // Verify item exists and is archived
             Integer count = template.queryForObject(
                     "SELECT COUNT(*) FROM items WHERE id = ? AND archived = TRUE",
                     Integer.class,
@@ -80,7 +79,6 @@ public class ArchivedItemRepository {
                 return false;
             }
 
-            // Mark item as not archived
             int updated = template.update(
                     "UPDATE items SET archived = FALSE, archived_date = NULL WHERE id = ?",
                     itemId);

@@ -16,26 +16,19 @@ export interface Location {
 }
 
 export interface User {
-  id?: number;
+  id: number;
   firstname: string;
   lastname: string;
   username: string;
   password: string;
   email: string;
   role?: Role;
+  profilePictureUrl?: String;
 }
 
 export enum Role {
   USER = "USER",
   ADMIN = "ADMIN"
-}
-
-export interface Message {
-  id: number;
-  sender: User;
-  receiver: User;
-  message: string;
-  timestamp: string; // Using string to represent Timestamp (ISO format recommended)
 }
 
 export interface Item {
@@ -54,6 +47,7 @@ export interface Item {
 }
 
 export interface Image {
+  id?: number;
   image: File;
   item: Item;
 }
@@ -78,3 +72,45 @@ export interface AuthResponse {
   user: User | null;
   token: string;
 }
+
+export interface Message {
+  id: number;
+  senderId: number;
+  receiverId: number;
+  content: string;
+  timestamp: string;
+  read: boolean;
+  isSentByMe?: boolean;
+}
+
+export interface Conversation {
+  userId: number;
+  userName: string;
+  messages: Message[];
+  unreadCount: number;
+  lastMessage?: Message;
+}
+
+export interface Notification {
+  id: number;
+  type: 'message' | 'bookmark' | 'reserve' | 'system';
+  time: string;
+  clickable: boolean;
+  unread: boolean;
+  data?: {
+    name?: string;
+    userId?: number;
+    conversationId?: number;
+    itemId?: number;
+    itemName?: string;
+  }
+}
+
+export interface Bookmark {
+    id: number;
+    userId: number;
+    itemId: number;
+    item?: Item;
+    createdAt: string;
+  }
+

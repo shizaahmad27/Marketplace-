@@ -1,4 +1,3 @@
-
 <template>
   <!-- Entire modal is conditionally rendered -->
   <div v-if="isModalVisible">
@@ -23,6 +22,7 @@
               :validationRules="firstnameValidationRules"
             />
             <h3>{{ $t('lastname') }}</h3>
+
             <InputComponent
               field-id="last-name-field"
               :placeholder="$t('lastname')"

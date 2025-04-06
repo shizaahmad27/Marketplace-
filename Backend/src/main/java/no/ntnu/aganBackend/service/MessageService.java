@@ -1,88 +1,177 @@
 package no.ntnu.aganBackend.service;
 
 import no.ntnu.aganBackend.model.Message;
+import no.ntnu.aganBackend.model.User;
+import no.ntnu.aganBackend.persistence.dto.message.ConversationDTO;
+import no.ntnu.aganBackend.persistence.dto.message.MessageDTO;
 import no.ntnu.aganBackend.persistence.repository.MessageRepository;
+import no.ntnu.aganBackend.persistence.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class MessageService {
 
-  @Autowired
-  private MessageRepository messageRepository;
+    @Autowired
+    private MessageRepository messageRepository;
 
-  /**
-   * Sends a new message.
-   * If no timestamp is provided, use the current system time.
-   * @param message the message to send
-   * @return true if the message was sent successfully, false otherwise
-   */
-  public boolean sendMessage(Message message) {
-    if (message.getTimestamp() == null) {
-      message.setTimestamp(new Timestamp(System.currentTimeMillis()));
+    @Autowired
+    private UserRepository userRepository;
+
+    /**
+     * Sends a message from one user to another.
+     *
+     * @param message the message to send
+     * @return true if successful, false otherwise
+     */
+    public boolean sendMessage(Message message) {
+        return messageRepository.addMessage(message);
     }
-    return messageRepository.addMessage(message);
-  }
 
-  /**
-   * Retrieves a list of messages sent by the given sender.
-   *
-   * @param fromEmail the email address of the sender
-   * @return a list of messages sent by the user
-   */
-  public List<Message> getMessagesSentBy(String fromEmail) {
-    return messageRepository.getMessagesSentBy(fromEmail);
-  }
-
-  /**
-   * Retrieves a list of messages received by the given recipient.
-   *
-   * @param receiverEmail the email address of the recipient
-   * @return a list of messages received by the user
-   */
-  public List<Message> getMessagesReceivedBy(String receiverEmail) {
-    return messageRepository.getMessagesReceivedBy(receiverEmail);
-  }
-
-  /**
-   * Retrieves a list of messages between two users, ordered by timestamp.
-   *
-   * @param fromEmail the email address of one user (sender)
-   * @param toEmail   the email address of the other user (recipient)
-   * @return a list of messages between the two users, ordered by timestamp
-   */
-  public List<Message> getMessagesBetween(String fromEmail, String toEmail) {
-    return messageRepository.getMessagesBetween(fromEmail, toEmail);
-  }
-
-  /**
-   * Marks all messages from sender to receiver as seen.
-   *
-   * @param fromEmail the email of the sender
-   * @param toEmail the email of the receiver
-   * @return true if operation was successful, false otherwise
-   */
-  @Transactional
-  public boolean markMessagesAsSeen(String fromEmail, String toEmail) {
-    try {
-      messageRepository.markMessagesAsSeen(fromEmail, toEmail);
-      return true;
-    } catch (Exception e) {
-      return false;
+    /**
+     * Gets messages between two users.
+     *
+     * @param user1Email the email of the first user
+     * @param user2Email the email of the second user
+     * @return the messages between the users
+     */
+    public List<Message> getMessagesBetween(String user1Email, String user2Email) {
+        return messageRepository.getMessagesBetween(user1Email, user2Email);
     }
-  }
 
-  /**
-   * Gets the count of unread messages for a user.
-   *
-   * @param email the email of the user
-   * @return count of unread messages
-   */
-  public int getUnreadMessageCount(String email) {
-    return messageRepository.countUnseenMessagesForUser(email);
-  }
+    /**
+     * Marks messages as seen.
+     *
+     * @param senderEmail the email of the sender
+     * @param receiverEmail the email of the receiver
+     * @return true if successful, false otherwise
+     */
+    public boolean markMessagesAsSeen(String senderEmail, String receiverEmail) {
+        return messageRepository.markMessagesAsSeen(senderEmail, receiverEmail);
+    }
+
+    /**
+     * Converts a Message to MessageDTO
+     */
+    private MessageDTO convertToDTO(Message message) {
+        MessageDTO dto = new MessageDTO();
+        dto.setId(message.getId());
+        dto.setSenderId(message.getSender().getId());
+        dto.setReceiverId(message.getReceiver().getId());
+        dto.setSenderName(message.getSender().getFirstname() + " " + message.getSender().getLastname());
+        dto.setReceiverName(message.getReceiver().getFirstname() + " " + message.getReceiver().getLastname());
+        dto.setContent(message.getMessage());
+        dto.setTimestamp(message.getTimestamp().toString());
+        dto.setRead(message.isSeen());
+        return dto;
+    }
+
+    /**
+     * Gets all conversations for a user
+     */
+    public List<ConversationDTO> getConversationsForUser(Long userId) {
+        // Get all messages where the user is sender or receiver
+        List<Message> sentMessages = messageRepository.getMessagesSentByUserId(userId);
+        List<Message> receivedMessages = messageRepository.getMessagesReceivedByUserId(userId);
+
+        // Combine and remove duplicates
+        Set<Message> allMessages = new HashSet<>();
+        allMessages.addAll(sentMessages);
+        allMessages.addAll(receivedMessages);
+
+        // Group by other user
+        Map<Long, List<Message>> conversationMap = new HashMap<>();
+
+        for (Message message : allMessages) {
+            Long otherUserId;
+            if (message.getSender().getId().equals(userId)) {
+                otherUserId = message.getReceiver().getId();
+            } else {
+                otherUserId = message.getSender().getId();
+            }
+
+            if (!conversationMap.containsKey(otherUserId)) {
+                conversationMap.put(otherUserId, new ArrayList<>());
+            }
+            conversationMap.get(otherUserId).add(message);
+        }
+
+        // Create DTOs for each conversation
+        List<ConversationDTO> result = new ArrayList<>();
+
+        for (Map.Entry<Long, List<Message>> entry : conversationMap.entrySet()) {
+            Long otherUserId = entry.getKey();
+            List<Message> messages = entry.getValue();
+
+            // Sort messages by timestamp
+            messages.sort(Comparator.comparing(Message::getTimestamp));
+
+            User otherUser = userRepository.findUserById(otherUserId);
+            if (otherUser == null) continue; // Skip if user not found
+
+            ConversationDTO dto = new ConversationDTO();
+            dto.setUserId(otherUserId);
+            dto.setUserName(otherUser.getFirstname() + " " + otherUser.getLastname());
+
+            // Convert messages to DTOs
+            List<MessageDTO> messageDTOs = messages.stream()
+                    .map(this::convertToDTO)
+                    .collect(Collectors.toList());
+
+            dto.setMessages(messageDTOs);
+
+            // Count unread messages
+            int unreadCount = (int) messages.stream()
+                    .filter(m -> m.getReceiver().getId().equals(userId) && !m.isSeen())
+                    .count();
+            dto.setUnreadCount(unreadCount);
+
+            // Set last message
+            if (!messages.isEmpty()) {
+                dto.setLastMessage(convertToDTO(messages.get(messages.size() - 1)));
+            }
+
+            result.add(dto);
+        }
+
+        return result;
+    }
+
+    /**
+     * Gets messages between two users as DTOs
+     */
+    public List<MessageDTO> getMessagesBetweenAsDTO(String currentUserEmail, String otherUserEmail) {
+        List<Message> messages = getMessagesBetween(currentUserEmail, otherUserEmail);
+        return messages.stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Mark a specific message as read by ID
+     * @param messageId The ID of the message to mark as read
+     * @param currentUserId The ID of the user marking the message as read
+     * @return true if successful, false if message not found or user not authorized
+     */
+    public boolean markMessageAsRead(Long messageId, Long currentUserId) {
+        Message message = messageRepository.findById(messageId).orElse(null);
+
+        if (message == null) {
+            return false;
+        }
+
+        // Ensure the current user is the recipient of the message
+        if (!message.getReceiver().getId().equals(currentUserId)) {
+            return false;
+        }
+
+        message.setSeen(true);
+        messageRepository.save(message);
+        return true;
+    }
 }
