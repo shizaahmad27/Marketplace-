@@ -33,6 +33,16 @@ export const useItemStore = defineStore('items', {
       console.log('Buying item with ID:', itemId);
       const response = await itemService.buyItem(itemId);
       console.log('Response from buying item:', response);
+
+      if (response === true) {
+        const itemIndex = this.items.findIndex(item => item.id === itemId);
+        if (itemIndex !== -1) {
+          this.items[itemIndex] = {
+            ...this.items[itemIndex],
+            status: 'sold'
+          };
+        }
+      }
       return response;
     },
 

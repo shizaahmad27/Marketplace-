@@ -4,34 +4,36 @@ import { useItemStore } from './itemStore';
 import type { Item } from '@/types/types';
 import { itemService } from '@/services/item/itemService';
 
-    export const useFilterStore = defineStore('filter', () => {
-      const searchFilter = ref('');
-      const radioFilter = ref('');
-      const filterAddress = ref<{ address: string; range: number }>({
-        address: '',
-        range: 1,
-      });
-      const minPriceFilter = ref<number | null>(null);
-      const maxPriceFilter = ref<number | null>(null);
-      const itemsBySeller = ref<Item[]>([]);
-      const itemStore = useItemStore();
-      const sortOrder = ref('relevant');
+export const useFilterStore = defineStore('filter', () => {
+  const searchFilter = ref('');
+  const radioFilter = ref('');
+  const filterAddress = ref<{ address: string; range: number }>({
+    address: '',
+    range: 1,
+  });
+  const minPriceFilter = ref<number | null>(null);
+  const maxPriceFilter = ref<number | null>(null);
+  const itemsBySeller = ref<Item[]>([]);
+  const itemStore = useItemStore();
+  const sortOrder = ref('relevant');
 
-     const filterItemsBySellerId = (sellerId: string | number) => {
-       const sellerIdNumber = typeof sellerId === 'string' ? parseInt(sellerId) : sellerId;
-       console.log('Filtering items by seller ID:', sellerIdNumber);
-       itemsBySeller.value = itemStore.items.filter(item => {
-         console.log('Checking item:', item);
-         return item.seller && item.seller.id === sellerIdNumber;
-       });
-       console.log('Filtered items result:', itemsBySeller.value);
-     };
+ const filterItemsBySellerId = (sellerId: string | number) => {
+   const sellerIdNumber = typeof sellerId === 'string' ? parseInt(sellerId) : sellerId;
+   console.log('Filtering items by seller ID:', sellerIdNumber);
+   itemsBySeller.value = itemStore.items.filter(item => {
+     console.log('Checking item:', item);
+     return item.seller && item.seller.id === sellerIdNumber;
+   });
+   console.log('Filtered items result:', itemsBySeller.value);
+ };
 
   // Computed property that applies filtering logic
   const applyFilters = (items: Item[]): Item[] => {
     let filtered = [...items];
+   // let filtered = items.filter(item => item.status.toLowerCase() !== 'sold');
 
-        // Filter using radio filter logic (e.g. free or sale)
+
+    // Filter using radio filter logic (e.g. free or sale)
         switch (radioFilter.value) {
           case 'free':
             filtered = filtered.filter((item) => item.price === 0);

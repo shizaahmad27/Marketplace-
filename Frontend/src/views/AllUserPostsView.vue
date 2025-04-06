@@ -73,16 +73,18 @@ const goBack = () => {
 }
 
 onMounted(async () => {
-  await authStore.checkAuth()
+  await authStore.checkAuth();
   if (!authStore.token) {
-    await router.push('/login')
-    return
+    await router.push('/login');
+    return;
   }
 
   if (authStore.user && authStore.user.id) {
-    filterStore.filterItemsBySellerId(authStore.user.id)
+    console.log("Filtering items for seller ID:", authStore.user.id);
+    await filterStore.filterItemsBySellerId(authStore.user.id);
+    console.log("Items returned by filterItemsBySellerId:", filterStore.itemsBySeller);
   }
-})
+});
 
 const userPostedItems = computed(() => filterStore.itemsBySeller)
 
@@ -120,14 +122,17 @@ const formattedArchivedItems = computed(() => {
 });
 
 const formattedSoldItems = computed(() => {
-  return userPostedItems.value
-    .filter(item => item.status === 'sold')
-    .map(item => ({
-      ...item,
-      // You can override properties if needed (for example, if you want to set a default image)
-      imageUrl: item.imageUrl || '/placeholder-image.jpg',
-      status: 'sold',
-    }));
+  console.log("All items in userPostedItems:", userPostedItems.value);
+  console.log("User ID selling items:", authStore.user?.id);
+
+  const soldItems = userPostedItems.value.filter(item => item.status.toLowerCase() === 'sold');
+  console.log("Filtered sold items:", soldItems);
+
+  return soldItems.map(item => ({
+    ...item,
+    imageUrl: item.imageUrl || '/placeholder-image.jpg',
+    status: 'sold',
+  }));
 });
 
 
