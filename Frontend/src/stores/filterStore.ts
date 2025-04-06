@@ -16,6 +16,32 @@ export const useFilterStore = defineStore('filter', () => {
   const itemsBySeller = ref<Item[]>([]);
   const itemStore = useItemStore();
   const sortOrder = ref('relevant');
+  const itemsBought = ref<Item[]>([]);
+  const itemsReserved = ref<Item[]>([]);
+
+  const filterItemsByBuyerId = (buyerId: string | number) => {
+    const buyerIdNumber = typeof buyerId === 'string' ? parseInt(buyerId) : buyerId;
+    console.log('Filtering items by buyer ID:', buyerIdNumber);
+    itemsBought.value = itemStore.items.filter(item => {
+      console.log('Checking item for buyer:', item);
+      return item.status.toLowerCase() === 'sold' &&
+             item.buyer &&
+             item.buyer.id === buyerIdNumber;
+    });
+    console.log('Filtered bought items result:', itemsBought.value);
+  };
+
+  const filterReservedItemsByBuyerId = (buyerId: string | number) => {
+    const buyerIdNumber = typeof buyerId === 'string' ? parseInt(buyerId) : buyerId;
+    console.log('Filtering items by buyer ID:', buyerIdNumber);
+    itemsReserved.value = itemStore.items.filter(item => {
+      console.log('Checking item for buyer:', item);
+      return item.status.toLowerCase() === 'reserved' &&
+        item.buyer &&
+        item.buyer.id === buyerIdNumber;
+    });
+    console.log('Filtered bought items result:', itemsBought.value);
+  };
 
   // Store geocoded coordinates for distance calculations
   const geocodedCoordinates = ref<{latitude: string, longitude: string} | null>(null);
@@ -25,7 +51,7 @@ export const useFilterStore = defineStore('filter', () => {
     geocodedCoordinates.value = coords;
   };
 
-  const filterItemsBySellerId = (sellerId: string | number) => {
+ const filterItemsBySellerId = (sellerId: string | number) => {
    const sellerIdNumber = typeof sellerId === 'string' ? parseInt(sellerId) : sellerId;
    console.log('Filtering items by seller ID:', sellerIdNumber);
    itemsBySeller.value = itemStore.items.filter(item => {
@@ -33,7 +59,8 @@ export const useFilterStore = defineStore('filter', () => {
      return item.seller && item.seller.id === sellerIdNumber;
    });
    console.log('Filtered items result:', itemsBySeller.value);
-  };
+ };
+
 
   // Calculate distance between item and reference location
   const calculateDistanceToReferenceLocation = (item: Item): number => {
@@ -60,9 +87,11 @@ export const useFilterStore = defineStore('filter', () => {
 
   // Computed property that applies filtering logic
   const applyFilters = (items: Item[]): Item[] => {
-    let filtered = [...items];
+    let filtered = items.filter(item => item.status.toLowerCase() !== 'sold' && !item.archived && item.status.toLowerCase() !== 'reserved');
+
 
         // Filter using radio filter logic (free or sale)
+    // Filter using radio filter logic (e.g. free or sale)
         switch (radioFilter.value) {
           case 'free':
             filtered = filtered.filter((item) => item.price === 0);
@@ -176,7 +205,11 @@ export const useFilterStore = defineStore('filter', () => {
     maxPriceFilter,
     filteredItems,
     itemsBySeller,
+    itemsBought,
+    itemsReserved,
+    filterItemsByBuyerId,
     filterItemsBySellerId,
+    filterReservedItemsByBuyerId,
     applyFilters,
     sortOrder,
     setGeocodedCoordinates,

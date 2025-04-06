@@ -256,7 +256,7 @@ public class ItemRepository {
   public boolean reserveItem(Long itemId, Long userId) {
     String sql =
         "UPDATE items SET status = ?, buyer_id = ? WHERE id = ? AND status = ?;";
-//             AND (archived = FALSE OR archived IS NULL)";
+
     try {
       int rowsAffected = template.update(sql,
           Status.RESERVED.toString(),
