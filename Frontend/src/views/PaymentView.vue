@@ -49,6 +49,16 @@ const formatCardNumber = (event: Event) => {
   cardNumber.value = formatted.join(' ')
 }
 
+const validatePostalCode = (event: Event) => {
+  const key = (event as KeyboardEvent).key;
+  const allowedKeys = ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight'];
+
+  if (!/^\d$/.test(key) && !allowedKeys.includes(key)) {
+    event.preventDefault();
+    return;
+  }
+
+}
 const formatExpiryDate = (event: Event) => {
   const input = event.target as HTMLInputElement
   // Remove all non-digit characters
@@ -153,7 +163,7 @@ const formatExpiryDate = (event: Event) => {
             v-model="postalCode"
             type="text"
             placeholder="0157"
-            maxlength="10"
+            maxlength="4"
             @keydown="validatePostalCode"
           />
         </div>
