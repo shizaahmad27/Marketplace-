@@ -51,13 +51,22 @@ const toggleBookmark = async () => {
 
 
 const handleReserve = async () => {
+  console.log('Toggling reservation for item:', itemId.value)
   if (!item.value) return;
 
-  if (item.value.status !== 'RESERVED') {
-    await itemStore.reserveItem(item.value.id);
+  try {
+    if (item.value.status === 'RESERVED') {
+      await itemStore.unreserveItem(item.value.id);
+    } else {
+      await itemStore.reserveItem(item.value.id);
+    }
+
+    // Refresh the item data to update the UI
+    await itemStore.getItemById(itemId.value);
+  } catch (error) {
+    console.error('Error toggling reservation:', error);
   }
 };
-
 const openEditModal = (item: Item | null) => {
   currentItem.value = item
   showEditModal.value = true
@@ -308,10 +317,9 @@ onMounted(async () => {
               <button
                 class="btn"
                 :class="item.status === 'RESERVED' ? 'btn-reserved' : 'btn-secondary'"
-                @click="handleReserve"
-                :disabled="item.status === 'RESERVED'">
+                @click="handleReserve">
                 <i class="fas" :class="item.status === 'RESERVED' ? 'fa-calendar-times' : 'fa-calendar-check'"></i>
-                {{ item.status === 'RESERVED' ? 'Reserved' : 'Reserve' }}
+                {{ item.status === 'RESERVED' ? 'Unreserve' : 'Reserve' }}
               </button>
             </div>
           </template>
@@ -510,19 +518,8 @@ onMounted(async () => {
   height: 50px;
   font-size: 17px;
 }
-/* Reserved Button */
-.btn-reserved {
-  background-color: #e2e8f0;
-  color: #718096;
-  border: 1px solid #cbd5e0;
-  cursor: not-allowed;
-}
 
-.btn-reserved:hover {
-  background-color: #e2e8f0;
-  transform: none;
-  box-shadow: none;
-}
+
 .btn-primary:hover {
   background-color: #1e4e8c;
   transform: translateY(-2px);
