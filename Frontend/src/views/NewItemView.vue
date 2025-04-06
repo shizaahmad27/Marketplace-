@@ -179,6 +179,7 @@
     const files = (event.target as HTMLInputElement).files
     if (files && files.length > 0) {
       for (let i = 0; i < files.length; i++) {
+        console.log("image size")
         const file = files[i]
         imageFiles.value.push(file)
         // Create a preview URL for each file

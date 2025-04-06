@@ -27,21 +27,33 @@
           Sold Items
           <span class="count-badge">{{ formattedSoldItems.length }}</span>
         </div>
+        <div class="tab" :class="{ active: activeTab === 'bought' }" @click="activeTab = 'bought'">
+          Bought Items
+          <span class="count-badge">{{ formattedBoughtItems.length }}</span>
+        </div>
+        <div class="tab" :class="{ active: activeTab === 'reserved' }" @click="activeTab = 'reserved'">
+          Reserved Items
+          <span class="count-badge">{{ formattedReservedItems.length }}</span>
+        </div>
       </div>
 
       <div class="tab-content">
         <div v-if="activeTab === 'active'" class="items-container">
-          <ItemList :items="formattedActiveItems" />
-          <div v-if="formattedActiveItems.length === 0" class="no-items">
-            <p>You don't have any active items.</p>
-          </div>
+          <transition-group name="item-transition" tag="div" class="items-wrapper">
+            <ItemList :items="formattedActiveItems" />
+            <div v-if="formattedActiveItems.length === 0" class="no-items">
+              <p>You don't have any active items.</p>
+            </div>
+          </transition-group>
         </div>
 
         <div v-if="activeTab === 'archived'" class="items-container">
-          <ItemList :items="formattedArchivedItems" />
-          <div v-if="formattedArchivedItems.length === 0" class="no-items">
-            <p>You don't have any archived items.</p>
-          </div>
+          <transition-group name="item-transition" tag="div" class="items-wrapper">
+            <ItemList :items="formattedArchivedItems" />
+            <div v-if="formattedArchivedItems.length === 0" class="no-items">
+              <p>You don't have any archived items.</p>
+            </div>
+          </transition-group>
         </div>
 
         <div v-if="activeTab === 'sold'" class="items-container">
@@ -50,6 +62,21 @@
             <p>You haven't sold any items yet.</p>
           </div>
         </div>
+
+        <div v-if="activeTab === 'bought'" class="items-container">
+          <ItemList :items="formattedBoughtItems" />
+          <div v-if="formattedBoughtItems.length === 0" class="no-items">
+            <p>You haven't bought any items yet.</p>
+          </div>
+        </div>
+
+        <div v-if="activeTab === 'reserved'" class="items-container">
+          <ItemList :items="formattedReservedItems" />
+          <div v-if="formattedReservedItems.length === 0" class="no-items">
+            <p>You haven't reserved any items yet.</p>
+          </div>
+        </div>
+
       </div>
     </main>
   </div>
@@ -60,9 +87,10 @@ import { onMounted, ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useFilterStore } from '@/stores/filterStore'
-import { archivedItemService } from '@/services/item/archivedItemService'
+import { useItemStore } from '@/stores/itemStore'
 import ItemList from '@/components/ItemList.vue'
 
+const itemStore = useItemStore();
 const router = useRouter()
 const authStore = useAuthStore()
 const filterStore = useFilterStore()
@@ -73,24 +101,36 @@ const goBack = () => {
 }
 
 onMounted(async () => {
-  await authStore.checkAuth()
+  await authStore.checkAuth();
   if (!authStore.token) {
-    await router.push('/login')
-    return
+    await router.push('/login');
+    return;
   }
 
   if (authStore.user && authStore.user.id) {
-    filterStore.filterItemsBySellerId(authStore.user.id)
+    console.log("Filtering items for seller ID:", authStore.user.id);
+     filterStore.filterItemsBySellerId(authStore.user.id);
+    console.log("Items returned by filterItemsBySellerId:", filterStore.itemsBySeller);
+
+    // Add this to fetch bought items
+    filterStore.filterItemsByBuyerId(authStore.user.id);
+    console.log("Bought items:", filterStore.itemsBought);
+
+
+    // Add this to fetch reserved items
+    filterStore.filterReservedItemsByBuyerId(authStore.user.id);
+    console.log("Reserved items:", filterStore.itemsReserved);
+
   }
-})
+});
 
 const userPostedItems = computed(() => filterStore.itemsBySeller)
 
 const formattedActiveItems = computed(() => {
   return userPostedItems.value
-    .filter(item => item.status !== 'archived' && item.status !== 'sold')
+    .filter(item => item.archived !== true && item.status.toLowerCase() !== 'sold')
     .map(item => ({
-      ...item, // spread the full Item object so that all required fields (like location and seller) are preserved
+      ...item,
       actions: [
         {
           icon: 'fas fa-archive',
@@ -104,10 +144,10 @@ const formattedActiveItems = computed(() => {
 
 const formattedArchivedItems = computed(() => {
   return userPostedItems.value
-    .filter(item => item.status === 'archived')
+    .filter(item => item.archived === true)
     .map(item => ({
       ...item,
-      status: 'archived',
+      archived: true,
       actions: [
         {
           icon: 'fas fa-box-open',
@@ -120,33 +160,44 @@ const formattedArchivedItems = computed(() => {
 });
 
 const formattedSoldItems = computed(() => {
-  return userPostedItems.value
-    .filter(item => item.status === 'sold')
-    .map(item => ({
-      ...item,
-      // You can override properties if needed (for example, if you want to set a default image)
-      imageUrl: item.imageUrl || '/placeholder-image.jpg',
-      status: 'sold',
-    }));
+  console.log("All items in userPostedItems:", userPostedItems.value);
+  console.log("User ID selling items:", authStore.user?.id);
+
+  const soldItems = userPostedItems.value.filter(item => item.status.toLowerCase() === 'sold');
+  console.log("Filtered sold items:", soldItems);
+
+  return soldItems.map(item => ({
+    ...item,
+    imageUrl: item.imageUrl || '/placeholder-image.jpg',
+    status: 'sold',
+  }));
 });
 
+const formattedBoughtItems = computed(() => {
+  return filterStore.itemsBought?.map(item => ({
+    ...item,
+    imageUrl: item.imageUrl || '/placeholder-image.jpg',
+    status: 'bought',
+  })) || [];
+});
+
+const formattedReservedItems = computed(() => {
+  return filterStore.itemsReserved?.map(item => ({
+    ...item,
+    imageUrl: item.imageUrl || '/placeholder-image.jpg',
+    status: 'reserved',
+  })) || [];
+});
 
 async function archiveItem(itemId: number) {
   try {
-    await archivedItemService.archiveItem(itemId);
-
-    const itemIndex = userPostedItems.value.findIndex(item => item.id === itemId);
-    if (itemIndex !== -1) {
-      userPostedItems.value[itemIndex].status = 'archived';
-    }
+    await itemStore.archiveItem(itemId);
 
     if (authStore.user?.id) {
        filterStore.filterItemsBySellerId(authStore.user.id);
+      // Switch to archived tab to show the user where their item went
+      activeTab.value = 'archived';
     }
-
-    await router.push({ path: '/AllUserPosts' });
-
-
   } catch (error) {
     console.error('Error archiving item:', error);
   }
@@ -154,24 +205,40 @@ async function archiveItem(itemId: number) {
 
 async function unarchiveItem(itemId: number) {
   try {
-    await archivedItemService.unarchiveItem(itemId);
-
-    const itemIndex = userPostedItems.value.findIndex(item => item.id === itemId);
-    if (itemIndex !== -1) {
-      userPostedItems.value[itemIndex].status = 'active';
-    }
+    await itemStore.unarchiveItem(itemId);
 
     if (authStore.user?.id) {
        filterStore.filterItemsBySellerId(authStore.user.id);
+      // Switch to active tab to show the user where their item went
+      activeTab.value = 'active';
     }
-
   } catch (error) {
     console.error('Error unarchiving item:', error);
   }
 }
+
 </script>
 
 <style scoped>
+/* Add this to your <style> section */
+.item-transition-move {
+  transition: transform 0.5s;
+}
+
+.item-transition-enter-active,
+.item-transition-leave-active {
+  transition: all 0.5s;
+}
+
+.item-transition-enter-from,
+.item-transition-leave-to {
+  opacity: 0;
+  transform: translateY(30px);
+}
+
+.items-wrapper {
+  position: relative;
+}
 .all-posts-container {
   max-width: 1200px;
   margin: 0 auto;

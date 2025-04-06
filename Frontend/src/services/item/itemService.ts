@@ -46,6 +46,14 @@ class ItemService extends BaseService {
     return response;
   }
 
+  // In your itemService.ts
+  async reserveItem(itemId: number, userId: string | null): Promise<string> {
+    const response = await this.post(`${itemId}/reserve`, null, {
+      params: { userId }
+    });
+    return response;
+  }
+
   calculateDistance(origin: Location, destination: Location): number {
     const parseCoordinate = (coordinate: string): number => {
       const value = parseFloat(coordinate.trim());
