@@ -87,11 +87,13 @@ import { itemService } from '@/services/item/itemService';
         }
 
         // Filter by price range if set
-        if (minPriceFilter.value !== null) {
-          filtered = filtered.filter((item) => item.price >= minPriceFilter.value);
+        const minPrice = minPriceFilter.value;
+        if (minPrice !== null) {
+          filtered = filtered.filter((item) => item.price >= minPrice);
         }
-        if (maxPriceFilter.value !== null) {
-          filtered = filtered.filter((item) => item.price <= maxPriceFilter.value);
+        const maxPrice = maxPriceFilter.value;
+        if (maxPrice !== null) {
+          filtered = filtered.filter((item) => item.price <= maxPrice);
         }
 
     return applySorting(filtered);
@@ -104,18 +106,10 @@ import { itemService } from '@/services/item/itemService';
 
     switch (sortOrder.value) {
       case 'newest':
-        sorted.sort((a, b) => {
-          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-          return dateB - dateA;
-        });
+        sorted.sort((a, b) => b.id - a.id);
         break;
       case 'oldest':
-        sorted.sort((a, b) => {
-          const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-          const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-          return dateA - dateB;
-        });
+        sorted.sort((a, b) => a.id - b.id);
         break;
       case 'price_high_low':
         sorted.sort((a, b) => b.price - a.price);
