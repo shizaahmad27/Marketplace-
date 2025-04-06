@@ -79,15 +79,14 @@
               v-for="(bookmark, index) in bookmarkedItems"
               :key="index"
               class="bookmark-item"
-              @click="navigateToItem(bookmark.item.id)"
-            >
+              @click="bookmark.item && navigateToItem(bookmark.item.id)"            >
               <div class="bookmark-image">
-                <img v-if="bookmark.item.imageUrl" :src="bookmark.item.imageUrl" :alt="bookmark.item.name" />
+                <img v-if="bookmark.item?.imageUrl" :src="bookmark.item?.imageUrl" :alt="bookmark.item.name" />
                 <div v-else class="no-image">No Image</div>
               </div>
               <div class="bookmark-details">
-                <h3>{{ bookmark.item.name }}</h3>
-                <p class="price">{{ bookmark.item.price }}kr</p>
+                <h3>{{ bookmark.item?.name }}</h3>
+                <p class="price">{{ bookmark.item?.price }}kr</p>
               </div>
             </div>
           </div>
@@ -143,7 +142,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch, computed } from 'vue'
+import { onMounted, ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import userService from '@/services/user/userService'
 import {bookmarkService} from '@/services/bookmark/bookmarkService'
@@ -152,12 +151,13 @@ import { useAuthStore } from '@/stores/auth'
 import { useImageStore } from '@/stores/imageStore'
 import { useUserStore } from '@/stores/userStore'
 import { useFilterStore } from '@/stores/filterStore'
-import ItemList from '@/components/ItemList.vue' // Add this import
+import ItemList from '@/components/ItemList.vue'
+import { ApiResponse, Item, Bookmark } from '@/types/types';
 
 
 const authStore = useAuthStore()
 const router = useRouter()
-const bookmarkedItems = ref([]);
+const bookmarkedItems = ref<Bookmark[]>([])
 const imageStore = useImageStore()
 const userStore = useUserStore()
 const user = ref<any>({})
@@ -202,10 +202,14 @@ const getProfileImageSrc = computed(() => {
 
 const fetchBookmarks = async () => {
   try {
+    if (authStore.user === null) {
+      console.log("No user found in auth store");
+      return;
+    }
     const response = await bookmarkService.getCurrentUserBookmarks(authStore.user.id);
     console.log("Fetched bookmarks:", response);
     bookmarkedItems.value = response;
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error fetching bookmarks', error);
     errorMessage.value = error.message || 'Failed to fetch bookmarks';
   }
@@ -264,7 +268,7 @@ const triggerFileInput = () => {
   }
 }
 
-// Function to update profile picture - simplified for base64 handling
+
 const updateProfilePicture = async (event: Event) => {
   const target = event.target as HTMLInputElement
   if (!target.files?.length) return
@@ -277,10 +281,13 @@ const updateProfilePicture = async (event: Event) => {
   isUploading.value = true
   try {
     // Submit the new profile picture
-    const response = await imageStore.updateProfilePicture(formData)
+    const apiResponse = await imageStore.updateProfilePicture(formData)
+
+    // Type the response explicitly
+    const response = apiResponse as unknown as ApiResponse
 
     // Expected response containing base64 data
-    if (response && response.data && response.data.profileData) {
+    if (response?.data?.profileData) {
       // Update local user data with new base64 image
       user.value = {
         ...user.value,
@@ -290,7 +297,7 @@ const updateProfilePicture = async (event: Event) => {
 
       // Also update auth store
       if (authStore.user) {
-        authStore.updateUser({
+        await authStore.updateUser({
           ...authStore.user,
           profileData: response.data.profileData,
           profileDataType: response.data.profileDataType || 'image/jpeg'
@@ -325,7 +332,7 @@ const handleSubmitfunc = async (formData: any) => {
 
     // Update auth store user data
     if (authStore.user) {
-      authStore.updateUser({
+      await authStore.updateUser({
         ...authStore.user,
         firstname: formData.firstname,
         lastname: formData.lastname,
@@ -342,20 +349,20 @@ const handleSubmitfunc = async (formData: any) => {
   }
 };
 
-const formattedPostedItems = computed(() => {
+
+const formattedPostedItems = computed<Item[]>(() => {
   return userPostedItems.value.map(item => ({
-    id: item.id,
-    title: item.name,
-    price: item.price
+    ...item,
   }));
 });
+
 onMounted(async () => {
   window.scrollTo(0, 0);
   await authStore.checkAuth();
   console.log('Auth store token:', authStore.token);
   if (!authStore.token) {
     console.log("No token available, redirecting to login");
-    router.push('/login');
+    await router.push('/login');
     return;
   }
   console.log('Auth store user:', authStore.user);
@@ -459,35 +466,12 @@ header {
   margin-bottom: 20px;
 }
 
-.post {
-  height: 80px;
-  background: #ccc;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: bold;
-}
-
-.sold,
-.unavailable {
-  background: #888;
-  color: white;
-}
-
 .profile-section {
   width: 30%;
   background: white;
   padding: 20px;
   border-radius: 8px;
   text-align: center;
-}
-
-.profile-photo {
-  width: 100px;
-  height: 100px;
-  background: #ddd;
-  border-radius: 50%;
-  margin: 0 auto;
 }
 
 .edit-button {

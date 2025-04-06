@@ -2,14 +2,40 @@
 import { useRouter } from "vue-router";
 import MapComponent from "@/components/map/MapComponent.vue";
 import FilterTable from "@/components/filtering/FilterTable.vue";
+import SearchForm from "@/components/filtering/SearchForm.vue";
+import { useFilterStore } from '@/stores/filterStore';
+import { useItemStore } from '@/stores/itemStore';
+import { useImageStore } from '@/stores/imageStore';
+import { onMounted } from 'vue';
 
 const router = useRouter();
-const goToHomePage = () => {
-  router.push('/home');
+const filterStore = useFilterStore();
+const itemStore = useItemStore();
+const imageStore = useImageStore();
+
+const goBack = () => {
+  router.go(-1);
+};
+
+onMounted(async () => {
+  try {
+    // await itemStore.fetchItems();
+    // await imageStore.fetchImages();
+  } catch (error) {
+    console.error("Error in MapView onMounted:", error);
+  }
+});
+
+const handleSearch = (searchText: string) => {
+  filterStore.searchFilter = searchText;
 };
 </script>
 
 <template>
+  <div class="header">
+    <SearchForm @search="handleSearch"/>
+    <button class="style-button back-arrow-btn" @click="goBack">←</button>
+  </div>
   <div class="map-view-container">
     <div class="left-panel">
       <FilterTable />
@@ -21,6 +47,23 @@ const goToHomePage = () => {
 </template>
 
 <style scoped>
+.header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.back-arrow-btn {
+  margin-top: 20px;
+  transition: background-color 0.2s, box-shadow 0.2s;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.back-arrow-btn:hover {
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
 .map-view-container {
   display: flex;
   height: calc(100vh - 100px);

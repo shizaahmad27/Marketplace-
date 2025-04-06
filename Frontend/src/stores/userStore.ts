@@ -25,6 +25,7 @@ export const useUserStore = defineStore('user', () => {
     }
   }
 
+
   async function login(credentials: { email: string; password: string }) {
     try {
       console.log('Attempting login with:', credentials);

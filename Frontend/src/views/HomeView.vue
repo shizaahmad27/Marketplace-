@@ -1,30 +1,27 @@
 <script setup lang="ts">
-import Searchbar from "@/components/Searchbar.vue";
 import Category from "@/components/Category.vue";
 import {onMounted, computed} from "vue";
 import {useRouter} from "vue-router";
 import {useI18n} from "vue-i18n";
 import {useItemStore} from "@/stores/itemStore";
 import ItemList from "@/components/ItemList.vue";
-import CategoryItemView from "@/views/CategoryItemView.vue";
 import MapButton from "@/components/map/MapButton.vue";
-import FilterTable from "@/components/filtering/FilterTable.vue";
 import { useImageStore } from '@/stores/imageStore.ts'
 import { useCategoryStore } from '@/stores/categoryStore.ts'
-
+import SearchForm from "@/components/filtering/SearchForm.vue";
+import { useFilterStore } from '@/stores/filterStore.ts'
 
 const itemStore = useItemStore()
 const { t } = useI18n();
 const router = useRouter();
 const imageStore = useImageStore()
 const categoryStore = useCategoryStore()
+const filterStore = useFilterStore()
 
 onMounted(() => {
   itemStore.fetchItems()
   imageStore.fetchImages()
   categoryStore.fetchCategories();
-
-
 });
 
 const goToMapPage = () => {
@@ -32,27 +29,25 @@ const goToMapPage = () => {
 };
 
 const displayItems = computed(() => {
-  const items = computed(() => itemStore.items)
-
-  return items.value.map(item => ({
-    id: item.id,
-    title: item.name,
-    price: item.price
-  }));
+  return filterStore.filteredItems;
 });
+
 </script>
 
 <template>
   <div>
     <div class="header-container">
-      <Searchbar />
+      <SearchForm />
       <MapButton @click="goToMapPage" />
     </div>
     <div class="layout-table">
       <Category />
       <div class="item-cell">
-        <ItemList :items=displayItems />
-        <CategoryItemView />
+        <h1>Recommended posts</h1>
+        <ItemList
+          :items="displayItems"
+          :defaultItemsPerPage="10"
+        />
       </div>
     </div>
   </div>
@@ -63,6 +58,7 @@ const displayItems = computed(() => {
   display: flex;
   align-items: center;
   gap: 1rem;
+  justify-content: center;
 }
 
 .layout-table {
@@ -73,7 +69,7 @@ const displayItems = computed(() => {
 .item-cell {
   vertical-align: top;
   padding: 1rem;
-  width: 70%;
+  width: 100%;
 }
 
 @media screen and (max-width: 768px) {
