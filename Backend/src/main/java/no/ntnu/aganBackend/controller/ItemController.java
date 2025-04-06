@@ -39,7 +39,6 @@ public class ItemController {
   public ResponseEntity<Map<String, Object>> getAllItems() {
     logger.info("Getting all items");
     List<Item> items = itemService.getAllItems();
-    List<Image> images = imageService.getAllImages();
     return ResponseEntity.ok(Map.of("items", items)); //, "images", images));
   }
 
@@ -66,7 +65,7 @@ public class ItemController {
     Long itemId = Long.valueOf((String) payload.get("itemId"));
     Long buyerId = Long.valueOf((String) payload.get("buyerId"));
     try {
-      itemService.buyItem(itemId, Long.valueOf(buyerId));
+      itemService.buyItem(itemId, buyerId);
       return ResponseEntity.ok("Item bought successfully");
     } catch (Exception e) {
       logger.error("Failed to buy item", e);

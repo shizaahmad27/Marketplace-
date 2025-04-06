@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import jakarta.transaction.Transactional;
 import no.ntnu.aganBackend.model.Category;
 import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.model.Location;
@@ -79,10 +78,22 @@ public class ItemRepository {
    * @return the boolean
    */
   public boolean buyItem(Long itemId, Long buyerId) {
+    logger.info("Buying item with id: {}", itemId);
     String sql = "UPDATE items SET status = ?, buyer_id = ? WHERE id = ?";
     int rowsAffected =
         template.update(sql, Status.SOLD.toString(), buyerId, itemId);
     return rowsAffected > 0;
+  }
+
+  public Item findItemById(Long itemId) {
+    String sql = "SELECT * FROM items WHERE id = ?";
+    List<Map<String, Object>> results = template.queryForList(sql, itemId);
+
+    if (results.isEmpty()) {
+      return null;
+    }
+
+    return returnItemByMap(results.getFirst());
   }
 
   /**
@@ -548,8 +559,7 @@ public class ItemRepository {
    */
   public List<Map<String, Object>> findItemsByDescriptionMatch(String searchTerm) {
     String sql =
-        "SELECT * FROM items WHERE (full_description LIKE ? OR brief_description LIKE ?) ";
-//            "AND (archived = FALSE OR archived IS NULL)";
+        "SELECT * FROM items WHERE (full_description LIKE ? OR brief_description LIKE ?) AND (archived = FALSE AND status = 'AVAILABLE') ";
     String wildcardTerm = "%" + searchTerm + "%";
 
     try {
@@ -562,25 +572,28 @@ public class ItemRepository {
     }
   }
 
-public List<Map<String, Object>> findItemsByNameMatch(String searchTerm) {
-    String sql = "SELECT * FROM items WHERE name LIKE ?";
+  public List<Map<String, Object>> findItemsByNameMatch(String searchTerm) {
+    String sql =
+        "SELECT * FROM items WHERE name LIKE ? AND (archived = FALSE AND status = 'AVAILABLE')";
     String wildcardTerm = "%" + searchTerm + "%";
 
     try {
-        List<Map<String, Object>> results = template.queryForList(sql, wildcardTerm);  // Only one parameter
-        logger.info("Found {} items matching name term: {}", results.size(), searchTerm);
-        return results;
+      List<Map<String, Object>> results =
+          template.queryForList(sql, wildcardTerm);  // Only one parameter
+      logger.info("Found {} items matching name term: {}", results.size(), searchTerm);
+      return results;
     } catch (Exception e) {
-        logger.error("Error searching for items with name term: {}", searchTerm, e);
-        return new ArrayList<>();
+      logger.error("Error searching for items with name term: {}", searchTerm, e);
+      return new ArrayList<>();
     }
-}
+  }
 
   public List<Map<String, Object>> findItemsByCategoryMatch(String searchTerm) {
     String sql =
         "SELECT i.* FROM items i " +
             "JOIN categories c ON i.category_id = c.id " +
-            "WHERE c.name LIKE ?";
+            "WHERE c.name LIKE ? AND (i.archived = FALSE OR i.archived IS NULL); ";
+
     String wildcardTerm = "%" + searchTerm + "%";
 
     try {

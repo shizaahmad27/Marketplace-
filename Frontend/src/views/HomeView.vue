@@ -48,7 +48,7 @@ const loadRecommendedItems = async () => {
 };
 
 const displayItems = computed(() => {
-  return viewMode.value === 'all' ? filterStore.filteredItems : recommendedItems.value;
+  return viewMode.value === 'all' ? filterStore.filteredItems : filterStore.applyFilters(recommendedItems.value);
 });
 
 const switchView = (mode: 'all' | 'recommended') => {
