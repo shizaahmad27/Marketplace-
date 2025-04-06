@@ -163,15 +163,6 @@ const contactSeller = async () => {
   })
 }
 
-const reserveItem = async () => {
-  try {
-    console.log('Reserving item:', itemId.value)
-    await itemStore.reserveItem(itemId.value)
-  } catch (error) {
-    console.error('Error reserving item:', error)
-  }
-}
-
 const toggleBookmark = async () => {
   try {
     isLoading.value = true

@@ -115,12 +115,12 @@
               <h2>Reserved Items</h2>
             </div>
             <div class="items-grid">
-              <div v-if="boughtItems.length === 0" class="no-items-message">
+              <div v-if="reservedItems.length === 0" class="no-items-message">
                 <span class="material-icons">shopping_bag</span>
                 <p>No reserved items yet</p>
               </div>
               <div class="scrollable-container">
-                <ItemList :items="limitedBoughtItems" />
+                <ItemList :items="limitedReservedItems" />
               </div>
             </div>
           </div>
@@ -165,6 +165,10 @@
                 <span class="stat-count">{{ boughtItems.length }}</span>
                 <span class="stat-label">Bought</span>
               </div>
+              <div class="stat-item">
+                <span class="stat-count">{{ reservedItems.length }}</span>
+                <span class="stat-label">Reserved</span>
+              </div>
             </div>
           </div>
         </aside>
@@ -185,11 +189,11 @@ import { useFilterStore } from '@/stores/filterStore'
 import ItemList from '@/components/ItemList.vue'
 import { ApiResponse, Item, Bookmark } from '@/types/types';
 
-
 const authStore = useAuthStore()
 const router = useRouter()
 const bookmarkedItems = ref<Bookmark[]>([])
 const boughtItems = ref<Item[]>([])
+const reservedItems = ref<Item[]>([]);
 const imageStore = useImageStore()
 const user = ref<any>({})
 const showModal = ref(false)
@@ -228,6 +232,18 @@ const fetchBookmarks = async () => {
   }
 };
 
+const fetchReservedItems = async () => {
+  try {
+    if (authStore.user && authStore.user.id) {
+      // Use the filter store to get reserved items
+      filterStore.filterReservedItemsByBuyerId(authStore.user.id);
+      reservedItems.value = filterStore.itemsReserved || [];
+      console.log("Reserved items:", reservedItems.value);
+    }
+  } catch (error) {
+    console.error('Error fetching reserved items:', error);
+  }
+};
 
 const navigateToItem = (itemId: number) => {
   router.push(`/item/${itemId}`);
@@ -250,6 +266,10 @@ const limitedBoughtItems = computed(() => {
 
 const limitedPostedItems = computed(() => {
   return formattedPostedItems.value.slice(0, 3);
+});
+
+const limitedReservedItems = computed(() => {
+  return formattedReservedItems.value.slice(0, 3);
 });
 
 // Add this function to navigate to all posts view
@@ -377,6 +397,13 @@ const handleSubmitfunc = async (formData: any) => {
   }
 };
 
+const formattedReservedItems = computed(() => {
+  return reservedItems.value.map(item => ({
+    ...item,
+    imageUrl: item.imageUrl || '/placeholder-image.jpg',
+    status: 'reserved'
+  }));
+});
 
 const formattedPostedItems = computed<Item[]>(() => {
   return userPostedItems.value.filter(item =>
@@ -404,6 +431,7 @@ onMounted(async () => {
       console.log('User ID for filtering:', user.value.id);
       filterStore.filterItemsBySellerId(user.value.id);
       await fetchBoughtItems();
+      await fetchReservedItems(); // Add this line
 
     }
   } else {
@@ -413,6 +441,7 @@ onMounted(async () => {
       console.log('Filtering items by seller ID:', user.value.id);
       filterStore.filterItemsBySellerId(user.value.id)
       await fetchBoughtItems();
+      await fetchReservedItems(); // Add this line
 
     }
   }

@@ -17,8 +17,8 @@ export const useFilterStore = defineStore('filter', () => {
   const itemStore = useItemStore();
   const sortOrder = ref('relevant');
   const itemsBought = ref<Item[]>([]);
+  const itemsReserved = ref<Item[]>([]);
 
-  // Add this function to your store
   const filterItemsByBuyerId = (buyerId: string | number) => {
     const buyerIdNumber = typeof buyerId === 'string' ? parseInt(buyerId) : buyerId;
     console.log('Filtering items by buyer ID:', buyerIdNumber);
@@ -27,6 +27,18 @@ export const useFilterStore = defineStore('filter', () => {
       return item.status.toLowerCase() === 'sold' &&
              item.buyer &&
              item.buyer.id === buyerIdNumber;
+    });
+    console.log('Filtered bought items result:', itemsBought.value);
+  };
+
+  const filterReservedItemsByBuyerId = (buyerId: string | number) => {
+    const buyerIdNumber = typeof buyerId === 'string' ? parseInt(buyerId) : buyerId;
+    console.log('Filtering items by buyer ID:', buyerIdNumber);
+    itemsReserved.value = itemStore.items.filter(item => {
+      console.log('Checking item for buyer:', item);
+      return item.status.toLowerCase() === 'reserved' &&
+        item.buyer &&
+        item.buyer.id === buyerIdNumber;
     });
     console.log('Filtered bought items result:', itemsBought.value);
   };
@@ -44,7 +56,7 @@ export const useFilterStore = defineStore('filter', () => {
 
   // Computed property that applies filtering logic
   const applyFilters = (items: Item[]): Item[] => {
-    let filtered = items.filter(item => item.status.toLowerCase() !== 'sold' && !item.archived);
+    let filtered = items.filter(item => item.status.toLowerCase() !== 'sold' && !item.archived && item.status.toLowerCase() !== 'reserved');
 
 
     // Filter using radio filter logic (e.g. free or sale)
@@ -155,8 +167,10 @@ export const useFilterStore = defineStore('filter', () => {
     filteredItems,
     itemsBySeller,
     itemsBought,
+    itemsReserved,
     filterItemsByBuyerId,
     filterItemsBySellerId,
+    filterReservedItemsByBuyerId,
     applyFilters,
     sortOrder,
   };

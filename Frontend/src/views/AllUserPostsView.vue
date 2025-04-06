@@ -31,6 +31,10 @@
           Bought Items
           <span class="count-badge">{{ formattedBoughtItems.length }}</span>
         </div>
+        <div class="tab" :class="{ active: activeTab === 'reserved' }" @click="activeTab = 'reserved'">
+          Reserved Items
+          <span class="count-badge">{{ formattedReservedItems.length }}</span>
+        </div>
       </div>
 
       <div class="tab-content">
@@ -63,6 +67,13 @@
           <ItemList :items="formattedBoughtItems" />
           <div v-if="formattedBoughtItems.length === 0" class="no-items">
             <p>You haven't bought any items yet.</p>
+          </div>
+        </div>
+
+        <div v-if="activeTab === 'reserved'" class="items-container">
+          <ItemList :items="formattedReservedItems" />
+          <div v-if="formattedReservedItems.length === 0" class="no-items">
+            <p>You haven't reserved any items yet.</p>
           </div>
         </div>
 
@@ -104,6 +115,12 @@ onMounted(async () => {
     // Add this to fetch bought items
     filterStore.filterItemsByBuyerId(authStore.user.id);
     console.log("Bought items:", filterStore.itemsBought);
+
+
+    // Add this to fetch reserved items
+    filterStore.filterReservedItemsByBuyerId(authStore.user.id);
+    console.log("Reserved items:", filterStore.itemsReserved);
+
   }
 });
 
@@ -161,6 +178,14 @@ const formattedBoughtItems = computed(() => {
     ...item,
     imageUrl: item.imageUrl || '/placeholder-image.jpg',
     status: 'bought',
+  })) || [];
+});
+
+const formattedReservedItems = computed(() => {
+  return filterStore.itemsReserved?.map(item => ({
+    ...item,
+    imageUrl: item.imageUrl || '/placeholder-image.jpg',
+    status: 'reserved',
   })) || [];
 });
 
