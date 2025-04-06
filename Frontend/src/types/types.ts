@@ -89,6 +89,7 @@ export interface Conversation {
   messages: Message[];
   unreadCount: number;
   lastMessage?: Message;
+  isRemoteUser?: boolean;
 }
 
 export interface Notification {
