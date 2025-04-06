@@ -24,6 +24,7 @@ const userStore = useUserStore();
 const searchStore = useSearchStore()
 
 const recommendedItems = ref<Item[]>([]);
+const viewMode = ref<'all' | 'recommended'>('all');
 
 
 onMounted(() => {
@@ -45,6 +46,15 @@ const loadRecommendedItems = async () => {
     recommendedItems.value = await searchStore.getRecommendedItems(userStore?.user?.id || 0);
   }
 };
+
+const displayItems = computed(() => {
+  return viewMode.value === 'all' ? filterStore.filteredItems : recommendedItems.value;
+});
+
+const switchView = (mode: 'all' | 'recommended') => {
+  viewMode.value = mode;
+};
+
 </script>
 
 <template>
@@ -55,10 +65,29 @@ const loadRecommendedItems = async () => {
     </div>
     <div class="layout-table">
       <Category />
+      <div class="view-toggle-container">
+        <button
+          class="view-button"
+          :class="{ active: viewMode === 'all' }"
+          @click="switchView('all')"
+        >
+          {{ t('All Items') }}
+        </button>
+        <button
+          class="view-button"
+          :class="{ active: viewMode === 'recommended' }"
+          @click="switchView('recommended')"
+        >
+          {{ t('Recommended Items') }}
+        </button>
+      </div>
       <div class="item-cell">
-        <h1>Recommended posts</h1>
+        <h1>{{ viewMode === 'all' ? t('All Posts') : t('Recommended Posts') }}</h1>
+        <div v-if="viewMode === 'recommended' && recommendedItems.length === 0" class="no-recommendations">
+          {{ t('No recommendations available. Try searching for more items!') }}
+        </div>
         <ItemList
-          :items="recommendedItems"
+          :items="displayItems"
           :defaultItemsPerPage="10"
         />
       </div>
@@ -85,12 +114,51 @@ const loadRecommendedItems = async () => {
   width: 100%;
 }
 
+.view-toggle-container {
+  display: flex;
+  justify-content: center;
+  margin: 1rem 0;
+  gap: 0.5rem;
+}
+
+.view-button {
+  padding: 0.5rem 1rem;
+  background-color: #f0f0f0;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.view-button:hover {
+  background-color: #e0e0e0;
+}
+
+.view-button.active {
+  background-color: #4caf50;
+  color: white;
+  border-color: #4caf50;
+}
+
+.no-recommendations {
+  text-align: center;
+  padding: 2rem;
+  color: #666;
+  font-style: italic;
+}
+
 @media screen and (max-width: 768px) {
   .layout-table,
   .layout-table tr,
   .layout-table td {
     display: block;
     width: 100%;
+  }
+
+  .view-toggle-container {
+    flex-direction: row;
+    margin: 0.5rem 0;
   }
 }
 </style>
