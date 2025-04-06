@@ -23,6 +23,14 @@
           Archived Items
           <span class="count-badge">{{ formattedArchivedItems.length }}</span>
         </div>
+        <div class="tab" :class="{ active: activeTab === 'bookmarked' }" @click="activeTab = 'bookmarked'">
+          Bookmarked Items
+          <span class="count-badge">{{ formattedBookmarkedItems.length }}</span>
+        </div>
+        <div class="tab" :class="{ active: activeTab === 'reserved' }" @click="activeTab = 'reserved'">
+          Reserved Items
+          <span class="count-badge">{{ formattedReservedItems.length }}</span>
+        </div>
         <div class="tab" :class="{ active: activeTab === 'sold' }" @click="activeTab = 'sold'">
           Sold Items
           <span class="count-badge">{{ formattedSoldItems.length }}</span>
@@ -30,10 +38,6 @@
         <div class="tab" :class="{ active: activeTab === 'bought' }" @click="activeTab = 'bought'">
           Bought Items
           <span class="count-badge">{{ formattedBoughtItems.length }}</span>
-        </div>
-        <div class="tab" :class="{ active: activeTab === 'reserved' }" @click="activeTab = 'reserved'">
-          Reserved Items
-          <span class="count-badge">{{ formattedReservedItems.length }}</span>
         </div>
       </div>
 
@@ -77,6 +81,13 @@
           </div>
         </div>
 
+        <div v-if="activeTab === 'bookmarked'" class="items-container">
+          <ItemList :items="formattedBookmarkedItems" />
+          <div v-if="formattedBookmarkedItems.length === 0" class="no-items">
+            <p>You haven't reserved any items yet.</p>
+          </div>
+        </div>
+
       </div>
     </main>
   </div>
@@ -89,7 +100,10 @@ import { useAuthStore } from '@/stores/auth'
 import { useFilterStore } from '@/stores/filterStore'
 import { useItemStore } from '@/stores/itemStore'
 import ItemList from '@/components/ItemList.vue'
+import { Item } from '@/types/types';
+import { bookmarkService } from '@/services/bookmark/BookmarkService'
 
+const bookmarkedItems = ref<Item[]>([]);
 const itemStore = useItemStore();
 const router = useRouter()
 const authStore = useAuthStore()
@@ -121,8 +135,32 @@ onMounted(async () => {
     filterStore.filterReservedItemsByBuyerId(authStore.user.id);
     console.log("Reserved items:", filterStore.itemsReserved);
 
+    await fetchBookmarkedItems();
   }
 });
+
+const fetchBookmarkedItems = async () => {
+  try {
+    // Get the bookmarks data from service
+    const bookmarks = await bookmarkService.getUserBookmarks();
+    console.log("Raw bookmarks data:", bookmarks);
+
+    // Extract the item IDs from bookmarks
+    const bookmarkedItemIds = bookmarks.map(bookmark =>
+      bookmark.item?.id || bookmark.itemId
+    ).filter(id => id !== undefined);
+
+    // Filter the itemStore to get complete item objects
+    bookmarkedItems.value = itemStore.items.filter((item: Item) =>
+      bookmarkedItemIds.includes(item.id)
+    );
+
+    console.log("Processed bookmarked items:", bookmarkedItems.value);
+  } catch (error) {
+    console.error('Error fetching bookmarked items:', error);
+    bookmarkedItems.value = [];
+  }
+};
 
 const userPostedItems = computed(() => filterStore.itemsBySeller)
 
@@ -140,6 +178,16 @@ const formattedActiveItems = computed(() => {
         },
       ],
     }));
+});
+
+
+
+const formattedBookmarkedItems = computed(() => {
+  return bookmarkedItems.value.map(item => ({
+    ...item,
+    imageUrl: item.imageUrl || '/placeholder-image.jpg',
+    status: 'bookmarked',
+  }));
 });
 
 const formattedArchivedItems = computed(() => {
