@@ -1,10 +1,10 @@
-import {defineStore} from 'pinia'
-import type {Image} from '@/types/types'
-import {imageService} from '@/services/imageService'
+import { defineStore } from 'pinia'
+import type { Image } from '@/types/types'
+import { imageService } from '@/services/imageService'
 
 export const useImageStore = defineStore('images', {
   state: () => ({
-    images: [] as Image[]
+    images: [] as Image[],
   }),
   actions: {
     async fetchImages() {
@@ -12,7 +12,7 @@ export const useImageStore = defineStore('images', {
     },
 
     async getImageById(id: number) {
-      const image = this.images.find(image => image.id === id)
+      const image = this.images.find((image) => image.id === id)
       if (image) {
         return image
       } else {
@@ -21,12 +21,12 @@ export const useImageStore = defineStore('images', {
     },
 
     getImageByItemId(itemId: number) {
-      return this.images.find(image => image.item.id === itemId);
+      return this.images.find((image) => image.item.id === itemId)
     },
 
     // Updated to accept FormData
     async addImage(formData: FormData) {
-      console.log("store addImage with FormData:", formData)
+      console.log('store addImage with FormData:', formData)
       try {
         const addedImage = await imageService.addImage(formData)
         if (addedImage) {
@@ -34,7 +34,7 @@ export const useImageStore = defineStore('images', {
         }
         return addedImage
       } catch (error) {
-        console.error("Error adding image:", error)
+        console.error('Error adding image:', error)
         throw error
       }
     },
@@ -43,27 +43,28 @@ export const useImageStore = defineStore('images', {
         // The service now returns a filepath string, not an Image object
         const response = await imageService.updateProfilePicture(formData)
 
-
         // We're not storing image objects anymore for profile pictures,
         // just returning the filepath
         return response
       } catch (error) {
-        console.error("Error updating profile picture:", error)
+        console.error('Error updating profile picture:', error)
         throw error
       }
     },
 
     getItemImagesMap() {
-      const ImageMap: Record<number, string> = {};
+      const imageMap: Record<number, string> = {}
 
-      if (!Array.isArray(this.images)) {
-        this.images.forEach(image => {
-          if (image.item && image.item.id && image.url) {
-            imageMap[image.item.id] = image.url;
+      // Check if images is an array (which it should be)
+      if (Array.isArray(this.images)) {
+        this.images.forEach((image: Image) => {
+          // Use type assertion for accessing url since we can't change the type
+          if (image.item && image.item.id && (image as any).url) {
+            imageMap[image.item.id] = (image as any).url
           }
-        });
+        })
       }
-      return ImageMap;
-    }
-  }
+      return imageMap
+    },
+  },
 })

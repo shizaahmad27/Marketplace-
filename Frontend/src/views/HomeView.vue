@@ -29,18 +29,9 @@ const goToMapPage = () => {
 };
 
 const displayItems = computed(() => {
-  /*return itemStore.items.map(item => ({
-    id: item.id,
-    title: item.name,
-    price: item.price
-  }));*/
-
-  return filterStore.filteredItems.map(item => ({
-    id: item.id,
-    title: item.name,
-    price: item.price
-  }));
+  return filterStore.filteredItems;
 });
+
 </script>
 
 <template>

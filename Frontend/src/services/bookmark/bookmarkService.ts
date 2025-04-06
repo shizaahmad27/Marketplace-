@@ -58,7 +58,7 @@ class BookmarkService extends BaseService {
     }
   }
 
-  async getCurrentUserBookmarks(): Promise<Bookmark[]> {
+  async getCurrentUserBookmarks(userId: number): Promise<Bookmark[]> {
     try {
       console.log("Fetching current user bookmarks");
       const bookmarks = await this.get('userBookmarks');

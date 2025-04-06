@@ -46,7 +46,7 @@
             <InputComponent
               field-id="price-field"
               placeholder="Price"
-              v-model="item.price"
+              v-model="priceString"
               :isPassword="false"
               :isValid="isPriceValid"
               :validationRules="priceValidationRules"
@@ -83,35 +83,19 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, defineEmits, defineProps, reactive, onMounted } from 'vue';
+import { ref, computed, defineEmits, defineProps, reactive, onMounted, watch } from 'vue';
 import InputComponent from "@/components/input/InputComponent.vue";
 import {categoryService} from '@/services/category/categoryService';
-
-interface Category {
-  id: number;
-  name: string;
-  description?: string;
-}
-
-interface ItemProps {
-  id: number;
-  name: string;
-  briefDescription: string;
-  fullDescription: string;
-  price: string | number;
-  categoryId: number;
-}
-
-interface Props {
-  errorMessage?: string;
-  initialItem: ItemProps;
-}
+import { ItemProps,  Props, Category } from '@/types/types';
 
 const props = defineProps<Props>();
 const emit = defineEmits<{
   (event: "handleSubmit", payload: ItemProps): void;
   (event: "cancel"): void;
 }>();
+
+const priceString = ref(String(props.initialItem.price || ''));
+
 
 // Reactive item data initialized from props
 const item = reactive({
@@ -129,6 +113,12 @@ const errorMessage = ref<string>(props.errorMessage || '');
 const categoriesList = ref<Category[]>([]);
 const isLoadingCategories = ref(true);
 
+// Add this computed property to find the current category name
+const currentCategoryName = computed(() => {
+  if (!item.categoryId || item.categoryId === 0) return null;
+  const category = categoriesList.value.find(cat => cat.id === item.categoryId);
+  return category ? category.name : null;
+});
 // Fetch categories on component mount
 onMounted(async () => {
   try {
@@ -220,6 +210,13 @@ const submitForm = (): void => {
   }
 };
 
+watch(priceString, (newValue) => {
+  item.price = newValue;
+});
+
+watch(() => item.price, (newValue) => {
+  priceString.value = String(newValue);
+});
 const cancelForm = (): void => {
   emit('cancel');
 };
