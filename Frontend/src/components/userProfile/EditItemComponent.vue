@@ -66,6 +66,72 @@
               </select>
             </div>
 
+            <!-- Item Images Section -->
+            <div class="images-section">
+              <h3>Item Images</h3>
+
+              <div v-if="isLoadingImages" class="loading-images">
+                <div class="spinner"></div>
+                <p>Loading images...</p>
+              </div>
+
+              <div v-else-if="itemImages.length === 0" class="no-images">
+                <p>No images available. Upload some images from the item page.</p>
+              </div>
+
+              <div v-else class="image-gallery">
+                <div
+                  v-for="image in itemImages"
+                  :key="image.id"
+                  class="image-container"
+                  :class="{ 'primary-image': image.primary }"
+                >
+                  <img
+                    :src="getImageUrl(image)"
+                    :alt="'Image of ' + item.name"
+                    class="item-thumbnail"
+                  />
+
+                  <div class="image-actions">
+                    <button
+                      type="button"
+                      @click="setAsPrimary(image.id)"
+                      class="primary-btn"
+                      :disabled="image.primary"
+                      title="Set as primary image"
+                    >
+                      <i class="fas fa-star"></i>
+                    </button>
+
+                    <button
+                      type="button"
+                      @click="deleteImage(image.id)"
+                      class="delete-btn"
+                      title="Delete image"
+                    >
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </div>
+
+                  <div v-if="image.primary" class="primary-badge">Primary</div>
+                </div>
+              </div>
+
+              <div class="upload-section">
+                <input
+                  type="file"
+                  id="image-upload"
+                  @change="handleImageUpload"
+                  accept="image/jpeg, image/png, image/webp"
+                  style="display: none"
+                  ref="fileInput"
+                />
+                <button type="button" @click="triggerFileInput" class="upload-btn">
+                  <i class="fas fa-cloud-upload-alt"></i> Upload New Image
+                </button>
+                <p class="upload-info">Max file size: 1MB. Formats: JPG, PNG, WebP</p>
+              </div>
+            </div>
 
             <div v-if="errorMessage" class="error-message">
               {{ errorMessage }}
@@ -86,32 +152,41 @@
 import { ref, computed, defineEmits, defineProps, reactive, onMounted, watch } from 'vue';
 import InputComponent from "@/components/input/InputComponent.vue";
 import {categoryService} from '@/services/category/categoryService';
-import { ItemProps,  Props, Category } from '@/types/types';
+import { useImageStore } from '@/stores/imageStore';
+import { ItemProps, Props, Category } from '@/types/types';
 
 const props = defineProps<Props>();
 const emit = defineEmits<{
   (event: "handleSubmit", payload: ItemProps): void;
+  (event: "imagesUpdated", images: any[]): void;
   (event: "cancel"): void;
 }>();
 
 const priceString = ref(String(props.initialItem.price || ''));
+const imageStore = useImageStore();
+const fileInput = ref<HTMLInputElement | null>(null);
+const isModalVisible = ref<boolean>(true);
 
+// Create a deep copy of initialItem to prevent direct mutation
+const initialItemCopy = JSON.parse(JSON.stringify(props.initialItem));
 
-// Reactive item data initialized from props
+// Reactive item data initialized from copy of props
 const item = reactive({
-  id: props.initialItem.id,
-  name: props.initialItem.name || '',
-  briefDescription: props.initialItem.briefDescription || '',
-  fullDescription: props.initialItem.fullDescription || '',
-  price: props.initialItem.price || '',
-  categoryId: Number(props.initialItem.categoryId) || 0
+  id: initialItemCopy.id,
+  name: initialItemCopy.name || '',
+  briefDescription: initialItemCopy.briefDescription || '',
+  fullDescription: initialItemCopy.fullDescription || '',
+  price: initialItemCopy.price || '',
+  categoryId: Number(initialItemCopy.categoryId) || 0
 });
 
 // Local state
-const isModalVisible = ref<boolean>(true);
 const errorMessage = ref<string>(props.errorMessage || '');
 const categoriesList = ref<Category[]>([]);
 const isLoadingCategories = ref(true);
+const itemImages = ref<any[]>([]);
+const originalImages = ref<any[]>([]); // Store original images for comparison
+const isLoadingImages = ref(true);
 
 // Add this computed property to find the current category name
 const currentCategoryName = computed(() => {
@@ -119,8 +194,19 @@ const currentCategoryName = computed(() => {
   const category = categoriesList.value.find(cat => cat.id === item.categoryId);
   return category ? category.name : null;
 });
-// Fetch categories on component mount
+
+const notifyImageChange = (): void => {
+  emit('imagesUpdated', itemImages.value);
+};
+
+// Fetch categories and images on component mount
 onMounted(async () => {
+  await fetchCategories();
+  await fetchItemImages();
+});
+
+// Function to fetch categories
+async function fetchCategories() {
   try {
     isLoadingCategories.value = true;
     // Direct call to get categories
@@ -135,8 +221,6 @@ onMounted(async () => {
       console.error('Unexpected categories response format:', result);
     }
 
-    console.log('Directly accessed categories:', categoriesList.value);
-
     // Ensure categoryId is a number
     item.categoryId = Number(item.categoryId);
 
@@ -146,7 +230,109 @@ onMounted(async () => {
     errorMessage.value = 'Failed to load categories';
     isLoadingCategories.value = false;
   }
-});
+}
+
+// Function to fetch item images
+async function fetchItemImages() {
+  if (!item.id) return;
+
+  try {
+    isLoadingImages.value = true;
+    const images = await imageStore.getAllImagesForItem(item.id);
+    itemImages.value = images;
+    // Store a copy of the original images
+    originalImages.value = JSON.parse(JSON.stringify(images));
+    isLoadingImages.value = false;
+  } catch (error) {
+    console.error('Error fetching item images:', error);
+    isLoadingImages.value = false;
+  }
+}
+
+// Function to get image URL from image data
+function getImageUrl(image: any): string {
+  if (image.data && image.fileType) {
+    return `data:${image.fileType};base64,${image.data}`;
+  }
+
+  // If the image has a direct url property
+  if (image.url) {
+    return image.url;
+  }
+
+  // Fallback to placeholder
+  return '/placeholder-image.jpg';
+}
+
+// Image upload handling
+function triggerFileInput() {
+  if (fileInput.value) {
+    fileInput.value.click();
+  }
+}
+
+async function handleImageUpload(event: Event) {
+  const input = event.target as HTMLInputElement;
+  if (!input.files || input.files.length === 0) return;
+
+  const file = input.files[0];
+
+  // Validate file
+  if (file.size > 5 * 1024 * 1024) {
+    errorMessage.value = 'File is too large. Maximum size is 5MB.';
+    return;
+  }
+
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    errorMessage.value = 'Invalid file type. Please upload JPG, PNG, or WebP.';
+    return;
+  }
+
+  try {
+    // Create a local temporary image object with a unique ID
+    const tempId = -Date.now(); // Use negative number to identify as temporary
+
+    // Create a URL for the file
+    const imageUrl = URL.createObjectURL(file);
+
+    // Add to the local images array
+    itemImages.value.push({
+      id: tempId,
+      file: file, // Store the file reference for later upload
+      url: imageUrl,
+      primary: itemImages.value.length === 0, // First image is primary
+      isTemp: true
+    });
+
+  } catch (error) {
+    console.error('Error uploading image:', error);
+    errorMessage.value = 'Failed to upload image. Please try again.';
+  } finally {
+    // Reset file input
+    if (fileInput.value) {
+      fileInput.value.value = '';
+    }
+  }
+}
+
+// Set image as primary
+async function setAsPrimary(imageId: number) {
+  itemImages.value = itemImages.value.map(img => ({
+    ...img,
+    primary: img.id === imageId
+  }));
+}
+
+// Delete image directly without confirmation
+async function deleteImage(imageId: number) {
+  itemImages.value = itemImages.value.filter(img => img.id !== imageId);
+
+  // If we deleted the primary image, make another one primary
+  const hasPrimary = itemImages.value.some(img => img.primary);
+  if (!hasPrimary && itemImages.value.length > 0) {
+    itemImages.value[0].primary = true;
+  }
+}
 
 // Validation computed properties with proper type handling
 const isTitleValid = computed(() => {
@@ -196,20 +382,43 @@ const canSubmit = computed(() => {
     item.categoryId > 0;
 });
 
-// Emit the updated data when form is submitted
-const submitForm = (): void => {
+// When form is submitted, process all image changes
+const submitForm = async (): Promise<void> => {
   if (canSubmit.value) {
-    emit('handleSubmit', {
-      id: item.id,
-      name: item.name,
-      briefDescription: item.briefDescription,
-      fullDescription: item.fullDescription,
-      price: item.price,
-      categoryId: item.categoryId
-    });
+    try {
+      // First upload the item data itself
+      const updatedItem: ItemProps = {
+        id: item.id,
+        name: item.name,
+        briefDescription: item.briefDescription,
+        fullDescription: item.fullDescription,
+        price: parseFloat(String(item.price)),
+        categoryId: item.categoryId
+      };
+
+      // Send the item update to the parent
+      emit('handleSubmit', updatedItem);
+
+      // After the item is updated, process images in the parent component
+      // This way image processing happens after the modal is closed
+
+      // Pass the image changes to the parent component
+      const imageChanges = {
+        tempImages: itemImages.value.filter(img => img.isTemp),
+        deletedIds: originalImages.value
+          .filter(original => !itemImages.value.some(img => img.id === original.id))
+          .map(img => img.id),
+        newPrimaryId: itemImages.value.find(img => img.primary)?.id
+      };
+
+      emit('imagesUpdated', imageChanges);
+      isModalVisible.value = false;
+    } catch (error) {
+      console.error('Error in form submission:', error);
+      errorMessage.value = 'Failed to submit the form. Please try again.';
+    }
   }
 };
-
 watch(priceString, (newValue) => {
   item.price = newValue;
 });
@@ -217,118 +426,303 @@ watch(priceString, (newValue) => {
 watch(() => item.price, (newValue) => {
   priceString.value = String(newValue);
 });
+
+// Close form and revert any image changes if cancel is clicked
 const cancelForm = (): void => {
+  // Revert any image changes
+  if (JSON.stringify(itemImages.value) !== JSON.stringify(originalImages.value)) {
+    // We need to refresh the images from the server
+    imageStore.refreshItemImages(item.id);
+  }
+
   emit('cancel');
+  isModalVisible.value = false; // Close the modal when cancelling
 };
 </script>
+
 <style scoped>
 .modal-container {
-width: 40%;
-position: fixed;
-top: 50%;
-left: 50%;
-transform: translate(-50%, -50%);
-background-color: white;
-padding: 20px;
-border: none;
-box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-border-radius: 10px;
-z-index: 1001;
+  width: 40%;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background-color: white;
+  padding: 20px;
+  border: none;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  border-radius: 10px;
+  z-index: 1001;
+  max-height: 90vh;
+  overflow-y: auto;
 }
+
 .modal-backdrop {
-position: fixed;
-top: 0;
-left: 0;
-width: 100%;
-height: 100%;
-background-color: rgba(0, 0, 0, 0.5);
-z-index: 1000;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
 }
+
 .modal-content {
-display: flex;
-color: black;
-flex-direction: column;
-margin-right: 40px;
+  display: flex;
+  color: black;
+  flex-direction: column;
+  margin-right: 40px;
 }
+
 .description-input {
-width: 100%;
-padding: 8px;
-border: 1px solid #ccc;
-border-radius: 4px;
-margin-bottom: 15px;
-resize: vertical;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  margin-bottom: 15px;
+  resize: vertical;
 }
+
 .char-count {
-text-align: right;
-color: #666;
-font-size: 0.8rem;
-margin-top: -10px;
-margin-bottom: 15px;
+  text-align: right;
+  color: #666;
+  font-size: 0.8rem;
+  margin-top: -10px;
+  margin-bottom: 15px;
 }
+
 .category-select {
-width: 100%;
-padding: 8px;
-border: 1px solid #ccc;
-border-radius: 4px;
-margin-bottom: 15px;
-background-color: white;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  margin-bottom: 15px;
+  background-color: white;
 }
+
 footer {
-display: flex;
-justify-content: flex-end;
-gap: 10px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
 }
+
 h2, h3 {
-margin-top: 0;
+  margin-top: 0;
 }
+
 h3 {
-text-align: center;
-margin-bottom: 8px;
-font-weight: normal;
+  text-align: center;
+  margin-bottom: 8px;
+  font-weight: normal;
 }
+
 h2 {
-font-weight: 400;
+  font-weight: 400;
 }
+
 .edit-item-container {
-border: none;
-border-radius: 4px;
-padding: 1px;
-margin-bottom: 3px;
+  border: none;
+  border-radius: 4px;
+  padding: 1px;
+  margin-bottom: 3px;
 }
+
 button[type="submit"] {
-background-color: #0056b3;
-color: white;
-border: none;
-padding: 10px 20px;
-border-radius: 5px;
-cursor: pointer;
+  background-color: #0056b3;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 5px;
+  cursor: pointer;
 }
+
 button[type="submit"]:hover {
-background-color: #003d82;
+  background-color: #003d82;
 }
+
 button[type="submit"]:disabled {
-background-color: #cccccc;
-cursor: not-allowed;
+  background-color: #cccccc;
+  cursor: not-allowed;
 }
+
 .cancel {
-background-color: #f0f0f0;
-color: #000;
-border: none;
-padding: 10px 20px;
-border-radius: 5px;
-cursor: pointer;
+  background-color: #f0f0f0;
+  color: #000;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 5px;
+  cursor: pointer;
 }
+
 .cancel:hover {
-background-color: #e0e0e0;
+  background-color: #e0e0e0;
 }
+
 .error-message {
-color: #171616;
-margin-bottom: 12px;
-font-size: 0.9em;
+  color: #171616;
+  margin-bottom: 12px;
+  font-size: 0.9em;
 }
+
+/* Image Gallery Styles */
+.images-section {
+  margin: 20px 0;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  padding: 15px;
+  background-color: #f9f9f9;
+}
+
+.image-gallery {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 15px;
+  margin-bottom: 20px;
+  width: 100%;
+}
+
+.image-container {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  height: 100px;
+  background-color: white;
+  border: 2px solid transparent;
+}
+
+.image-container.primary-image {
+  border-color: #2b6cb0;
+}
+
+.item-thumbnail {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.image-actions {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: flex;
+  gap: 5px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.image-container:hover .image-actions {
+  opacity: 1;
+}
+
+.image-actions button {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.primary-btn {
+  background-color: #f59e0b;
+  color: white;
+}
+
+.primary-btn:disabled {
+  background-color: #fcd34d;
+  cursor: default;
+}
+
+.delete-btn {
+  background-color: #ef4444;
+  color: white;
+}
+
+.primary-badge {
+  position: absolute;
+  bottom: 5px;
+  left: 5px;
+  background-color: #2b6cb0;
+  color: white;
+  font-size: 10px;
+  padding: 2px 5px;
+  border-radius: 3px;
+}
+
+.upload-section {
+  margin-top: 15px;
+  text-align: center;
+}
+
+.upload-btn {
+  background-color: #2b6cb0;
+  color: white;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.upload-info {
+  font-size: 12px;
+  color: #666;
+  margin-top: 5px;
+}
+
+.loading-images {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px;
+}
+
+.spinner {
+  border: 3px solid rgba(0,0,0,0.1);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border-top-color: #2b6cb0;
+  animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.no-images {
+  text-align: center;
+  padding: 20px;
+  color: #666;
+}
+
+@media (max-width: 1200px) {
+  .image-gallery {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
 @media (max-width: 768px) {
-.modal-container {
-width: 80%;
+  .modal-container {
+    width: 90%;
+  }
+
+  .image-gallery {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
+
+@media (max-width: 480px) {
+  .image-gallery {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 </style>

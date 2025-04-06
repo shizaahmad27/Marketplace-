@@ -1,6 +1,5 @@
 package no.ntnu.aganBackend.service;
 
-
 import java.io.IOException;
 import java.util.List;
 import no.ntnu.aganBackend.model.Image;
@@ -19,10 +18,11 @@ import org.springframework.web.multipart.MultipartFile;
  */
 @Service
 public class ImageService {
-  private static final Logger logger = LoggerFactory.getLogger(ItemService.class);
+  private static final Logger logger = LoggerFactory.getLogger(ImageService.class);
 
   @Autowired
   private ImageRepository imageRepository;
+
   @Autowired
   private ItemRepository itemRepository;
 
@@ -54,15 +54,40 @@ public class ImageService {
   }
 
   /**
+   * Gets the primary image for an item
+   *
+   * @param itemId the item id
+   * @return the primary image, or first available image if no primary is set
+   */
+  public Image getPrimaryImageForItem(Long itemId) {
+    logger.info("Fetching primary image for item ID: " + itemId);
+    return imageRepository.findPrimaryImageByItemId(itemId);
+  }
+
+  /**
+   * Set an image as the primary one for an item
+   *
+   * @param imageId the image id to set as primary
+   * @param itemId the item id the image belongs to
+   * @return true if successful, false otherwise
+   */
+  public boolean setImageAsPrimary(Long imageId, Long itemId) {
+    logger.info("Setting image " + imageId + " as primary for item " + itemId);
+    return imageRepository.setImageAsPrimary(imageId, itemId);
+  }
+
+  /**
    * Save image boolean.
    *
    * @param file the item image
-   * @return the boolean
+   * @param itemId the item id
+   * @param isPrimary whether this should be the primary image
+   * @return the saved image or null if saving failed
    */
-  public Image saveImage(MultipartFile file, Long itemId) throws IOException {
+  public Image saveImage(MultipartFile file, Long itemId, boolean isPrimary) throws IOException {
     Image image = new Image();
     logger.info("Saving image...");
-    // Ikke større en 10MB
+    // Not larger than 10MB
     if (file.getSize() > 10 * 1024 * 1024) {
       logger.error("File size too large");
       return null;
@@ -74,9 +99,14 @@ public class ImageService {
       image.setFileType(file.getContentType());
       image.setSize(file.getSize());
       image.setData(file.getBytes());
+      image.setPrimary(isPrimary);
 
-      image.setId(imageRepository.save(image));
-      return image;
+      Long imageId = imageRepository.save(image);
+      if (imageId != null) {
+        image.setId(imageId);
+        return image;
+      }
+      return null;
     } catch (Exception e) {
       logger.error("Error saving image", e);
       return null;
@@ -84,9 +114,24 @@ public class ImageService {
   }
 
   /**
+   * Save image without specifying primary status (defaults to false)
+   *
+   * @param file the item image
+   * @param itemId the item id
+   * @return the saved image or null if saving failed
+   */
+  public Image saveImage(MultipartFile file, Long itemId) throws IOException {
+    // If this is the first image for the item, make it primary by default
+    List<Image> existingImages = getAllImagesByItemId(itemId);
+    boolean shouldBePrimary = existingImages.isEmpty();
+
+    return saveImage(file, itemId, shouldBePrimary);
+  }
+
+  /**
    * Save profile image boolean.
    *
-   * @param file   the image
+   * @param image   the image
    * @param userId the user id
    * @return the boolean
    */
@@ -110,7 +155,7 @@ public class ImageService {
 
   public Image findImageById(Long imageId) {
     logger.info("Finding image with ID: " + imageId);
-    return profileImageRepository.findById(imageId);
+    return imageRepository.findById(imageId);
   }
 
   /**
@@ -120,10 +165,16 @@ public class ImageService {
    * @return the boolean
    */
   public Boolean saveImages(List<MultipartFile> itemImages, Long itemId) {
-    logger.info("Saving images");
+    logger.info("Saving multiple images");
     try {
-      for (MultipartFile itemImage : itemImages) {
-        if (saveImage(itemImage, itemId) != null) {
+      boolean isFirstImage = getAllImagesByItemId(itemId).isEmpty();
+
+      for (int i = 0; i < itemImages.size(); i++) {
+        MultipartFile itemImage = itemImages.get(i);
+        // Make the first image in the list primary if there are no existing images
+        boolean isPrimary = isFirstImage && i == 0;
+
+        if (saveImage(itemImage, itemId, isPrimary) == null) {
           return false;
         }
       }
