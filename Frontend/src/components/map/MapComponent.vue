@@ -4,8 +4,7 @@ import L from 'leaflet'
 import { useItemStore } from '@/stores/itemStore'
 import { useImageStore } from '@/stores/imageStore'
 import { useFilterStore } from '@/stores/filterStore'
-import { itemService } from '@/services/item/itemService'
-import { Item, Location } from '@/types/item'
+import { Item } from '@/types/types'
 
 const itemStore = useItemStore()
 const imageStore = useImageStore()
