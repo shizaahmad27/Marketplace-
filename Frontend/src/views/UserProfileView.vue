@@ -141,7 +141,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useImageStore } from '@/stores/imageStore'
 import { useFilterStore } from '@/stores/filterStore'
 import ItemList from '@/components/ItemList.vue'
-import { ApiResponse, Bookmark } from '@/types/types';
+import { ApiResponse, Item, Bookmark } from '@/types/types';
 
 
 const authStore = useAuthStore()
@@ -318,13 +318,13 @@ const handleSubmitfunc = async (formData: any) => {
   }
 };
 
-const formattedPostedItems = computed(() => {
+
+const formattedPostedItems = computed<Item[]>(() => {
   return userPostedItems.value.map(item => ({
-    id: item.id,
-    title: item.name,
-    price: item.price
+    ...item,
   }));
 });
+
 onMounted(async () => {
   window.scrollTo(0, 0);
   await authStore.checkAuth();
