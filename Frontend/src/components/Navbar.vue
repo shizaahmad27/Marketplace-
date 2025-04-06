@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router';
+import {useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import NotificationList from './NotificationList.vue';
 import LanguageSelector from './LanguageSelector.vue';
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { notificationService, type Notification } from '@/services/notificationService';
+import { notificationService } from '@/services/notificationService';
+import { CustomNotification } from "@/types/types";
 
 
 defineOptions({
@@ -12,11 +13,13 @@ defineOptions({
 });
 
 const router = useRouter();
+const route = useRoute();
 const { t } = useI18n();
 const isMenuOpen = ref(false);
 const isNotificationsVisible = ref(false);
 const showNotifications = ref(false);
-const notifications = ref<Notification[]>([]);
+const notifications = ref<CustomNotification[]>([]);
+
 
 const fetchNotifications = async () => {
   try {
@@ -35,6 +38,15 @@ const goToHomePage = () => {
   router.push({ name: 'home' });
   isMenuOpen.value = false;
 };
+
+const isHomeRoute = computed(() => route.name === 'home');
+
+const isNewItemRoute = computed(() => route.name === 'new-item');
+const isMessageRoute = computed(() => route.name === 'message');
+const isUserProfileRoute = computed(() => route.name === 'user-profile');
+const isLoginRoute = computed(() => route.name === 'login');
+
+
 
 const goToMessagePage = () => {
   router.push({ name: 'message' });
@@ -80,7 +92,7 @@ const toggleNotifications = () => {
     <div class="navbar-left">
       <button
         class="style-button"
-        :class="{ 'active': $route.name === 'home' }"
+        :class="{ 'active': isHomeRoute }"
         @click="goToHomePage"
       >
         <i class="fas fa-home"></i>
@@ -109,28 +121,28 @@ const toggleNotifications = () => {
       />
       <button
         class="style-button"
-        :class="{ 'active': $route.name === 'new-item' }"
+        :class="{ 'active': isNewItemRoute }"
         @click="goToNewItemPage">
         <i class="fas fa-plus"></i>
         <span class="button-text">{{ t('navbar.newPost') }}</span>
       </button>
       <button
         class="style-button"
-        :class="{ 'active': $route.name === 'message' }"
+        :class="{ 'active': isMessageRoute }"
         @click="goToMessagePage">
         <i class="fas fa-message"></i>
         <span class="button-text">{{ t('navbar.messages') }}</span>
       </button>
       <button
         class="style-button"
-        :class="{ 'active': $route.name === 'user-profile' }"
+        :class="{ 'active': isUserProfileRoute }"
         @click="goToUserProfilePage">
         <i class="fas fa-user"></i>
         <span class="button-text">{{ t('navbar.profile') }}</span>
       </button>
       <button
         class="style-button"
-        :class="{ 'active': $route.name === 'login' }"
+        :class="{ 'active': isLoginRoute }"
         @click="goToLoginPage">
         <i class="fas fa-sign-in-alt"></i>
         <span class="button-text">{{ t('navbar.login') }}</span>
@@ -206,27 +218,14 @@ const toggleNotifications = () => {
   align-items: center;
 }
 
-/* Language selector wrapper for consistent styling */
-.language-wrapper {
-  margin: 0 0.75rem;
-  display: flex;
-  align-items: center;
-}
 
-.navbar-language-selector {
-  height: 100%;
-  display: flex;
-  align-items: center;
-}
-
-.navbar-language-selector :deep(.language-selector) {
+.navbar-language-selector :deep() {
   height: 100%;
   display: flex;
   align-items: center;
 }
 
 .navbar-language-selector :deep(.language-selector select) {
-  padding: 0.75rem 1rem;
   font-size: 0.9rem;
   border: none;
   background-color: transparent;
@@ -238,7 +237,7 @@ const toggleNotifications = () => {
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath fill='%23333' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.5rem center;
-  padding-right: 2rem;
+  padding: 0.75rem 2rem 0.75rem 1rem;
 }
 
 .navbar-language-selector :deep(.language-selector select:hover) {
@@ -251,7 +250,7 @@ const toggleNotifications = () => {
 }
 
 /* Style the globe icon if needed */
-.navbar-language-selector :deep(.language-selector i.fas.fa-globe) {
+.navbar-language-selector :deep() {
   margin-right: 0.5rem;
   font-size: 1.25rem;
   color: #333;
@@ -314,26 +313,13 @@ const toggleNotifications = () => {
   font-size: 1.1rem;
 }
 
-.mobile-language-container {
-  padding: 1.25rem;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
-}
 
-.language-label {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-  font-size: 1.1rem;
-}
-
-.mobile-language-selector :deep(.language-selector) {
+.mobile-language-selector :deep() {
   width: 100%;
 }
 
 .mobile-language-selector :deep(.language-selector select) {
   width: 100%;
-  padding: 0.75rem;
   font-size: 1rem;
   border: 1px solid #ddd;
   border-radius: 4px;
@@ -343,7 +329,7 @@ const toggleNotifications = () => {
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath fill='%23333' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
-  padding-right: 2rem;
+  padding: 0.75rem 2rem 0.75rem 0.75rem;
 }
 
 /* Responsive styles */
