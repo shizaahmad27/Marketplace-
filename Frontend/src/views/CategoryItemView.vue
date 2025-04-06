@@ -6,7 +6,7 @@ import {useItemStore} from '@/stores/itemStore';
 import {useImageStore} from "@/stores/imageStore";
 import ItemList from '@/components/ItemList.vue';
 import FilterTable from '@/components/filtering/FilterTable.vue';
-import { useFilterStore } from '@/stores/filterStore';
+import {useFilterStore} from '@/stores/filterStore';
 import MapButton from '@/components/map/MapButton.vue';
 import SearchForm from '@/components/filtering/SearchForm.vue';
 
@@ -35,9 +35,9 @@ const fetchData = async () => {
     if (categorySlug.value && !categoryStore.getCategoryBySlug(categorySlug.value)) {
       error.value = "Category not found.";
     }
-  } catch (error) {
+  } catch (err: any) {
     error.value = "Failed to load content. Please try again later.";
-    console.error("Error loading category data:", error);
+    console.error("Error loading category data:", err);
   } finally {
     loading.value = false;
   }
@@ -52,24 +52,20 @@ watch(() => route.params.slug, (newSlug) => {
   }
 });
 
-const category = computed(() => {
-  return categoryStore.getCategoryBySlug(categorySlug.value);
-});
+const category = computed(() => categoryStore.getCategoryBySlug(categorySlug.value));
 
 const displayItems = computed(() => {
   if (!category.value) return [];
 
-  const categoryItems = itemStore.items
-    .filter(item => {
-      const categoryId = item.categoryId || (item.category && item.category.id);
-      return categoryId === category.value.id;
-    });
+  return itemStore.items.filter(item =>
+    item.category.id === category.value.id
+  );
 
-  return filterStore.filteredItems.map(item => ({
+ /* return filterStore.filteredItems.map(item => ({
       id: item.id,
       title: item.name,
       price: item.price
-    }));
+    }));*/
 });
 
 const goBackToAllCategories = () => {
