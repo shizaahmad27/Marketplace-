@@ -93,9 +93,11 @@ public class ItemRepository {
    * @return the boolean
    */
   public boolean deleteItemById(Long itemId) {
-    String sql = "DELETE FROM items WHERE id = ?";
-    int rowsAffected = template.update(sql, itemId);
-    return rowsAffected > 0;
+    String deleteItemSql = "DELETE FROM items WHERE id = ?";
+    String deleteImageSql = "DELETE FROM images WHERE item_id = ?";
+    int rowsAffected = template.update(deleteItemSql, itemId);
+    int rowsAffectedImages = template.update(deleteImageSql, itemId);
+    return rowsAffected + rowsAffectedImages > 0;
   }
 
   /**
