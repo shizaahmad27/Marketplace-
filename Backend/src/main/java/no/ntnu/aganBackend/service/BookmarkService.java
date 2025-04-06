@@ -1,9 +1,18 @@
 package no.ntnu.aganBackend.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 import no.ntnu.aganBackend.model.Bookmark;
 import no.ntnu.aganBackend.model.Item;
+import no.ntnu.aganBackend.model.Notification;
 import no.ntnu.aganBackend.model.User;
 import no.ntnu.aganBackend.persistence.repository.BookmarkRepository;
+import no.ntnu.aganBackend.persistence.repository.ItemRepository;
+import no.ntnu.aganBackend.persistence.repository.NotificationRepository;
+import no.ntnu.aganBackend.persistence.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +30,14 @@ public class BookmarkService {
 
   @Autowired
   private BookmarkRepository bookmarkRepository;
+  @Autowired
+  private ItemRepository itemRepository;
+  @Autowired
+  private UserRepository userRepository;
+  @Autowired
+  private NotificationRepository notificationRepository;
+  @Autowired
+  private ObjectMapper objectMapper;
 
   /**
    * Creates a new bookmark for a user and item
@@ -29,19 +46,39 @@ public class BookmarkService {
    * @param itemId the ID of the item
    * @return the created bookmark's ID
    */
-  public Long createBookmark(Long userId, Long itemId) {
+  public Long createBookmark(Long userId, Long itemId) throws JsonProcessingException {
     LOGGER.info("Creating bookmark for user ID {} and item ID {}", userId, itemId);
 
     Bookmark bookmark = new Bookmark();
     User user = new User();
     user.setId(userId);
-    Item item = new Item();
-    item.setId(itemId);
+    Item item = itemRepository.getItemById(itemId);
 
     bookmark.setUser(user);
     bookmark.setItem(item);
 
-    return bookmarkRepository.addBookmark(bookmark);
+    LOGGER.info("Buying item with ID: {}", itemId);
+    try {
+      Notification notification = new Notification();
+      notification.setType("bookmark");
+      notification.setTime(LocalDateTime.now());
+      notification.setClickable(true);
+      notification.setUnread(true);
+      notification.setUser(userRepository.findUserById(item.getSeller().getId()));
+
+      // Create notification data
+      Map<String, Object> notificationData = new HashMap<>();
+
+      notificationData.put("name", item.getName());
+      notificationData.put("itemId", item.getId());
+      notification.setData(objectMapper.writeValueAsString(notificationData));
+
+      // Save notification
+      notificationRepository.save(notification);
+      return bookmarkRepository.addBookmark(bookmark);
+    } catch (Exception e) {
+      throw new RuntimeException(e);
+    }
   }
 
   /**

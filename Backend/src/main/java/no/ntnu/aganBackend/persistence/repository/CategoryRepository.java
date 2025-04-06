@@ -32,7 +32,7 @@ public class CategoryRepository {
 
       System.out.println("Category data: " + result.getFirst());
 
-      logger.info("Category with id {} is retrieved!", id);
+//      logger.info("Category with id {} is retrieved!", id);
       return new Category(id,
               result.getFirst().get("name").toString(),
               result.getFirst().get("description").toString());
@@ -54,10 +54,10 @@ public class CategoryRepository {
                 row.get("description").toString()
         ));
       }
-      logger.info("All categories are retrieved!");
+//      logger.info("All categories are retrieved!");
       return categories;
     } catch (Exception e) {
-      logger.error("Could not retrieve categories", e);
+//      logger.error("Could not retrieve categories", e);
       return null;
     }
   }

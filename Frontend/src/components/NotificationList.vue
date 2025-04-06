@@ -1,96 +1,128 @@
 <!-- src/components/NotificationList.vue -->
 <script setup lang="ts">
-import { ref, defineEmits, onMounted } from 'vue';
-import { useRouter } from 'vue-router';
-import { useI18n } from 'vue-i18n';
-import { notificationService, type Notification } from '@/services/notificationService';
+import { defineEmits, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { type Notification, notificationService } from '@/services/notificationService'
 
-const emit = defineEmits(['close']);
-const router = useRouter();
-const { t } = useI18n();
+const emit = defineEmits(['close'])
+const router = useRouter()
+const { t } = useI18n()
 
-const notifications = ref<Notification[]>([]);
+const notifications = ref<Notification[]>([])
 
 onMounted(async () => {
-  await fetchNotifications();
-});
+  await fetchNotifications()
+})
 
 const fetchNotifications = async () => {
   try {
-    notifications.value = await notificationService.getNotifications();
+    notifications.value = await notificationService.getNotifications()
+    console.log('Fetched notifications:', notifications.value)
   } catch (error) {
-    console.error('Error fetching notifications:', error);
+    console.error('Error fetching notifications:', error)
   }
-};
+}
 
 const getIconClass = (notification: Notification) => {
   switch (notification.type) {
-    case 'message': return 'fas fa-envelope';
-    case 'bookmark': return 'fas fa-bookmark';
-    case 'reserve': return 'fas fa-calendar-check';
-    default: return 'fas fa-bell';
-  }
-};
-
-const getNotificationMessage = (notification: Notification) => {
-  switch (notification.type) {
     case 'message':
-      return t('notifications.newMessage', { name: notification.data?.name });
+      return 'fas fa-envelope'
     case 'bookmark':
-      return t('notifications.newBookmark', { item: notification.data?.itemName });
-    case 'reserve':
-      return t('notifications.newReservation', { item: notification.data?.itemName });
+      return 'fas fa-bookmark'
+    case 'reserved':
+      return 'fas fa-calendar-check'
     default:
-      return t('notifications.newNotification');
+      return 'fas fa-bell'
   }
-};
+}
 
 const formatTime = (timestamp: string) => {
-  const date = new Date(timestamp);
-  const now = new Date();
-  const diff = now.getTime() - date.getTime();
+  const date = new Date(timestamp)
+  const now = new Date()
+  const diff = now.getTime() - date.getTime()
 
   // If less than 24 hours, show relative time
   if (diff < 86400000) {
-    const hours = Math.floor(diff / 3600000);
+    const hours = Math.floor(diff / 3600000)
     if (hours < 1) {
-      const minutes = Math.floor(diff / 60000);
-      return minutes <= 0 ? t('time.justNow') : t('time.minutesAgo', { minutes });
+      const minutes = Math.floor(diff / 60000)
+      return minutes <= 0 ? t('time.justNow') : t('time.minutesAgo', { minutes })
     }
-    return t('time.hoursAgo', { hours });
+    return t('time.hoursAgo', { hours })
   }
 
   // Otherwise show the date
-  return date.toLocaleDateString();
-};
+  return date.toLocaleDateString()
+}
 
+// In NotificationList.vue, add this computed property or method
+const parseNotificationData = (notification :Notification) => {
+  if (!notification.data) return {}
+
+  // If data is already an object, return it
+  if (typeof notification.data === 'object') return notification.data
+
+  // If data is a string, parse it
+  try {
+    return JSON.parse(notification.data)
+  } catch (e) {
+    console.error('Error parsing notification data:', e)
+    return {}
+  }
+}
+
+// Then modify your handleNotificationClick method to use it:
 const handleNotificationClick = async (notification: Notification) => {
-  if (!notification.clickable) return;
+  if (!notification.clickable) return
 
   try {
-    // Mark as read
-    await notificationService.markAsRead(notification.id);
-    notification.unread = false;
+    await notificationService.markAsRead(notification.id)
+    notification.unread = false
 
-    // Navigate based on notification type
+    const parsedData = parseNotificationData(notification)
+
     if (notification.type === 'message') {
       router.push({
         path: '/message',
-        query: { userId: notification.data?.userId?.toString() }
-      });
-    } else if (notification.type === 'bookmark' || notification.type === 'reserve') {
+        query: { userId: parsedData.userId?.toString() },
+      })
+    } else if (
+      notification.type === 'sold' ||
+      notification.type === 'reserved' ||
+      notification.type === 'bookmark'
+    ) {
+      console.log('Navigating to sold item:', parsedData.itemId)
       router.push({
-        path: `/item/${notification.data?.itemId}`
-      });
+        path: `/item/${parsedData.itemId}`,
+      })
     }
 
-    emit('close');
+    emit('close')
   } catch (error) {
-    console.error('Error handling notification click:', error);
+    console.error('Error handling notification click:', error)
   }
-};
-</script>
+}
 
+// Also update getNotificationMessage to use the parsed data
+const getNotificationMessage = (notification: Notification) => {
+  const parsedData = parseNotificationData(notification)
+  console.log('Notification data:', parsedData.itemId)
+
+  switch (notification.type) {
+    case 'message':
+      return t('notifications.newMessage', { name: parsedData.name })
+    case 'sold':
+      return t('notifications.itemSold', { item: parsedData.name })
+    case 'reserved':
+      return t('notifications.itemReserved', { item: parsedData.name })
+    case 'bookmark':
+      return t('notifications.itemBookmarked', { item: parsedData.name })
+    default:
+      return t('notifications.newNotification')
+  }
+}
+</script>
 
 <template>
   <div class="notification-list-container">
@@ -125,7 +157,6 @@ const handleNotificationClick = async (notification: Notification) => {
     </div>
   </div>
 </template>
-
 
 <style scoped>
 .notification-list-container {

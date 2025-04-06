@@ -19,18 +19,18 @@ public class CategoryController {
 
   @Autowired
   private CategoryService categoryService;
-  private static final Logger LOGGER = LoggerFactory.getLogger(BookmarkController.class);
+//  private static final Logger LOGGER = LoggerFactory.getLogger(BookmarkController.class);
 
 
   @Operation(summary = "Get all categories in the database", description = "Gets a list of all available categories")
   @GetMapping("/all")
   public ResponseEntity<Map<String, Object>> getAllCategories() {
     try {
-      LOGGER.info("Getting all categories");
+//      LOGGER.info("Getting all categories");
       return ResponseEntity.ok(Map.of("message", "Categories retrieved successfully",
           "categories", categoryService.getAllCategories()));
     } catch (Exception e) {
-      LOGGER.error("An error occurred while getting all categories", e);
+//      LOGGER.error("An error occurred while getting all categories", e);
       return ResponseEntity.badRequest().body(Map.of("message", "Failed to retrieve categories"));
     }
   }

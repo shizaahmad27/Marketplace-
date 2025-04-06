@@ -117,7 +117,7 @@ public class UserRepository {
   public User findUserById(Long id) {
     String sql = "SELECT * FROM users WHERE id = ?; ";
     try {
-      logger.info("User with id {} is being retrieved!", id);
+//      logger.info("User with id {} is being retrieved!", id);
       return template.queryForObject(sql, new Object[]{id}, userRowMapper);
     } catch (Exception e) {
       logger.error("Could not find user with id: {}", id);
