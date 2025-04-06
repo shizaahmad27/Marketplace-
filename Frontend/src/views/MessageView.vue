@@ -212,6 +212,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useI18n } from 'vue-i18n'
 import messageService from '@/services/message/messageService'
+import {itemService} from '@/services/item/itemService'
 import type { Conversation, Item, Message } from '@/types/types'
 import { notificationService } from '@/services/notificationService'
 
@@ -274,7 +275,7 @@ const getItemStatusText = (item: Item) => {
 // View item details
 const viewItemDetails = () => {
   if (item.value?.id) {
-    router.push(`/items/${item.value.id}`)
+    router.push(`/item/${item.value.id}`)
   }
 }
 
@@ -301,24 +302,33 @@ onMounted(() => {
 
 // Function to select a conversation
 const selectConversation = (conversation: Conversation) => {
-  selectedConversation.value = conversation
-  markConversationAsRead(conversation)
-  setTimeout(scrollToBottom, 100)
+  console.log("Selecting conversation:", conversation);
+  selectedConversation.value = conversation;
+  markConversationAsRead(conversation);
+  setTimeout(scrollToBottom, 100);
 
   // Try to fetch the associated item if we have an itemId
   if (conversation.itemId) {
-    fetchItemDetails(conversation.itemId)
+    console.log("Found itemId in conversation, fetching item details:", conversation.itemId);
+    fetchItemDetails(conversation.itemId);
   } else {
-    item.value = null
+    console.log("No itemId found in conversation:", conversation);
+    item.value = null;
   }
 }
 
 // Fetch item details
 const fetchItemDetails = async (itemId: number) => {
+  console.log("Fetching item details for ID:", itemId);
   try {
-    item.value = await messageService.getItemById(itemId)
+    const fetchedItem = await itemService.getItemById(itemId);
+    console.log("Successfully fetched item:", fetchedItem);
 
-    // Add default location and category if needed for display
+    item.value = fetchedItem;
+
+    // Log the item.value to ensure it's set correctly
+    console.log("item.value after setting:", item.value);
+
     if (item.value && !item.value.location) {
       item.value.location = {
         id: 0,
@@ -396,7 +406,7 @@ const initializeSellerConversation = async () => {
       // Fetch item details
       if (itemId) {
         try {
-          item.value = await messageService.getItemById(itemId)
+          item.value = await itemService.getItemById(itemId)
 
           if (item.value?.name) {
             newMessage.value = `Hei! Jeg er interessert i "${item.value.name}". Er den fortsatt tilgjengelig?`
@@ -551,6 +561,7 @@ const fetchConversations = async () => {
         ...message,
         // Explicitly mark if the current user is the sender
         isSentByMe: message.senderId === currentUserId.value,
+
       }));
 
       // Find the last message
@@ -558,7 +569,6 @@ const fetchConversations = async () => {
         ? processedMessages[processedMessages.length - 1]
         : undefined;
 
-      console.log("itemId", conversation)
       // Return a properly structured conversation object
       return {
         ...conversation,
@@ -604,12 +614,14 @@ const sendMessage = async () => {
 
   // Determine the receiver ID - either from URL or selected conversation
   let receiverId
-  console.log(route.query)
+  let itemId = selectedConversation.value?.itemId
 
   if (route.query.userId) {
     // New conversation started from item page
     receiverId = Number(route.query.userId)
-    console.log('Receiver ID from URL:', receiverId)
+    if (route.query.itemId) {
+      itemId = Number(route.query.itemId)
+    }
   } else if (selectedConversation.value) {
     // Existing conversation
     receiverId = selectedConversation.value.userId
@@ -621,7 +633,7 @@ const sendMessage = async () => {
 
   // Apply the ID fix for user 1
   const adjustedReceiverId = receiverId === 1 ? 2 : receiverId
-  console.log(`Determined receiverId: ${adjustedReceiverId}`)
+  console.log(`Determined receiverId: ${adjustedReceiverId}, itemId: ${itemId}`)
 
   // Get message content and clear input
   const messageContent = newMessage.value.trim()
@@ -639,6 +651,7 @@ const sendMessage = async () => {
       timestamp: new Date().toISOString(),
       read: false,
       isSentByMe: true,
+      itemId: itemId // Add itemId to the temporary message
     }
 
     // Create or update conversation
@@ -650,6 +663,7 @@ const sendMessage = async () => {
         messages: [tempMessage],
         unreadCount: 0,
         lastMessage: tempMessage,
+        itemId: itemId // Add itemId to the new conversation
       }
 
       // Add to conversations list
@@ -680,8 +694,8 @@ const sendMessage = async () => {
     setTimeout(scrollToBottom, 50)
 
     // Send actual message via API
-    console.log(`Sending message to ${adjustedReceiverId}: "${messageContent}"`)
-    const sentMessage = await messageService.sendMessage(adjustedReceiverId, messageContent)
+    console.log(`Sending message to ${adjustedReceiverId}: "${messageContent}", itemId: ${itemId}`)
+    const sentMessage = await messageService.sendMessage(adjustedReceiverId, messageContent, itemId)
     console.log('Message sent successfully:', sentMessage)
 
     // Send notification to the recipient
@@ -700,7 +714,6 @@ const sendMessage = async () => {
     error.value = 'Failed to send message. Please try again.'
   }
 }
-
 const markConversationAsRead = async (conversation: Conversation) => {
   // Filter messages that are not sent by the current user and are not marked as read
   const unreadMessages = conversation.messages.filter((msg) => !msg.isSentByMe && !msg.read)

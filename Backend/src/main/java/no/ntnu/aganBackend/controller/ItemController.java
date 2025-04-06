@@ -210,4 +210,14 @@ public class ItemController {
     List<Item> items = itemService.searchItemsByName(query);
     return ResponseEntity.ok(items);
   }
+
+  // In your ItemController.java
+  @GetMapping("/{id}")
+  public ResponseEntity<Item> getItemById(@PathVariable Long id) {
+    Item item = itemService.getItemById(id);
+    if (item == null) {
+      return ResponseEntity.notFound().build();
+    }
+    return ResponseEntity.ok(item);
+  }
 }

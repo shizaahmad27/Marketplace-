@@ -130,6 +130,7 @@ export interface Message {
   timestamp: string;
   read: boolean;
   isSentByMe?: boolean;
+  itemId?: number;
 }
 
 export interface Conversation {
