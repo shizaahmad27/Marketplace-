@@ -139,6 +139,8 @@ export interface Conversation {
   unreadCount: number;
   lastMessage?: Message;
   isRemoteUser?: boolean;
+  itemId?: number;
+
 }
 
 export interface CustomNotification {

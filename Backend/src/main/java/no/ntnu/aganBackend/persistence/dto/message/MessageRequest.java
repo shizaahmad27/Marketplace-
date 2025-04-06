@@ -9,6 +9,7 @@ package no.ntnu.aganBackend.persistence.dto.message;
 public class MessageRequest {
     private Long receiverId;  // Changed from recipientId
     private String message;
+    private Long itemId;
 
     // Getters and setters
     public Long getReceiverId() {
@@ -25,5 +26,13 @@ public class MessageRequest {
 
     public void setMessage(String message) {
         this.message = message;
+    }
+
+    public Long getItemId() {
+        return itemId;
+    }
+
+    public void setItemId(Long itemId) {
+        this.itemId = itemId;
     }
 }

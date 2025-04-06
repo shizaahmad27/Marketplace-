@@ -16,6 +16,8 @@ public class MessageDTO {
     private String content;
     private String timestamp;
     private boolean read;
+    private Long itemId;
+
 
     // Getters and setters
     public Long getId() {
@@ -80,5 +82,13 @@ public class MessageDTO {
 
     public void setRead(boolean read) {
         this.read = read;
+    }
+
+    public Long getItemId() {
+        return itemId;
+    }
+
+    public void setItemId(Long itemId) {
+        this.itemId = itemId;
     }
 }

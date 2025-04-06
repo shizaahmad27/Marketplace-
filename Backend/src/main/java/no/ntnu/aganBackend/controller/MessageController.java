@@ -98,6 +98,8 @@ package no.ntnu.aganBackend.controller;
           message.setMessage(messageRequest.getMessage());
           message.setTimestamp(new Timestamp(System.currentTimeMillis()));
           message.setSeen(false);
+          message.setItemId(messageRequest.getItemId()); // Save the itemId
+
 
           boolean success = messageService.sendMessage(message);
 
@@ -112,6 +114,7 @@ package no.ntnu.aganBackend.controller;
               messageDTO.setContent(message.getMessage());
               messageDTO.setTimestamp(message.getTimestamp().toString());
               messageDTO.setRead(message.isSeen());
+              messageDTO.setItemId(message.getItemId());
 
               return ResponseEntity.status(HttpStatus.CREATED).body(messageDTO);
           } else {

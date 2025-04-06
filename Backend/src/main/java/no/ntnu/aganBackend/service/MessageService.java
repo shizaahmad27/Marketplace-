@@ -68,6 +68,7 @@ public class MessageService {
         dto.setContent(message.getMessage());
         dto.setTimestamp(message.getTimestamp().toString());
         dto.setRead(message.isSeen());
+        dto.setItemId(message.getItemId());
         return dto;
     }
 
@@ -133,7 +134,13 @@ public class MessageService {
 
             // Set last message
             if (!messages.isEmpty()) {
-                dto.setLastMessage(convertToDTO(messages.get(messages.size() - 1)));
+                Message lastMessage = messages.get(messages.size() - 1);
+                dto.setLastMessage(convertToDTO(lastMessage));
+
+                // Set the itemId for the conversation from the last message
+                // This assumes that all messages in a conversation are about the same item
+                // If not, you may need a more complex strategy to determine the main itemId
+                dto.setItemId(lastMessage.getItemId());
             }
 
             result.add(dto);
@@ -141,7 +148,6 @@ public class MessageService {
 
         return result;
     }
-
     /**
      * Gets messages between two users as DTOs
      */

@@ -14,6 +14,7 @@ public class ConversationDTO {
     private List<MessageDTO> messages;
     private int unreadCount;
     private MessageDTO lastMessage;
+    private Long itemId;
 
     // Getters and setters
     public Long getUserId() {
@@ -54,5 +55,13 @@ public class ConversationDTO {
 
     public void setLastMessage(MessageDTO lastMessage) {
         this.lastMessage = lastMessage;
+    }
+
+    public Long getItemId() {
+        return itemId;
+    }
+
+    public void setItemId(Long itemId) {
+        this.itemId = itemId;
     }
 }
