@@ -6,6 +6,13 @@ import { useImageStore } from '@/stores/imageStore'
 import { useFilterStore } from '@/stores/filterStore'
 import { Item } from '@/types/types'
 
+import 'leaflet'
+declare module 'leaflet' {
+  interface Layer {
+    _map?: Map;
+  }
+}
+
 const itemStore = useItemStore()
 const imageStore = useImageStore()
 const filterStore = useFilterStore()
@@ -93,10 +100,11 @@ const updateMarkers = (items: Item[]) => {
     const marker = L.marker([lat, lng])
 
     if (map.value) {
-      marker.addTo(map.value)
-        .bindPopup(popupContent, {
-          className: 'custom-popup'
-        })
+      const mapInstance: L.Map = map.value;
+      marker.addTo(mapInstance);
+      marker.bindPopup(popupContent, {
+        className: 'custom-popup'
+      });
     }
 
     markers.value.push(marker)
@@ -157,15 +165,18 @@ const updateMapForAddress = async (address: string, range: number) => {
       circle.value.remove()
     }
 
+    // Create the circle
     const circleObj = L.circle([lat, lng], {
       color: '#4264fb',
       fillColor: '#4264fb',
       fillOpacity: 0.2,
-      radius: range * 1000 // Convert km to meters
+      radius: range * 1000
     })
 
+    // Add circle to map with explicit Map type
     if (map.value) {
-      circleObj.addTo(map.value)
+      const mapInstance: L.Map = map.value;
+      circleObj.addTo(mapInstance);
       circle.value = circleObj
     }
 
