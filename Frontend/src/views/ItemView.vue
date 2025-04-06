@@ -105,6 +105,27 @@ const archiveItem = async () => {
   }
 }
 
+const unarchiveItem = async () => {
+  if (!item.value) return;
+
+  try {
+    // Call the itemStore method
+    await itemStore.unarchiveItem(item.value.id);
+
+    // Refresh item data after unarchiving
+    if (itemId.value) {
+      await itemStore.getItemById(itemId.value);
+    }
+
+    // Optional: You could add a toast notification here
+    // to inform the user of successful unarchiving
+
+  } catch (error) {
+    console.error('Error unarchiving item:', error);
+    // Optional: You could add error handling UI here
+  }
+};
+
 const editItem = () => {
   if (item.value) {
     // Store the original Item
@@ -249,8 +270,18 @@ onMounted(async () => {
               <button class="btn btn-edit" @click="editItem">
                 <i class="fas fa-edit"></i> Edit
               </button>
-              <button class="btn btn-archive" @click="archiveItem">
+              <button
+                v-if="isCurrentUserOwner && !item.archived"
+                class="action-button archive-btn"
+                @click="archiveItem">
                 <i class="fas fa-archive"></i> Archive
+              </button>
+
+              <button
+                v-if="isCurrentUserOwner && item.archived"
+                class="action-button unarchive-btn"
+                @click="unarchiveItem">
+                <i class="fas fa-box-open"></i> Unarchive
               </button>
               <button class="btn btn-delete" @click="deleteItem">
                 <i class="fas fa-trash"></i> Delete

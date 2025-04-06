@@ -3,6 +3,9 @@ import type {Item} from '@/types/types'
 import {itemService} from '@/services/item/itemService'
 import {bookmarkService} from '@/services/bookmark/bookmarkService'
 import { archivedItemService } from '@/services/item/archivedItemService'
+import {useRouter} from "vue-router";
+
+const router = useRouter()
 
 export const useItemStore = defineStore('items', {
   state: () => ({
@@ -200,7 +203,24 @@ async fetchUserBookmarks(): Promise<void> {
           };
         }
       }
+      await router.push({
+        name: 'AllUserPosts',
+        query: { tab: 'active' } // This could be used to activate the active tab
+      });
       return response;
+    },
+
+    // In itemStore.ts
+    async unreserveItem(itemId: number): Promise<string> {
+      try {
+        const response = await itemService.unreserveItem(itemId);
+        // Refresh items after unreserving
+        await this.fetchItems();
+        return response;
+      } catch (error) {
+        console.error('Error unreserving item:', error);
+        throw error;
+      }
     },
 
     async unarchiveItem(itemId: number): Promise<string> {
@@ -215,6 +235,10 @@ async fetchUserBookmarks(): Promise<void> {
           };
         }
       }
+      await router.push({
+        name: 'AllUserPosts',
+        query: { tab: 'active' } // This could be used to activate the active tab
+      });
       return response;
     },
   }

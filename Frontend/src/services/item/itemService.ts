@@ -54,6 +54,14 @@ class ItemService extends BaseService {
     return response;
   }
 
+ async unreserveItem(itemId: number): Promise<string> {
+   // Make sure to use the correct endpoint format
+   const response = await this.post(`${itemId}/cancelReservation`);
+
+   await this.getItems();
+   return response;
+ }
+
   calculateDistance(origin: Location, destination: Location): number {
     const parseCoordinate = (coordinate: string): number => {
       const value = parseFloat(coordinate.trim());

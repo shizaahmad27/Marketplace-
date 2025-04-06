@@ -244,9 +244,33 @@ const formattedReservedItems = computed(() => {
     ...item,
     imageUrl: item.imageUrl || '/placeholder-image.jpg',
     status: 'reserved',
+    actions: [
+      {
+        icon: 'fas fa-times-circle',
+        label: 'Unreserve',
+        class: 'unreserve-btn',
+        onClick: () => unreserveItem(item.id),
+      },
+    ],
   })) || [];
 });
 
+async function unreserveItem(itemId: number) {
+  try {
+    // Call the itemStore method to unreserve the item
+    await itemStore.unreserveItem(itemId);
+
+    // Refresh the lists
+    if (authStore.user?.id) {
+      // Refresh reserved items
+      filterStore.filterReservedItemsByBuyerId(authStore.user.id);
+      // Also refresh active items as the item should now appear there
+      filterStore.filterItemsBySellerId(authStore.user.id);
+    }
+  } catch (error) {
+    console.error('Error unreserving item:', error);
+  }
+}
 async function archiveItem(itemId: number) {
   try {
     await itemStore.archiveItem(itemId);
@@ -256,6 +280,10 @@ async function archiveItem(itemId: number) {
       // Switch to archived tab to show the user where their item went
       activeItemsTab.value = 'archived';
     }
+    await router.push({
+      name: 'AllUserPosts',
+      query: { tab: 'active' }
+    });
   } catch (error) {
     console.error('Error archiving item:', error);
   }
@@ -267,9 +295,12 @@ async function unarchiveItem(itemId: number) {
 
     if (authStore.user?.id) {
       filterStore.filterItemsBySellerId(authStore.user.id);
-      // Switch to active tab to show the user where their item went
       activeItemsTab.value = 'active';
     }
+    await router.push({
+      name: 'AllUserPosts',
+      query: { tab: 'active' } // This could be used to activate the active tab
+    });
   } catch (error) {
     console.error('Error unarchiving item:', error);
   }
