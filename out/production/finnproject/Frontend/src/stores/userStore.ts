@@ -2,6 +2,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import type { User } from '@/types/types';
+import { Role } from '@/types/types';
 import userService from '@/services/user/userService';
 
 export const useUserStore = defineStore('user', () => {
@@ -24,7 +25,6 @@ export const useUserStore = defineStore('user', () => {
     }
   }
 
-
   async function login(credentials: { email: string; password: string }) {
     try {
       console.log('Attempting login with:', credentials);
@@ -44,8 +44,6 @@ export const useUserStore = defineStore('user', () => {
       }
 
       console.log('Login successful. Token set:', response.token);
-      console.log('Login response user:', response.user);
-
     } catch (error: any) {
       errorMessage.value = error.message;
       console.error('Login error:', error);
@@ -90,6 +88,10 @@ export const useUserStore = defineStore('user', () => {
     localStorage.setItem('token', newToken);
   }
 
+  function isAdmin(): boolean {
+    return user.value?.role === Role.ADMIN;
+  }
+
   return {
     user,
     token,
@@ -100,5 +102,6 @@ export const useUserStore = defineStore('user', () => {
     logout,
     setUser,
     setToken,
+    isAdmin,
   };
 });

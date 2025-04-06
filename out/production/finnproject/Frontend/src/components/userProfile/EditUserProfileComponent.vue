@@ -1,3 +1,4 @@
+
 <template>
   <!-- Entire modal is conditionally rendered -->
   <div v-if="isModalVisible">
@@ -10,75 +11,74 @@
         <form @submit.prevent="submitForm">
           <div class="edit-profile-container">
             <header>
-              <h2>{{ t('editProfile') }}</h2>
+              <h2>{{ $t('editProfile') }}</h2>
             </header>
-            <h3>{{ t('firstname') }}</h3>
+            <h3>{{ $t('firstname') }}</h3>
             <InputComponent
               field-id="first-name-field"
-              :placeholder="t('firstname')"
+              :placeholder="$t('firstname')"
               v-model="profile.firstname"
               :isPassword="false"
               :isValid="isfirstnameValid"
               :validationRules="firstnameValidationRules"
             />
-            <h3>{{ t('lastname') }}</h3>
-
+            <h3>{{ $t('lastname') }}</h3>
             <InputComponent
               field-id="last-name-field"
-              :placeholder="t('lastname')"
+              :placeholder="$t('lastname')"
               v-model="profile.lastname"
               :isPassword="false"
               :isValid="islastnameValid"
               :validationRules="lastnameValidationRules"
             />
-            <h3>{{ t('username') }}</h3>
+            <h3>{{ $t('username') }}</h3>
             <InputComponent
               field-id="username-field"
-              :placeholder="t('username')"
+              :placeholder="$t('username')"
               v-model="profile.username"
               :isPassword="false"
               :isValid="isUsernameValid"
               :validationRules="usernameValidationRules"
             />
-            <h3>{{ t('currentPassword') }}</h3>
+            <h3>{{ $t('currentPassword') }}</h3>
             <InputComponent
               field-id="current-password-field"
               v-model="currentPassword"
-              :placeholder="t('currentPassword')"
+              :placeholder="$t('currentPassword')"
               :isPassword="true"
               :isValid="currentPasswordIsValid"
               :validationRules="oldPasswordValidationRules"
             />
             <div v-if="!currentPasswordIsValid && !currentPassword" class="error-message">
-              {{ t('currentPasswordRequired') }}
+              {{ $t('currentPasswordRequired') }}
             </div>
-            <h3>{{ t('newPassword') }}</h3>
+            <h3>{{ $t('newPassword') }}</h3>
             <InputComponent
               field-id="new-password-field"
               v-model="newPassword"
-              :placeholder="t('newPassword')"
+              :placeholder="$t('newPassword')"
               :isPassword="true"
               :isValid="newPasswordIsValid"
               :validationRules="passwordValidationRules"
             />
-            <h3>{{ t('confirmNewPassword') }}</h3>
+            <h3>{{ $t('confirmNewPassword') }}</h3>
             <InputComponent
               field-id="confirm-password-field"
               v-model="confirmPassword"
-              :placeholder="t('confirmNewPassword')"
+              :placeholder="$t('confirmNewPassword')"
               :isPassword="true"
               :isValid="confirmPasswordIsValid"
               :validationRules="confirmPasswordValidationRules"
             />
             <div v-if="newPassword && confirmPassword && !confirmPasswordIsValid" class="error-message">
-              {{ t('passwordsDoNotMatch') }}
+              {{ $t('passwordsDoNotMatch') }}
             </div>
             <div v-if="errorMessage" class="error-message">
               {{ errorMessage }}
             </div>
             <footer>
-              <button type="submit" :disabled="!canSubmit">{{ t('save') }}</button>
-              <button type="button" @click="cancelForm" class="cancel">{{ t('close') }}</button>
+              <button type="submit" :disabled="!canSubmit">{{ $t('save') }}</button>
+              <button type="button" @click="cancelForm" class="cancel">{{ $t('close') }}</button>
             </footer>
           </div>
         </form>
@@ -90,8 +90,6 @@
 <script setup lang="ts">
 import { ref, computed, defineEmits, defineProps, reactive } from 'vue';
 import InputComponent from "@/components/input/InputComponent.vue";
-import { useI18n } from 'vue-i18n';
-const { t } = useI18n();
 
 interface Props {
   errorMessage?: string;

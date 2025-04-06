@@ -18,9 +18,19 @@
       <div class="app-name">Your Profile</div>
       <nav>
         <div class="menu-icons">
+            <!-- Only show this button if user is an admin -->
+          <button
+              class="admin-button"
+              v-if="userStore.isAdmin()"
+              @click="goToAdminPage"
+          >
+            <span class="material-icons">admin_panel_settings</span> Admin
+          </button>
+
           <button class="edit-button" @click="showModalFunc">
             <span class="material-icons">edit</span> Edit Profile
           </button>
+
           <button class="logout-button" @click="logout">
             <span class="material-icons">exit_to_app</span> Log out
           </button>
@@ -44,96 +54,29 @@
     <!-- Main Content Section -->
     <main>
       <section class="user-content">
-        <!-- Main Content Area -->
-        <div class="content-section">
-          <!-- Listed Items Section -->
-          <div class="items-section">
-            <div class="section-header">
-              <h2>Your Listed Items</h2>
-              <button class="show-all-button" @click="goToAllUserPosts">
-                <span class="material-icons">visibility</span> Show All
-              </button>
-            </div>
-
-            <div class="items-grid">
-              <div class="scrollable-container">
-                <ItemList :items="limitedPostedItems" />
-              </div>
+        <!-- Posts Section -->
+        <div class="posts-section">
+          <h2>Your posts</h2>
+          <div class="posts-grid">
+            <div v-for="(post, index) in userPosts" :key="index" :class="['post', post.status]">
+              {{ post.label }}
             </div>
           </div>
-
-          <!-- Bookmarked Items Section -->
-          <div class="items-section">
-            <div class="section-header">
-              <h2>Bookmarked Items</h2>
-            </div>
-            <div class="items-grid">
-              <div v-if="bookmarkedItems.length === 0" class="no-items-message">
-                <span class="material-icons">bookmark_border</span>
-                <p>No bookmarked items available</p>
-              </div>
-              <div
-                v-for="(bookmark, index) in bookmarkedItems"
-                :key="`bookmark-${index}`"
-                class="item-card"
-                @click="bookmark.item && navigateToItem(bookmark.item.id)"
-              >
-                <div class="item-image">
-                  <img v-if="bookmark.item?.imageUrl" :src="bookmark.item?.imageUrl" :alt="bookmark.item.name" />
-                  <div v-else class="no-image">
-                    <span class="material-icons">image_not_supported</span>
-                  </div>
-                </div>
-                <div class="item-details">
-                  <h3>{{ bookmark.item?.name }}</h3>
-                  <p class="price">{{ bookmark.item?.price }}kr</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Bought Items Section -->
-          <div class="items-section">
-            <div class="section-header">
-              <h2>Bought Items</h2>
-            </div>
-            <div class="items-grid">
-              <div v-if="boughtItems.length === 0" class="no-items-message">
-                <span class="material-icons">shopping_bag</span>
-                <p>No purchased items yet</p>
-              </div>
-              <div class="scrollable-container">
-                <ItemList :items="limitedBoughtItems" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Reserved Items Section -->
-
-          <div class="items-section">
-            <div class="section-header">
-              <h2>Reserved Items</h2>
-            </div>
-            <div class="items-grid">
-              <div v-if="boughtItems.length === 0" class="no-items-message">
-                <span class="material-icons">shopping_bag</span>
-                <p>No purchased items yet</p>
-              </div>
-              <div class="scrollable-container">
-                <ItemList :items="limitedBoughtItems" />
-              </div>
+          <h2>Liked posts</h2>
+          <div class="posts-grid">
+            <div v-for="(post, index) in likedPosts" :key="index" :class="['post', post.status]">
+              {{ post.label }}
             </div>
           </div>
         </div>
 
-
         <!-- Profile Sidebar Section -->
         <aside class="profile-section">
-          <div class="profile-container">
+          <div>
             <div class="image-wrapper" @mouseover="hover = true" @mouseleave="hover = false">
               <img class="img" :src="getProfileImageSrc" alt="Profile" @click="triggerFileInput" />
               <div class="edit-overlay" v-show="hover && !isUploading" @click="triggerFileInput">
-                <span class="material-icons">edit</span>
+                Edit
               </div>
             </div>
             <input
@@ -144,28 +87,10 @@
               style="display: none"
               accept="image/png, image/jpeg, image/gif, image/jpg"
             />
-            <div v-if="isUploading" class="loading-indicator">
-              <span class="material-icons loading-icon">sync</span> Uploading...
-            </div>
-            <div class="profile-info">
-              <h2>{{ user.username }}</h2>
-              <p class="user-email">{{ user.email }}</p>
-              <p class="user-name">{{ user.firstname }} {{ user.lastname }}</p>
-            </div>
-            <div class="stats-container">
-              <div class="stat-item">
-                <span class="stat-count">{{ formattedPostedItems.length }}</span>
-                <span class="stat-label">Listed</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-count">{{ bookmarkedItems.length }}</span>
-                <span class="stat-label">Saved</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-count">{{ boughtItems.length }}</span>
-                <span class="stat-label">Bought</span>
-              </div>
-            </div>
+            <div v-if="isUploading" class="loading-indicator">Uploading...</div>
+            <h2>Username: {{ user.username }}</h2>
+            <p>Email: {{ user.email }}</p>
+            <p>User details: {{ user.firstname }} {{ user.lastname }}</p>
           </div>
         </aside>
       </section>
@@ -174,34 +99,44 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue'
+import { onMounted, ref, watch, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import userService from '@/services/user/userService'
-import {bookmarkService} from '@/services/bookmark/bookmarkService'
 import EditUserProfileComponent from '@/components/userProfile/EditUserProfileComponent.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useImageStore } from '@/stores/imageStore'
-import { useFilterStore } from '@/stores/filterStore'
-import ItemList from '@/components/ItemList.vue'
-import { ApiResponse, Item, Bookmark } from '@/types/types';
-
+import { useUserStore } from '@/stores/userStore'
 
 const authStore = useAuthStore()
 const router = useRouter()
-const bookmarkedItems = ref<Bookmark[]>([])
-const boughtItems = ref<Item[]>([])
+
 const imageStore = useImageStore()
+const userStore = useUserStore()
 const user = ref<any>({})
 const showModal = ref(false)
 const isUploading = ref(false)
 const errorMessage = ref('')
-
-
-const filterStore = useFilterStore()
-
+const userPosts = ref([
+  { label: '', status: '' },
+  { label: '', status: '' },
+  { label: 'SOLD', status: 'sold' },
+  { label: '', status: '' },
+])
+const likedPosts = ref([
+  { label: '', status: '' },
+  { label: '', status: '' },
+  { label: 'UNAVAILABLE', status: 'unavailable' },
+])
 const hover = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const defaultProfileImage = '/images/profilePage/profile-pic.jpg'
+
+const isMenuOpen = ref(false);
+const goToAdminPage = () => {
+  router.push({ name: 'admin' });
+  console.log('Admin button clicked, redirecting to admin page...')
+  isMenuOpen.value = false;
+};
 
 // Create a computed property to get the profile image source - focusing only on base64 data
 const getProfileImageSrc = computed(() => {
@@ -212,50 +147,6 @@ const getProfileImageSrc = computed(() => {
   // Return base64 image data
   return `data:${user.value.profileDataType};base64,${user.value.profileData}`
 })
-
-const fetchBookmarks = async () => {
-  try {
-    if (authStore.user === null) {
-      console.log("No user found in auth store");
-      return;
-    }
-    const response = await bookmarkService.getCurrentUserBookmarks(authStore.user.id);
-    console.log("Fetched bookmarks:", response);
-    bookmarkedItems.value = response;
-  } catch (error: any) {
-    console.error('Error fetching bookmarks', error);
-    errorMessage.value = error.message || 'Failed to fetch bookmarks';
-  }
-};
-
-
-const navigateToItem = (itemId: number) => {
-  router.push(`/item/${itemId}`);
-};
-
-const fetchBoughtItems = async () => {
-  try {
-    if (authStore.user && authStore.user.id) {
-      boughtItems.value = filterStore.itemsBought || [];
-      console.log("Bought items:", boughtItems.value);
-    }
-  } catch (error) {
-    console.error('Error fetching bought items:', error);
-  }
-};
-
-const limitedBoughtItems = computed(() => {
-  return boughtItems.value.slice(0, 3);
-});
-
-const limitedPostedItems = computed(() => {
-  return formattedPostedItems.value.slice(0, 3);
-});
-
-// Add this function to navigate to all posts view
-const goToAllUserPosts = () => {
-  router.push('/user/posts');
-};
 
 const logout = async () => {
   try {
@@ -277,6 +168,7 @@ const closeModal = () => {
   errorMessage.value = ''
 }
 
+// Fetch user profile data from the backend
 const fetchUserData = async () => {
   try {
     console.log('Fetching user data from backend...')
@@ -289,6 +181,25 @@ const fetchUserData = async () => {
   }
 }
 
+onMounted(async () => {
+  window.scrollTo(0, 0)
+  await authStore.checkAuth()
+
+  if (!authStore.token) {
+    console.log('No token available, redirecting to login')
+    router.push('/login')
+    return
+  }
+
+  if (authStore.user) {
+    user.value = authStore.user
+  } else {
+    await fetchUserData()
+  }
+
+  // Add this to load images
+  await imageStore.fetchImages()
+})
 
 // Trigger the file input for updating profile picture
 const triggerFileInput = () => {
@@ -297,7 +208,7 @@ const triggerFileInput = () => {
   }
 }
 
-
+// Function to update profile picture - simplified for base64 handling
 const updateProfilePicture = async (event: Event) => {
   const target = event.target as HTMLInputElement
   if (!target.files?.length) return
@@ -310,13 +221,10 @@ const updateProfilePicture = async (event: Event) => {
   isUploading.value = true
   try {
     // Submit the new profile picture
-    const apiResponse = await imageStore.updateProfilePicture(formData)
-
-    // Type the response explicitly
-    const response = apiResponse as unknown as ApiResponse
+    const response = await imageStore.updateProfilePicture(formData)
 
     // Expected response containing base64 data
-    if (response?.data?.profileData) {
+    if (response && response.data && response.data.profileData) {
       // Update local user data with new base64 image
       user.value = {
         ...user.value,
@@ -326,7 +234,7 @@ const updateProfilePicture = async (event: Event) => {
 
       // Also update auth store
       if (authStore.user) {
-        await authStore.updateUser({
+        authStore.updateUser({
           ...authStore.user,
           profileData: response.data.profileData,
           profileDataType: response.data.profileDataType || 'image/jpeg'
@@ -343,6 +251,7 @@ const updateProfilePicture = async (event: Event) => {
   }
 }
 
+// Update the handleSubmitfunc in UserProfileView.vue
 const handleSubmitfunc = async (formData: any) => {
   console.log('handleSubmitfunc triggered with:', formData)
   try {
@@ -360,7 +269,7 @@ const handleSubmitfunc = async (formData: any) => {
 
     // Update auth store user data
     if (authStore.user) {
-      await authStore.updateUser({
+      authStore.updateUser({
         ...authStore.user,
         firstname: formData.firstname,
         lastname: formData.lastname,
@@ -375,56 +284,7 @@ const handleSubmitfunc = async (formData: any) => {
     console.error('Error updating profile:', error)
     errorMessage.value = error.message || 'Failed to update profile'
   }
-};
-
-
-const formattedPostedItems = computed<Item[]>(() => {
-  return userPostedItems.value.filter(item =>
-    (!item.archived &&
-      item.status?.toLowerCase() !== 'sold')
-  ).map(item => ({
-    ...item
-  }));
-});
-
-onMounted(async () => {
-  window.scrollTo(0, 0);
-  await authStore.checkAuth();
-  console.log('Auth store token:', authStore.token);
-  if (!authStore.token) {
-    console.log("No token available, redirecting to login");
-    await router.push('/login');
-    return;
-  }
-  console.log('Auth store user:', authStore.user);
-  if (authStore.user) {
-    user.value = authStore.user;
-    console.log('User data from auth store:', user.value);
-    if (user.value.id) {
-      console.log('User ID for filtering:', user.value.id);
-      filterStore.filterItemsBySellerId(user.value.id);
-      await fetchBoughtItems();
-
-    }
-  } else {
-    await fetchUserData();
-    console.log('User data fetched:', user.value);
-    if (user.value?.id) {
-      console.log('Filtering items by seller ID:', user.value.id);
-      filterStore.filterItemsBySellerId(user.value.id)
-      await fetchBoughtItems();
-
-    }
-  }
-
-  await imageStore.fetchImages()
-  await fetchBookmarks();
-
-});
-
-const userPostedItems = computed(() => filterStore.itemsBySeller)
-
-
+}
 </script>
 
 <style scoped>
@@ -435,231 +295,135 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 }
 
 body {
-  font-family: 'Roboto', Arial, sans-serif;
-  background: #f9f9f9;
-  color: #333;
+  font-family: Arial, sans-serif;
+  background: #f4f4f4;
 }
 
 header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 15px 30px;
-  background: linear-gradient(to right, #2c3e50, #4a6572);
+  padding: 15px;
+  background: #888;
   color: white;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 }
 
 .app-name {
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
+  font-size: 20px;
 }
 
 .menu-icons {
   display: flex;
-  gap: 15px;
-}
-
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  border-bottom: 2px solid #eaeaea;
-  padding-bottom: 8px;
-}
-
-.section-header h2 {
-  font-size: 20px;
-  color: #2c3e50;
-  font-weight: 500;
-}
-
-.show-all-button {
-  display: flex;
-  align-items: center;
-  background-color: #3498db;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  padding: 6px 12px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: background-color 0.2s;
-}
-
-.show-all-button:hover {
-  background-color: #2980b9;
-}
-
-.show-all-button .material-icons {
-  margin-right: 5px;
-  font-size: 16px;
+  gap: 10px;
 }
 
 .user-content {
   display: flex;
-  max-width: 1200px;
-  margin: 0 auto;
+  justify-content: space-between;
   padding: 20px;
-  gap: 30px;
 }
 
-.content-section {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 30px;
+.posts-section {
+  width: 65%;
 }
 
-.items-section {
-  background: white;
-  border-radius: 8px;
-  padding: 20px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-}
-
-.items-grid {
+.posts-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
 }
 
-.item-card {
-  border-radius: 8px;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
-  background: white;
-}
-
-.item-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
-}
-
-.item-image {
-  height: 140px;
-  overflow: hidden;
-  background-color: #f5f5f5;
+.post {
+  height: 80px;
+  background: #ccc;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.item-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.no-image {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: #aaa;
-  font-size: 14px;
-}
-
-.no-image .material-icons {
-  font-size: 32px;
-  margin-bottom: 5px;
-}
-
-.item-details {
-  padding: 12px;
-}
-
-.item-details h3 {
-  font-size: 16px;
-  margin-bottom: 5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.price {
   font-weight: bold;
-  color: #2c3e50;
 }
 
-.purchase-date {
-  font-size: 12px;
-  color: #666;
-  margin-top: 5px;
-}
-
-.profile-section {
-  width: 300px;
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-}
-
-.profile-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 20px;
-}
-
-.edit-button, .logout-button {
-  display: flex;
-  align-items: center;
-  padding: 8px 16px;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: background-color 0.2s;
-}
-
-.edit-button {
-  background-color: #3498db;
+.sold,
+.unavailable {
+  background: #888;
   color: white;
 }
 
+.profile-section {
+  width: 30%;
+  background: white;
+  padding: 20px;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.profile-photo {
+  width: 100px;
+  height: 100px;
+  background: #ddd;
+  border-radius: 50%;
+  margin: 0 auto;
+}
+
+.edit-button {
+  margin-top: 10px;
+  padding: 8px 16px;
+  background-color: #0056b3;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
 .edit-button:hover {
-  background-color: #2980b9;
+  background-color: rgb(94, 150, 214);
 }
 
 .logout-button {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   background-color: #f5f5f5;
-  color: #333;
+  color: black;
+  border: none;
+  border-radius: 5px;
+  padding: 10px 20px;
+  font-size: 1.2rem;
+  cursor: pointer;
 }
 
 .logout-button:hover {
-  background-color: #e0e0e0;
+  background-color: rgba(131, 131, 131, 0.8);
+  transition: 0.3s;
 }
 
 .material-icons {
-  font-size: 18px;
-  margin-right: 5px;
+  font-size: 20px;
+  vertical-align: middle;
+  line-height: 1;
 }
 
 .image-wrapper {
   position: relative;
-  width: 150px;
-  height: 150px;
+  width: 200px;
+  height: 200px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: auto;
   border-radius: 50%;
   overflow: hidden;
-  margin-bottom: 20px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .image-wrapper img {
   width: 100%;
   height: 100%;
+  border-radius: 50%;
   object-fit: cover;
   transition: filter 0.3s;
 }
 
-.edit-overlay {
+.image-wrapper .edit-overlay {
   position: absolute;
   top: 0;
   left: 0;
@@ -672,90 +436,22 @@ header {
   background-color: rgba(0, 0, 0, 0.5);
   opacity: 0;
   transition: opacity 0.3s;
-  cursor: pointer;
-}
-
-.edit-overlay .material-icons {
-  font-size: 28px;
-  margin: 0;
+  font-size: 1.2rem;
+  border-radius: 50%;
 }
 
 .image-wrapper:hover .edit-overlay {
   opacity: 1;
 }
 
+.image-wrapper:hover img {
+  filter: brightness(50%);
+}
+
 .loading-indicator {
   margin-top: 10px;
-  color: #3498db;
+  color: #0056b3;
   font-weight: bold;
-  display: flex;
-  align-items: center;
-}
-
-.loading-icon {
-  animation: spin 1s infinite linear;
-  margin-right: 5px;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
-}
-
-.profile-info {
-  text-align: center;
-  margin-bottom: 20px;
-}
-
-.profile-info h2 {
-  font-size: 20px;
-  margin-bottom: 5px;
-}
-
-.user-email, .user-name {
-  color: #666;
-  margin-bottom: 5px;
-}
-
-.stats-container {
-  display: flex;
-  justify-content: space-around;
-  width: 100%;
-  padding: 15px 0;
-  border-top: 1px solid #eaeaea;
-}
-
-.stat-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.stat-count {
-  font-size: 18px;
-  font-weight: bold;
-  color: #2c3e50;
-}
-
-.stat-label {
-  font-size: 12px;
-  color: #666;
-}
-
-.no-items-message {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 30px;
-  color: #aaa;
-  background: #f9f9f9;
-  border-radius: 8px;
-}
-
-.no-items-message .material-icons {
-  font-size: 48px;
-  margin-bottom: 10px;
 }
 
 .modal-backdrop {
@@ -769,22 +465,5 @@ header {
   justify-content: center;
   align-items: center;
   z-index: 1000;
-  backdrop-filter: blur(3px);
-}
-
-@media (max-width: 900px) {
-  .user-content {
-    flex-direction: column;
-  }
-
-  .profile-section {
-    width: 100%;
-    order: -1;
-    margin-bottom: 20px;
-  }
-
-  .items-grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  }
 }
 </style>

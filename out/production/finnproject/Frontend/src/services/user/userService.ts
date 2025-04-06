@@ -1,8 +1,10 @@
+// src/services/user/userService.ts
 import BaseService from "../baseService";
 import type { User, AuthResponse } from "@/types/types";
 
 class UserService extends BaseService {
   constructor() {
+    // All endpoints will be prefixed with /api/auth by BaseService
     super('auth');
   }
 

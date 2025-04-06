@@ -56,6 +56,10 @@ public class Message {
     @Schema(description = "Whether the message has been read")
     private boolean seen = false;
 
+    @Column(name = "item_id")
+    private Long itemId;
+
+
     /**
      * Default constructor.
      */
@@ -127,5 +131,13 @@ public class Message {
 
     public void setSeen(boolean seen) {
         this.seen = seen;
+    }
+
+    public Long getItemId() {
+        return itemId;
+    }
+
+    public void setItemId(Long itemId) {
+        this.itemId = itemId;
     }
 }

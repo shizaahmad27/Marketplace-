@@ -1,15 +1,13 @@
 package no.ntnu.aganBackend.persistence.repository;
 
+import jakarta.transaction.Transactional;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.sql.Timestamp;
-import java.sql.Types;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-
-import jakarta.transaction.Transactional;
 import no.ntnu.aganBackend.model.Category;
 import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.model.Location;
@@ -18,9 +16,7 @@ import no.ntnu.aganBackend.model.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
@@ -52,6 +48,7 @@ public class ItemRepository {
 //    WHERE archived = FALSE OR archived IS NULL";
     return returnItemsByList(template.queryForList(sql));
   }
+
   @Autowired
   private UserRepository userRepository;
 
@@ -75,17 +72,29 @@ public class ItemRepository {
     return items;
   }
 
-    /**
-     * Buy item boolean.
-     *
-     * @return the boolean
-     */
-    public boolean buyItem(Long itemId, Long buyerId) {
-      String sql = "UPDATE items SET status = ?, buyer_id = ? WHERE id = ?";
-      int rowsAffected =
-          template.update(sql, Status.SOLD.toString(), buyerId, itemId);
-      return rowsAffected > 0;
+  /**
+   * Buy item boolean.
+   *
+   * @return the boolean
+   */
+  public boolean buyItem(Long itemId, Long buyerId) {
+    logger.info("Buying item with id: {}", itemId);
+    String sql = "UPDATE items SET status = ?, buyer_id = ? WHERE id = ?";
+    int rowsAffected =
+        template.update(sql, Status.SOLD.toString(), buyerId, itemId);
+    return rowsAffected > 0;
+  }
+
+  public Item findItemById(Long itemId) {
+    String sql = "SELECT * FROM items WHERE id = ?";
+    List<Map<String, Object>> results = template.queryForList(sql, itemId);
+
+    if (results.isEmpty()) {
+      return null;
     }
+
+    return returnItemByMap(results.getFirst());
+  }
 
   /**
    * Delete item by id boolean.
@@ -172,9 +181,9 @@ public class ItemRepository {
 //              "archived = ?, archived_date = ? WHERE id = ?";
 
       int rowsAffected = template.update(updateSql,
-              name, briefDesc, fullDesc, price,
-              categoryId, locationId, sellerId, buyerId,
-              item.getId());
+          name, briefDesc, fullDesc, price,
+          categoryId, locationId, sellerId, buyerId,
+          item.getId());
 
 
       logger.info("Updated item with ID: {}", item.getId());
@@ -205,8 +214,9 @@ public class ItemRepository {
 
 
     logger.info("Repository: adding item to database");
-    String sql = "INSERT INTO items (name, brief_description, full_description, price, location_id, category_id, seller_id, status, archived, archived_date)" +
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?,?)";
+    String sql =
+        "INSERT INTO items (name, brief_description, full_description, price, location_id, category_id, seller_id, status, archived, archived_date)" +
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?,?)";
     KeyHolder keyHolder = new GeneratedKeyHolder();
 
     try {
@@ -258,7 +268,7 @@ public class ItemRepository {
   public boolean reserveItem(Long itemId, Long userId) {
     String sql =
         "UPDATE items SET status = ?, buyer_id = ? WHERE id = ? AND status = ?;";
-//             AND (archived = FALSE OR archived IS NULL)";
+
     try {
       int rowsAffected = template.update(sql,
           Status.RESERVED.toString(),
@@ -486,7 +496,8 @@ public class ItemRepository {
         itemMap.get("brief_description").toString() : null);
     item.setFullDescription(itemMap.get("full_description") != null ?
         itemMap.get("full_description").toString() : null);
-    item.setPrice(itemMap.get("price") != null ? ((Number) itemMap.get("price")).doubleValue() : null);
+    item.setPrice(
+        itemMap.get("price") != null ? ((Number) itemMap.get("price")).doubleValue() : null);
 
     if (itemMap.get("status") != null) {
       item.setStatus(Status.valueOf(itemMap.get("status").toString()));
@@ -524,7 +535,8 @@ public class ItemRepository {
     if (itemMap.get("archived_date") != null) {
       if (itemMap.get("archived_date") instanceof java.time.LocalDateTime) {
         // Convert LocalDateTime to Timestamp
-        java.time.LocalDateTime localDateTime = (java.time.LocalDateTime) itemMap.get("archived_date");
+        java.time.LocalDateTime localDateTime =
+            (java.time.LocalDateTime) itemMap.get("archived_date");
         item.setArchivedDate(java.sql.Timestamp.valueOf(localDateTime));
       } else if (itemMap.get("archived_date") instanceof java.sql.Timestamp) {
         // Directly set Timestamp
@@ -547,8 +559,7 @@ public class ItemRepository {
    */
   public List<Map<String, Object>> findItemsByDescriptionMatch(String searchTerm) {
     String sql =
-        "SELECT * FROM items WHERE (full_description LIKE ? OR brief_description LIKE ?) ";
-//            "AND (archived = FALSE OR archived IS NULL)";
+        "SELECT * FROM items WHERE (full_description LIKE ? OR brief_description LIKE ?) AND (archived = FALSE AND status = 'AVAILABLE') ";
     String wildcardTerm = "%" + searchTerm + "%";
 
     try {
@@ -560,6 +571,41 @@ public class ItemRepository {
       return new ArrayList<>();
     }
   }
+
+  public List<Map<String, Object>> findItemsByNameMatch(String searchTerm) {
+    String sql =
+        "SELECT * FROM items WHERE name LIKE ? AND (archived = FALSE AND status = 'AVAILABLE')";
+    String wildcardTerm = "%" + searchTerm + "%";
+
+    try {
+      List<Map<String, Object>> results =
+          template.queryForList(sql, wildcardTerm);  // Only one parameter
+      logger.info("Found {} items matching name term: {}", results.size(), searchTerm);
+      return results;
+    } catch (Exception e) {
+      logger.error("Error searching for items with name term: {}", searchTerm, e);
+      return new ArrayList<>();
+    }
+  }
+
+  public List<Map<String, Object>> findItemsByCategoryMatch(String searchTerm) {
+    String sql =
+        "SELECT i.* FROM items i " +
+            "JOIN categories c ON i.category_id = c.id " +
+            "WHERE c.name LIKE ? AND (i.archived = FALSE AND i.status = 'AVAILABLE' ); ";
+
+    String wildcardTerm = "%" + searchTerm + "%";
+
+    try {
+      List<Map<String, Object>> results = template.queryForList(sql, wildcardTerm);
+      logger.info("Found {} items matching category term: {}", results.size(), searchTerm);
+      return results;
+    } catch (Exception e) {
+      logger.error("Error searching for items with category term: {}", searchTerm, e);
+      return new ArrayList<>();
+    }
+  }
+
 
   /**
    * Gets items by executing a custom SQL query with parameters.

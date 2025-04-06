@@ -27,11 +27,9 @@
     "submit": "Send inn",
     "cancel": "Avbryt",
     "save": "Lagre",
-    "delete": "Slett",
-    "map": "Kart"
+    "delete": "Slett"
   },
   "notifications": {
-    "empty": "Ingen varsler",
     "title": "Varsler",
     "noNotifications": "Ingen varsler",
     "messageReceived": "{name} sendte deg en melding",

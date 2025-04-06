@@ -6,6 +6,7 @@ import java.security.Principal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import no.ntnu.aganBackend.model.Role;
 import no.ntnu.aganBackend.model.User;
 import no.ntnu.aganBackend.persistence.dto.LoginRequest;
 import no.ntnu.aganBackend.persistence.dto.SignInRequest;
@@ -19,6 +20,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import no.ntnu.aganBackend.persistence.dto.UpdateProfileRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -27,14 +29,16 @@ public class AuthController {
   private final UserRepository userRepository;
   private final JwtTokenUtil jwtTokenUtil;
   private final PasswordEncoder passwordEncoder;
+  private final JdbcTemplate jdbcTemplate;
 
   private static final org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(AuthController.class);
 
-  public AuthController(UserAuthService userAuthService, UserRepository userRepository, JwtTokenUtil jwtTokenUtil, PasswordEncoder passwordEncoder) {
+  public AuthController(UserAuthService userAuthService, UserRepository userRepository, JwtTokenUtil jwtTokenUtil, PasswordEncoder passwordEncoder, JdbcTemplate jdbcTemplate) {
     this.userAuthService = userAuthService;
     this.userRepository = userRepository;
     this.jwtTokenUtil = jwtTokenUtil;
     this.passwordEncoder = passwordEncoder;
+    this.jdbcTemplate = jdbcTemplate;
 
   }
 
@@ -146,4 +150,44 @@ public class AuthController {
           return ResponseEntity.badRequest().body(Map.of("message", "Failed to update profile: " + e.getMessage()));
       }
   }
+@DeleteMapping("/{userId}")
+public ResponseEntity<Map<String, Object>> deleteUser(@PathVariable Long userId) {
+  // method implementation
+    logger.info("Received request to delete user with ID: {}", userId);
+    try {
+      User currentUser = userRepository.findUserById(userId);
+
+      if (currentUser == null) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+            .body(Map.of("message", "Current user not found"));
+      }
+
+      boolean deleted = userAuthService.deleteUser(userId);
+      if (!deleted) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+            .body(Map.of("message", "Failed to delete user"));
+      }
+
+      return ResponseEntity.ok(Map.of("message", "User deleted successfully"));
+    } catch (Exception e) {
+      logger.error("Error deleting user: {}", e.getMessage(), e);
+      return ResponseEntity.badRequest().body(Map.of("message", "Failed to delete user: " + e.getMessage()));
+    }
+  }
+  @PutMapping("/{userId}/role")
+  public ResponseEntity<Map<String, Object>> editRoleById(@PathVariable Long userId, @RequestBody Map<String, String> roleMap) {
+    String newRole = roleMap.get("role");
+    try {
+      boolean updated = userRepository.editRoleByID(userId, Role.valueOf(newRole));
+      if (updated) {
+        return ResponseEntity.ok(Map.of("message", "Role updated successfully"));
+      } else {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("message", "Failed to update role"));
+      }
+    } catch (Exception e) {
+      logger.error("Error updating role for user with id {}: {}", userId, e.getMessage());
+      return ResponseEntity.badRequest().body(Map.of("message", "Failed to update role: " + e.getMessage()));
+    }
+  }
 }
+

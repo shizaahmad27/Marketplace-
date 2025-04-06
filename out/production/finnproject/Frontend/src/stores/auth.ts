@@ -1,3 +1,4 @@
+// src/stores/useAuthStore.ts
 import { defineStore } from "pinia";
 import userService from "@/services/user/userService";
 import type { User, AuthResponse } from "@/types/types";
@@ -41,17 +42,10 @@ export const useAuthStore = defineStore("auth", {
           this.isAuthenticated = true;
           console.log("Login successful, token stored:", response.token);
           await this.fetchUserProfile();
-
-          if (this.user && this.user.id != null) {
-            localStorage.setItem("userId", this.user.id.toString());
-            console.log("User ID stored:", this.user.id);
-          }
-
         } else {
           console.warn("No token received from login response:", response);
           throw new Error("Login succeeded, but token is missing.");
         }
-
         return response;
       } catch (error: any) {
         this.authError = error.message;

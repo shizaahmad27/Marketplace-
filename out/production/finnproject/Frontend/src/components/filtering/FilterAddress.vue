@@ -1,27 +1,15 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue';
-import { useFilterStore } from '@/stores/filterStore';
+import { ref, watch } from 'vue';
 
-const props = defineProps<{
-  addressFilter?: { address: string; range: number }
-}>();
-
-const filterStore = useFilterStore();
 const address = ref('');
 const range = ref(1);
 
-onMounted(() => {
-  if (props.addressFilter) {
-    address.value = props.addressFilter.address;
-    range.value = props.addressFilter.range;
-  }
-});
+const emit = defineEmits<{
+  (event: "filter", filter: { address: string; range: number }): void;
+}>();
 
 watch([address, range], () => {
-  filterStore.filterAddress = {
-    address: address.value,
-    range: range.value
-  };
+  emit("filter", { address: address.value, range: range.value });
 });
 </script>
 

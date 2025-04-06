@@ -1,27 +1,8 @@
 <script setup lang="ts">
-import {RouterView, useRouter} from 'vue-router'
+    import { RouterView } from 'vue-router'
     import Navbar from "@/components/Navbar.vue";
     import LanguageSelector from './components/LanguageSelector.vue'
-import {useItemStore} from "@/stores/itemStore.ts";
-import {useImageStore} from "@/stores/imageStore.ts";
-import {useCategoryStore} from "@/stores/categoryStore.ts";
-import {useI18n} from "vue-i18n";
-import {onMounted} from "vue";
-
-    const itemStore = useItemStore()
-    const imageStore = useImageStore()
-    const categoryStore = useCategoryStore()
-
-    const { t } = useI18n();
-    const router = useRouter();
-
-    onMounted(() => {
-      itemStore.fetchItems()
-      imageStore.fetchImages()
-      categoryStore.fetchCategories()
-    });
-
-</script>
+    </script>
 
     <template>
       <div id="app">

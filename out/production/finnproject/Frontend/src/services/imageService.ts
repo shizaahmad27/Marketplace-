@@ -17,50 +17,6 @@ class ImageService extends BaseService {
     return await this.post('add', data)
   }
 
-  // Get all images for a specific item
-  async getAllImagesForItem(itemId: number): Promise<Image[]> {
-    try {
-      const response = await this.get(`item/${itemId}`)
-      return response || []
-    } catch (error) {
-      console.error('Error fetching all images for item:', error)
-      return []
-    }
-  }
-
-  // Get the primary image for an item (or the first available one)
-  async getPrimaryImageForItem(itemId: number): Promise<Image | null> {
-    try {
-      const response = await this.get(`item/${itemId}/primary`)
-      return response || null
-    } catch (error) {
-      console.error('Error fetching primary image for item:', error)
-      return null
-    }
-  }
-
-  // Set an image as the primary one for an item
-  async setImageAsPrimary(imageId: number, itemId: number): Promise<boolean> {
-    try {
-      await this.put(`${imageId}/primary`, { itemId })
-      return true
-    } catch (error) {
-      console.error('Error setting image as primary:', error)
-      return false
-    }
-  }
-
-  // Delete an image
-  async deleteImage(imageId: number): Promise<boolean> {
-    try {
-      await this.delete(`${imageId}`)
-      return true
-    } catch (error) {
-      console.error('Error deleting image:', error)
-      return false
-    }
-  }
-
   async updateProfilePicture(data: FormData): Promise<string> {
     try {
       const response = await this.post('profile', data)

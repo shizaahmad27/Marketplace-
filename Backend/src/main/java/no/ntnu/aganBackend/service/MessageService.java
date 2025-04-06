@@ -68,6 +68,7 @@ public class MessageService {
         dto.setContent(message.getMessage());
         dto.setTimestamp(message.getTimestamp().toString());
         dto.setRead(message.isSeen());
+        dto.setItemId(message.getItemId());
         return dto;
     }
 
@@ -84,8 +85,8 @@ public class MessageService {
         allMessages.addAll(sentMessages);
         allMessages.addAll(receivedMessages);
 
-        // Group by other user
-        Map<Long, List<Message>> conversationMap = new HashMap<>();
+        // Group by other user AND item
+        Map<String, List<Message>> conversationMap = new HashMap<>();
 
         for (Message message : allMessages) {
             Long otherUserId;
@@ -95,18 +96,37 @@ public class MessageService {
                 otherUserId = message.getSender().getId();
             }
 
-            if (!conversationMap.containsKey(otherUserId)) {
-                conversationMap.put(otherUserId, new ArrayList<>());
+            // Create a composite key: otherUserId + itemId
+            Long itemId = message.getItemId();
+            String conversationKey = "user_" + otherUserId + "_item_" + (itemId != null ? itemId : "null");
+
+            if (!conversationMap.containsKey(conversationKey)) {
+                conversationMap.put(conversationKey, new ArrayList<>());
             }
-            conversationMap.get(otherUserId).add(message);
+            conversationMap.get(conversationKey).add(message);
         }
 
         // Create DTOs for each conversation
         List<ConversationDTO> result = new ArrayList<>();
 
-        for (Map.Entry<Long, List<Message>> entry : conversationMap.entrySet()) {
-            Long otherUserId = entry.getKey();
+        for (Map.Entry<String, List<Message>> entry : conversationMap.entrySet()) {
+            String conversationKey = entry.getKey();
             List<Message> messages = entry.getValue();
+
+            // Extract userId from the key
+            String[] parts = conversationKey.split("_");
+            Long otherUserId = Long.parseLong(parts[1]);
+
+            // Get the itemId from any message in this group (they should all have the same itemId)
+            Long itemId = messages.isEmpty() ? null : messages.get(0).getItemId();
+
+            // Get item name - you'll need to inject ItemService and implement this
+            String itemName = "Unknown item";
+            if (itemId != null) {
+                // You would fetch the item name here with itemService.getItemById(itemId)
+                // For now, just use a placeholder
+                itemName = "Item #" + itemId;
+            }
 
             // Sort messages by timestamp
             messages.sort(Comparator.comparing(Message::getTimestamp));
@@ -117,6 +137,9 @@ public class MessageService {
             ConversationDTO dto = new ConversationDTO();
             dto.setUserId(otherUserId);
             dto.setUserName(otherUser.getFirstname() + " " + otherUser.getLastname());
+            dto.setItemId(itemId);
+            dto.setItemName(itemName);
+            dto.setConversationKey(conversationKey);
 
             // Convert messages to DTOs
             List<MessageDTO> messageDTOs = messages.stream()
@@ -133,7 +156,8 @@ public class MessageService {
 
             // Set last message
             if (!messages.isEmpty()) {
-                dto.setLastMessage(convertToDTO(messages.get(messages.size() - 1)));
+                Message lastMessage = messages.get(messages.size() - 1);
+                dto.setLastMessage(convertToDTO(lastMessage));
             }
 
             result.add(dto);
@@ -141,13 +165,24 @@ public class MessageService {
 
         return result;
     }
-
     /**
-     * Gets messages between two users as DTOs
+     * Gets messages between two users about a specific item as DTOs
      */
-    public List<MessageDTO> getMessagesBetweenAsDTO(String currentUserEmail, String otherUserEmail) {
-        List<Message> messages = getMessagesBetween(currentUserEmail, otherUserEmail);
-        return messages.stream()
+    public List<MessageDTO> getMessagesBetweenWithItemAsDTO(String currentUserEmail, String otherUserEmail, Long itemId) {
+        List<Message> allMessages = getMessagesBetween(currentUserEmail, otherUserEmail);
+
+        // Filter messages by itemId
+        List<Message> filteredMessages = allMessages.stream()
+                .filter(message -> {
+                    Long msgItemId = message.getItemId();
+                    // If itemId is null, include all messages with null itemId
+                    // Otherwise, include only messages with matching itemId
+                    return (itemId == null && msgItemId == null) ||
+                            (itemId != null && itemId.equals(msgItemId));
+                })
+                .collect(Collectors.toList());
+
+        return filteredMessages.stream()
                 .map(this::convertToDTO)
                 .collect(Collectors.toList());
     }
@@ -173,5 +208,19 @@ public class MessageService {
         message.setSeen(true);
         messageRepository.save(message);
         return true;
+    }
+
+    /**
+     * Gets messages between two users as DTOs.
+     *
+     * @param user1Email the email of the first user
+     * @param user2Email the email of the second user
+     * @return the messages between the users as DTOs
+     */
+    public List<MessageDTO> getMessagesBetweenAsDTO(String user1Email, String user2Email) {
+        List<Message> messages = getMessagesBetween(user1Email, user2Email);
+        return messages.stream()
+                .map(this::convertToDTO)
+                .collect(Collectors.toList());
     }
 }

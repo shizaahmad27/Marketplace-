@@ -32,6 +32,7 @@ public class UserRepository {
   private JdbcTemplate template;
   @Autowired
   private ProfileImageRepository profileImageRepository;
+
   private RowMapper<User> userRowMapper = (rs, rowNum) -> new User(
       rs.getLong("id"),
       rs.getString("firstname"),
@@ -116,7 +117,7 @@ public class UserRepository {
   public User findUserById(Long id) {
     String sql = "SELECT * FROM users WHERE id = ?; ";
     try {
-      logger.info("User with id {} is being retrieved!", id);
+//      logger.info("User with id {} is being retrieved!", id);
       return template.queryForObject(sql, new Object[]{id}, userRowMapper);
     } catch (Exception e) {
       logger.error("Could not find user with id: {}", id);
@@ -273,6 +274,8 @@ public Boolean updateProfilePicture(Long userId, Long imageId) {
       return template.queryForObject(sql, new Object[]{email}, userRowMapper);
     } catch (NoSuchElementException ne) {
       logger.error("User with email {} does not exist", email);
+    } catch (Exception e) {
+      logger.error("Could not find user with email: {}", email);
     }
     return null;
   }
@@ -331,5 +334,25 @@ public Boolean updateProfilePicture(Long userId, Long imageId) {
           return false;
       }
   }
+
+  public Boolean deleteUser(Long userId) {
+
+    String sql = "DELETE FROM users WHERE id = ?";
+    try {
+      int rowsAffected = template.update(sql, userId);
+      if (rowsAffected > 0) {
+        logger.info("User with id {} deleted successfully!", userId);
+        return true;
+      } else {
+        logger.warn("No user found with id {} to delete", userId);
+        return false;
+      }
+    } catch (Exception e) {
+      logger.error("Could not delete user with id {}: {}", userId, e.getMessage());
+      return false;
+    }
+  }
+
+
 }
 

@@ -1,13 +1,12 @@
 import BaseService from '@/services/baseService';
-import type { CustomNotification } from '@/types/types';
-export type Notification = CustomNotification;
+import type { Notification } from '@/types/types';
 
-export class NotificationService extends BaseService {
+class NotificationService extends BaseService {
   constructor() {
     super('notifications');
   }
 
-  async getNotifications(): Promise<CustomNotification[]> {
+  async getNotifications(): Promise<Notification[]> {
     try {
       return await this.get();
     } catch (error) {

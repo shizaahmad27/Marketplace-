@@ -27,8 +27,7 @@
     "submit": "Submit",
     "cancel": "Cancel",
     "save": "Save",
-    "delete": "Delete",
-    "map": "Map"
+    "delete": "Delete"
   },
   "messages": {
     "title": "Messages",

@@ -1,115 +1,43 @@
 <template>
-  <div>
-    <!-- Profile Header Section -->
-    <div class="profile">
-      <h1>User Profile</h1>
-      <div v-if="user && user.name">
-        <p>Name: {{ user.name }}</p>
-        <p>Email: {{ user.email }}</p>
-        <!-- Add more user fields as needed -->
-      </div>
-    </div>
-
+  <div class="profile-page">
     <!-- Include Material Icons -->
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
 
     <!-- Navigation Header -->
-    <header>
+    <header class="app-header">
       <div class="app-name">Your Profile</div>
-      <nav>
+      <nav class="nav-actions">
         <div class="menu-icons">
+            <!-- Only show this button if user is an admin -->
+          <button
+            class="admin-button"
+            v-if="isUserAdmin"
+            @click="goToAdminPage"
+          >
+            <span class="material-icons">admin_panel_settings</span> Admin
+          </button>
+
           <button class="edit-button" @click="showModalFunc">
             <span class="material-icons">edit</span> Edit Profile
           </button>
+
           <button class="logout-button" @click="logout">
             <span class="material-icons">exit_to_app</span> Log out
           </button>
-          <div v-if="showModal" class="modal-backdrop">
-            <edit-user-profile-component
-              v-if="user"
-              :initialProfile="{
-                firstname: user.firstname || '',
-                lastname: user.lastname || '',
-                username: user.username || '',
-              }"
-              @cancel="closeModal"
-              @handleSubmit="handleSubmitfunc"
-              :errorMessage="errorMessage"
-            />
-          </div>
         </div>
       </nav>
     </header>
 
     <!-- Main Content Section -->
-    <main>
+    <main class="main-container">
       <section class="user-content">
-        <!-- Posts Section -->
-        <div class="posts-section">
-          <div class="section-header">
-            <h2>Your posts</h2>
-            <button class="show-all-button" @click="goToAllUserPosts">
-              <span class="material-icons">visibility</span> Show All
-            </button>
-          </div>
-
-          <div class="posts-grid">
-            <div class="scrollable-container">
-              <ItemList :items="limitedPostedItems" />
-            </div>
-          </div>
-
-
-          <h2>Bookmarked posts</h2>
-          <div class="posts-grid">
-            <div v-if="bookmarkedItems.length === 0" class="no-bookmarks">
-              <p>No bookmarks available</p>
-            </div>
-            <div
-              v-for="(bookmark, index) in bookmarkedItems"
-              :key="index"
-              class="bookmark-item"
-              @click="bookmark.item && navigateToItem(bookmark.item.id)"            >
-              <div class="bookmark-image">
-                <img v-if="bookmark.item?.imageUrl" :src="bookmark.item?.imageUrl" :alt="bookmark.item.name" />
-                <div v-else class="no-image">No Image</div>
-              </div>
-              <div class="bookmark-details">
-                <h3>{{ bookmark.item?.name }}</h3>
-                <p class="price">{{ bookmark.item?.price }}kr</p>
-              </div>
-            </div>
-          </div>
-<!--          <h2>Bookmarked posts</h2>-->
-<!--          <div class="posts-grid">-->
-<!--            <div v-if="bookmarkedItems.length === 0" class="no-bookmarks">-->
-<!--              <p>No bookmarks available</p>-->
-<!--            </div>-->
-<!--            <div-->
-<!--              v-for="(bookmark, index) in bookmarkedItems"-->
-<!--              :key="index"-->
-<!--              class="bookmark-item"-->
-<!--              @click="navigateToItem(bookmark.item.id)"-->
-<!--            >-->
-<!--              <div class="bookmark-image">-->
-<!--                <img v-if="bookmark.item.imageUrl" :src="bookmark.item.imageUrl" :alt="bookmark.item.name" />-->
-<!--                <div v-else class="no-image">No Image</div>-->
-<!--              </div>-->
-<!--              <div class="bookmark-details">-->
-<!--                <h3>{{ bookmark.item.name }}</h3>-->
-<!--                <p class="price">{{ bookmark.item.price }}kr</p>-->
-<!--              </div>-->
-<!--            </div>-->
-<!--          </div>-->
-        </div>
-
-        <!-- Profile Sidebar Section -->
+        <!-- Profile Sidebar Section - Moved to top on mobile -->
         <aside class="profile-section">
-          <div>
+          <div class="profile-container">
             <div class="image-wrapper" @mouseover="hover = true" @mouseleave="hover = false">
               <img class="img" :src="getProfileImageSrc" alt="Profile" @click="triggerFileInput" />
               <div class="edit-overlay" v-show="hover && !isUploading" @click="triggerFileInput">
-                Edit
+                <span class="material-icons">edit</span>
               </div>
             </div>
             <input
@@ -120,14 +48,122 @@
               style="display: none"
               accept="image/png, image/jpeg, image/gif, image/jpg"
             />
-            <div v-if="isUploading" class="loading-indicator">Uploading...</div>
-            <h2>Username: {{ user.username }}</h2>
-            <p>Email: {{ user.email }}</p>
-            <p>User details: {{ user.firstname }} {{ user.lastname }}</p>
+            <div v-if="isUploading" class="loading-indicator">
+              <span class="material-icons loading-icon">sync</span> Uploading...
+            </div>
+            <div class="profile-info">
+              <h2>{{ user.username }}</h2>
+              <p class="user-email">{{ user.email }}</p>
+              <p class="user-name">{{ user.firstname }} {{ user.lastname }}</p>
+            </div>
+            <div class="stats-container">
+              <div class="stat-item">
+                <span class="stat-count">{{ formattedPostedItems.length }}</span>
+                <span class="stat-label">Listed</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-count">{{ bookmarkedItems.length }}</span>
+                <span class="stat-label">Saved</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-count">{{ boughtItems.length }}</span>
+                <span class="stat-label">Bought</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-count">{{ reservedItems.length }}</span>
+                <span class="stat-label">Reserved</span>
+              </div>
+            </div>
           </div>
         </aside>
+
+        <!-- Main Content Area -->
+        <div class="content-section">
+          <!-- Listed Items Section -->
+          <div class="items-section">
+            <div class="section-header">
+              <h2>Your Listed Items</h2>
+              <button class="show-all-button" @click="goToAllUserPosts">
+                <span class="material-icons">visibility</span> Show All
+              </button>
+            </div>
+
+            <div class="items-container">
+              <div class="scrollable-container">
+                <ItemList :items="limitedPostedItems" />
+              </div>
+              <div v-if="formattedPostedItems.length === 0" class="no-items-message">
+                <span class="material-icons">inventory_2</span>
+                <p>No listed items yet</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bookmarked Items Section -->
+<!-- Bookmarked Items Section -->
+          <div class="items-section">
+            <div class="section-header">
+              <h2>Bookmarked Items</h2>
+            </div>
+            <div class="items-container">
+              <div v-if="bookmarkedItems.length === 0" class="no-items-message">
+                <span class="material-icons">bookmark_border</span>
+                <p>No bookmarked items available</p>
+              </div>
+              <div v-else class="scrollable-container">
+                <ItemList :items="limitedBookmarkedItems" />
+              </div>
+            </div>
+          </div>
+          <!-- Bought Items Section -->
+          <div class="items-section">
+            <div class="section-header">
+              <h2>Bought Items</h2>
+            </div>
+            <div class="items-container">
+              <div v-if="boughtItems.length === 0" class="no-items-message">
+                <span class="material-icons">shopping_bag</span>
+                <p>No purchased items yet</p>
+              </div>
+              <div v-else class="scrollable-container">
+                <ItemList :items="limitedBoughtItems" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Reserved Items Section -->
+          <div class="items-section">
+            <div class="section-header">
+              <h2>Reserved Items</h2>
+            </div>
+            <div class="items-container">
+              <div v-if="reservedItems.length === 0" class="no-items-message">
+                <span class="material-icons">shopping_bag</span>
+                <p>No reserved items yet</p>
+              </div>
+              <div v-else class="scrollable-container">
+                <ItemList :items="limitedReservedItems" />
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
+
+    <!-- Modal for editing profile -->
+    <div v-if="showModal" class="modal-backdrop">
+      <edit-user-profile-component
+        v-if="user"
+        :initialProfile="{
+          firstname: user.firstname || '',
+          lastname: user.lastname || '',
+          username: user.username || '',
+        }"
+        @cancel="closeModal"
+        @handleSubmit="handleSubmitfunc"
+        :errorMessage="errorMessage"
+      />
+    </div>
   </div>
 </template>
 
@@ -139,20 +175,24 @@ import {bookmarkService} from '@/services/bookmark/bookmarkService'
 import EditUserProfileComponent from '@/components/userProfile/EditUserProfileComponent.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useImageStore } from '@/stores/imageStore'
+import { useUserStore } from '@/stores/userStore'
 import { useFilterStore } from '@/stores/filterStore'
 import ItemList from '@/components/ItemList.vue'
 import { ApiResponse, Item, Bookmark } from '@/types/types';
+import { useItemStore } from '@/stores/itemStore'
 
-
+const itemStore = useItemStore()
 const authStore = useAuthStore()
 const router = useRouter()
-const bookmarkedItems = ref<Bookmark[]>([])
+const bookmarkedItems = ref<Item[]>([]);
+const boughtItems = ref<Item[]>([])
+const reservedItems = ref<Item[]>([]);
 const imageStore = useImageStore()
+const userStore = useUserStore()
 const user = ref<any>({})
 const showModal = ref(false)
 const isUploading = ref(false)
 const errorMessage = ref('')
-
 
 
 const filterStore = useFilterStore()
@@ -160,6 +200,23 @@ const filterStore = useFilterStore()
 const hover = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const defaultProfileImage = '/images/profilePage/profile-pic.jpg'
+
+const isMenuOpen = ref(false);
+const goToAdminPage = () => {
+  router.push({ name: 'admin' });
+  console.log('Admin button clicked, redirecting to admin page...')
+  isMenuOpen.value = false;
+};
+
+const isUserAdmin = computed(() => {
+  // Check both stores and the local user object
+  return (
+    userStore.isAdmin() ||
+    authStore.user?.role === 'ADMIN' ||
+    user.value?.role === 'ADMIN'
+  )
+})
+
 
 // Create a computed property to get the profile image source - focusing only on base64 data
 const getProfileImageSrc = computed(() => {
@@ -171,28 +228,74 @@ const getProfileImageSrc = computed(() => {
   return `data:${user.value.profileDataType};base64,${user.value.profileData}`
 })
 
-const fetchBookmarks = async () => {
+
+const fetchReservedItems = async () => {
   try {
-    if (authStore.user === null) {
-      console.log("No user found in auth store");
-      return;
+    if (authStore.user && authStore.user.id) {
+      // Use the filter store to get reserved items
+      filterStore.filterReservedItemsByBuyerId(authStore.user.id);
+      reservedItems.value = filterStore.itemsReserved || [];
+      console.log("Reserved items:", reservedItems.value);
     }
-    const response = await bookmarkService.getCurrentUserBookmarks(authStore.user.id);
-    console.log("Fetched bookmarks:", response);
-    bookmarkedItems.value = response;
-  } catch (error: any) {
-    console.error('Error fetching bookmarks', error);
-    errorMessage.value = error.message || 'Failed to fetch bookmarks';
+  } catch (error) {
+    console.error('Error fetching reserved items:', error);
   }
 };
 
 const navigateToItem = (itemId: number) => {
   router.push(`/item/${itemId}`);
 };
+
+
+// Update the fetchBookmarkedItems function
+const fetchBookmarkedItems = async () => {
+  try {
+    // Get the bookmarks data from service
+    const bookmarks = await bookmarkService.getUserBookmarks();
+    console.log("Raw bookmarks data:", bookmarks);
+
+    // Extract the actual items from bookmarks
+    const bookmarkedItemIds = bookmarks.map(bookmark =>
+      bookmark.item?.id || bookmark.itemId
+    ).filter(id => id !== undefined);
+
+    // Filter the itemStore.items to only include bookmarked items
+    bookmarkedItems.value = itemStore.items.filter((item: Item) =>
+      bookmarkedItemIds.includes(item.id)
+    );
+
+    console.log("Processed bookmarked items:", bookmarkedItems.value);
+  } catch (error) {
+    console.error('Error fetching bookmarked items:', error);
+    bookmarkedItems.value = [];
+  }
+};
+const fetchBoughtItems = async () => {
+  try {
+    if (authStore.user && authStore.user.id) {
+      boughtItems.value = filterStore.itemsBought || [];
+      console.log("Bought items:", boughtItems.value);
+    }
+  } catch (error) {
+    console.error('Error fetching bought items:', error);
+  }
+};
+
+const limitedBoughtItems = computed(() => {
+  return boughtItems.value.slice(0, 3);
+});
+
 const limitedPostedItems = computed(() => {
   return formattedPostedItems.value.slice(0, 3);
 });
 
+const limitedReservedItems = computed(() => {
+  return formattedReservedItems.value.slice(0, 3);
+});
+
+const limitedBookmarkedItems = computed(() => {
+  return bookmarkedItems.value.slice(0, 3);
+});
 // Add this function to navigate to all posts view
 const goToAllUserPosts = () => {
   router.push('/user/posts');
@@ -218,6 +321,7 @@ const closeModal = () => {
   errorMessage.value = ''
 }
 
+// Fetch user profile data from the backend
 const fetchUserData = async () => {
   try {
     console.log('Fetching user data from backend...')
@@ -284,6 +388,7 @@ const updateProfilePicture = async (event: Event) => {
   }
 }
 
+// Update the handleSubmitfunc in UserProfileView.vue
 const handleSubmitfunc = async (formData: any) => {
   console.log('handleSubmitfunc triggered with:', formData)
   try {
@@ -318,10 +423,20 @@ const handleSubmitfunc = async (formData: any) => {
   }
 };
 
+const formattedReservedItems = computed(() => {
+  return reservedItems.value.map(item => ({
+    ...item,
+    imageUrl: item.imageUrl || '/placeholder-image.jpg',
+    status: 'reserved'
+  }));
+});
 
 const formattedPostedItems = computed<Item[]>(() => {
-  return userPostedItems.value.map(item => ({
-    ...item,
+  return userPostedItems.value.filter(item =>
+    (!item.archived &&
+      item.status?.toLowerCase() !== 'sold')
+  ).map(item => ({
+    ...item
   }));
 });
 
@@ -341,6 +456,10 @@ onMounted(async () => {
     if (user.value.id) {
       console.log('User ID for filtering:', user.value.id);
       filterStore.filterItemsBySellerId(user.value.id);
+      await fetchBoughtItems();
+      await fetchReservedItems();
+      await fetchBookmarkedItems();
+
     }
   } else {
     await fetchUserData();
@@ -348,17 +467,17 @@ onMounted(async () => {
     if (user.value?.id) {
       console.log('Filtering items by seller ID:', user.value.id);
       filterStore.filterItemsBySellerId(user.value.id)
+      await fetchBoughtItems();
+      await fetchReservedItems();
+      await fetchBookmarkedItems();
+
     }
   }
 
   await imageStore.fetchImages()
-  await fetchBookmarks();
-
 });
 
 const userPostedItems = computed(() => filterStore.itemsBySeller)
-
-
 </script>
 
 <style scoped>
@@ -368,82 +487,152 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   box-sizing: border-box;
 }
 
-body {
-  font-family: Arial, sans-serif;
-  background: #f4f4f4;
+.profile-page {
+  font-family: 'Roboto', Arial, sans-serif;
+  background: #f5f7fa;
+  color: #333;
+  min-height: 100vh;
 }
 
-header {
+/* Header Styling */
+.app-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 15px;
-  background: #888;
+  padding: 15px 30px;
+  background: linear-gradient(to right, #2c3e50, #4a6572);
   color: white;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  position: sticky;
+  top: 12%;
+  z-index: 20;
 }
 
 .app-name {
-  font-size: 20px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
 }
 
 .menu-icons {
   display: flex;
-  gap: 10px;
+  gap: 15px;
 }
-/* Add these styles */
+
+/* Buttons */
+.edit-button, .logout-button {
+  display: flex;
+  align-items: center;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.edit-button {
+  background-color: #3498db;
+  color: white;
+}
+
+.edit-button:hover {
+  background-color: #2980b9;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+.logout-button {
+  background-color: rgba(255, 255, 255, 0.2);
+  color: white;
+}
+
+.logout-button:hover {
+  background-color: rgba(255, 255, 255, 0.3);
+  transform: translateY(-2px);
+}
+
+.material-icons {
+  font-size: 18px;
+  margin-right: 6px;
+}
+
+/* Main Container */
+.main-container {
+  width: 100%;
+  margin-top: 12%;
+
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.user-content {
+  display: flex;
+  gap: 30px;
+  position: relative;
+}
+
+/* Section Headers */
 .section-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 15px;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #eaeaea;
+}
+
+.section-header h2 {
+  font-size: 20px;
+  color: #2c3e50;
+  font-weight: 600;
 }
 
 .show-all-button {
   display: flex;
   align-items: center;
-  background-color: #0056b3;
+  background-color: #3498db;
   color: white;
   border: none;
   border-radius: 4px;
-  padding: 8px 12px;
+  padding: 8px 16px;
   cursor: pointer;
   font-size: 14px;
+  transition: all 0.2s ease;
 }
 
 .show-all-button:hover {
-  background-color: #003d82;
+  background-color: #2980b9;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
 .show-all-button .material-icons {
   margin-right: 5px;
   font-size: 16px;
 }
-.user-content {
-  display: flex;
-  justify-content: space-between;
-  padding: 20px;
-}
 
-.posts-section {
-  width: 65%;
-}
-
-.posts-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin-bottom: 20px;
-}
-
+/* Profile Section */
 .profile-section {
-  width: 30%;
+  width: 320px;
+  flex-shrink: 0;
   background: white;
-  padding: 20px;
-  border-radius: 8px;
-  text-align: center;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  transition: all 0.3s ease;
+  height: fit-content;
+  position: sticky;
+  top: 23%;
 }
-
-.edit-button {
+.admin-button{
   margin-top: 10px;
   padding: 8px 16px;
   background-color: #0056b3;
@@ -453,55 +642,42 @@ header {
   cursor: pointer;
 }
 
-.edit-button:hover {
+.admin-button:hover {
   background-color: rgb(94, 150, 214);
 }
 
-.logout-button {
+.profile-container {
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background-color: #f5f5f5;
-  color: black;
-  border: none;
-  border-radius: 5px;
-  padding: 10px 20px;
-  font-size: 1.2rem;
-  cursor: pointer;
-}
-
-.logout-button:hover {
-  background-color: rgba(131, 131, 131, 0.8);
-  transition: 0.3s;
-}
-
-.material-icons {
-  font-size: 20px;
-  vertical-align: middle;
-  line-height: 1;
+  padding: 30px 20px;
 }
 
 .image-wrapper {
   position: relative;
-  width: 200px;
-  height: 200px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin: auto;
+  width: 150px;
+  height: 150px;
   border-radius: 50%;
   overflow: hidden;
+  margin-bottom: 25px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  border: 4px solid #fff;
+  transition: all 0.3s ease;
+}
+
+.image-wrapper:hover {
+  transform: scale(1.03);
+  box-shadow: 0 12px 25px rgba(0, 0, 0, 0.15);
 }
 
 .image-wrapper img {
   width: 100%;
   height: 100%;
-  border-radius: 50%;
   object-fit: cover;
-  transition: filter 0.3s;
+  transition: all 0.3s ease;
 }
 
-.image-wrapper .edit-overlay {
+.edit-overlay {
   position: absolute;
   top: 0;
   left: 0;
@@ -511,37 +687,354 @@ header {
   justify-content: center;
   align-items: center;
   color: white;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: rgba(0, 0, 0, 0.6);
   opacity: 0;
   transition: opacity 0.3s;
-  font-size: 1.2rem;
-  border-radius: 50%;
+  cursor: pointer;
+}
+
+.edit-overlay .material-icons {
+  font-size: 32px;
+  margin: 0;
 }
 
 .image-wrapper:hover .edit-overlay {
   opacity: 1;
 }
 
-.image-wrapper:hover img {
-  filter: brightness(50%);
-}
-
 .loading-indicator {
   margin-top: 10px;
-  color: #0056b3;
-  font-weight: bold;
+  color: #3498db;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
 }
 
+.loading-icon {
+  animation: spin 1s infinite linear;
+  margin-right: 8px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.profile-info {
+  text-align: center;
+  margin-bottom: 25px;
+  width: 100%;
+}
+
+.profile-info h2 {
+  font-size: 22px;
+  margin-bottom: 8px;
+  color: #2c3e50;
+}
+
+.user-email, .user-name {
+  color: #666;
+  margin-bottom: 5px;
+  font-size: 14px;
+}
+
+.stats-container {
+  display: flex;
+  justify-content: space-around;
+  width: 100%;
+  padding: 20px 0;
+  border-top: 1px solid #eaeaea;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.2s ease;
+  padding: 5px 10px;
+}
+
+.stat-item:hover {
+  transform: translateY(-3px);
+}
+
+.stat-count {
+  font-size: 20px;
+  font-weight: bold;
+  color: #2c3e50;
+}
+
+.stat-label {
+  font-size: 13px;
+  color: #666;
+  margin-top: 3px;
+}
+
+/* Content Section */
+.content-section {
+  flex: 1;
+  margin-top: 5%;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  min-width: 0; /* Important for proper flex behavior with text overflow */
+  z-index: 1;
+  overflow: visible;
+}
+
+.items-section {
+  background: white;
+  border-radius: 12px;
+  padding: 25px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+}
+
+.items-section:hover {
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+}
+
+/* Better container for items to handle overflow */
+.items-container {
+  position: relative;
+}
+
+.scrollable-container {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 10px; /* Space for potential scrollbar */
+  margin: 0 -10px; /* Negative margin to offset padding on item-grid */
+}
+
+.items-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 20px;
+  padding: 0 10px; /* Padding to prevent items touching the edge */
+}
+
+.item-card {
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+  cursor: pointer;
+  transition: all 0.25s ease;
+  background: white;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.item-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+}
+
+.item-image {
+  height: 160px;
+  overflow: hidden;
+  background-color: #f7f9fc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.item-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.item-card:hover .item-image img {
+  transform: scale(1.05);
+}
+
+.no-image {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #aaa;
+  font-size: 14px;
+}
+
+.no-image .material-icons {
+  font-size: 38px;
+  margin-bottom: 8px;
+}
+
+.item-details {
+  padding: 15px;
+  flex-grow: 1;
+}
+
+.item-details h3 {
+  font-size: 16px;
+  margin-bottom: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #2c3e50;
+}
+
+.price {
+  font-weight: bold;
+  color: #3498db;
+  font-size: 16px;
+}
+
+.no-items-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 20px;
+  color: #999;
+  background: #f9f9f9;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.no-items-message .material-icons {
+  font-size: 48px;
+  margin-bottom: 16px;
+  color: #bbb;
+}
+
+.no-items-message p {
+  font-size: 16px;
+}
+
+/* Modal */
 .modal-backdrop {
   position: fixed;
   top: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: rgba(0, 0, 0, 0.7);
   display: flex;
   justify-content: center;
   align-items: center;
   z-index: 1000;
+  backdrop-filter: blur(4px);
+}
+
+/* Profile banner */
+.profile-banner {
+  background: linear-gradient(135deg, #3498db, #2c3e50);
+  color: white;
+  padding: 40px 30px;
+  text-align: center;
+  margin-bottom: 30px;
+  border-radius: 0 0 15px 15px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.profile-banner h1 {
+  font-size: 32px;
+  margin-bottom: 10px;
+}
+
+/* Responsive Design */
+@media (max-width: 1100px) {
+  .user-content {
+    flex-direction: column;
+  }
+
+  .profile-section {
+    width: 100%;
+    position: static;
+    margin-bottom: 30px;
+  }
+
+  .items-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .app-header {
+    padding: 12px 15px;
+    flex-direction: column;
+    gap: 10px;
+    text-align: center;
+  }
+
+  .main-container {
+    padding: 15px;
+  }
+
+  .items-section {
+    padding: 20px 15px;
+  }
+
+  .section-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .show-all-button {
+    align-self: flex-end;
+  }
+
+  .profile-container {
+    padding: 20px 15px;
+  }
+
+  .stats-container {
+    flex-wrap: wrap;
+  }
+
+  .stat-item {
+    flex-basis: 50%;
+    margin-bottom: 15px;
+  }
+
+  .items-grid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 15px;
+  }
+
+  .item-image {
+    height: 130px;
+  }
+}
+
+@media (max-width: 480px) {
+  .menu-icons {
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .edit-button, .logout-button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .items-grid {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px;
+  }
+
+  .item-image {
+    height: 110px;
+  }
+
+  .item-details {
+    padding: 10px;
+  }
+
+  .item-details h3 {
+    font-size: 14px;
+  }
+
+  .price {
+    font-size: 14px;
+  }
 }
 </style>

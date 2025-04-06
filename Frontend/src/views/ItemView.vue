@@ -5,11 +5,11 @@ import { useItemStore } from '@/stores/itemStore'
 import { useImageStore } from '@/stores/imageStore'
 import { useAuthStore } from '@/stores/auth'
 import { useUserStore } from '@/stores/userStore'
-import { bookmarkService } from '@/services/bookmark/bookmarkService'
 import { archivedItemService } from '@/services/item/archivedItemService'
 import EditItemComponent from '@/components/userProfile/EditItemComponent.vue'
 import { itemService } from '@/services/item/itemService'
 import { Item, ItemProps } from '@/types/types'
+import ItemCollection from '@/components/ItemCollection.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -19,18 +19,55 @@ const itemStore = useItemStore()
 const imageStore = useImageStore()
 
 const showEditModal = ref<boolean>(false)
-// Keep currentItem as Item type
 const currentItem = ref<Item | null>(null)
-// Add a new ref for the converted ItemProps version
 const currentItemProps = ref<ItemProps | null>(null)
 const errorMessage = ref<string>('')
+const isBookmarked = ref<boolean>(false)
+const isBookmarkLoading = ref<boolean>(false)
 
 const itemId = computed(() => Number(route.params.id))
-const isBookmarked = ref<boolean>(false)
-console.log(isBookmarked)
-const bookmarkId = ref<number | null>(null)
 const isLoading = ref<boolean>(false)
+const items = ref<Item[]>([]);
 
+// Add this function
+const toggleBookmark = async () => {
+  if (!authStore.isAuthenticated || !item.value) return
+
+  isBookmarkLoading.value = true
+
+  try {
+    if (isBookmarked.value) {
+      await itemStore.removeBookmark(itemId.value)
+    } else {
+      await itemStore.addBookmark(itemId.value)
+    }
+
+    // Update local state
+    isBookmarked.value = !isBookmarked.value
+  } catch (error) {
+    console.error('Failed to toggle bookmark:', error)
+  } finally {
+    isBookmarkLoading.value = false
+  }
+}
+
+const handleReserve = async () => {
+  console.log('Toggling reservation for item:', itemId.value)
+  if (!item.value) return
+
+  try {
+    if (item.value.status === 'RESERVED') {
+      await itemStore.unreserveItem(item.value.id)
+    } else {
+      await itemStore.reserveItem(item.value.id)
+    }
+
+    // Refresh the item data to update the UI
+    await itemStore.getItemById(itemId.value)
+  } catch (error) {
+    console.error('Error toggling reservation:', error)
+  }
+}
 const openEditModal = (item: Item | null) => {
   currentItem.value = item
   showEditModal.value = true
@@ -78,7 +115,26 @@ const archiveItem = async () => {
   }
 }
 
-// Update this function in your script section
+const unarchiveItem = async () => {
+  if (!item.value) return
+
+  try {
+    // Call the itemStore method
+    await itemStore.unarchiveItem(item.value.id)
+
+    // Refresh item data after unarchiving
+    if (itemId.value) {
+      await itemStore.getItemById(itemId.value)
+    }
+
+    // Optional: You could add a toast notification here
+    // to inform the user of successful unarchiving
+  } catch (error) {
+    console.error('Error unarchiving item:', error)
+    // Optional: You could add error handling UI here
+  }
+}
+
 const editItem = () => {
   if (item.value) {
     // Store the original Item
@@ -135,12 +191,18 @@ const handleItemUpdate = async (updatedItem: ItemProps) => {
     const partialItem = convertToPartialItem(updatedItem)
     await itemService.updateItem(itemId.value, partialItem)
     console.log('Item updated successfully' + itemId.value)
-    await itemStore.getItemById(itemId.value)
+    itemStore.getItemById(itemId.value)
     showEditModal.value = false
   } catch (error: unknown) {
     const errorMsg = error instanceof Error ? error.message : 'Failed to update item'
     console.error('Error updating item:', error)
     errorMessage.value = errorMsg
+  }
+}
+const getRecommendations = async () => {
+  if (userStore.user) {
+    const recommendations = await itemStore.getRecommendedItems(itemId.value)
+    return recommendations
   }
 }
 
@@ -149,7 +211,7 @@ const contactSeller = async () => {
 
   const sellerId = item.value.seller.id
 
-  router.push({
+  await router.push({
     path: '/message',
     query: {
       userId: sellerId,
@@ -158,76 +220,6 @@ const contactSeller = async () => {
   })
 }
 
-const toggleBookmark = async () => {
-  try {
-    isLoading.value = true
-    console.log('Toggle bookmark for item:', itemId.value)
-
-    if (isBookmarked.value === true) {
-      // Remove bookmark
-      if (bookmarkId.value) {
-        console.log('Removing bookmark with ID:', bookmarkId.value)
-        await bookmarkService.unbookmarkItem(bookmarkId.value)
-        isBookmarked.value = false
-        bookmarkId.value = null
-
-        // Update localStorage to reflect the unbookmarked state
-        saveBookmarkStateToLocalStorage(itemId.value, false, null)
-      }
-    } else {
-      // Add bookmark
-      console.log('Adding bookmark for item:', itemId.value)
-      // Check if userId is in localStorage
-      const storedUserId = localStorage.getItem('userId')
-      console.log('User ID from localStorage:', storedUserId)
-
-      // Use user ID from store if available, otherwise fallback to localStorage
-      const userId = userStore.user?.id || (storedUserId ? parseInt(storedUserId) : null)
-
-      if (!userId) {
-        throw new Error('User ID not available. Please log in again.')
-      }
-
-      console.log('Using user ID for bookmark:', userId)
-      bookmarkId.value = await bookmarkService.bookmarkItem(itemId.value)
-      isBookmarked.value = true
-
-      // Save the bookmark state to localStorage
-      saveBookmarkStateToLocalStorage(itemId.value, true, bookmarkId.value)
-    }
-  } catch (error) {
-    console.error('Error toggling bookmark:', error)
-    // Show error message to user
-  } finally {
-    isLoading.value = false
-  }
-}
-// Helper function to save bookmark state to localStorage
-const saveBookmarkStateToLocalStorage = (
-  itemId: number,
-  isBookmarked: boolean,
-  bookmarkId: number | null,
-) => {
-  if (!authStore.isAuthenticated) return
-
-  // Get existing bookmarks from localStorage
-  const bookmarksString = localStorage.getItem('userBookmarks') || '{}'
-  const bookmarks = JSON.parse(bookmarksString)
-
-  // Convert number to string for object key
-  const itemIdKey = itemId.toString()
-
-  // Update the specific item's bookmark state
-  if (isBookmarked) {
-    bookmarks[itemIdKey] = { isBookmarked, bookmarkId }
-  } else {
-    // Remove the bookmark entry if it's unbookmarked
-    delete bookmarks[itemIdKey]
-  }
-
-  // Save back to localStorage
-  localStorage.setItem('userBookmarks', JSON.stringify(bookmarks))
-}
 const imageDetails = computed(() => {
   if (!item.value) return { itemId: undefined, imageUrl: '/placeholder-image.jpg' }
 
@@ -239,51 +231,42 @@ const imageDetails = computed(() => {
     imageUrl: imageUrl,
   }
 })
-// Modified onMounted to check both API and localStorage
+
+// Add these computed properties to your script setup
+const isSoldItem = computed(() => {
+  return item.value?.status === 'SOLD' && isCurrentUserOwner.value
+})
+
+const isBoughtItem = computed(() => {
+  // Check if current user is the buyer
+  if (!item.value || !userStore.user) return false
+
+  // Assuming there's a buyer property on SOLD items
+  // You might need to adjust this based on your data structure
+  return item.value.status === 'SOLD' && item.value.buyer?.id === userStore.user.id
+})
+
+const showActionButtons = computed(() => {
+  return !isSoldItem.value && !isBoughtItem.value
+})
+
+const buyerName = computed(() => {
+  if (!item.value?.buyer) return 'Someone'
+  return item.value.buyer.username || 'A user'
+})
+
 onMounted(async () => {
+  const recommendations = await getRecommendations()
+  items.value = recommendations || [] // Ensure items.value is always an array
+
+  if (itemStore.items.length === 0) {
+    await itemStore.fetchItems()
+  }
+
   if (authStore.isAuthenticated && itemId.value) {
     try {
       isLoading.value = true
-
-      // First check localStorage for faster initial state
-      const bookmarksString = localStorage.getItem('userBookmarks') || '{}'
-      const bookmarks = JSON.parse(bookmarksString)
-      const savedBookmark = bookmarks[itemId.value.toString()]
-
-      if (savedBookmark) {
-        isBookmarked.value = savedBookmark.isBookmarked
-        bookmarkId.value = savedBookmark.bookmarkId
-        console.log('Retrieved bookmark state from localStorage:', isBookmarked.value)
-      }
-
-      // Then verify with the server (source of truth)
-      const serverBookmarkStatus = await bookmarkService.checkBookmarkStatus(itemId.value)
-      console.log('Server says item is bookmarked:', serverBookmarkStatus)
-
-      // If there's a mismatch or no localStorage data, update from server
-      if (isBookmarked.value !== serverBookmarkStatus) {
-        isBookmarked.value = serverBookmarkStatus
-
-        // If it's bookmarked according to server, we should also fetch the bookmarkId
-        if (serverBookmarkStatus) {
-          const userBookmarks = await bookmarkService.getCurrentUserBookmarks(
-            userStore.user?.id || 0,
-          )
-
-          console.log('User bookmarks:', userBookmarks)
-          const bookmark = userBookmarks.find((b) => b.item?.id === itemId.value)
-          if (bookmark) {
-            bookmarkId.value = bookmark.id
-            console.log('Found bookmark ID:', bookmarkId.value)
-
-            // Update localStorage with correct data from server
-            saveBookmarkStateToLocalStorage(itemId.value, true, bookmark.id)
-          }
-        } else {
-          // If server says it's not bookmarked but localStorage says it is, fix localStorage
-          saveBookmarkStateToLocalStorage(itemId.value, false, null)
-        }
-      }
+      isBookmarked.value = await itemStore.isItemBookmarked(itemId.value)
     } catch (error) {
       console.error('Error checking bookmark status:', error)
     } finally {
@@ -292,59 +275,113 @@ onMounted(async () => {
   }
 })
 </script>
+
 <template>
   <div v-if="item" class="item-view-container">
     <div class="item-layout">
       <div class="image-gallery">
-        <!-- Display the image for the item -->
-        <img :src="imageDetails.imageUrl" :alt="item.name" class="item-image" />
+        <div class="image-wrapper">
+          <img :src="imageDetails.imageUrl" :alt="item.name" class="item-image" />
+        </div>
       </div>
 
       <div class="item-details">
         <!-- Item Details -->
         <h1 class="item-title">{{ item.name }}</h1>
         <p class="item-price">{{ item.price }}kr</p>
-        <p class="item-location">
-          <i class="fas fa-map-marker-alt location-icon"></i> {{ item.location.city }}
-        </p>
-        <p class="item-category"><span class="label">Category:</span> {{ item.category.name }}</p>
+
+        <div class="item-metadata">
+          <p class="item-location">
+            <i class="fas fa-map-marker-alt location-icon"></i> {{ item.location.city }}
+          </p>
+          <p class="item-category"><span class="label">Category:</span> {{ item.category.name }}</p>
+        </div>
+
+        <!-- Transaction Status Indicators -->
+        <div v-if="isSoldItem" class="transaction-status sold">
+          <i class="fas fa-check-circle"></i>
+          <span>{{ buyerName }} has bought this item from you</span>
+        </div>
+
+        <div v-if="isBoughtItem" class="transaction-status bought">
+          <i class="fas fa-shopping-bag"></i>
+          <span>You have bought this item</span>
+        </div>
 
         <div class="description-container">
           <p class="brief-description">{{ item.briefDescription || 'No description available' }}</p>
+          <div class="description-divider"></div>
           <p class="full-description">{{ item.fullDescription || 'No description available' }}</p>
         </div>
 
         <!-- Action Buttons -->
-        <div class="buttons">
+        <div v-if="showActionButtons" class="button-container">
           <template v-if="isCurrentUserOwner">
             <!-- Owner actions -->
-            <button class="archive-button" @click="archiveItem">
-              <i class="fas fa-archive"></i> Archive
-            </button>
-            <button class="edit-button" @click="editItem"><i class="fas fa-edit"></i> Edit</button>
-            <button class="delete-button" @click="deleteItem">
-              <i class="fas fa-trash"></i> Delete
-            </button>
+            <div class="button-grid">
+              <button class="btn btn-edit" @click="editItem">
+                <i class="fas fa-edit"></i> Edit
+              </button>
+              <button
+                v-if="isCurrentUserOwner && !item.archived"
+                class="action-button archive-btn"
+                @click="archiveItem"
+              >
+                <i class="fas fa-archive"></i> Archive
+              </button>
+
+              <button
+                v-if="isCurrentUserOwner && item.archived"
+                class="action-button unarchive-btn"
+                @click="unarchiveItem"
+              >
+                <i class="fas fa-box-open"></i> Unarchive
+              </button>
+              <button class="btn btn-delete" @click="deleteItem">
+                <i class="fas fa-trash"></i> Delete
+              </button>
+            </div>
           </template>
-          <template v-else-if="!isCurrentUserOwner">
+          <template v-else>
             <!-- Non-owner actions -->
-            <button class="buy-button" @click="buyItem(itemId)"><i class="fas fa-shopping-cart"></i> Buy Now</button>
-            <button class="message-button" @click="contactSeller">
-              <i class="fas fa-comment-dots"></i> Message Seller
+            <button class="btn btn-primary" @click="buyItem(itemId)">
+              <i class="fas fa-shopping-cart"></i> Buy Now
             </button>
-            <button @click="toggleBookmark"><i class="fas fa-bookmark"></i> Bookmark</button>
+
+            <div class="button-grid">
+              <button class="btn btn-secondary" @click="contactSeller">
+                <i class="fas fa-comment-dots"></i> Message
+              </button>
+              <button
+                class="btn btn-secondary"
+                @click.prevent="toggleBookmark"
+                :disabled="isBookmarkLoading"
+              >
+                <i :class="isBookmarked ? 'fas fa-bookmark' : 'far fa-bookmark'"></i>
+                {{ isBookmarked ? 'Bookmarked' : 'Bookmark' }}
+              </button>
+              <button
+                class="btn"
+                :class="item.status === 'RESERVED' ? 'btn-reserved' : 'btn-secondary'"
+                @click="handleReserve"
+              >
+                <i
+                  class="fas"
+                  :class="item.status === 'RESERVED' ? 'fa-calendar-times' : 'fa-calendar-check'"
+                ></i>
+                {{ item.status === 'RESERVED' ? 'Unreserve' : 'Reserve' }}
+              </button>
+            </div>
           </template>
         </div>
       </div>
     </div>
   </div>
-
   <div v-else class="loading-container">
     <div class="loading-spinner"></div>
     <p>Loading item...</p>
   </div>
 
-  <!-- Add this to the template -->
   <EditItemComponent
     v-if="showEditModal && currentItemProps"
     :initialItem="currentItemProps"
@@ -352,20 +389,52 @@ onMounted(async () => {
     @handleSubmit="handleItemUpdate"
     @cancel="closeEditModal"
   />
+  <div class="recommended-items-container">
+    <ItemCollection :items=items />
+  </div>
 </template>
 
 <style scoped>
+.transaction-status {
+  display: flex;
+  align-items: center;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.transaction-status i {
+  margin-right: 10px;
+  font-size: 20px;
+}
+
+.sold {
+  background-color: #f0fff4;
+  color: #38a169;
+  border: 1px solid #c6f6d5;
+}
+
+.bought {
+  background-color: #ebf8ff;
+  color: #3182ce;
+  border: 1px solid #bee3f8;
+}
+
 .item-view-container {
   max-width: 1200px;
   margin: 0 auto;
   padding: 30px 20px;
   font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color: #333;
 }
 
 .item-layout {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 30px;
+  gap: 40px;
+  margin-top: 20px;
 }
 
 @media (min-width: 768px) {
@@ -375,45 +444,61 @@ onMounted(async () => {
 }
 
 .image-gallery {
-  background-color: #f8f8f8;
+  background-color: #f8f9fa;
   border-radius: 12px;
+  padding: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.image-wrapper {
+  width: 100%;
+  height: 400px;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  height: 400px;
+  border-radius: 8px;
+  background-color: white;
 }
 
 .item-image {
   max-height: 100%;
   max-width: 100%;
   object-fit: contain;
-  border-radius: 8px;
 }
 
 .item-details {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
 
 .item-title {
-  font-size: 28px;
-  font-weight: 600;
-  color: #333;
+  font-size: 32px;
+  font-weight: 700;
+  color: #1a1a1a;
   margin: 0;
+  line-height: 1.2;
 }
 
 .item-price {
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 700;
   color: #2b6cb0;
   margin: 0;
 }
 
-.item-location {
+.item-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: -8px;
+}
+
+.item-location,
+.item-category {
   font-size: 16px;
-  color: #666;
+  color: #555;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -424,21 +509,17 @@ onMounted(async () => {
   color: #2b6cb0;
 }
 
-.item-category {
-  font-size: 16px;
-  margin: 0;
-  color: #444;
-}
-
 .label {
   font-weight: 600;
+  color: #444;
 }
 
 .description-container {
   background-color: #f9f9f9;
-  border-radius: 8px;
-  padding: 16px;
+  border-radius: 12px;
+  padding: 20px;
   border: 1px solid #eaeaea;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
 }
 
 .brief-description {
@@ -446,26 +527,45 @@ onMounted(async () => {
   font-weight: 500;
   margin: 0 0 12px 0;
   color: #333;
+  line-height: 1.5;
+}
+
+.description-divider {
+  height: 1px;
+  background-color: #e0e0e0;
+  margin: 16px 0;
 }
 
 .full-description {
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: 16px;
+  line-height: 1.7;
   margin: 0;
-  color: #555;
+  color: #444;
 }
 
-.buttons {
+/* Button Container and Grid Layout */
+.button-container {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 10px;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 8px;
 }
 
-.buy-button,
-.message-button,
-.bookmark-button {
-  padding: 12px 20px;
+.button-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 450px) {
+  .button-grid {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+/* Base Button Style */
+.btn {
+  padding: 14px 20px;
   font-size: 16px;
   font-weight: 600;
   border-radius: 8px;
@@ -476,45 +576,101 @@ onMounted(async () => {
   gap: 8px;
   transition: all 0.2s ease;
   border: none;
+  text-align: center;
+  outline: none;
 }
 
-.buy-button {
+/* Add this to your style section */
+.btn-bookmarked {
+  background-color: #fef3c7;
+  color: #d97706;
+  border: 1px solid #fbbf24;
+}
+
+.btn-bookmarked:hover {
+  background-color: #fde68a;
+  color: #b45309;
+}
+
+/* Primary Button - Buy Now */
+.btn-primary {
   background-color: #2b6cb0;
   color: white;
-  flex-grow: 1;
+  box-shadow: 0 4px 6px rgba(43, 108, 176, 0.2);
+  height: 50px;
+  font-size: 17px;
 }
 
-.buy-button:hover {
+.btn-primary:hover {
   background-color: #1e4e8c;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(43, 108, 176, 0.25);
 }
 
-.message-button {
-  background-color: #f0f0f0;
-  color: #333;
-  border: 1px solid #ddd;
-  flex-grow: 1;
+.btn-primary:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(43, 108, 176, 0.2);
 }
 
-.message-button:hover {
-  background-color: #e0e0e0;
+/* Secondary Buttons - Message, Bookmark, Reserve */
+.btn-secondary {
+  background-color: #f0f7ff;
+  color: #2b6cb0;
+  border: 1px solid #b8d3f4;
 }
 
-.bookmark-button {
-  background-color: #f0f0f0;
-  color: #333;
-  border: 1px solid #ddd;
+.btn-secondary:hover {
+  background-color: #e1eeff;
+  border-color: #2b6cb0;
 }
 
-.bookmark-button:hover {
-  background-color: #e0e0e0;
+.btn-secondary:active {
+  background-color: #d1e3ff;
 }
 
+/* Edit Button */
+.btn-edit {
+  background-color: #ebf8ff;
+  color: #3182ce;
+  border: 1px solid #bee3f8;
+}
+
+.btn-edit:hover {
+  background-color: #bee3f8;
+  color: #2c5282;
+}
+
+/* Archive Button */
+.btn-archive {
+  background-color: #f0fff4;
+  color: #38a169;
+  border: 1px solid #c6f6d5;
+}
+
+.btn-archive:hover {
+  background-color: #c6f6d5;
+  color: #276749;
+}
+
+/* Delete Button */
+.btn-delete {
+  background-color: #fff5f5;
+  color: #e53e3e;
+  border: 1px solid #fed7d7;
+}
+
+.btn-delete:hover {
+  background-color: #fed7d7;
+  color: #c53030;
+}
+
+/* Loading State */
 .loading-container {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  height: 300px;
+  height: 400px;
   color: #666;
   font-size: 16px;
 }
@@ -526,7 +682,7 @@ onMounted(async () => {
   width: 40px;
   height: 40px;
   animation: spin 1s linear infinite;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 
 @keyframes spin {

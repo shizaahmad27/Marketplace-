@@ -1,7 +1,7 @@
 export interface Category {
   id: number;
   name: string;
-  description?: string;
+  description: string;
   slug?: string; // Add this property
 }
 
@@ -15,22 +15,8 @@ export interface Location {
   country: string;
 }
 
-
-export interface ItemProps {
-  id: number;
-  name: string;
-  briefDescription: string;
-  fullDescription: string;
-  price: string | number;
-  categoryId: number;
-}
-
-export interface Props {
-  errorMessage?: string;
-  initialItem: ItemProps;
-}
 export interface User {
-  id: number;
+  id?: number;
   firstname: string;
   lastname: string;
   username: string;
@@ -38,13 +24,6 @@ export interface User {
   email: string;
   role?: Role;
   profilePictureUrl?: String;
-}
-
-export interface ApiResponse {
-  data: {
-    profileData: string;
-    profileDataType?: string;
-  };
 }
 
 export enum Role {
@@ -65,34 +44,6 @@ export interface Item {
   location: Location;
   seller: User;
   buyer?: User;
-  imageUrl?: string;
-  actions?: Array<{
-    class?: string;
-    onClick?: () => void;
-    label?: string;
-    icon?: string;
-  }>;
-}
-
-interface FormattedItem {
-  id: number;
-  title: string;
-  price: number;
-  status: string;
-  actions?: Array<{
-    icon: string;
-    label: string;
-    class: string;
-    onClick: () => Promise<void>;
-  }>;
-  image?: any;
-}
-
-export interface FileItem {
-  id?: number;
-  image: File;
-  fileType: string;
-  data: any;
 }
 
 export interface Image {
@@ -138,10 +89,9 @@ export interface Conversation {
   messages: Message[];
   unreadCount: number;
   lastMessage?: Message;
-  isRemoteUser?: boolean;
 }
 
-export interface CustomNotification {
+export interface Notification {
   id: number;
   type: 'message' | 'bookmark' | 'reserve' | 'system';
   time: string;
@@ -155,12 +105,3 @@ export interface CustomNotification {
     itemName?: string;
   }
 }
-
-export interface Bookmark {
-    id: number;
-    userId: number;
-    itemId: number;
-    item?: Item;
-    createdAt: string;
-  }
-
