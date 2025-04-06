@@ -79,10 +79,22 @@ public class ItemRepository {
    * @return the boolean
    */
   public boolean buyItem(Long itemId, Long buyerId) {
+    logger.info("Buying item with id: {}", itemId);
     String sql = "UPDATE items SET status = ?, buyer_id = ? WHERE id = ?";
     int rowsAffected =
         template.update(sql, Status.SOLD.toString(), buyerId, itemId);
     return rowsAffected > 0;
+  }
+
+  public Item findItemById(Long itemId) {
+    String sql = "SELECT * FROM items WHERE id = ?";
+    List<Map<String, Object>> results = template.queryForList(sql, itemId);
+
+    if (results.isEmpty()) {
+      return null;
+    }
+
+    return returnItemByMap(results.getFirst());
   }
 
   /**

@@ -23,7 +23,7 @@ class ItemService extends BaseService {
     const buyerId = localStorage.getItem('userId');
     const response = await this.post('buy', {
       itemId: itemId.toString(),
-      buyerId: buyerId
+      buyerId: buyerId?.toString()
     });
     console.log('Response from buying item:', response);
     return response;

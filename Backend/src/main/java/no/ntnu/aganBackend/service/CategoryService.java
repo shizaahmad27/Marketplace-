@@ -31,7 +31,7 @@ public class CategoryService {
     try {
       return categoryRepository.deleteCategoryById(categoryId);
     } catch (DataIntegrityViolationException e) {
-      logger.error("Foreign key constraint violation when deleting category {}", categoryId, e);
+//      logger.error("Foreign key constraint violation when deleting category {}", categoryId, e);
       throw new IllegalStateException("Cannot delete category as it's referenced by other entities", e);
     }
   }
