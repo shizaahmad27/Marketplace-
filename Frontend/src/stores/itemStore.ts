@@ -3,10 +3,14 @@ import type {Item} from '@/types/types'
 import {itemService} from '@/services/item/itemService'
 import {bookmarkService} from '@/services/bookmark/bookmarkService'
 import { archivedItemService } from '@/services/item/archivedItemService'
+import {useRouter} from "vue-router";
+
+const router = useRouter()
 
 export const useItemStore = defineStore('items', {
   state: () => ({
     items: [] as Item[],
+    bookmarkedItems: [] as number[],
     loading: false,
     error: null as Error | null,
   }),
@@ -26,8 +30,86 @@ export const useItemStore = defineStore('items', {
         this.loading = false;
       }
     },
+    async isItemBookmarked(itemId: number): Promise<boolean> {
+      return this.bookmarkedItems.includes(itemId);
+    },
 
-    // Add method to restore items from localStorage
+ async addBookmark(itemId: number): Promise<void> {
+   try {
+     const success = await bookmarkService.bookmarkItem(itemId);
+
+     if (success && !this.bookmarkedItems.includes(itemId)) {
+       this.bookmarkedItems.push(itemId);
+     }
+   } catch (error) {
+     console.error('Error adding bookmark:', error);
+     throw error;
+   }
+ },
+
+    async bookmarkItem(itemId: number): Promise<void> {
+      const response = await bookmarkService.bookmarkItem(itemId);
+      console.log('Response from bookmarking item:', response);
+    },
+
+    async removeBookmark(itemId: number): Promise<void> {
+      try {
+        const success = await bookmarkService.unbookmarkItem(itemId);
+
+        if (success) {
+          this.bookmarkedItems = this.bookmarkedItems.filter(id => id !== itemId);
+          // Save to localStorage
+          this.saveBookmarksToStorage();
+        }
+      } catch (error) {
+        console.error('Error removing bookmark:', error);
+        throw error;
+      }
+    },
+
+
+async fetchUserBookmarks(): Promise<void> {
+   try {
+     const bookmarks = await bookmarkService.getUserBookmarks();
+     // Handle both possible structures
+     this.bookmarkedItems = bookmarks.map((bookmark: any) => {
+       // If the bookmark has an item object with an id
+       if (bookmark.item && bookmark.item.id) {
+         return bookmark.item.id;
+       }
+       // If the bookmark has a direct itemId property
+       else if (bookmark.itemId) {
+         return bookmark.itemId;
+       }
+       // If the bookmark itself has an id
+       else if (bookmark.id) {
+         return bookmark.id;
+       }
+       return null;
+     }).filter(id => id !== null);
+
+     // Save to localStorage after fetching from server
+     this.saveBookmarksToStorage();
+   } catch (error) {
+     console.error('Error fetching user bookmarks:', error);
+   }
+ },
+    // Save bookmarks to localStorage
+    saveBookmarksToStorage(): void {
+      localStorage.setItem('bookmarkedItems', JSON.stringify(this.bookmarkedItems));
+    },
+
+    // Restore bookmarks from localStorage
+    restoreBookmarks(): boolean {
+    const storedBookmarks = localStorage.getItem('bookmarkedItems');
+    if (storedBookmarks) {
+      this.bookmarkedItems = JSON.parse(storedBookmarks);
+      return true;
+    }
+    return false;
+  },
+
+
     restoreItems() {
       const storedItems = localStorage.getItem('storedItems');
       if (storedItems) {
@@ -103,14 +185,10 @@ export const useItemStore = defineStore('items', {
       console.log('Response from adding item:', response);
       return response;
     },
+
     async deleteItem(itemId: number): Promise<void> {
       const response = await itemService.deleteItem(itemId);
       console.log('Response from deleting item:', response);
-    },
-
-    async bookmarkItem(itemId: number): Promise<void> {
-      const response = await bookmarkService.bookmarkItem(itemId);
-      console.log('Response from bookmarking item:', response);
     },
 
     async archiveItem(itemId: number): Promise<string> {
@@ -125,7 +203,24 @@ export const useItemStore = defineStore('items', {
           };
         }
       }
+      await router.push({
+        name: 'AllUserPosts',
+        query: { tab: 'active' } // This could be used to activate the active tab
+      });
       return response;
+    },
+
+    // In itemStore.ts
+    async unreserveItem(itemId: number): Promise<string> {
+      try {
+        const response = await itemService.unreserveItem(itemId);
+        // Refresh items after unreserving
+        await this.fetchItems();
+        return response;
+      } catch (error) {
+        console.error('Error unreserving item:', error);
+        throw error;
+      }
     },
 
     async unarchiveItem(itemId: number): Promise<string> {
@@ -140,6 +235,10 @@ export const useItemStore = defineStore('items', {
           };
         }
       }
+      await router.push({
+        name: 'AllUserPosts',
+        query: { tab: 'active' } // This could be used to activate the active tab
+      });
       return response;
     },
   }

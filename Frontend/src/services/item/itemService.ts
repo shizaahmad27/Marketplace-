@@ -1,10 +1,12 @@
 import BaseService from "../baseService";
 import type { Item, Location } from "@/types/types";
+import router from "@/router";
 
 class ItemService extends BaseService {
   constructor() {
     super('items');
   }
+
 
   async getItems(): Promise<Item[]> {
     const response = await this.get();
@@ -53,6 +55,16 @@ class ItemService extends BaseService {
     });
     return response;
   }
+
+ async unreserveItem(itemId: number): Promise<string> {
+   const response = await this.post(`${itemId}/cancelReservation`, null);
+   console.log('Response from unreserving item:', response);
+
+   await router.push({ path: '/user/posts' });
+
+   await this.getItems();
+   return response;
+ }
 
   calculateDistance(origin: Location, destination: Location): number {
     const parseCoordinate = (coordinate: string): number => {

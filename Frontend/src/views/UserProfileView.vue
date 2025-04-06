@@ -100,6 +100,7 @@
           </div>
 
           <!-- Bookmarked Items Section -->
+<!-- Bookmarked Items Section -->
           <div class="items-section">
             <div class="section-header">
               <h2>Bookmarked Items</h2>
@@ -109,28 +110,11 @@
                 <span class="material-icons">bookmark_border</span>
                 <p>No bookmarked items available</p>
               </div>
-              <div v-else class="items-grid">
-                <div
-                  v-for="(bookmark, index) in bookmarkedItems"
-                  :key="`bookmark-${index}`"
-                  class="item-card"
-                  @click="bookmark.item && navigateToItem(bookmark.item.id)"
-                >
-                  <div class="item-image">
-                    <img v-if="bookmark.item?.imageUrl" :src="bookmark.item?.imageUrl" :alt="bookmark.item.name" />
-                    <div v-else class="no-image">
-                      <span class="material-icons">image_not_supported</span>
-                    </div>
-                  </div>
-                  <div class="item-details">
-                    <h3>{{ bookmark.item?.name }}</h3>
-                    <p class="price">{{ bookmark.item?.price }}kr</p>
-                  </div>
-                </div>
+              <div v-else class="scrollable-container">
+                <ItemList :items="limitedBookmarkedItems" />
               </div>
             </div>
           </div>
-
           <!-- Bought Items Section -->
           <div class="items-section">
             <div class="section-header">
@@ -195,10 +179,12 @@ import { useUserStore } from '@/stores/userStore'
 import { useFilterStore } from '@/stores/filterStore'
 import ItemList from '@/components/ItemList.vue'
 import { ApiResponse, Item, Bookmark } from '@/types/types';
+import { useItemStore } from '@/stores/itemStore'
 
+const itemStore = useItemStore()
 const authStore = useAuthStore()
 const router = useRouter()
-const bookmarkedItems = ref<Bookmark[]>([])
+const bookmarkedItems = ref<Item[]>([]);
 const boughtItems = ref<Item[]>([])
 const reservedItems = ref<Item[]>([]);
 const imageStore = useImageStore()
@@ -242,20 +228,6 @@ const getProfileImageSrc = computed(() => {
   return `data:${user.value.profileDataType};base64,${user.value.profileData}`
 })
 
-const fetchBookmarks = async () => {
-  try {
-    if (authStore.user === null) {
-      console.log("No user found in auth store");
-      return;
-    }
-    const response = await bookmarkService.getCurrentUserBookmarks(authStore.user.id);
-    console.log("Fetched bookmarks:", response);
-    bookmarkedItems.value = response;
-  } catch (error: any) {
-    console.error('Error fetching bookmarks', error);
-    errorMessage.value = error.message || 'Failed to fetch bookmarks';
-  }
-};
 
 const fetchReservedItems = async () => {
   try {
@@ -274,6 +246,30 @@ const navigateToItem = (itemId: number) => {
   router.push(`/item/${itemId}`);
 };
 
+
+// Update the fetchBookmarkedItems function
+const fetchBookmarkedItems = async () => {
+  try {
+    // Get the bookmarks data from service
+    const bookmarks = await bookmarkService.getUserBookmarks();
+    console.log("Raw bookmarks data:", bookmarks);
+
+    // Extract the actual items from bookmarks
+    const bookmarkedItemIds = bookmarks.map(bookmark =>
+      bookmark.item?.id || bookmark.itemId
+    ).filter(id => id !== undefined);
+
+    // Filter the itemStore.items to only include bookmarked items
+    bookmarkedItems.value = itemStore.items.filter((item: Item) =>
+      bookmarkedItemIds.includes(item.id)
+    );
+
+    console.log("Processed bookmarked items:", bookmarkedItems.value);
+  } catch (error) {
+    console.error('Error fetching bookmarked items:', error);
+    bookmarkedItems.value = [];
+  }
+};
 const fetchBoughtItems = async () => {
   try {
     if (authStore.user && authStore.user.id) {
@@ -297,6 +293,9 @@ const limitedReservedItems = computed(() => {
   return formattedReservedItems.value.slice(0, 3);
 });
 
+const limitedBookmarkedItems = computed(() => {
+  return bookmarkedItems.value.slice(0, 3);
+});
 // Add this function to navigate to all posts view
 const goToAllUserPosts = () => {
   router.push('/user/posts');
@@ -459,6 +458,8 @@ onMounted(async () => {
       filterStore.filterItemsBySellerId(user.value.id);
       await fetchBoughtItems();
       await fetchReservedItems();
+      await fetchBookmarkedItems();
+
     }
   } else {
     await fetchUserData();
@@ -468,11 +469,12 @@ onMounted(async () => {
       filterStore.filterItemsBySellerId(user.value.id)
       await fetchBoughtItems();
       await fetchReservedItems();
+      await fetchBookmarkedItems();
+
     }
   }
 
   await imageStore.fetchImages()
-  await fetchBookmarks();
 });
 
 const userPostedItems = computed(() => filterStore.itemsBySeller)
