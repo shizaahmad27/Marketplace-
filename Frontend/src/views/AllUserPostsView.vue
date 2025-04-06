@@ -113,7 +113,7 @@ import { useFilterStore } from '@/stores/filterStore'
 import { useItemStore } from '@/stores/itemStore'
 import ItemList from '@/components/ItemList.vue'
 import { Item } from '@/types/types';
-import { bookmarkService } from '@/services/bookmark/BookmarkService'
+import { bookmarkService } from '@/services/bookmark/bookmarkService'
 
 const bookmarkedItems = ref<Item[]>([]);
 const itemStore = useItemStore();
