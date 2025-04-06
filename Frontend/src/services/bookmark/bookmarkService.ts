@@ -1,5 +1,5 @@
+// /src/services/bookmark/bookmarkService.ts
 import BaseService from "../baseService";
-import type { Bookmark } from "@/types/types";
 import { useUserStore } from "@/stores/userStore";
 
 class BookmarkService extends BaseService {
@@ -7,115 +7,86 @@ class BookmarkService extends BaseService {
     super('bookmarks');
   }
 
-  async bookmarkItem(itemId: number): Promise<number> {
-    // Get user ID from store first, then fallback to localStorage
-    let userId: number | null = null;
-
+  async bookmarkItem(itemId: number): Promise<boolean> {
     try {
       const userStore = useUserStore();
-      userId = userStore.user?.id || null;
-    } catch (error) {
-      console.log("Could not access user store, falling back to localStorage");
-    }
+      const userId = userStore.user?.id;
 
-    // Fallback to localStorage if not found in store
-    if (!userId) {
-      const storedUserId = localStorage.getItem('userId');
-      userId = storedUserId ? parseInt(storedUserId) : null;
-    }
+      if (!userId) {
+        console.error('User ID not found');
+        return false;
+      }
 
-    // Validate we have a user ID
-    if (!userId) {
-      throw new Error("User ID not found. Please log in again.");
-    }
-
-    try {
-      console.log("Sending bookmark request with data:", {
+      // Match the backend endpoint and payload format
+      const response = await this.post(`bookmarkItem`, {
         userId: userId,
         itemId: itemId
       });
 
-      const response = await this.post('bookmarkItem', {
-        userId: userId,
-        itemId: itemId
-      });
-      console.log('Response from bookmarking item:', response);
-      return response;
+      return !!response;
     } catch (error) {
       console.error('Error bookmarking item:', error);
-      throw error;
+      return false;
     }
   }
 
-  async unbookmarkItem(bookmarkId: number): Promise<void> {
+  async unbookmarkItem(itemId: number): Promise<boolean> {
     try {
-      console.log("Removing bookmark with ID:", bookmarkId);
-      await this.delete(`${bookmarkId}`);
-      console.log("Bookmark successfully removed");
+      // Get user's bookmarks
+      const bookmarks = await this.getUserBookmarks();
+      console.log('Fetched bookmarks:', bookmarks);
+
+      // First check if the bookmark has an item object
+      let bookmark = bookmarks.find(b => b.item && b.item.id === itemId);
+
+      // If not found, try with direct itemId property
+      if (!bookmark) {
+        bookmark = bookmarks.find(b => b.itemId === itemId);
+      }
+
+      if (!bookmark) {
+        console.error('Bookmark not found for item ID:', itemId);
+        return false;
+      }
+
+      console.log('Found bookmark to delete:', bookmark);
+
+      // Use DELETE request with bookmarkId
+      await this.delete(`${bookmark.id}`);
+      return true;
     } catch (error) {
-      console.error("Error removing bookmark:", error);
-      throw error;
+      console.error('Error unbookmarking item:', error);
+      return false;
     }
   }
 
-  async getCurrentUserBookmarks(userId: number): Promise<Bookmark[]> {
+  async getUserBookmarks(): Promise<any[]> {
     try {
-      console.log("Fetching current user bookmarks");
-      const bookmarks = await this.get('userBookmarks');
-      console.log("Retrieved bookmarks:", bookmarks);
-      return bookmarks;
+      // Use the endpoint for current user's bookmarks
+      const response = await this.get(`userBookmarks`);
+      return response || [];
     } catch (error) {
-      console.error("Error fetching user bookmarks:", error);
-      throw error;
+      console.error('Error getting user bookmarks:', error);
+      return [];
     }
   }
 
-  async getUserBookmarks(userId: number): Promise<Bookmark[]> {
+  async checkBookmarkStatus(itemId: number): Promise<boolean> {
     try {
-      console.log("Fetching bookmarks for user ID:", userId);
-      const bookmarks = await this.get(`user/${userId}`);
-      console.log("Retrieved bookmarks:", bookmarks);
-      return bookmarks;
+      const userStore = useUserStore();
+      const userId = userStore.user?.id;
+
+      if (!userId) {
+        return false;
+      }
+
+      // Use the correct endpoint with query parameters
+      return await this.get(`checkBookmarkStatus?itemId=${itemId}&userId=${userId}`);
     } catch (error) {
-      console.error("Error fetching user bookmarks:", error);
-      throw error;
+      console.error('Error checking bookmark status:', error);
+      return false;
     }
   }
-
-async checkBookmarkStatus(itemId: number): Promise<boolean> {
-   // Get user ID from store first, then fallback to localStorage
-   let userId: number | null = null;
-
-   try {
-     const userStore = useUserStore();
-     userId = userStore.user?.id || null;
-   } catch (error) {
-     console.log("Could not access user store, falling back to localStorage");
-   }
-
-   // Fallback to localStorage if not found in store
-   if (!userId) {
-     const storedUserId = localStorage.getItem('userId');
-     userId = storedUserId ? parseInt(storedUserId) : null;
-   }
-
-   // Validate we have a user ID
-   if (!userId) {
-     throw new Error("User ID not found. Please log in again.");
-   }
-
-   try {
-     console.log("Checking bookmark status for item:", itemId, "and user:", userId);
-     const response = await this.get(`checkBookmarkStatus?itemId=${itemId}&userId=${userId}`);
-     console.log("Bookmark status:", response);
-     return response;
-   } catch (error) {
-     console.error("Error checking bookmark status:", error);
-     throw error;
-   }
- }
-
-
 }
 
 export const bookmarkService = new BookmarkService();

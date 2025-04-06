@@ -5,7 +5,6 @@ import { useItemStore } from '@/stores/itemStore'
 import { useImageStore } from '@/stores/imageStore'
 import { useAuthStore } from '@/stores/auth'
 import { useUserStore } from '@/stores/userStore'
-import { bookmarkService } from '@/services/bookmark/bookmarkService'
 import { archivedItemService } from '@/services/item/archivedItemService'
 import EditItemComponent from '@/components/userProfile/EditItemComponent.vue'
 import { itemService } from '@/services/item/itemService'
@@ -22,11 +21,33 @@ const showEditModal = ref<boolean>(false)
 const currentItem = ref<Item | null>(null)
 const currentItemProps = ref<ItemProps | null>(null)
 const errorMessage = ref<string>('')
+const isBookmarked = ref<boolean>(false)
+const isBookmarkLoading = ref<boolean>(false)
 
 const itemId = computed(() => Number(route.params.id))
-const isBookmarked = ref<boolean>(false)
-const bookmarkId = ref<number | null>(null)
 const isLoading = ref<boolean>(false)
+
+// Add this function
+const toggleBookmark = async () => {
+  if (!authStore.isAuthenticated || !item.value) return
+
+  isBookmarkLoading.value = true
+
+  try {
+    if (isBookmarked.value) {
+      await itemStore.removeBookmark(itemId.value)
+    } else {
+      await itemStore.addBookmark(itemId.value)
+    }
+
+    // Update local state
+    isBookmarked.value = !isBookmarked.value
+  } catch (error) {
+    console.error('Failed to toggle bookmark:', error)
+  } finally {
+    isBookmarkLoading.value = false
+  }
+}
 
 
 const handleReserve = async () => {
@@ -163,67 +184,6 @@ const contactSeller = async () => {
   })
 }
 
-const toggleBookmark = async () => {
-  try {
-    isLoading.value = true
-    console.log('Toggle bookmark for item:', itemId.value)
-
-    if (isBookmarked.value === true) {
-      // Remove bookmark
-      if (bookmarkId.value) {
-        await bookmarkService.unbookmarkItem(bookmarkId.value)
-        isBookmarked.value = false
-        bookmarkId.value = null
-        saveBookmarkStateToLocalStorage(itemId.value, false, null)
-      }
-    } else {
-      // Add bookmark
-      const storedUserId = localStorage.getItem('userId')
-      const userId = userStore.user?.id || (storedUserId ? parseInt(storedUserId) : null)
-
-      if (!userId) {
-        throw new Error('User ID not available. Please log in again.')
-      }
-
-      bookmarkId.value = await bookmarkService.bookmarkItem(itemId.value)
-      isBookmarked.value = true
-      saveBookmarkStateToLocalStorage(itemId.value, true, bookmarkId.value)
-    }
-  } catch (error) {
-    console.error('Error toggling bookmark:', error)
-    // Show error message to user
-  } finally {
-    isLoading.value = false
-  }
-}
-
-// Helper function to save bookmark state to localStorage
-const saveBookmarkStateToLocalStorage = (
-  itemId: number,
-  isBookmarked: boolean,
-  bookmarkId: number | null,
-) => {
-  if (!authStore.isAuthenticated) return
-
-  // Get existing bookmarks from localStorage
-  const bookmarksString = localStorage.getItem('userBookmarks') || '{}'
-  const bookmarks = JSON.parse(bookmarksString)
-
-  // Convert number to string for object key
-  const itemIdKey = itemId.toString()
-
-  // Update the specific item's bookmark state
-  if (isBookmarked) {
-    bookmarks[itemIdKey] = { isBookmarked, bookmarkId }
-  } else {
-    // Remove the bookmark entry if it's unbookmarked
-    delete bookmarks[itemIdKey]
-  }
-
-  // Save back to localStorage
-  localStorage.setItem('userBookmarks', JSON.stringify(bookmarks))
-}
-
 const imageDetails = computed(() => {
   if (!item.value) return { itemId: undefined, imageUrl: '/placeholder-image.jpg' }
 
@@ -236,49 +196,15 @@ const imageDetails = computed(() => {
   }
 })
 
-// Modified onMounted to check both API and localStorage
 onMounted(async () => {
   if (itemStore.items.length === 0) {
-    await itemStore.fetchItems();
+    await itemStore.fetchItems()
   }
+
   if (authStore.isAuthenticated && itemId.value) {
     try {
       isLoading.value = true
-
-      // First check localStorage for faster initial state
-      const bookmarksString = localStorage.getItem('userBookmarks') || '{}'
-      const bookmarks = JSON.parse(bookmarksString)
-      const savedBookmark = bookmarks[itemId.value.toString()]
-
-      if (savedBookmark) {
-        isBookmarked.value = savedBookmark.isBookmarked
-        bookmarkId.value = savedBookmark.bookmarkId
-      }
-
-      // Then verify with the server (source of truth)
-      const serverBookmarkStatus = await bookmarkService.checkBookmarkStatus(itemId.value)
-
-      // If there's a mismatch or no localStorage data, update from server
-      if (isBookmarked.value !== serverBookmarkStatus) {
-        isBookmarked.value = serverBookmarkStatus
-
-        // If it's bookmarked according to server, we should also fetch the bookmarkId
-        if (serverBookmarkStatus) {
-          const userBookmarks = await bookmarkService.getCurrentUserBookmarks(
-            userStore.user?.id || 0,
-          )
-
-          const bookmark = userBookmarks.find((b) => b.item?.id === itemId.value)
-          if (bookmark) {
-            bookmarkId.value = bookmark.id
-            // Update localStorage with correct data from server
-            saveBookmarkStateToLocalStorage(itemId.value, true, bookmark.id)
-          }
-        } else {
-          // If server says it's not bookmarked but localStorage says it is, fix localStorage
-          saveBookmarkStateToLocalStorage(itemId.value, false, null)
-        }
-      }
+      isBookmarked.value = await itemStore.isItemBookmarked(itemId.value)
     } catch (error) {
       console.error('Error checking bookmark status:', error)
     } finally {
@@ -341,8 +267,11 @@ onMounted(async () => {
               <button class="btn btn-secondary" @click="contactSeller">
                 <i class="fas fa-comment-dots"></i> Message
               </button>
-              <button class="btn btn-secondary" @click="toggleBookmark">
-                <i :class="['fas', isBookmarked ? 'fa-bookmark' : 'fa-bookmark']"></i>
+              <button
+                class="btn btn-secondary"
+                @click.prevent="toggleBookmark"
+                :disabled="isBookmarkLoading">
+                <i :class="isBookmarked ? 'fas fa-bookmark' : 'far fa-bookmark'"></i>
                 {{ isBookmarked ? 'Bookmarked' : 'Bookmark' }}
               </button>
               <button
@@ -531,7 +460,17 @@ onMounted(async () => {
   text-align: center;
   outline: none;
 }
+/* Add this to your style section */
+.btn-bookmarked {
+  background-color: #fef3c7;
+  color: #d97706;
+  border: 1px solid #fbbf24;
+}
 
+.btn-bookmarked:hover {
+  background-color: #fde68a;
+  color: #b45309;
+}
 /* Primary Button - Buy Now */
 .btn-primary {
   background-color: #2b6cb0;
