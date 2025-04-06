@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useImageStore } from "@/stores/imageStore";
 import { useRouter } from 'vue-router'
-import { Item, FileItem } from "@/types/types";
+import { Item } from "@/types/types";
 
 const router = useRouter();
 const imageStore = useImageStore();
@@ -39,7 +39,7 @@ watch(selectedItemsPerPage, () => {
 
 const displayImages = computed(() => {
   return props.items.map((item) => {
-    const image = imageStore.getImageByItemId(item.id)
+    const image = imageStore.getImageByItemId(item.id) as any
     const imageUrl = image
       ? `data:${image.fileType};base64,${image.data}`
       : '/placeholder-image.jpg'
