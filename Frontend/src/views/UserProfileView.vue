@@ -63,7 +63,7 @@
               </div>
               <div class="stat-item">
                 <span class="stat-count">{{ bookmarkedItems.length }}</span>
-                <span class="stat-label">Saved</span>
+                <span class="stat-label">Bookmarked</span>
               </div>
               <div class="stat-item">
                 <span class="stat-count">{{ boughtItems.length }}</span>
@@ -463,7 +463,11 @@ const formattedReservedItems = computed(() => {
   return reservedItems.value.map(item => ({
     ...item,
     imageUrl: item.imageUrl || '/placeholder-image.jpg',
-    status: 'reserved'
+    status: 'RESERVED',
+    // These properties ensure the item is correctly identified as reserved by the current user
+    reserver: { id: authStore.user?.id },
+    reserved_by: authStore.user?.id,
+    reservedById: authStore.user?.id,
   }));
 });
 

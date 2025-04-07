@@ -252,10 +252,15 @@ const formattedBookmarkedItems = computed(() => {
   }));
 });
 
+
 const formattedReservedItems = computed(() => {
   return filterStore.itemsReserved?.map(item => ({
     ...item,
     imageUrl: item.imageUrl || '/placeholder-image.jpg',
+    status: 'RESERVED',
+    reserver: { id: authStore.user?.id },
+    reserved_by: authStore.user?.id,
+    reservedById: authStore.user?.id,
   })) || [];
 });
 

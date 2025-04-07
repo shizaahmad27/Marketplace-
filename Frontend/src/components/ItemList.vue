@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useImageStore } from "@/stores/imageStore";
-import { useRouter } from 'vue-router'
+import { useRouter } from 'vue-router';
+import { useAuthStore } from '@/stores/auth'; // Add this import
 import { Item } from "@/types/types";
 
 const router = useRouter();
 const imageStore = useImageStore();
+const authStore = useAuthStore(); // Add this
 
 const props = defineProps({
   items: {
@@ -37,6 +39,19 @@ const paginatedItems = computed(() => {
   const endIndex = startIndex + itemsPerPage.value;
   return props.items.slice(startIndex, endIndex);
 });
+
+// Add computed property to determine if an item is reserved by current user
+const isReservedByCurrentUser = (item: Item) => {
+  const currentUserId = authStore.user?.id;
+
+  return (
+    // Check all possible ways the reserver might be stored
+    (item.reserver && item.reserver.id === currentUserId) ||
+    (item.reserved_by === currentUserId) ||
+    (item.reservedById === currentUserId) ||
+    (item.buyer && item.buyer.id === currentUserId)
+  );
+};
 
 // Watch for items changes to reset pagination when data changes
 watch(() => props.items, () => {
@@ -97,22 +112,34 @@ const editDisplayCards = () => {
   display.value = display.value === 'card' ? 'list' : 'card';
 };
 
-// Add these helper methods for status badges
-const getStatusClass = (status) => {
-  if (!status) return '';
+// Modify the status badge helpers to account for current user reservations
+const getStatusClass = (item: Item) => {
+  if (!item.status) return '';
 
-  const normalizedStatus = typeof status === 'string' ? status.toLowerCase() : '';
+  const normalizedStatus = item.status.toLowerCase();
+
   if (normalizedStatus === 'sold') return 'status-sold';
-  if (normalizedStatus === 'reserved') return 'status-reserved';
+
+  if (normalizedStatus === 'reserved') {
+    // Different styling for items reserved by current user
+    return isReservedByCurrentUser(item) ? 'status-reserved-by-me' : 'status-reserved';
+  }
+
   return 'status-available';
 };
 
-const getStatusText = (status) => {
-  if (!status) return '';
+const getStatusText = (item: Item) => {
+  if (!item.status) return '';
 
-  const normalizedStatus = typeof status === 'string' ? status.toLowerCase() : '';
+  const normalizedStatus = item.status.toLowerCase();
+
   if (normalizedStatus === 'sold') return 'Sold';
-  if (normalizedStatus === 'reserved') return 'Reserved';
+
+  if (normalizedStatus === 'reserved') {
+    // Different text for items reserved by current user
+    return isReservedByCurrentUser(item) ? 'Reserved by you' : 'Reserved';
+  }
+
   return 'Available';
 };
 </script>
@@ -127,7 +154,7 @@ const getStatusText = (status) => {
       :key="item.id"
       :class="[
         display === 'card' ? 'item-card' : 'item-list-element',
-        showStatusIndicators && (item.status === 'SOLD' || item.status === 'RESERVED') ? 'item-unavailable' : ''
+        showStatusIndicators && (item.status === 'SOLD' || (item.status === 'RESERVED' && !isReservedByCurrentUser(item))) ? 'item-unavailable' : ''
       ]"
       @click="goToItem(item.id)"
     >
@@ -135,9 +162,9 @@ const getStatusText = (status) => {
       <div
         v-if="showStatusIndicators && item.status"
         class="item-status-badge"
-        :class="getStatusClass(item.status)"
+        :class="getStatusClass(item)"
       >
-        {{ getStatusText(item.status) }}
+        {{ getStatusText(item) }}
       </div>
 
       <!-- Action buttons (like archive) -->
@@ -461,6 +488,13 @@ const getStatusText = (status) => {
 .status-reserved {
   background-color: #fff3e0;
   color: #e65100;
+}
+
+/* Add new style for items reserved by current user */
+.status-reserved-by-me {
+  background-color: #e8f5e9;
+  color: #2e7d32;
+  border: 1px solid #2e7d32;
 }
 
 .status-sold {
