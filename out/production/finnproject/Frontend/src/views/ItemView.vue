@@ -1,124 +1,768 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
-import { useRoute } from 'vue-router';
-import { useItemStore } from '@/stores/itemStore';
-import { useImageStore } from '@/stores/imageStore';
-import { useRouter } from 'vue-router';
-import { useAuthStore } from '@/stores/auth';
+import {computed, onMounted, ref} from 'vue'
+import {useRoute, useRouter} from 'vue-router'
+import {useItemStore} from '@/stores/itemStore'
+import {useImageStore} from '@/stores/imageStore'
+import {useAuthStore} from '@/stores/auth'
+import {useUserStore} from '@/stores/userStore'
+import {archivedItemService} from '@/services/item/archivedItemService'
+import EditItemComponent from '@/components/userProfile/EditItemComponent.vue'
+import {itemService} from '@/services/item/itemService'
+import {Item, ItemProps} from '@/types/types'
+import ItemCollection from '@/components/ItemCollection.vue'
+import ItemImageGallery from '@/components/item/ItemImageGallery.vue'
 
+const router = useRouter()
+const authStore = useAuthStore()
+const userStore = useUserStore()
+const route = useRoute()
+const itemStore = useItemStore()
+const imageStore = useImageStore()
 
-const router = useRouter();
-const authStore = useAuthStore();
-const route = useRoute();
-const itemStore = useItemStore();
-const imageStore = useImageStore();
+const showEditModal = ref<boolean>(false)
+const currentItem = ref<Item | null>(null)
+const currentItemProps = ref<ItemProps | null>(null)
+const errorMessage = ref<string>('')
+const isBookmarked = ref<boolean>(false)
+const isBookmarkLoading = ref<boolean>(false)
 
-const itemId = computed(() => Number(route.params.id));
+const itemId = computed(() => Number(route.params.id))
+const isLoading = ref<boolean>(false)
+const imageGalleryRef = ref(null);
+const items = ref<Item[]>([]);
 
-const item = computed(() => itemStore.getItemById(itemId.value));
+// Add this function
+const toggleBookmark = async () => {
+  if (!authStore.isAuthenticated || !item.value) return
 
-const imageUrl = computed(() => {
-  const image = imageStore.getImageByItemId(itemId.value);
-  return image ? `data:${image.fileType};base64,${image.data}` : '/placeholder-image.jpg';
-});
+  isBookmarkLoading.value = true
+
+  try {
+    if (isBookmarked.value) {
+      await itemStore.removeBookmark(itemId.value)
+    } else {
+      await itemStore.addBookmark(itemId.value)
+    }
+
+    // Update local state
+    isBookmarked.value = !isBookmarked.value
+  } catch (error) {
+    console.error('Failed to toggle bookmark:', error)
+  } finally {
+    isBookmarkLoading.value = false
+  }
+}
+
+const handleReserve = async () => {
+  console.log('Toggling reservation for item:', itemId.value)
+  if (!item.value) return
+
+  try {
+    if (item.value.status === 'RESERVED') {
+      await itemStore.unreserveItem(item.value.id)
+    } else {
+      await itemStore.reserveItem(item.value.id)
+    }
+
+    // Refresh the item data to update the UI
+    await itemStore.getItemById(itemId.value)
+  } catch (error) {
+    console.error('Error toggling reservation:', error)
+  }
+}
+const openEditModal = (item: Item | null) => {
+  currentItem.value = item
+  showEditModal.value = true
+}
+
+// Close the edit modal and reset error message
+const closeEditModal = () => {
+  showEditModal.value = false
+  errorMessage.value = ''
+}
+
+const item = computed(() => itemStore.getItemById(itemId.value))
+
+// Check if current user is the owner of this item
+const isCurrentUserOwner = computed(() => {
+  if (!item.value) return false
+
+  // Try to get user ID from userStore first
+  const userId =
+    userStore.user?.id ||
+    // Fallback to localStorage if store doesn't have it
+    (localStorage.getItem('userId') ? parseInt(localStorage.getItem('userId')!) : null)
+
+  if (!userId) return false
+
+  return userId === item.value.seller.id
+})
 
 const goToItem = (id: number) => {
-  router.push(`/item/${id}`);
+  router.push(`/item/${id}`)
+}
+
+const buyItem = (id: number) => {
+  router.push(`/payment/${id}`)
+}
+
+const displayItem = computed(() => {
+  if (currentItem.value) {
+    return currentItem.value;
+  }
+  return itemStore.getItemById(itemId.value);
+});
+
+const convertToPartialItem = (itemProps: ItemProps): Partial<Item> => {
+  return {
+    id: itemProps.id,
+    name: itemProps.name,
+    briefDescription: itemProps.briefDescription,
+    fullDescription: itemProps.fullDescription,
+    price: typeof itemProps.price === 'string' ? parseFloat(itemProps.price) : itemProps.price,
+    category: {
+      id: itemProps.categoryId,
+      name: item.value?.category.name || '',
+    },
+  }
+}
+
+// Owner actions
+const archiveItem = async () => {
+  try {
+    console.log('Archiving item:', itemId.value)
+    await archivedItemService.archiveItem(itemId.value)
+    alert('Item archived successfully')
+    // Optionally redirect or refresh
+  } catch (error) {
+    console.error('Error archiving item:', error)
+  }
+}
+
+const unarchiveItem = async () => {
+  if (!item.value) return
+
+  try {
+    // Call the itemStore method
+    await itemStore.unarchiveItem(item.value.id)
+
+    // Refresh item data after unarchiving
+    if (itemId.value) {
+      await itemStore.getItemById(itemId.value)
+    }
+
+    // Optional: You could add a toast notification here
+    // to inform the user of successful unarchiving
+  } catch (error) {
+    console.error('Error unarchiving item:', error)
+    // Optional: You could add error handling UI here
+  }
+}
+
+const editItem = () => {
+  if (item.value) {
+    // Store the original Item
+    currentItem.value = { ...item.value }
+    // Also create a converted version for the edit form
+    currentItemProps.value = convertToItemProps(item.value)
+    showEditModal.value = true
+  }
+}
+
+// Helper function to convert Item to ItemProps
+const convertToItemProps = (item: Item): ItemProps => {
+  return {
+    id: item.id,
+    name: item.name,
+    briefDescription: item.briefDescription,
+    fullDescription: item.fullDescription,
+    price: item.price,
+    categoryId: item.category.id,
+  }
+}
+
+const deleteItem = async () => {
+  if (!confirm('Are you sure you want to delete this item?')) return
+
+  try {
+    await itemStore.deleteItem(itemId.value)
+    alert('Item deleted successfully')
+    router.push('/user/posts')
+  } catch (error) {
+    console.error('Error deleting item:', error)
+  }
+}
+
+const handleItemUpdate = async (updatedItem: ItemProps) => {
+  try {
+    // Convert the ItemProps to Partial<Item> before passing to updateItem
+    const partialItem = convertToPartialItem(updatedItem);
+    await itemService.updateItem(itemId.value, partialItem);
+    console.log('Item updated successfully with ID:' + itemId.value);
+
+    // Update local state immediately for a responsive UI
+    if (currentItem.value) {
+      const updatedLocalItem = JSON.parse(JSON.stringify(currentItem.value));
+
+      // Update specific fields
+      updatedLocalItem.name = updatedItem.name;
+      updatedLocalItem.briefDescription = updatedItem.briefDescription;
+      updatedLocalItem.fullDescription = updatedItem.fullDescription;
+      updatedLocalItem.price = updatedItem.price;
+      updatedLocalItem.category = {
+        ...updatedLocalItem.category,
+        id: updatedItem.categoryId
+      };
+
+      // Update the reactive reference
+      currentItem.value = updatedLocalItem;
+    }
+
+    // Refresh the global item data in the store
+    await itemStore.fetchItemById(itemId.value);
+
+    // Close edit modal after successful update
+    closeEditModal();
+  } catch (error: unknown) {
+    const errorMsg = error instanceof Error ? error.message : 'Failed to update item';
+    console.error('Error updating item:', error);
+    errorMessage.value = errorMsg;
+    // Keep modal open to show the error
+  }
 };
 
-const contactSeller = async () => {
-  if (!item.value) return;
+const handleImagesUpdated = async (imageChanges: any) => {
+  if (!item.value || !item.value.id) return;
 
-  const sellerId = item.value.seller.id; // Make sure property name matches your model
+  try {
+    const itemId = item.value.id;
+
+    // 1. Process temporary images (uploads)
+    for (const tempImg of imageChanges.tempImages) {
+      if (tempImg.file) {
+        const formData = new FormData();
+        formData.append('image', tempImg.file);
+        formData.append('item', String(itemId));
+        formData.append('primary', String(tempImg.primary));
+
+        await imageStore.addImage(formData);
+      }
+    }
+
+    // 2. Process deleted images
+    for (const deletedId of imageChanges.deletedIds) {
+      await imageStore.deleteImage(deletedId, itemId);
+    }
+
+    // 3. Update primary image if needed
+    if (imageChanges.newPrimaryId && !imageChanges.tempImages.some(img => img.id === imageChanges.newPrimaryId)) {
+      await imageStore.setImageAsPrimary(imageChanges.newPrimaryId, itemId);
+    }
+
+    // 4. Finally, refresh the images in the store and reload the gallery
+    await imageStore.refreshItemImages(itemId);
+
+    if (imageGalleryRef.value) {
+      imageGalleryRef.value.reloadImages();
+    }
+  } catch (error) {
+    console.error('Error processing image changes:', error);
+  }
+};
+
+const getRecommendations = async () => {
+  if (userStore.user) {
+    return await itemStore.getRecommendedItems(itemId.value)
+  }
+}
+
+const contactSeller = async () => {
+  if (!item.value) return
+
+  const sellerId = item.value.seller.id
 
   router.push({
     path: '/message',
     query: {
       userId: sellerId,
-      itemId: itemId.value.toString()
+      itemId: itemId.value.toString(),
+    },
+  })
+}
+
+const imageDetails = computed(() => {
+  if (!item.value) return { itemId: undefined, imageUrl: '/placeholder-image.jpg' }
+
+  const image = imageStore.getImageByItemId(item.value.id) as any
+  const imageUrl = image ? `data:${image.fileType};base64,${image.data}` : '/placeholder-image.jpg'
+
+  return {
+    itemId: item.value.id,
+    imageUrl: imageUrl,
+  }
+})
+
+// Add these computed properties to your script setup
+const isSoldItem = computed(() => {
+  return item.value?.status === 'SOLD' && isCurrentUserOwner.value
+})
+
+const isBoughtItem = computed(() => {
+  // Check if current user is the buyer
+  if (!item.value || !userStore.user) return false
+
+  // Assuming there's a buyer property on SOLD items
+  // You might need to adjust this based on your data structure
+  return item.value.status === 'SOLD' && item.value.buyer?.id === userStore.user.id
+})
+
+const showActionButtons = computed(() => {
+  return !isSoldItem.value && !isBoughtItem.value
+})
+
+const buyerName = computed(() => {
+  if (!item.value?.buyer) return 'Someone'
+  return item.value.buyer.username || 'A user'
+})
+
+onMounted(async () => {
+  const recommendations = await getRecommendations()
+  items.value = recommendations || [] // Ensure items.value is always an array
+
+  if (itemStore.items.length === 0) {
+    await itemStore.fetchItems()
+  }
+
+  if (authStore.isAuthenticated && itemId.value) {
+    try {
+      isLoading.value = true
+      isBookmarked.value = await itemStore.isItemBookmarked(itemId.value)
+    } catch (error) {
+      console.error('Error checking bookmark status:', error)
+    } finally {
+      isLoading.value = false
     }
-  });
-};
-
-
+  }
+})
 </script>
 
 <template>
   <div v-if="item" class="item-view-container">
-    <div class="image-gallery">
-      <!-- Display the image for the item -->
-      <img :src="imageUrl" :alt="item.name" class="item-image" />
-    </div>
+    <div class="item-layout">
+      <div class="image-gallery">
+        <ItemImageGallery
+          :itemId="itemId"
+          ref="imageGalleryRef"
+        />
+      </div>
 
-    <!-- Item Details -->
-    <h1 class="item-title">{{ item.name }}</h1>
-    <p class="item-category">
-      <strong>Category:</strong> {{ item.seller.id}}
-    </p>
-    <p class="brief-description">{{ item.briefDescription || 'No description available' }}</p>
-    <p class="full-description">{{ item.fullDescription || 'No description available' }}</p>
-    <p class="item-price">{{ item.price }}kr</p>
-    <p class="item-location">
-      📍 {{item.location.city}}
-    </p>
+      <div class="item-details">
+        <!-- Item Details -->
+        <h1 class="item-title">{{ displayItem.name }}</h1>
+        <p class="item-price">{{ displayItem.price }}kr</p>
 
-    <!-- Action Buttons -->
-    <div class="buttons">
-      <button class="buy-button">
-        <i class="fas fa-shopping-cart"></i> Buy Now
-      </button>
-      <button class="message-button" @click="contactSeller">
-       <i class="fas fa-comment-dots"></i> Message Seller
-     </button>
+        <div class="item-metadata">
+          <p class="item-location">
+            <i class="fas fa-map-marker-alt location-icon"></i> {{ displayItem.location.city }}
+          </p>
+          <p class="item-category"><span class="label">Category:</span> {{ displayItem.category.name }}</p>
+        </div>
+
+        <!-- Transaction Status Indicators -->
+        <div v-if="isSoldItem" class="transaction-status sold">
+          <i class="fas fa-check-circle"></i>
+          <span>{{ buyerName }} has bought this item from you</span>
+        </div>
+
+        <div v-if="isBoughtItem" class="transaction-status bought">
+          <i class="fas fa-shopping-bag"></i>
+          <span>You have bought this item</span>
+        </div>
+
+        <div class="description-container">
+          <p class="brief-description">{{ displayItem.briefDescription || 'No description available' }}</p>
+          <div class="description-divider"></div>
+          <p class="full-description">{{ displayItem.fullDescription || 'No description available' }}</p>
+        </div>
+
+        <!-- Action Buttons -->
+        <div v-if="showActionButtons" class="button-container">
+          <template v-if="isCurrentUserOwner">
+            <!-- Owner actions -->
+            <div class="button-grid">
+              <button class="btn btn-edit" @click="editItem">
+                <i class="fas fa-edit"></i> Edit
+              </button>
+              <button
+                v-if="isCurrentUserOwner && !item.archived"
+                class="action-button archive-btn"
+                @click="archiveItem"
+              >
+                <i class="fas fa-archive"></i> Archive
+              </button>
+
+              <button
+                v-if="isCurrentUserOwner && item.archived"
+                class="action-button unarchive-btn"
+                @click="unarchiveItem"
+              >
+                <i class="fas fa-box-open"></i> Unarchive
+              </button>
+              <button class="btn btn-delete" @click="deleteItem">
+                <i class="fas fa-trash"></i> Delete
+              </button>
+            </div>
+          </template>
+          <template v-else>
+            <!-- Non-owner actions -->
+            <button class="btn btn-primary" @click="buyItem(itemId)">
+              <i class="fas fa-shopping-cart"></i> Buy Now
+            </button>
+
+            <div class="button-grid">
+              <button class="btn btn-secondary" @click="contactSeller">
+                <i class="fas fa-comment-dots"></i> Message
+              </button>
+              <button
+                class="btn btn-secondary"
+                @click.prevent="toggleBookmark"
+                :disabled="isBookmarkLoading"
+              >
+                <i :class="isBookmarked ? 'fas fa-bookmark' : 'far fa-bookmark'"></i>
+                {{ isBookmarked ? 'Bookmarked' : 'Bookmark' }}
+              </button>
+              <button
+                class="btn"
+                :class="item.status === 'RESERVED' ? 'btn-reserved' : 'btn-secondary'"
+                @click="handleReserve"
+              >
+                <i
+                  class="fas"
+                  :class="item.status === 'RESERVED' ? 'fa-calendar-times' : 'fa-calendar-check'"
+                ></i>
+                {{ item.status === 'RESERVED' ? 'Unreserve' : 'Reserve' }}
+              </button>
+            </div>
+          </template>
+        </div>
+      </div>
     </div>
   </div>
+  <div v-else class="loading-container">
+    <div class="loading-spinner"></div>
+    <p>Loading item...</p>
+  </div>
 
-  <p v-else>Loading item...</p>
+  <EditItemComponent
+    v-if="showEditModal && currentItemProps"
+    :initialItem="currentItemProps"
+    :errorMessage="errorMessage"
+    @handleSubmit="handleItemUpdate"
+    @imagesUpdated="handleImagesUpdated"
+    @cancel="closeEditModal"
+  />
+  <div class="recommended-items-container">
+    <ItemCollection :items=items />
+  </div>
 </template>
 
 <style scoped>
+.transaction-status {
+  display: flex;
+  align-items: center;
+  padding: 15px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.transaction-status i {
+  margin-right: 10px;
+  font-size: 20px;
+}
+
+.sold {
+  background-color: #f0fff4;
+  color: #38a169;
+  border: 1px solid #c6f6d5;
+}
+
+.bought {
+  background-color: #ebf8ff;
+  color: #3182ce;
+  border: 1px solid #bee3f8;
+}
+
 .item-view-container {
-  padding: 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 30px 20px;
+  font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color: #333;
+}
+
+.item-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 40px;
+  margin-top: 20px;
+}
+
+@media (min-width: 768px) {
+  .item-layout {
+    grid-template-columns: 3fr 2fr;
+  }
 }
 
 .image-gallery {
+  background-color: #f8f9fa;
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.image-wrapper {
+  width: 100%;
+  height: 400px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  height: 60vh;
+  overflow: hidden;
+  border-radius: 8px;
+  background-color: white;
 }
 
 .item-image {
-  height: 100%;
-  width:auto ;
-  object-fit: cover;
-  border-radius: 12px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.item-details {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .item-title {
-  font-size: 24px;
-  margin: 10px 0;
+  font-size: 32px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.item-price {
+  font-size: 28px;
+  font-weight: 700;
+  color: #2b6cb0;
+  margin: 0;
+}
+
+.item-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: -8px;
+}
+
+.item-location,
+.item-category {
+  font-size: 16px;
+  color: #555;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.location-icon {
+  color: #2b6cb0;
+}
+
+.label {
+  font-weight: 600;
+  color: #444;
+}
+
+.description-container {
+  background-color: #f9f9f9;
+  border-radius: 12px;
+  padding: 20px;
+  border: 1px solid #eaeaea;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
 }
 
 .brief-description {
-  font-size: 16px;
-  margin: 10px 0;
+  font-size: 18px;
+  font-weight: 500;
+  margin: 0 0 12px 0;
+  color: #333;
+  line-height: 1.5;
+}
+
+.description-divider {
+  height: 1px;
+  background-color: #e0e0e0;
+  margin: 16px 0;
 }
 
 .full-description {
-  font-size: 14px;
-  margin: 10px 0;
+  font-size: 16px;
+  line-height: 1.7;
+  margin: 0;
+  color: #444;
 }
 
-.item-price,
-.item-location {
-  font-size: 18px;
-  margin: 5px 0;
+/* Button Container and Grid Layout */
+.button-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 8px;
 }
 
-.buttons {
-  margin-top: 20px;
+.button-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 450px) {
+  .button-grid {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+/* Base Button Style */
+.btn {
+  padding: 14px 20px;
+  font-size: 16px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+  border: none;
+  text-align: center;
+  outline: none;
+}
+
+/* Add this to your style section */
+.btn-bookmarked {
+  background-color: #fef3c7;
+  color: #d97706;
+  border: 1px solid #fbbf24;
+}
+
+.btn-bookmarked:hover {
+  background-color: #fde68a;
+  color: #b45309;
+}
+
+/* Primary Button - Buy Now */
+.btn-primary {
+  background-color: #2b6cb0;
+  color: white;
+  box-shadow: 0 4px 6px rgba(43, 108, 176, 0.2);
+  height: 50px;
+  font-size: 17px;
+}
+
+.btn-primary:hover {
+  background-color: #1e4e8c;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(43, 108, 176, 0.25);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(43, 108, 176, 0.2);
+}
+
+/* Secondary Buttons - Message, Bookmark, Reserve */
+.btn-secondary {
+  background-color: #f0f7ff;
+  color: #2b6cb0;
+  border: 1px solid #b8d3f4;
+}
+
+.btn-secondary:hover {
+  background-color: #e1eeff;
+  border-color: #2b6cb0;
+}
+
+.btn-secondary:active {
+  background-color: #d1e3ff;
+}
+
+/* Edit Button */
+.btn-edit {
+  background-color: #ebf8ff;
+  color: #3182ce;
+  border: 1px solid #bee3f8;
+}
+
+.btn-edit:hover {
+  background-color: #bee3f8;
+  color: #2c5282;
+}
+
+/* Archive Button */
+.btn-archive {
+  background-color: #f0fff4;
+  color: #38a169;
+  border: 1px solid #c6f6d5;
+}
+
+.btn-archive:hover {
+  background-color: #c6f6d5;
+  color: #276749;
+}
+
+/* Delete Button */
+.btn-delete {
+  background-color: #fff5f5;
+  color: #e53e3e;
+  border: 1px solid #fed7d7;
+}
+
+.btn-delete:hover {
+  background-color: #fed7d7;
+  color: #c53030;
+}
+
+/* Loading State */
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 400px;
+  color: #666;
+  font-size: 16px;
+}
+
+.loading-spinner {
+  border: 4px solid rgba(0, 0, 0, 0.1);
+  border-radius: 50%;
+  border-top: 4px solid #2b6cb0;
+  width: 40px;
+  height: 40px;
+  animation: spin 1s linear infinite;
+  margin-bottom: 16px;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
 }
 </style>

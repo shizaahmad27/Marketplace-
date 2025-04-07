@@ -27,7 +27,8 @@
     "submit": "Submit",
     "cancel": "Cancel",
     "save": "Save",
-    "delete": "Delete"
+    "delete": "Delete",
+    "map": "Map"
   },
   "messages": {
     "title": "Messages",
@@ -99,8 +100,10 @@
     "title": "Notifications",
     "empty": "No notifications",
     "newMessage": "{name} sent you a message",
-    "newBookmark": "Price updated for your bookmarked item {item}",
-    "newReservation": "Your item {item} has been reserved",
+    "itemSold": "Your item {item} has been sold",
+    "itemReserved": "Your item {item} has been reserved",
+    "itemBookmarked": "Your item {item} has been bookmarked",
+    "itemBought": "You have bought {item}",
     "newNotification": "You have a new notification"
   },
   "time": {

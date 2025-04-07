@@ -1,53 +1,56 @@
-// src/services/message/messageService.ts
-  import BaseService from "../baseService";
-  import type { Message, Conversation, User, Item } from "@/types/types";
+import BaseService from "../baseService";
+import type { Message, Conversation, User, Item } from "@/types/types";
 
-  class MessageService extends BaseService {
-    constructor() {
-      super('messages');
+class MessageService extends BaseService {
+  constructor() {
+    super('messages');
+  }
+
+  async getConversations(): Promise<Conversation[]> {
+    try {
+      const response = await this.get('conversations');
+
+      return (response.data || response).map((conv: any) => ({
+        userId: conv.userId,
+        userName: conv.userName || 'Unknown User',
+        itemId: conv.itemId,
+        itemName: conv.itemName,
+        messages: conv.messages || [],
+        unreadCount: conv.unreadCount || 0,
+        lastMessage: conv.lastMessage,
+        conversationKey: conv.conversationKey
+      }));
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || "Failed to load conversations");
     }
+  }
 
-    async getConversations(): Promise<Conversation[]> {
-      try {
-        const response = await this.get('conversations');
-
-        return (response.data || response).map((conv: any) => ({
-          userId: conv.userId,
-          userName: conv.userName || 'Unknown User',
-          messages: conv.messages || [],
-          unreadCount: conv.unreadCount || 0,
-          lastMessage: conv.lastMessage
-        }));
-      } catch (error: any) {
-        throw new Error(error.response?.data?.message || "Failed to load conversations");
-      }
+  async getConversation(otherUserId: number): Promise<Message[]> {
+    try {
+      const response = await this.get(`conversation?userId=${otherUserId}`);
+      return response.data || response;
+    } catch (error: any) {
+      throw new Error(error.response?.data?.message || "Failed to load conversation");
     }
+  }
 
-   async getConversation(otherUserId: number): Promise<Message[]> {
-      try {
-        const response = await this.get(`conversation?userId=${otherUserId}`);
-        return response.data || response;
-      } catch (error: any) {
-        throw new Error(error.response?.data?.message || "Failed to load conversation");
-      }
+  async sendMessage(receiverId: number, content: string, itemId?: number): Promise<Message> {
+    console.log(`MessageService: sending to ${receiverId}, content: ${content}, itemId: ${itemId}`);
+
+    try {
+      const payload = {
+        receiverId: receiverId,
+        message: content,
+        itemId: itemId // Add itemId to the payload
+      };
+
+      const response = await this.post('send', payload);
+      return response.data || response;
+    } catch (error: any) {
+      console.error('MessageService: Error sending message:', error);
+      throw new Error(error.response?.data?.message || "Failed to send message");
     }
-
-    async sendMessage(receiverId: number, content: string): Promise<Message> {
-      console.log(`MessageService: sending to ${receiverId}, content: ${content}`);
-
-      try {
-        const payload = {
-          receiverId: receiverId,
-          message: content
-        };
-
-        const response = await this.post('send', payload);
-        return response.data || response;
-      } catch (error: any) {
-        console.error('MessageService: Error sending message:', error);
-        throw new Error(error.response?.data?.message || "Failed to send message");
-      }
-    }
+  }
 
     async markAsRead(messageId: number): Promise<void> {
       try {
@@ -69,18 +72,7 @@
       }
     }
 
-    // Method to get item data using a different endpoint base
-    async getItemById(itemId: number): Promise<Item> {
-      try {
-        // Create a temporary instance with a different base URL
-        const tempService = new BaseService('items');
-        const response = await tempService.get(`${itemId}`);
-        return response.data || response;
-      } catch (error: any) {
-        console.error('Error fetching item:', error);
-        throw new Error(error.response?.data?.message || "Failed to load item data");
-      }
-    }
-  }
+
+}
 
   export default new MessageService();

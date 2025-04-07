@@ -149,7 +149,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, defineEmits, defineProps, reactive, onMounted, watch } from 'vue';
+import { ref, computed, reactive, onMounted, watch } from 'vue';
 import InputComponent from "@/components/input/InputComponent.vue";
 import {categoryService} from '@/services/category/categoryService';
 import { useImageStore } from '@/stores/imageStore';
