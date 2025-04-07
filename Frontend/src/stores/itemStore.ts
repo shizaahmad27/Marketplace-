@@ -6,6 +6,7 @@ import { archivedItemService } from '@/services/item/archivedItemService'
 import {useRouter} from "vue-router";
 
 const router = useRouter()
+// In your itemStore.ts, add this function
 
 export const useItemStore = defineStore('items', {
   state: () => ({
@@ -16,20 +17,50 @@ export const useItemStore = defineStore('items', {
   }),
 
   actions: {
-    async fetchItems() {
-      this.loading = true;
+async fetchItems(page = 1, pageSize = 20) {
+  this.loading = true;
+  try {
+    // Update itemService to support pagination
+    const items = await itemService.getItems(page, pageSize);
+    this.items = items;
+    // Only store current page in localStorage
+    try {
+      localStorage.setItem('storedItems', JSON.stringify(items));
+      localStorage.setItem('currentPage', String(page));
+    } catch (storageError) {
+      console.warn('Could not save to localStorage:', storageError);
+    }
+    this.error = null;
+  } catch (error) {
+    this.error = error as Error;
+    console.error('Error fetching items:', error);
+  } finally {
+    this.loading = false;
+  }
+},
+    cleanupLocalStorage(): void {
       try {
-        const items = await itemService.getItems();
-        this.items = items;
-        localStorage.setItem('storedItems', JSON.stringify(items));
-        this.error = null;
+        // Remove non-critical items from localStorage
+        localStorage.removeItem('storedItems');
+        // Keep only essential data like user authentication
+
+        // Try to store only essential item data
+        if (this.items.length > 0) {
+          // Store only a limited number of items or simplified versions
+          const simplifiedItems = this.items.slice(0, 50).map(item => ({
+            id: item.id,
+            title: item.name,
+            status: item.status
+          }));
+          localStorage.setItem('storedItems', JSON.stringify(simplifiedItems));
+        }
       } catch (error) {
-        this.error = error as Error;
-        console.error('Error fetching items:', error);
-      } finally {
-        this.loading = false;
+        console.warn('Failed to clean up localStorage:', error);
+        // If all else fails, clear everything
+        localStorage.clear();
       }
     },
+
     async isItemBookmarked(itemId: number): Promise<boolean> {
       return this.bookmarkedItems.includes(itemId);
     },
