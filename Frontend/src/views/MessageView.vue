@@ -210,33 +210,41 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { useMessageStore } from '@/stores/messageStore'
 import { useI18n } from 'vue-i18n'
+import { itemService } from '@/services/item/itemService'
 import messageService from '@/services/message/messageService'
-import {itemService} from '@/services/item/itemService'
 import type { Conversation, Item, Message } from '@/types/types'
-import { notificationService } from '@/services/notificationService'
 import { useImageStore } from '@/stores/imageStore'
 
 const { t } = useI18n()
 
 // Store and route setup
 const authStore = useAuthStore()
+const messageStore = useMessageStore()
 const route = useRoute()
 const router = useRouter()
 const imageStore = useImageStore()
 
 // Data
-const isLoading = ref(true)
-const error = ref('')
-const conversations = ref<Conversation[]>([])
-const selectedConversation = ref<Conversation | null>(null)
+const searchQuery = ref('')
 const newMessage = ref('')
 const item = ref<Item | null>(null)
-const currentUserId = ref<number | null>(null)
 const isTyping = ref(false)
 const messageInput = ref<HTMLTextAreaElement | null>(null)
 const messageList = ref<HTMLDivElement | null>(null)
-const searchQuery = ref('')
+
+// Computed properties from the store
+const isLoading = computed(() => messageStore.isLoading)
+const error = computed(() => messageStore.error)
+const conversations = computed(() => messageStore.conversations)
+const selectedConversation = computed(() => messageStore.selectedConversation)
+const groupedMessages = computed(() => messageStore.groupedMessages)
+const filteredConversations = computed(() =>
+  messageStore.filteredConversations(searchQuery.value)
+)
+
+const currentUserId = computed(() => authStore.user?.id)
 
 const currentItemImage = computed(() => {
   if (!item.value || !item.value.id) return '/placeholder-image.jpg'
@@ -288,43 +296,25 @@ const viewItemDetails = () => {
   }
 }
 
-// Computed for filtered conversations
-const filteredConversations = computed(() => {
-  if (!searchQuery.value.trim()) {
-    return conversations.value
-  }
-
-  const query = searchQuery.value.toLowerCase().trim()
-  return conversations.value.filter(
-    (conversation) =>
-      conversation.userName.toLowerCase().includes(query) ||
-      conversation.lastMessage?.content.toLowerCase().includes(query),
-  )
-})
-
-// Get current user ID from auth store
-onMounted(() => {
-  if (authStore.user) {
-    currentUserId.value = authStore.user.id
-  }
-})
-
 // Function to select a conversation
-const selectConversation = (conversation: Conversation) => {
+const selectConversation = async (conversation: Conversation) => {
   console.log("Selecting conversation:", conversation);
-  selectedConversation.value = conversation;
-  markConversationAsRead(conversation);
+
+  // Use the store action to select the conversation
+  messageStore.selectConversation(conversation.userId, conversation.itemId);
+
   setTimeout(scrollToBottom, 100);
 
   // Try to fetch the associated item if we have an itemId
   if (conversation.itemId) {
     console.log("Found itemId in conversation, fetching item details:", conversation.itemId);
-    fetchItemDetails(conversation.itemId);
+    await fetchItemDetails(conversation.itemId);
   } else {
     console.log("No itemId found in conversation:", conversation);
     item.value = null;
   }
 }
+
 // Fetch item details
 const fetchItemDetails = async (itemId: number) => {
   console.log("Fetching item details for ID:", itemId);
@@ -378,17 +368,17 @@ const fetchItemDetails = async (itemId: number) => {
     item.value = null
   }
 }
+
 const initializeSellerConversation = async () => {
   console.log('Initializing seller conversation')
   if (route.query.userId && route.query.itemId) {
     const sellerId = Number(route.query.userId)
     console.log('Seller ID:', sellerId)
     const itemId = Number(route.query.itemId)
-    isLoading.value = true
 
     try {
       // Check if conversation already exists
-      const existingConversation = conversations.value.find((c) => c.userId === sellerId)
+      const existingConversation = messageStore.findConversation(sellerId, itemId)
 
       if (existingConversation) {
         selectConversation(existingConversation)
@@ -403,7 +393,8 @@ const initializeSellerConversation = async () => {
           userName: `${seller.firstname} ${seller.lastname}`,
           messages: [],
           unreadCount: 0,
-          itemId: itemId // Save the itemId for reference
+          itemId: itemId,
+          conversationKey: `${sellerId}-${itemId}`
         }
 
         // Add to conversations and select it
@@ -427,12 +418,10 @@ const initializeSellerConversation = async () => {
         }
       }
 
-      isLoading.value = false
       setTimeout(scrollToBottom, 100)
     } catch (error: any) {
       console.error('Error fetching seller/item:', error)
       error.value = 'Failed to contact seller. Please try again later.'
-      isLoading.value = false
     }
   }
 }
@@ -457,41 +446,6 @@ const isLastInGroup = (message: Message, index: number, group: Message[]) => {
     5 * 60 * 1000
   )
 }
-
-// Update the groupedMessages computed property
-const groupedMessages = computed(() => {
-  if (!selectedConversation.value?.messages) return {}
-
-  // Sort messages chronologically first
-  const sortedMessages = [...selectedConversation.value.messages].sort(
-    (a: Message, b: Message) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
-  )
-
-  const groups: Record<string, Message[]> = {}
-  sortedMessages.forEach((message) => {
-    // If timestamp is ISO-like, e.g. "2025-04-04T09:57:00Z",
-    // then slice(0, 10) yields "2025-04-04"
-    const dateKey = message.timestamp.slice(0, 10)
-
-    if (!groups[dateKey]) {
-      groups[dateKey] = []
-    }
-    groups[dateKey].push(message)
-  })
-
-  // Sort date keys so oldest day is first
-  const sortedKeys = Object.keys(groups).sort(
-    (a, b) => new Date(a).getTime() - new Date(b).getTime(),
-  )
-
-  // Build the final grouped object in sorted order
-  const result: Record<string, Message[]> = {}
-  sortedKeys.forEach((key) => {
-    result[key] = groups[key]
-  })
-  return result
-})
-
 
 // Time formatting
 const formatTime = (timestamp: string) => {
@@ -544,99 +498,9 @@ const formatSimpleDate = (isoDateString: string | Date): string => {
   })
 }
 
-// Update the fetchConversations function
-const fetchConversations = async () => {
-  console.log('Fetching conversations...')
-
-  if (!authStore.isAuthenticated || !currentUserId.value) {
-    console.log('Not authenticated, skipping fetch')
-    error.value = 'Please log in to view messages'
-    return
-  }
-
-  isLoading.value = true
-  error.value = ''
-
-  try {
-    // Get raw conversations from API
-    const rawConversations = await messageService.getConversations()
-    console.log('Raw conversations fetched:', rawConversations)
-
-    // Inside fetchConversations
-// Group messages by both userId and itemId
-    const groupedConversations: { [key: string]: Conversation } = {};
-
-// Process the raw messages
-    rawConversations.forEach(rawConversation => {
-      // Process each message
-      rawConversation.messages.forEach(message => {
-        if (!message.itemId) return; // Skip messages without itemId
-
-        const conversationKey = `${rawConversation.userId}-${message.itemId}`;
-
-        if (!groupedConversations[conversationKey]) {
-          // Create a new conversation for this user-item combination
-          groupedConversations[conversationKey] = {
-            userId: rawConversation.userId,
-            userName: rawConversation.userName,
-            messages: [],
-            unreadCount: 0,
-            itemId: message.itemId,
-            conversationKey: conversationKey
-          };
-        }
-
-        // Add the message to its specific conversation
-        const processedMessage = {
-          ...message,
-          isSentByMe: message.senderId === currentUserId.value
-        };
-
-        groupedConversations[conversationKey].messages.push(processedMessage);
-
-        // Update unread count
-        if (!processedMessage.isSentByMe && !message.read) {
-          groupedConversations[conversationKey].unreadCount++;
-        }
-      });
-    });
-
-// Convert the grouped conversations to array and set last message
-    conversations.value = Object.values(groupedConversations).map(conv => {
-      // Sort messages by timestamp
-      conv.messages.sort((a, b) =>
-        new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
-      );
-
-      // Set the last message
-      if (conv.messages.length > 0) {
-        conv.lastMessage = conv.messages[conv.messages.length - 1];
-      }
-
-      return conv;
-    });
-
-    // Sort conversations by most recent message first
-    conversations.value.sort((a, b) => {
-      const timeA = a.lastMessage ? new Date(a.lastMessage.timestamp).getTime() : 0
-      const timeB = b.lastMessage ? new Date(b.lastMessage.timestamp).getTime() : 0
-      return timeB - timeA
-    })
-
-    initializeSelectedConversation()
-    isLoading.value = false
-  } catch (error: any) {
-    console.error('Error fetching conversations:', error)
-    error.value = error.message || 'Failed to load messages'
-    isLoading.value = false
-  }
-}
 const initializeSelectedConversation = () => {
-  // If there's already a selected conversation, keep it
-  if (selectedConversation.value) return
-
   // If there are conversations, select the first one
-  if (conversations.value.length > 0) {
+  if (conversations.value.length > 0 && !selectedConversation.value) {
     selectConversation(conversations.value[0])
   }
 }
@@ -683,119 +547,23 @@ const sendMessage = async () => {
   newMessage.value = ''
 
   try {
-    // Create temporary message for UI
-    const tempMessage = {
-      id: Date.now(),
-      senderId: currentUserId.value || 0,
-      receiverId: adjustedReceiverId,
-      senderName: 'Me',
-      receiverName: selectedConversation.value?.userName || 'Seller',
-      content: messageContent,
-      timestamp: new Date().toISOString(),
-      read: false,
-      isSentByMe: true,
-      itemId: itemId
-    }
-
-    // Create a unique conversation ID that combines user and item
-    const conversationKey = `${adjustedReceiverId}-${itemId}`
-
-    // Find or create conversation based on both user and item
-    let existingConversation = conversations.value.find(
-      c => c.userId === adjustedReceiverId && c.itemId === itemId
-    )
-
-    if (!existingConversation) {
-      // Create new conversation if none exists for this user+item combination
-      const newConversation = {
-        userId: adjustedReceiverId,
-        userName: selectedConversation.value?.userName || 'Seller',
-        messages: [tempMessage],
-        unreadCount: 0,
-        lastMessage: tempMessage,
-        itemId: itemId,
-        conversationKey: conversationKey // Add this for easy lookup
-      }
-
-      conversations.value.push(newConversation)
-      selectedConversation.value = newConversation
-    } else {
-      // Use existing conversation for this user+item
-      selectedConversation.value = existingConversation
-
-      // Ensure messages array exists
-      if (!selectedConversation.value.messages) {
-        selectedConversation.value.messages = []
-      }
-
-      // Add to existing conversation
-      selectedConversation.value.messages.push(tempMessage)
-      selectedConversation.value.lastMessage = tempMessage
-
-      // Move this conversation to the top of the list
-      const conversationIndex = conversations.value.findIndex(
-        c => c.userId === adjustedReceiverId && c.itemId === itemId
-      )
-      if (conversationIndex > 0) {
-        const conversation = conversations.value.splice(conversationIndex, 1)[0]
-        conversations.value.unshift(conversation)
-      }
-    }
+    // Use the store to send the message
+    await messageStore.sendMessage(adjustedReceiverId, messageContent, itemId)
 
     // Scroll to bottom
     setTimeout(scrollToBottom, 50)
-
-    // Send actual message via API
-    console.log(`Sending message to ${adjustedReceiverId}: "${messageContent}", itemId: ${itemId}`)
-    const sentMessage = await messageService.sendMessage(adjustedReceiverId, messageContent, itemId)
-    console.log('Message sent successfully:', sentMessage)
-
-    // Send notification to the recipient
-    try {
-      const senderName = authStore.user
-        ? `${authStore.user.firstname} ${authStore.user.lastname}`
-        : 'Someone'
-      await notificationService.sendMessageNotification(adjustedReceiverId, senderName)
-      console.log('Message notification sent to user:', adjustedReceiverId)
-    } catch (notificationError) {
-      console.error('Failed to send notification:', notificationError)
-    }
   } catch (error: any) {
     console.error('Error sending message:', error)
     error.value = 'Failed to send message. Please try again.'
   }
 }
 
-const markConversationAsRead = async (conversation: Conversation) => {
-  // Filter messages that are not sent by the current user and are not marked as read
-  const unreadMessages = conversation.messages.filter((msg) => !msg.isSentByMe && !msg.read)
-
-  // For each unread message, call the backend API to mark it as read
-  for (const msg of unreadMessages) {
-    try {
-      await messageService.markAsRead(msg.id)
-      // Once the API call succeeds, update the message locally
-      msg.read = true
-    } catch (error: any) {
-      console.error('Failed to mark message as read:', msg.id, error)
-    }
-  }
-
-  // Reset the unread count locally
-  conversation.unreadCount = 0
-}
-
 onMounted(async () => {
   try {
     if (authStore.isAuthenticated) {
-      // First get the current user ID
-      if (authStore.user) {
-        currentUserId.value = authStore.user.id
-        console.log('Current user ID:', currentUserId.value)
-      }
-
       try {
-        await fetchConversations()
+        // Fetch conversations using the store
+        await messageStore.fetchConversations()
       } catch (error: any) {
         console.error('Error fetching conversations:', error)
       }
@@ -833,8 +601,13 @@ watch(
     }
   },
 )
-</script>
 
+// Clear message store on component unmount to prevent memory leaks
+// Uncomment if you want to clear on navigating away - might not be desired behavior
+// onUnmounted(() => {
+//   messageStore.clearStore()
+// })
+</script>
 <style scoped>
 .messages-page {
   display: flex;
