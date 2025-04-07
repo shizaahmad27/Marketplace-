@@ -181,14 +181,6 @@ const formattedActiveItems = computed(() => {
     .filter(item => item.archived !== true && item.status.toLowerCase() !== 'sold')
     .map(item => ({
       ...item,
-      actions: [
-        {
-          icon: 'fas fa-archive',
-          label: 'Archive',
-          class: 'archive-btn',
-          onClick: () => archiveItem(item.id),
-        },
-      ],
     }));
 });
 
@@ -206,14 +198,6 @@ const formattedArchivedItems = computed(() => {
     .map(item => ({
       ...item,
       archived: true,
-      actions: [
-        {
-          icon: 'fas fa-box-open',
-          label: 'Unarchive',
-          class: 'unarchive-btn',
-          onClick: () => unarchiveItem(item.id),
-        },
-      ],
     }));
 });
 
@@ -244,67 +228,10 @@ const formattedReservedItems = computed(() => {
     ...item,
     imageUrl: item.imageUrl || '/placeholder-image.jpg',
     status: 'reserved',
-    actions: [
-      {
-        icon: 'fas fa-times-circle',
-        label: 'Unreserve',
-        class: 'unreserve-btn',
-        onClick: () => unreserveItem(item.id),
-      },
-    ],
   })) || [];
 });
 
-async function unreserveItem(itemId: number) {
-  try {
-    // Call the itemStore method to unreserve the item
-    await itemStore.unreserveItem(itemId);
 
-    // Refresh the lists
-    if (authStore.user?.id) {
-      // Refresh reserved items
-      filterStore.filterReservedItemsByBuyerId(authStore.user.id);
-      // Also refresh active items as the item should now appear there
-      filterStore.filterItemsBySellerId(authStore.user.id);
-    }
-  } catch (error) {
-    console.error('Error unreserving item:', error);
-  }
-}
-async function archiveItem(itemId: number) {
-  try {
-    await itemStore.archiveItem(itemId);
-
-    if (authStore.user?.id) {
-      filterStore.filterItemsBySellerId(authStore.user.id);
-      // Switch to archived tab to show the user where their item went
-      activeItemsTab.value = 'archived';
-    }
-    await router.push({
-      name: 'AllUserPosts',
-      query: { tab: 'active' }
-    });
-  } catch (error) {
-    console.error('Error archiving item:', error);
-  }
-}
-
-async function unarchiveItem(itemId: number) {
-  try {
-    await itemStore.unarchiveItem(itemId);
-
-    if (authStore.user?.id) {
-      filterStore.filterItemsBySellerId(authStore.user.id);
-      activeItemsTab.value = 'active';
-    }
-    await router.push({
-      name: 'AllUserPosts',
-      query: { tab: 'active' } // This could be used to activate the active tab
-    });
-  } catch (error) {
-    console.error('Error unarchiving item:', error);
-  }
-}
 </script>
 
 <style scoped>
