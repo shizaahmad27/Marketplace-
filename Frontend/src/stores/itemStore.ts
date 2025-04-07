@@ -268,11 +268,28 @@ async fetchUserBookmarks(): Promise<void> {
 
     async unreserveItem(itemId: number): Promise<string> {
       try {
+        // Call the service to unreserve in the backend
         const response = await reservedItemService.unreserveItem(itemId);
-        await this.fetchItems();
+
+        // Explicitly update the item status in the store
+        const itemIndex = this.items.findIndex(item => item.id === itemId);
+        if (itemIndex !== -1) {
+          // Create a new item object with updated status
+          this.items[itemIndex] = {
+            ...this.items[itemIndex],
+            status: 'AVAILABLE' // Make sure this matches whatever your backend uses
+          };
+
+          // Update localStorage
+          localStorage.setItem('storedItems', JSON.stringify(this.items));
+          console.log('Item status updated in store to:', this.items[itemIndex].status);
+        } else {
+          console.warn('Item not found in store after unreserving:', itemId);
+        }
+
         return response;
       } catch (error) {
-        console.error('Error unreserving item:', error);
+        console.error('Error unreserving item in store:', error);
         throw error;
       }
     },

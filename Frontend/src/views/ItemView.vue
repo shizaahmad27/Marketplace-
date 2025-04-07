@@ -54,22 +54,53 @@ const toggleBookmark = async () => {
 }
 
 const handleReserve = async () => {
-  console.log('Toggling reservation for item:', itemId.value)
-  if (!item.value) return
+  console.log('Toggling reservation for item:', itemId.value);
+  if (!item.value) return;
 
   try {
     if (item.value.status === 'RESERVED') {
-      await itemStore.unreserveItem(item.value.id)
-    } else {
-      await itemStore.reserveItem(item.value.id)
-    }
+      // Unreserve the item
+      await itemStore.unreserveItem(item.value.id);
 
-    // Refresh the item data to update the UI
-    await itemStore.getItemById(itemId.value)
+      // Explicitly force a refresh of the item
+      const updatedItem = await itemService.getItemById(itemId.value);
+
+      // Make sure we actually got an item back with the correct status
+      console.log('Updated item after unreserve:', updatedItem);
+
+      // Instead of relying on the store, directly update the item
+      // This ensures the UI will reflect the current state
+      if (updatedItem) {
+        // Force update of the item in the store
+        const index = itemStore.items.findIndex(i => i.id === itemId.value);
+        if (index !== -1) {
+          itemStore.items[index] = updatedItem;
+        } else {
+          itemStore.items.push(updatedItem);
+        }
+      }
+    } else {
+      // Reserve the item
+      await itemStore.reserveItem(item.value.id);
+
+      // Similar refresh for reserving
+      const updatedItem = await itemService.getItemById(itemId.value);
+      console.log('Updated item after reserve:', updatedItem);
+
+      if (updatedItem) {
+        const index = itemStore.items.findIndex(i => i.id === itemId.value);
+        if (index !== -1) {
+          itemStore.items[index] = updatedItem;
+        } else {
+          itemStore.items.push(updatedItem);
+        }
+      }
+    }
   } catch (error) {
-    console.error('Error toggling reservation:', error)
+    console.error('Error toggling reservation:', error);
   }
 }
+
 const openEditModal = (item: Item | null) => {
   currentItem.value = item
   showEditModal.value = true
@@ -432,6 +463,7 @@ onMounted(async () => {
                 <i :class="isBookmarked ? 'fas fa-bookmark' : 'far fa-bookmark'"></i>
                 {{ isBookmarked ? 'Bookmarked' : 'Bookmark' }}
               </button>
+
               <button
                 class="btn"
                 :class="item.status === 'RESERVED' ? 'btn-reserved' : 'btn-secondary'"
@@ -443,6 +475,9 @@ onMounted(async () => {
                 ></i>
                 {{ item.status === 'RESERVED' ? 'Unreserve' : 'Reserve' }}
               </button>
+              <div v-if="false" class="debug-info">
+                Item status: {{ item.status }}
+              </div>
             </div>
           </template>
         </div>
@@ -672,7 +707,7 @@ onMounted(async () => {
   outline: none;
 }
 
-/* Bookmarked Button */
+/* Add this to your style section */
 .btn-bookmarked {
   background-color: #fef3c7;
   color: #d97706;

@@ -1,4 +1,4 @@
-package no.ntnu.aganBackend.controller.item;
+package no.ntnu.aganBackend.controller;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import io.swagger.v3.oas.annotations.Operation;
@@ -20,9 +20,9 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/bookmarks")
 @Tag(name = "Bookmark", description = "Bookmark management APIs")
-public class BookmarkedItemController {
+public class BookmarkController {
 
-  private static final Logger LOGGER = LoggerFactory.getLogger(BookmarkedItemController.class);
+  private static final Logger LOGGER = LoggerFactory.getLogger(BookmarkController.class);
 
   @Autowired
   private BookmarkedItemService bookmarkedItemService;
