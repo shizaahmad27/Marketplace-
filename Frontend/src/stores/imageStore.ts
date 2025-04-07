@@ -221,6 +221,52 @@ export const useImageStore = defineStore('images', {
       }
     },
 
-    // Rest of methods unchanged...
+    async updateProfilePicture(formData: FormData) {
+      try {
+        // The service now returns a filepath string, not an Image object
+        const response = await imageService.updateProfilePicture(formData)
+
+        // We're not storing image objects anymore for profile pictures,
+        // just returning the filepath
+        return response
+      } catch (error) {
+        console.error('Error updating profile picture:', error)
+        throw error
+      }
+    },
+
+    // Clear cached images for a specific item and reload from server
+    async refreshItemImages(itemId: number) {
+      // Remove the item from any cached collections
+      if (this.itemImagesCollection instanceof Map) {
+        this.itemImagesCollection.delete(itemId);
+      }
+
+      // Reload images from server
+      try {
+        const images = await imageService.getAllImagesForItem(itemId);
+        if (images && images.length > 0) {
+          // If we have a collection map, update it
+          if (this.itemImagesCollection && this.itemImagesCollection.set) {
+            this.itemImagesCollection.set(itemId, images);
+          }
+
+          // Also update any existing images in the main images array
+          const existingImageIds = this.images
+            .filter(img => img.item?.id === itemId)
+            .map(img => img.id);
+
+          // Remove old images for this item
+          this.images = this.images.filter(img => img.item?.id !== itemId);
+
+          // Add the new images
+          this.images.push(...images);
+        }
+        return images;
+      } catch (error) {
+        console.error('Error refreshing images for item:', error);
+        return [];
+      }
+    }
   },
 })
