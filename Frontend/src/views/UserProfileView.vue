@@ -18,11 +18,13 @@
           </button>
 
           <button class="edit-button" @click="showModalFunc">
-            <span class="material-icons">edit</span> Edit Profile
+            <span class="material-icons">edit</span>
+            {{ t('editProfile') }}
           </button>
 
           <button class="logout-button" @click="logout">
-            <span class="material-icons">exit_to_app</span> Log out
+            <span class="material-icons">exit_to_app</span>
+            {{ t('auth.login.logout') }}
           </button>
         </div>
       </nav>
@@ -84,7 +86,8 @@
             <div class="section-header">
               <h2>Your Listed Items</h2>
               <button class="show-all-button" @click="goToAllUserPosts">
-                <span class="material-icons">visibility</span> Show All
+                <span class="material-icons">visibility</span>
+                {{ t('common.visibility.showAll') }}
               </button>
             </div>
 
@@ -180,7 +183,9 @@ import { useFilterStore } from '@/stores/filterStore'
 import ItemList from '@/components/ItemList.vue'
 import { ApiResponse, Item, Bookmark } from '@/types/types';
 import { useItemStore } from '@/stores/itemStore'
+import { useI18n } from 'vue-i18n';
 
+const { t } = useI18n();
 const itemStore = useItemStore()
 const authStore = useAuthStore()
 const router = useRouter()
@@ -611,7 +616,7 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 }
 
 .show-all-button {
-  background-color: #1998ef;
+  background-color: #3498db;
   color: white;
 }
 

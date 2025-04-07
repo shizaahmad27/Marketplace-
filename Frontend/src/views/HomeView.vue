@@ -71,19 +71,19 @@ const switchView = (mode: 'all' | 'recommended') => {
           :class="{ active: viewMode === 'all' }"
           @click="switchView('all')"
         >
-          {{ t('All Items') }}
+          {{ t('buttons.allItems') }}
         </button>
         <button
           class="view-button"
           :class="{ active: viewMode === 'recommended' }"
           @click="switchView('recommended')"
         >
-          {{ t('Recommended Items') }}
+          {{ t('buttons.recommendedItems') }}
         </button>
       </div>
       <div class="item-cell">
         <div v-if="viewMode === 'recommended' && recommendedItems.length === 0" class="no-recommendations">
-          {{ t('No recommendations available. Try searching for more items!') }}
+          {{ t('messages.noRecommendations') }}
         </div>
         <ItemList
           :items="displayItems"

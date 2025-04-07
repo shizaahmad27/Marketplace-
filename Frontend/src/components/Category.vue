@@ -2,9 +2,11 @@
 import { onMounted } from 'vue'
 import { useCategoryStore } from '@/stores/categoryStore'
 import { useRouter } from 'vue-router'
+import {useI18n} from "vue-i18n";
 
 const categoryStore = useCategoryStore()
 const router = useRouter()
+const { t } = useI18n();
 
 onMounted(() => {
   categoryStore.fetchCategories()
@@ -24,7 +26,7 @@ const goToCategory = (categorySlug) => {
         @click="goToCategory(category.slug)"
         class="style-button category-button"
       >
-        {{ category.name }}
+        {{ t (category.name) }}
       </button>
     </div>
   </div>

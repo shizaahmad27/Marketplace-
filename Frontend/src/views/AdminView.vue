@@ -4,10 +4,12 @@ import { useCategoryStore } from '@/stores/categoryStore';
 import { useItemStore } from '@/stores/itemStore';
 import { useUserStore } from '@/stores/userStore';
 import type { Category, User } from "@/types/types";
+import { useI18n } from 'vue-i18n';
 
 const categoryStore = useCategoryStore();
 const itemStore = useItemStore();
 const userStore = useUserStore();
+const { t } = useI18n();
 
 // Category fields
 const categoryName = ref('');
@@ -218,10 +220,10 @@ const makeUserAdmin = async () => {
 
 <template>
   <div class="admin-container">
-    <h1>Admin Dashboard</h1>
+    <h1>{{ t('admin.title') }}</h1>
 
     <section>
-      <h2>Categories</h2>
+      <h2>{{ t('admin.categories') }}</h2>
       <div class="form-container">
         <!-- Category Name Input -->
         <div class="input-container">
@@ -230,7 +232,8 @@ const makeUserAdmin = async () => {
             v-model="categoryName"
             type="text"
             class="input-field"
-            placeholder="Enter category name" />
+            :placeholder="t('admin.categoryName')"
+          />
         </div>
         <div class="input-container">
           <input
@@ -238,7 +241,8 @@ const makeUserAdmin = async () => {
             v-model="categoryDescription"
             type="text"
             class="input-field"
-            placeholder="Enter category description" />
+            :placeholder="t('admin.categoryDescription')"
+          />
         </div>
 
         <!-- Error Message -->
@@ -249,49 +253,49 @@ const makeUserAdmin = async () => {
         <!-- Button Section -->
         <div class="button-container">
           <button @click="postCategory" class="button post-button">
-            Add new Category
+            {{ t('admin.newCategory') }}
           </button>
         </div>
         <!-- Category Select Dropdown -->
         <div class="select">
           <select id="category" v-model="selectedCategory" class="dropdown">
-            <option value="null" disabled>Select a category</option>
+            <option value="null" disabled>{{ t('newPost.selectCategory') }}</option>
             <option v-for="category in categories.filter(c => c.id !== 11)" :key="category.id" :value="category.id">
               {{ category.name }}
             </option>
           </select>
           <button @click="deleteCategory" class="button delete-button">
-            Delete Category
+            {{ t('admin.deleteCategory') }}
           </button>
         </div>
       </div>
     </section>
 
     <section>
-      <h2>Items</h2>
+      <h2>{{ t('admin.Items') }}</h2>
       <div class="form-container">
         <!-- Item Select Dropdown -->
         <div class="select">
           <select id="item" v-model="selectedItem" class="dropdown">
-            <option value="null" disabled>Select an item</option>
+            <option value="null" disabled>{{ t('admin.selectItem') }}</option>
             <option v-for="item in items" :key="item.id" :value="item.id">
               {{ item.name }}
             </option>
           </select>
 
           <button @click="deleteItem" class="button delete-button">
-            Delete Item
+            {{ t('admin.deleteItem') }}
           </button>
         </div>
       </div>
     </section>
     <section>
-      <h2>Users</h2>
+      <h2>{{ t('admin.users') }}</h2>
       <div class="form-container">
         <!-- User Select Dropdown -->
         <div class="select">
           <select id="user" v-model="selectedUser" class="dropdown">
-            <option value="null" disabled>Select a user</option>
+            <option value="null" disabled>{{ t('admin.selectUser') }}</option>
             <option v-for="userItem in users" :key="userItem.id" :value="userItem.id">
               {{ userItem.email}}
             </option>
@@ -304,10 +308,10 @@ const makeUserAdmin = async () => {
 
           <div class="button-row">
             <button @click="banUser" class="button delete-button">
-              Delete User
+              {{ t('admin.deleteUser') }}
             </button>
             <button @click="makeUserAdmin" class="button make-admin-button">
-              Make Admin
+              {{ t('admin.makeAdmin') }}
             </button>
           </div>
         </div>
