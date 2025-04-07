@@ -147,13 +147,13 @@ package no.ntnu.aganBackend.controller;
           return ResponseEntity.ok(messages);
       }
 
-      @Operation(summary = "Mark a message as read")
+        @Operation(summary = "Get unread messages count")
       @PutMapping("/read/{messageId}")
-      public ResponseEntity<Void> markMessageAsRead(
-              @PathVariable Long messageId,
-              Authentication authentication) {
+      public ResponseEntity<Void> markMessageAsRead(@PathVariable Long messageId, Authentication authentication) {
+          System.out.println("Received request to mark message " + messageId + " as read");
 
           if (authentication == null) {
+              System.out.println("Unauthorized request to mark message as read");
               return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
           }
 
@@ -161,14 +161,17 @@ package no.ntnu.aganBackend.controller;
           User currentUser = userRepository.findUserByEmail(email);
 
           if (currentUser == null) {
+              System.out.println("User not found: " + email);
               return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
           }
 
           boolean success = messageService.markMessageAsRead(messageId, currentUser.getId());
 
           if (success) {
+              System.out.println("Successfully marked message " + messageId + " as read");
               return ResponseEntity.ok().build();
           } else {
+              System.out.println("Failed to mark message " + messageId + " as read");
               return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
           }
       }

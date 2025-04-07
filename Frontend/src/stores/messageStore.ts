@@ -1,0 +1,430 @@
+// src/stores/messageStore.ts
+import { defineStore } from 'pinia'
+import messageService from '@/services/message/messageService'
+import socketService from '@/services/socketService'
+import { notificationService } from '@/services/notificationService'
+import type { Conversation, Message } from '@/types/types'
+import { useAuthStore } from './auth'
+
+export const useMessageStore = defineStore('message', {
+  state: () => ({
+    conversations: [] as Conversation[],
+    selectedConversationKey: null as string | null,
+    isLoading: false,
+    error: null as string | null,
+    lastFetchTime: null as Date | null,
+    // Cache expiration time in minutes
+    cacheExpirationTime: 5,
+    // Typing status tracking
+    typingUsers: {} as Record<string, { userId: number, timestamp: number }>
+  }),
+
+  getters: {
+    selectedConversation: (state) => {
+      if (!state.selectedConversationKey) return null
+      return state.conversations.find(
+        (c) => `${c.userId}-${c.itemId}` === state.selectedConversationKey
+      )
+    },
+
+    groupedMessages: (state) => {
+      const conversation = state.conversations.find(
+        (c) => `${c.userId}-${c.itemId}` === state.selectedConversationKey
+      )
+
+      if (!conversation || !conversation.messages || conversation.messages.length === 0)
+        return {}
+
+      // Sort messages chronologically first
+      const sortedMessages = [...conversation.messages].sort(
+        (a: Message, b: Message) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+      )
+
+      const groups: Record<string, Message[]> = {}
+      sortedMessages.forEach((message) => {
+        const dateKey = message.timestamp.slice(0, 10)
+        if (!groups[dateKey]) {
+          groups[dateKey] = []
+        }
+        groups[dateKey].push(message)
+      })
+
+      // Sort date keys so oldest day is first
+      const sortedKeys = Object.keys(groups).sort(
+        (a, b) => new Date(a).getTime() - new Date(b).getTime()
+      )
+
+      // Build the final grouped object in sorted order
+      const result: Record<string, Message[]> = {}
+      sortedKeys.forEach((key) => {
+        result[key] = groups[key]
+      })
+      return result
+    },
+
+    filteredConversations: (state) => (searchQuery: string) => {
+      if (!searchQuery.trim()) {
+        return state.conversations
+      }
+
+      const query = searchQuery.toLowerCase().trim()
+      return state.conversations.filter(
+        (conversation) =>
+          conversation.userName.toLowerCase().includes(query) ||
+          (conversation.lastMessage?.content.toLowerCase().includes(query))
+      )
+    },
+
+    shouldRefreshData: (state) => {
+      if (!state.lastFetchTime) return true
+
+      const now = new Date()
+      const diff = (now.getTime() - state.lastFetchTime.getTime()) / (1000 * 60) // diff in minutes
+      return diff > state.cacheExpirationTime
+    },
+
+    // Check if a user is typing in the current conversation
+    isUserTypingInConversation: (state) => {
+      if (!state.selectedConversationKey) return false
+
+      const parts = state.selectedConversationKey.split('-')
+      if (parts.length !== 2) return false
+
+      const userId = parseInt(parts[0])
+      const itemId = parseInt(parts[1])
+
+      const key = `${userId}-${itemId}`
+      const typingInfo = state.typingUsers[key]
+
+      if (!typingInfo) return false
+
+      // Check if typing status is recent (within last 5 seconds)
+      return (Date.now() - typingInfo.timestamp) < 5000
+    }
+  },
+
+  actions: {
+    async fetchConversations(forceRefresh = false) {
+      // If data is fresh enough and not forced refresh, use cache
+      if (!forceRefresh && !this.shouldRefreshData && this.conversations.length > 0) {
+        return this.conversations
+      }
+
+      this.isLoading = true
+      this.error = null
+
+      try {
+        const authStore = useAuthStore()
+        if (!authStore.isAuthenticated) {
+          this.error = 'Please log in to view messages'
+          this.isLoading = false
+          return []
+        }
+
+        const rawConversations = await messageService.getConversations()
+        const currentUserId = authStore.user?.id
+
+        // Group messages by both userId and itemId
+        const groupedConversations: { [key: string]: Conversation } = {}
+
+        // Process the raw conversations
+        rawConversations.forEach(rawConversation => {
+          // Process each message
+          rawConversation.messages.forEach(message => {
+            if (!message.itemId) return // Skip messages without itemId
+
+            const conversationKey = `${rawConversation.userId}-${message.itemId}`
+
+            if (!groupedConversations[conversationKey]) {
+              // Create a new conversation for this user-item combination
+              groupedConversations[conversationKey] = {
+                userId: rawConversation.userId,
+                userName: rawConversation.userName,
+                messages: [],
+                unreadCount: 0,
+                itemId: message.itemId,
+                conversationKey: conversationKey
+              }
+            }
+
+            // Add the message to its specific conversation
+            const processedMessage = {
+              ...message,
+              isSentByMe: message.senderId === currentUserId
+            }
+
+            groupedConversations[conversationKey].messages.push(processedMessage)
+
+            // Update unread count
+            if (!processedMessage.isSentByMe && !message.read) {
+              groupedConversations[conversationKey].unreadCount++
+            }
+          })
+        })
+
+        // Convert the grouped conversations to array and set last message
+        this.conversations = Object.values(groupedConversations).map(conv => {
+          // Sort messages by timestamp
+          conv.messages.sort((a, b) =>
+            new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+          )
+
+          // Set the last message
+          if (conv.messages.length > 0) {
+            conv.lastMessage = conv.messages[conv.messages.length - 1]
+          }
+
+          return conv
+        })
+
+        // Sort conversations by most recent message first
+        this.conversations.sort((a, b) => {
+          const timeA = a.lastMessage ? new Date(a.lastMessage.timestamp).getTime() : 0
+          const timeB = b.lastMessage ? new Date(b.lastMessage.timestamp).getTime() : 0
+          return timeB - timeA
+        })
+
+        this.lastFetchTime = new Date()
+        this.isLoading = false
+        return this.conversations
+      } catch (error: any) {
+        console.error('Error fetching conversations:', error)
+        this.error = error.message || 'Failed to load messages'
+        this.isLoading = false
+        return []
+      }
+    },
+
+    selectConversation(userId: number, itemId: number) {
+      this.selectedConversationKey = `${userId}-${itemId}`
+
+      // Find the conversation
+      const conversation = this.conversations.find(
+        c => c.userId === userId && c.itemId === itemId
+      )
+
+      if (conversation) {
+        this.markConversationAsRead(conversation)
+      }
+
+      return conversation
+    },
+
+    async sendMessage(receiverId: number, content: string, itemId: number) {
+      if (!content.trim()) return null
+
+      // Determine the conversation key
+      const conversationKey = `${receiverId}-${itemId}`
+      const authStore = useAuthStore()
+      const currentUserId = authStore.user?.id
+
+      try {
+        // Create temporary message for UI
+        const tempMessage = {
+          id: Date.now(),
+          senderId: currentUserId || 0,
+          receiverId: receiverId,
+          senderName: 'Me',
+          receiverName: '',
+          content: content.trim(),
+          timestamp: new Date().toISOString(),
+          read: false,
+          isSentByMe: true,
+          itemId: itemId
+        }
+
+        // Find or create conversation based on both user and item
+        let existingConversation = this.conversations.find(
+          c => c.userId === receiverId && c.itemId === itemId
+        )
+
+        if (!existingConversation) {
+          // Create new conversation if none exists for this user+item combination
+          const newConversation = {
+            userId: receiverId,
+            userName: '', // Will be updated when we have more info
+            messages: [tempMessage],
+            unreadCount: 0,
+            lastMessage: tempMessage,
+            itemId: itemId,
+            conversationKey: conversationKey
+          }
+
+          this.conversations.push(newConversation)
+          this.selectedConversationKey = conversationKey
+        } else {
+          // Add to existing conversation
+          existingConversation.messages.push(tempMessage)
+          existingConversation.lastMessage = tempMessage
+
+          // Move this conversation to the top of the list
+          const conversationIndex = this.conversations.findIndex(
+            c => c.userId === receiverId && c.itemId === itemId
+          )
+          if (conversationIndex > 0) {
+            const conversation = this.conversations.splice(conversationIndex, 1)[0]
+            this.conversations.unshift(conversation)
+          }
+        }
+
+        // Clear typing indicator when sending message
+        this.setTypingStatus(receiverId, itemId, false)
+
+        // Try to send via WebSocket first if connected
+        let sentViaWebSocket = false
+        if (socketService.isConnected()) {
+          sentViaWebSocket = socketService.sendMessage(receiverId, content, itemId)
+        }
+
+        // If WebSocket fails or isn't connected, fall back to REST API
+        if (!sentViaWebSocket) {
+          const sentMessage = await messageService.sendMessage(receiverId, content, itemId)
+
+          // Send notification to the recipient (only needed for REST fallback)
+          try {
+            const senderName = authStore.user
+              ? `${authStore.user.firstname} ${authStore.user.lastname}`
+              : 'Someone'
+            await notificationService.sendMessageNotification(receiverId, senderName)
+          } catch (notificationError) {
+            console.error('Failed to send notification:', notificationError)
+          }
+
+          return sentMessage
+        }
+
+        return tempMessage
+      } catch (error: any) {
+        console.error('Error sending message:', error)
+        throw new Error('Failed to send message. Please try again.')
+      }
+    },
+
+    async markConversationAsRead(conversation: Conversation) {
+      if (!conversation) return
+
+      // Filter messages that are not sent by the current user and are not marked as read
+      const unreadMessages = conversation.messages.filter((msg) => !msg.isSentByMe && !msg.read)
+
+      // For each unread message, update read status
+      for (const msg of unreadMessages) {
+        try {
+          console.log(`Attempting to mark message ${msg.id} as read`);
+
+          // Try to mark as read via WebSocket first if connected
+          if (socketService.isConnected()) {
+            console.log(`Using WebSocket to mark message ${msg.id} as read`);
+
+            socketService.markMessageAsRead(msg.id)
+            // Update UI immediately (WebSocket will confirm later)
+            msg.read = true
+          } else {
+            console.log(`Using REST API to mark message ${msg.id} as read`);
+
+            // Fall back to REST API
+            await messageService.markAsRead(msg.id)
+            msg.read = true
+          }
+        } catch (error: any) {
+          console.error(`Failed to mark message ${msg.id} as read:`, error);
+        }
+      }
+
+      // Reset the unread count locally
+      conversation.unreadCount = 0
+    },
+
+    // Add a message from a socket or push notification
+// Add a message from a socket or push notification
+    addMessage(message: Message) {
+      // Ensure it has the isSentByMe property
+      const authStore = useAuthStore()
+      const currentUserId = authStore.user?.id
+      message.isSentByMe = message.senderId === currentUserId
+
+      // Find the correct conversation
+      const conversationKey = `${message.isSentByMe ? message.receiverId : message.senderId}-${message.itemId}`
+      let conversation = this.conversations.find(c => `${c.userId}-${c.itemId}` === conversationKey)
+
+      if (!conversation) {
+        // If we don't have the user's name from the message, we need to set a default
+        // Ideally, we would get this information from the backend
+        let userName = 'Unknown User'
+
+        // Create a new conversation if one doesn't exist
+        conversation = {
+          userId: message.isSentByMe ? message.receiverId : message.senderId,
+          userName: userName,
+          messages: [],
+          unreadCount: 0,
+          itemId: message.itemId,
+          conversationKey: conversationKey
+        }
+        this.conversations.push(conversation)
+      }
+
+      // Add the message
+      conversation.messages.push(message)
+      conversation.lastMessage = message
+
+      // Update unread count if message is from another user
+      if (!message.isSentByMe) {
+        conversation.unreadCount++
+      }
+
+      // Move this conversation to the top
+      const index = this.conversations.findIndex(c => `${c.userId}-${c.itemId}` === conversationKey)
+      if (index > 0) {
+        const conv = this.conversations.splice(index, 1)[0]
+        this.conversations.unshift(conv)
+      }
+    },
+    // For real-time updates or synchronization
+    updateMessage(messageId: number, updates: Partial<Message>) {
+      this.conversations.forEach(conversation => {
+        const messageIndex = conversation.messages.findIndex(m => m.id === messageId)
+        if (messageIndex !== -1) {
+          conversation.messages[messageIndex] = {
+            ...conversation.messages[messageIndex],
+            ...updates
+          }
+        }
+      })
+    },
+
+    // Helper to find a conversation
+    findConversation(userId: number, itemId: number) {
+      return this.conversations.find(c => c.userId === userId && c.itemId === itemId)
+    },
+
+    // Set typing status
+    setTypingStatus(userId: number, itemId: number, isTyping: boolean) {
+      const key = `${userId}-${itemId}`
+
+      if (isTyping) {
+        this.typingUsers[key] = {
+          userId,
+          timestamp: Date.now()
+        }
+
+        // Auto-clear typing status after 5 seconds of inactivity
+        setTimeout(() => {
+          const typingInfo = this.typingUsers[key]
+          if (typingInfo && Date.now() - typingInfo.timestamp > 5000) {
+            delete this.typingUsers[key]
+          }
+        }, 5000)
+      } else {
+        delete this.typingUsers[key]
+      }
+    },
+
+    // Clear store data (for logout)
+    clearStore() {
+      this.conversations = []
+      this.selectedConversationKey = null
+      this.lastFetchTime = null
+      this.typingUsers = {}
+    }
+  }
+})

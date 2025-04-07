@@ -7,10 +7,9 @@ import no.ntnu.aganBackend.persistence.dto.message.MessageDTO;
 import no.ntnu.aganBackend.persistence.repository.MessageRepository;
 import no.ntnu.aganBackend.persistence.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.sql.Timestamp;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -23,204 +22,235 @@ public class MessageService {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private SimpMessagingTemplate messagingTemplate;
+
     /**
-     * Sends a message from one user to another.
-     *
-     * @param message the message to send
-     * @return true if successful, false otherwise
+     * Send a message between users
      */
     public boolean sendMessage(Message message) {
-        return messageRepository.addMessage(message);
+        try {
+            messageRepository.save(message);
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
     }
 
     /**
-     * Gets messages between two users.
-     *
-     * @param user1Email the email of the first user
-     * @param user2Email the email of the second user
-     * @return the messages between the users
+     * Get messages between two users
      */
-    public List<Message> getMessagesBetween(String user1Email, String user2Email) {
-        return messageRepository.getMessagesBetween(user1Email, user2Email);
+    public List<Message> getMessagesBetween(String senderEmail, String receiverEmail) {
+        User sender = userRepository.findUserByEmail(senderEmail);
+        User receiver = userRepository.findUserByEmail(receiverEmail);
+
+        if (sender == null || receiver == null) {
+            return new ArrayList<>();
+        }
+
+        return messageRepository.findMessagesBetweenUsers(sender.getId(), receiver.getId());
     }
 
     /**
-     * Marks messages as seen.
-     *
-     * @param senderEmail the email of the sender
-     * @param receiverEmail the email of the receiver
-     * @return true if successful, false otherwise
+     * Get messages between two users as DTOs
      */
-    public boolean markMessagesAsSeen(String senderEmail, String receiverEmail) {
-        return messageRepository.markMessagesAsSeen(senderEmail, receiverEmail);
+    public List<MessageDTO> getMessagesBetweenAsDTO(String currentUserEmail, String otherUserEmail) {
+        List<Message> messages = getMessagesBetween(currentUserEmail, otherUserEmail);
+
+        // Get user details once to avoid repeated lookups
+        User currentUser = userRepository.findUserByEmail(currentUserEmail);
+        User otherUser = userRepository.findUserByEmail(otherUserEmail);
+
+        return messages.stream().map(message -> {
+            MessageDTO dto = new MessageDTO();
+            dto.setId(message.getId());
+            dto.setSenderId(message.getSender().getId());
+            dto.setReceiverId(message.getReceiver().getId());
+
+            // Set names
+            if (message.getSender().getId().equals(currentUser.getId())) {
+                dto.setSenderName(currentUser.getFirstname() + " " + currentUser.getLastname());
+                dto.setReceiverName(otherUser.getFirstname() + " " + otherUser.getLastname());
+            } else {
+                dto.setSenderName(otherUser.getFirstname() + " " + otherUser.getLastname());
+                dto.setReceiverName(currentUser.getFirstname() + " " + currentUser.getLastname());
+            }
+
+            dto.setContent(message.getMessage());
+            dto.setTimestamp(message.getTimestamp().toString());
+            dto.setRead(message.isSeen());
+            dto.setItemId(message.getItemId());
+            return dto;
+        }).collect(Collectors.toList());
     }
 
     /**
-     * Converts a Message to MessageDTO
+     * Mark messages as seen
      */
-    private MessageDTO convertToDTO(Message message) {
-        MessageDTO dto = new MessageDTO();
-        dto.setId(message.getId());
-        dto.setSenderId(message.getSender().getId());
-        dto.setReceiverId(message.getReceiver().getId());
-        dto.setSenderName(message.getSender().getFirstname() + " " + message.getSender().getLastname());
-        dto.setReceiverName(message.getReceiver().getFirstname() + " " + message.getReceiver().getLastname());
-        dto.setContent(message.getMessage());
-        dto.setTimestamp(message.getTimestamp().toString());
-        dto.setRead(message.isSeen());
-        dto.setItemId(message.getItemId());
-        return dto;
+    public void markMessagesAsSeen(String senderEmail, String receiverEmail) {
+        User sender = userRepository.findUserByEmail(senderEmail);
+        User receiver = userRepository.findUserByEmail(receiverEmail);
+
+        if (sender != null && receiver != null) {
+            List<Message> unreadMessages = messageRepository.findUnreadMessagesFromSenderToReceiver(
+                    sender.getId(), receiver.getId());
+
+            for (Message message : unreadMessages) {
+                message.setSeen(true);
+                messageRepository.save(message);
+
+                // Notify the sender that their message was read
+                messagingTemplate.convertAndSendToUser(
+                        sender.getEmail(),
+                        "/queue/read-receipts",
+                        Collections.singletonMap("messageId", message.getId())
+                );
+            }
+        }
     }
 
     /**
-     * Gets all conversations for a user
+     * Mark a single message as read
+     */
+    public boolean markMessageAsRead(Long messageId, Long readerId) {
+        Optional<Message> messageOpt = messageRepository.findById(messageId);
+        if (messageOpt.isPresent()) {
+            Message message = messageOpt.get();
+
+            // Only the receiver can mark it as read
+            if (message.getReceiver().getId().equals(readerId)) {
+                message.setSeen(true);
+                messageRepository.save(message);
+
+                // Notify the sender via WebSocket that their message was read
+                messagingTemplate.convertAndSendToUser(
+                        message.getSender().getEmail(),
+                        "/queue/read-receipts",
+                        Collections.singletonMap("messageId", messageId)
+                );
+
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Get conversations for a user
      */
     public List<ConversationDTO> getConversationsForUser(Long userId) {
-        // Get all messages where the user is sender or receiver
-        List<Message> sentMessages = messageRepository.getMessagesSentByUserId(userId);
-        List<Message> receivedMessages = messageRepository.getMessagesReceivedByUserId(userId);
+        // Get distinct users this user has conversed with
+        List<Object[]> conversationUsers = messageRepository.findDistinctConversationPartners(userId);
 
-        // Combine and remove duplicates
-        Set<Message> allMessages = new HashSet<>();
-        allMessages.addAll(sentMessages);
-        allMessages.addAll(receivedMessages);
+        Map<Long, Map<Long, ConversationDTO>> conversationsByUserAndItem = new HashMap<>();
 
-        // Group by other user AND item
-        Map<String, List<Message>> conversationMap = new HashMap<>();
+        for (Object[] userData : conversationUsers) {
+            Long otherUserId = (Long) userData[0];
+            String firstName = (String) userData[1];
+            String lastName = (String) userData[2];
 
-        for (Message message : allMessages) {
-            Long otherUserId;
-            if (message.getSender().getId().equals(userId)) {
-                otherUserId = message.getReceiver().getId();
-            } else {
-                otherUserId = message.getSender().getId();
-            }
+            // Get messages between users
+            List<Message> messages = messageRepository.findMessagesBetweenUsers(userId, otherUserId);
 
-            // Create a composite key: otherUserId + itemId
-            Long itemId = message.getItemId();
-            String conversationKey = "user_" + otherUserId + "_item_" + (itemId != null ? itemId : "null");
+            // Group messages by itemId
+            Map<Long, List<Message>> messagesByItem = messages.stream()
+                    .filter(m -> m.getItemId() != null)
+                    .collect(Collectors.groupingBy(Message::getItemId));
 
-            if (!conversationMap.containsKey(conversationKey)) {
-                conversationMap.put(conversationKey, new ArrayList<>());
-            }
-            conversationMap.get(conversationKey).add(message);
-        }
-
-        // Create DTOs for each conversation
-        List<ConversationDTO> result = new ArrayList<>();
-
-        for (Map.Entry<String, List<Message>> entry : conversationMap.entrySet()) {
-            String conversationKey = entry.getKey();
-            List<Message> messages = entry.getValue();
-
-            // Extract userId from the key
-            String[] parts = conversationKey.split("_");
-            Long otherUserId = Long.parseLong(parts[1]);
-
-            // Get the itemId from any message in this group (they should all have the same itemId)
-            Long itemId = messages.isEmpty() ? null : messages.get(0).getItemId();
-
-            // Get item name - you'll need to inject ItemService and implement this
-            String itemName = "Unknown item";
-            if (itemId != null) {
-                // You would fetch the item name here with itemService.getItemById(itemId)
-                // For now, just use a placeholder
-                itemName = "Item #" + itemId;
-            }
-
-            // Sort messages by timestamp
-            messages.sort(Comparator.comparing(Message::getTimestamp));
-
-            User otherUser = userRepository.findUserById(otherUserId);
-            if (otherUser == null) continue; // Skip if user not found
-
-            ConversationDTO dto = new ConversationDTO();
-            dto.setUserId(otherUserId);
-            dto.setUserName(otherUser.getFirstname() + " " + otherUser.getLastname());
-            dto.setItemId(itemId);
-            dto.setItemName(itemName);
-            dto.setConversationKey(conversationKey);
-
-            // Convert messages to DTOs
-            List<MessageDTO> messageDTOs = messages.stream()
-                    .map(this::convertToDTO)
+            // If there are messages without itemId, group them under itemId 0
+            List<Message> messagesWithoutItem = messages.stream()
+                    .filter(m -> m.getItemId() == null)
                     .collect(Collectors.toList());
 
-            dto.setMessages(messageDTOs);
-
-            // Count unread messages
-            int unreadCount = (int) messages.stream()
-                    .filter(m -> m.getReceiver().getId().equals(userId) && !m.isSeen())
-                    .count();
-            dto.setUnreadCount(unreadCount);
-
-            // Set last message
-            if (!messages.isEmpty()) {
-                Message lastMessage = messages.get(messages.size() - 1);
-                dto.setLastMessage(convertToDTO(lastMessage));
+            if (!messagesWithoutItem.isEmpty()) {
+                messagesByItem.put(0L, messagesWithoutItem);
             }
 
-            result.add(dto);
+            // Create a conversation DTO for each user-item pair
+            for (Map.Entry<Long, List<Message>> entry : messagesByItem.entrySet()) {
+                Long itemId = entry.getKey();
+                List<Message> itemMessages = entry.getValue();
+
+                // Get the most recent message
+                Message lastMessage = itemMessages.stream()
+                        .max(Comparator.comparing(Message::getTimestamp))
+                        .orElse(null);
+
+                if (lastMessage != null) {
+                    // Count unread messages
+                    long unreadCount = itemMessages.stream()
+                            .filter(m -> !m.isSeen() && m.getReceiver().getId().equals(userId))
+                            .count();
+
+                    // Create ConversationDTO
+                    ConversationDTO conversationDTO = new ConversationDTO();
+                    conversationDTO.setUserId(otherUserId);
+                    conversationDTO.setUserName(firstName + " " + lastName);
+                    conversationDTO.setUnreadCount((int) unreadCount);
+                    conversationDTO.setItemId(itemId == 0L ? null : itemId);
+
+                    // Convert messages to DTOs
+                    List<MessageDTO> messageDTOs = itemMessages.stream().map(message -> {
+                        MessageDTO dto = new MessageDTO();
+                        dto.setId(message.getId());
+                        dto.setSenderId(message.getSender().getId());
+                        dto.setReceiverId(message.getReceiver().getId());
+                        dto.setContent(message.getMessage());
+                        dto.setTimestamp(message.getTimestamp().toString());
+                        dto.setRead(message.isSeen());
+                        dto.setItemId(message.getItemId());
+
+                        // Is this message from the current user?
+                        boolean fromCurrentUser = message.getSender().getId().equals(userId);
+
+                        if (fromCurrentUser) {
+                            dto.setSenderName("You");
+                            dto.setReceiverName(firstName + " " + lastName);
+                        } else {
+                            dto.setSenderName(firstName + " " + lastName);
+                            dto.setReceiverName("You");
+                        }
+
+                        return dto;
+                    }).collect(Collectors.toList());
+
+                    conversationDTO.setMessages(messageDTOs);
+
+                    // Set the last message
+                    MessageDTO lastMessageDTO = messageDTOs.stream()
+                            .max(Comparator.comparing(m -> m.getTimestamp()))
+                            .orElse(null);
+
+                    conversationDTO.setLastMessage(lastMessageDTO);
+
+                    // Create a unique key for user-item combination
+                    if (conversationsByUserAndItem.containsKey(otherUserId)) {
+                        conversationsByUserAndItem.get(otherUserId).put(itemId, conversationDTO);
+                    } else {
+                        Map<Long, ConversationDTO> itemMap = new HashMap<>();
+                        itemMap.put(itemId, conversationDTO);
+                        conversationsByUserAndItem.put(otherUserId, itemMap);
+                    }
+                }
+            }
         }
+
+        // Flatten the nested maps into a list
+        List<ConversationDTO> result = new ArrayList<>();
+        for (Map<Long, ConversationDTO> itemMap : conversationsByUserAndItem.values()) {
+            result.addAll(itemMap.values());
+        }
+
+        // Sort by last message timestamp (newest first)
+        result.sort((a, b) -> {
+            if (a.getLastMessage() == null && b.getLastMessage() == null) return 0;
+            if (a.getLastMessage() == null) return 1;
+            if (b.getLastMessage() == null) return -1;
+
+            return b.getLastMessage().getTimestamp().compareTo(a.getLastMessage().getTimestamp());
+        });
 
         return result;
-    }
-    /**
-     * Gets messages between two users about a specific item as DTOs
-     */
-    public List<MessageDTO> getMessagesBetweenWithItemAsDTO(String currentUserEmail, String otherUserEmail, Long itemId) {
-        List<Message> allMessages = getMessagesBetween(currentUserEmail, otherUserEmail);
-
-        // Filter messages by itemId
-        List<Message> filteredMessages = allMessages.stream()
-                .filter(message -> {
-                    Long msgItemId = message.getItemId();
-                    // If itemId is null, include all messages with null itemId
-                    // Otherwise, include only messages with matching itemId
-                    return (itemId == null && msgItemId == null) ||
-                            (itemId != null && itemId.equals(msgItemId));
-                })
-                .collect(Collectors.toList());
-
-        return filteredMessages.stream()
-                .map(this::convertToDTO)
-                .collect(Collectors.toList());
-    }
-
-    /**
-     * Mark a specific message as read by ID
-     * @param messageId The ID of the message to mark as read
-     * @param currentUserId The ID of the user marking the message as read
-     * @return true if successful, false if message not found or user not authorized
-     */
-    public boolean markMessageAsRead(Long messageId, Long currentUserId) {
-        Message message = messageRepository.findById(messageId).orElse(null);
-
-        if (message == null) {
-            return false;
-        }
-
-        // Ensure the current user is the recipient of the message
-        if (!message.getReceiver().getId().equals(currentUserId)) {
-            return false;
-        }
-
-        message.setSeen(true);
-        messageRepository.save(message);
-        return true;
-    }
-
-    /**
-     * Gets messages between two users as DTOs.
-     *
-     * @param user1Email the email of the first user
-     * @param user2Email the email of the second user
-     * @return the messages between the users as DTOs
-     */
-    public List<MessageDTO> getMessagesBetweenAsDTO(String user1Email, String user2Email) {
-        List<Message> messages = getMessagesBetween(user1Email, user2Email);
-        return messages.stream()
-                .map(this::convertToDTO)
-                .collect(Collectors.toList());
     }
 }
