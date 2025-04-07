@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useItemStore } from '@/stores/itemStore'
-import { useImageStore } from '@/stores/imageStore'
-import { useAuthStore } from '@/stores/auth'
-import { useUserStore } from '@/stores/userStore'
-import { archivedItemService } from '@/services/item/archivedItemService'
+import {computed, onMounted, ref} from 'vue'
+import {useRoute, useRouter} from 'vue-router'
+import {useItemStore} from '@/stores/itemStore'
+import {useImageStore} from '@/stores/imageStore'
+import {useAuthStore} from '@/stores/auth'
+import {useUserStore} from '@/stores/userStore'
+import {archivedItemService} from '@/services/item/archivedItemService'
 import EditItemComponent from '@/components/userProfile/EditItemComponent.vue'
-import { itemService } from '@/services/item/itemService'
-import { Item, ItemProps } from '@/types/types'
+import {itemService} from '@/services/item/itemService'
+import {Item, ItemProps} from '@/types/types'
 import ItemCollection from '@/components/ItemCollection.vue'
 import ItemImageGallery from '@/components/item/ItemImageGallery.vue'
 
@@ -75,6 +75,7 @@ const openEditModal = (item: Item | null) => {
   showEditModal.value = true
 }
 
+// Close the edit modal and reset error message
 const closeEditModal = () => {
   showEditModal.value = false
   errorMessage.value = ''
@@ -269,15 +270,9 @@ const handleImagesUpdated = async (imageChanges: any) => {
   }
 };
 
-// Close the edit modal and reset error message
-const closeEditModal = () => {
-  showEditModal.value = false
-  errorMessage.value = ''
-}
 const getRecommendations = async () => {
   if (userStore.user) {
-    const recommendations = await itemStore.getRecommendedItems(itemId.value)
-    return recommendations
+    return await itemStore.getRecommendedItems(itemId.value)
   }
 }
 
