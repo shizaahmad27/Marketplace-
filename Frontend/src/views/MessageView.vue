@@ -61,13 +61,13 @@
       <!-- Message header with item and seller info -->
       <div class="message-header">
         <!-- Item being discussed - Moved to top for prominence -->
-        <!-- Item being discussed - Moved to top for prominence -->
         <div v-if="item" class="item-preview" @click="viewItemDetails()">
+          <div class="item-status" :class="getItemStatusClass(item)">
+            {{ getItemStatusText(item) }}
+          </div>
           <div class="item-image-container">
-            <img :src="item.imageUrl || '/placeholder-image.jpg'" alt="Item" class="item-image">
-            <div class="item-status" :class="getItemStatusClass(item)">
-              {{ getItemStatusText(item) }}
-            </div>
+            <img :src="currentItemImage" alt="Item" class="item-image">
+
           </div>
           <div class="item-info">
             <h3>{{ item.name }}</h3>
@@ -215,6 +215,7 @@ import messageService from '@/services/message/messageService'
 import {itemService} from '@/services/item/itemService'
 import type { Conversation, Item, Message } from '@/types/types'
 import { notificationService } from '@/services/notificationService'
+import { useImageStore } from '@/stores/imageStore'
 
 const { t } = useI18n()
 
@@ -222,6 +223,7 @@ const { t } = useI18n()
 const authStore = useAuthStore()
 const route = useRoute()
 const router = useRouter()
+const imageStore = useImageStore()
 
 // Data
 const isLoading = ref(true)
@@ -235,6 +237,13 @@ const isTyping = ref(false)
 const messageInput = ref<HTMLTextAreaElement | null>(null)
 const messageList = ref<HTMLDivElement | null>(null)
 const searchQuery = ref('')
+
+const currentItemImage = computed(() => {
+  if (!item.value || !item.value.id) return '/placeholder-image.jpg'
+
+  const image = imageStore.getImageByItemId(item.value.id) as any
+  return image ? `data:${image.fileType};base64,${image.data}` : '/placeholder-image.jpg'
+})
 
 // Consistent avatar colors with better text contrast
 const getAvatarColor = (name: string) => {
@@ -261,15 +270,15 @@ const formatPrice = (price: number) => {
 
 // Get item status
 const getItemStatusClass = (item: Item) => {
-  if (item.status === 'sold') return 'status-sold'
-  if (item.status === 'reserved') return 'status-reserved'
+  if (item.status.toLowerCase() === 'sold') return 'status-sold'
+  if (item.status.toLowerCase() === 'reserved') return 'status-reserved'
   return 'status-available'
 }
 
 const getItemStatusText = (item: Item) => {
-  if (item.status === 'sold') return t('messages.itemSold')
-  if (item.status === 'reserved') return t('messages.itemReserved')
-  return t('messages.itemAvailable')
+  if (item.status.toLowerCase() === 'sold') return t('Sold')
+  if (item.status.toLowerCase() === 'reserved') return t('Reserved')
+  return t('Available')
 }
 
 // View item details
@@ -1135,11 +1144,11 @@ watch(
 
 .item-status {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  top: 7%;
+  margin-left: 79%;
   padding: 3px 8px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: 17px;
   font-weight: 500;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   z-index: 1;
