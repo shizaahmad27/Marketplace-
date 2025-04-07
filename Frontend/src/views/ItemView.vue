@@ -28,7 +28,7 @@ const isBookmarkLoading = ref<boolean>(false)
 
 const itemId = computed(() => Number(route.params.id))
 const isLoading = ref<boolean>(false)
-const imageGalleryRef = ref(null);
+const imageGalleryRef = ref<InstanceType<typeof ItemImageGallery> | null>(null);
 const items = ref<Item[]>([]);
 
 // Add this function
@@ -255,7 +255,7 @@ const handleImagesUpdated = async (imageChanges: any) => {
     }
 
     // 3. Update primary image if needed
-    if (imageChanges.newPrimaryId && !imageChanges.tempImages.some(img => img.id === imageChanges.newPrimaryId)) {
+    if (imageChanges.newPrimaryId && !imageChanges.tempImages.some((img: any) => img.id === imageChanges.newPrimaryId)) {
       await imageStore.setImageAsPrimary(imageChanges.newPrimaryId, itemId);
     }
 
