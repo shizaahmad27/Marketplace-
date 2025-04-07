@@ -527,7 +527,7 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 }
 
 /* Buttons */
-.edit-button, .logout-button {
+.edit-button, .logout-button, .admin-button, .show-all-button {
   display: flex;
   align-items: center;
   padding: 10px 16px;
@@ -545,9 +545,10 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 }
 
 .edit-button:hover {
-  background-color: #2980b9;
+  background-color: #7fc3f1;
   transform: translateY(-2px);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  color: black;
 }
 
 .logout-button {
@@ -556,8 +557,21 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 }
 
 .logout-button:hover {
-  background-color: rgba(255, 255, 255, 0.3);
+  background-color: rgba(255, 255, 255, 0.74);
   transform: translateY(-2px);
+  color: black;
+}
+
+.admin-button{
+  background-color: #0056b3;
+  color: white;
+}
+
+.admin-button:hover {
+  background-color: rgb(127, 177, 241);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  color: black;
 }
 
 .material-icons {
@@ -597,22 +611,15 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 }
 
 .show-all-button {
-  display: flex;
-  align-items: center;
-  background-color: #3498db;
+  background-color: #1998ef;
   color: white;
-  border: none;
-  border-radius: 4px;
-  padding: 8px 16px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: all 0.2s ease;
 }
 
 .show-all-button:hover {
-  background-color: #2980b9;
+  background-color: #74bff4;
   transform: translateY(-2px);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  color: black;
 }
 
 .show-all-button .material-icons {
@@ -633,19 +640,6 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   position: sticky;
   top: 23%;
   overflow-y: auto;
-}
-.admin-button{
-  margin-top: 10px;
-  padding: 8px 16px;
-  background-color: #0056b3;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.admin-button:hover {
-  background-color: rgb(94, 150, 214);
 }
 
 .profile-container {
