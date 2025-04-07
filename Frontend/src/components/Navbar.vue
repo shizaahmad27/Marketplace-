@@ -6,6 +6,7 @@ import LanguageSelector from './LanguageSelector.vue';
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { notificationService } from '@/services/notificationService';
 import { CustomNotification } from "@/types/types";
+import { useAuthStore } from '@/stores/auth';
 
 
 defineOptions({
@@ -19,6 +20,7 @@ const isMenuOpen = ref(false);
 const isNotificationsVisible = ref(false);
 const showNotifications = ref(false);
 const notifications = ref<CustomNotification[]>([]);
+const authStore = useAuthStore();
 
 
 const fetchNotifications = async () => {
@@ -140,7 +142,9 @@ const toggleNotifications = () => {
         <i class="fas fa-user"></i>
         <span class="button-text">{{ t('navbar.profile') }}</span>
       </button>
+      <!-- Conditionally show login/logout button -->
       <button
+        v-if="!authStore.token"
         class="style-button"
         :class="{ 'active': isLoginRoute }"
         @click="goToLoginPage">
@@ -151,8 +155,6 @@ const toggleNotifications = () => {
         <i class="fas fa-globe"></i>
         <LanguageSelector class="desktop-language-selector" />
       </div>
-
-
     </div>
 
     <!-- Mobile dropdown menu -->
@@ -177,11 +179,21 @@ const toggleNotifications = () => {
         <i class="fas fa-user"></i>
         <span>{{ t('navbar.profile') }}</span>
       </button>
-      <button class="style-button" @click="goToLoginPage">
+      <!-- Conditionally show login/logout button in mobile menu -->
+      <button
+        v-if="!authStore.token"
+        class="style-button"
+        @click="goToLoginPage">
         <i class="fas fa-sign-in-alt"></i>
         <span>{{ t('navbar.login') }}</span>
       </button>
-
+      <button
+        v-else
+        class="style-button"
+        @click="logout">
+        <i class="fas fa-sign-out-alt"></i>
+        <span>{{ t('navbar.logout') }}</span>
+      </button>
       <!-- Language selector in mobile menu -->
       <div class="style-button language-nav-button">
         <i class="fas fa-globe"></i>
