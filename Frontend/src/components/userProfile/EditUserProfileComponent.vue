@@ -18,7 +18,7 @@
               :placeholder="t('firstname')"
               v-model="profile.firstname"
               :isPassword="false"
-              :isValid="isfirstnameValid"
+              :isValid="isFirstnameValid"
               :validationRules="firstnameValidationRules"
             />
             <h3>{{ t('lastname') }}</h3>
@@ -28,7 +28,7 @@
               :placeholder="t('lastname')"
               v-model="profile.lastname"
               :isPassword="false"
-              :isValid="islastnameValid"
+              :isValid="isLastnameValid"
               :validationRules="lastnameValidationRules"
             />
             <h3>{{ t('username') }}</h3>
@@ -49,9 +49,6 @@
               :isValid="currentPasswordIsValid"
               :validationRules="oldPasswordValidationRules"
             />
-            <div v-if="!currentPasswordIsValid && !currentPassword" class="error-message">
-              {{ t('currentPasswordRequired') }}
-            </div>
             <h3>{{ t('newPassword') }}</h3>
             <InputComponent
               field-id="new-password-field"
@@ -130,8 +127,8 @@ const confirmPassword = ref<string>('');
 const errorMessage = ref<string>(props.errorMessage || '');
 
 // Validation computed properties and rules
-const isfirstnameValid = computed(() => profile.firstname.trim().length > 0);
-const islastnameValid = computed(() => profile.lastname.trim().length > 0);
+const isFirstnameValid = computed(() => profile.firstname.trim().length > 0);
+const isLastnameValid = computed(() => profile.lastname.trim().length > 0);
 const isUsernameValid = computed(() => profile.username.trim().length >= 3);
 
 const firstnameValidationRules = {
@@ -202,7 +199,7 @@ const confirmPasswordValidationRules = {
 };
 
 const canSubmit = computed(() => {
-  const basicValid = isfirstnameValid.value && islastnameValid.value && isUsernameValid.value;
+  const basicValid = isFirstnameValid.value && isLastnameValid.value && isUsernameValid.value;
   if (newPassword.value !== '') {
     return basicValid && currentPassword.value.trim() !== '' && newPasswordIsValid.value && confirmPasswordIsValid.value;
   }
@@ -229,19 +226,6 @@ const cancelForm = (): void => {
 </script>
 
 <style scoped>
-.modal-container {
-  width: 40%;
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  background-color: white;
-  padding: 20px;
-  border: none;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  border-radius: 10px;
-  z-index: 1001;
-}
 .modal-backdrop {
   position: fixed;
   top: 0;
@@ -251,56 +235,219 @@ const cancelForm = (): void => {
   background-color: rgba(0, 0, 0, 0.5);
   z-index: 1000;
 }
-.modal-content {
+
+.modal-container {
+  width: 40%;
+  max-width: 90%;
+  position: fixed;
+  top: 55%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background-color: white;
+  border: none;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  border-radius: 12px;
+  z-index: 1001;
   display: flex;
-  color: black;
   flex-direction: column;
-  margin-right: 40px;
+  max-height: 80%;
+  overflow: hidden;
 }
-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
+
+.modal-content {
+  padding: 10px 30px 85px;
+  overflow-y: auto;
+  max-height: 100%;
+  color: #2c3e50;
 }
-h2, h3 {
-  margin-top: 0;
-}
-h3 {
+
+/* Header styling */
+header {
+  margin-bottom: 20px;
   text-align: center;
-  margin-bottom: 8px;
-  font-weight: normal;
+  position: relative;
+  display: flex;
+  justify-content: center;
 }
+
+header::after {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 60px;
+  height: 3px;
+  background-color: #3498db;
+  border-radius: 2px;
+}
+
 h2 {
-  font-weight: 400;
+  font-size: 24px;
+  color: #2c3e50;
+  margin: 0 0 10px 0;
+  font-weight: 600;
+  text-align: center;
+  width: 100%;
 }
+
+h3 {
+  font-size: 14px;
+  color: #566573;
+  text-align: left;
+  margin: 10px 0 4px 0;
+  font-weight: 500;
+  transition: color 0.2s;
+}
+
+/* Form container */
 .edit-profile-container {
   border: none;
-  border-radius: 4px;
-  padding: 1px;
-  margin-bottom: 3px;
+  padding: 0;
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-.cancel {
-  background-color: #f0f0f0;
-  color: #000;
-  border: none;
-  padding: 10px 20px;
-  border-radius: 5px;
+
+/* Buttons styling */
+footer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 30px;
+  background-color: white;
+  border-top: 1px solid #f1f1f1;
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
+  z-index: 10;
+}
+
+button {
+  flex: 1;
+  padding: 12px 20px;
+  border-radius: 6px;
   cursor: pointer;
+  font-size: 15px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  min-width: 100px;
 }
+
+button[type="submit"] {
+  background-color: #3498db;
+  color: white;
+  border: none;
+}
+
+button[type="submit"]:hover:not(:disabled) {
+  background-color: #2980b9;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(52, 152, 219, 0.25);
+}
+
+button[type="submit"]:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+button[type="submit"]:disabled {
+  background-color: #95a5a6;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.cancel {
+  background-color: white;
+  color: #2c3e50;
+  border: 1px solid #e0e0e0;
+}
+
 .cancel:hover {
-  background-color: #e0e0e0;
+  background-color: #f8f9fa;
+  transform: translateY(-2px);
 }
+
+.cancel:active {
+  transform: translateY(0);
+}
+
+/* Error message styling */
 .error-message {
-  color: #171616;
-  margin-bottom: 12px;
-  font-size: 0.9em;
+  color: #e74c3c;
+  margin: 4px 0;
+  font-size: 12px;
+  background-color: rgba(231, 76, 60, 0.1);
+  padding: 6px 10px;
+  border-radius: 4px;
+  border-left: 3px solid #e74c3c;
 }
+
 .success-message {
-  color: green;
+  color: #27ae60;
+  margin: 8px 0;
+  font-size: 13px;
+  background-color: rgba(39, 174, 96, 0.1);
+  padding: 8px 12px;
+  border-radius: 4px;
+  border-left: 3px solid #27ae60;
 }
+
+/* Scrollbar styling */
+.modal-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.modal-content::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.modal-content::-webkit-scrollbar-thumb {
+  background: #cbd5e0;
+  border-radius: 10px;
+}
+
+.modal-content::-webkit-scrollbar-thumb:hover {
+  background: #a0aec0;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -60%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* Responsive adjustments */
 @media (max-width: 768px) {
   .modal-container {
-    width: 80%;
+    width: 85%;
+    max-height: 90vh;
+  }
+
+  .modal-content {
+    padding: 20px 20px 150px;
+  }
+
+  footer {
+    padding: 15px 20px;
+    flex-direction: column;
+  }
+
+  button {
+    width: 100%;
   }
 }
 </style>
