@@ -35,7 +35,13 @@
         <aside class="profile-section">
           <div class="profile-container">
             <div class="image-wrapper" @mouseover="hover = true" @mouseleave="hover = false">
-              <img class="img" :src="getProfileImageSrc" alt="Profile" @click="triggerFileInput" />
+              <img
+                class="img"
+                :src="getProfileImageSrc"
+                alt="Profile"
+                @click="triggerFileInput"
+                :key="imageUpdateKey"
+              />
               <div class="edit-overlay" v-show="hover && !isUploading" @click="triggerFileInput">
                 <span class="material-icons">edit</span>
               </div>
@@ -168,7 +174,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue'
+import { onMounted, ref, computed, watch} from 'vue'
 import { useRouter } from 'vue-router'
 import userService from '@/services/user/userService'
 import {bookmarkService} from '@/services/bookmark/bookmarkService'
@@ -193,7 +199,7 @@ const user = ref<any>({})
 const showModal = ref(false)
 const isUploading = ref(false)
 const errorMessage = ref('')
-
+const imageUpdateKey = ref(0)
 
 const filterStore = useFilterStore()
 
@@ -342,60 +348,111 @@ const triggerFileInput = () => {
   }
 }
 
-
-const updateProfilePicture = async (event: Event) => {
-  const target = event.target as HTMLInputElement
-  if (!target.files?.length) return
-
-  const file = target.files[0]
-  const formData = new FormData()
-  formData.append('image', file)
-  formData.append('user', user.value.id.toString()) // Add user ID
-
-  isUploading.value = true
-  try {
-    // Submit the new profile picture
-    const apiResponse = await imageStore.updateProfilePicture(formData)
-
-    // Type the response explicitly
-    const response = apiResponse as unknown as ApiResponse
-
-    // Expected response containing base64 data
-    if (response?.data?.profileData) {
-      // Update local user data with new base64 image
-      user.value = {
-        ...user.value,
-        profileData: response.data.profileData,
-        profileDataType: response.data.profileDataType || 'image/jpeg'
+const fileToBase64 = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        // Extract just the base64 part by removing the data URL prefix
+        const base64Data = reader.result.split(',')[1];
+        resolve(base64Data);
+      } else {
+        reject(new Error('Failed to convert file to base64'));
       }
-
-      // Also update auth store
-      if (authStore.user) {
-        await authStore.updateUser({
-          ...authStore.user,
-          profileData: response.data.profileData,
-          profileDataType: response.data.profileDataType || 'image/jpeg'
-        })
-      }
-    } else {
-      // If the response doesn't include the expected data, fetch the full profile
-      await fetchUserData()
-    }
-  } catch (error) {
-    console.error('Error updating profile picture:', error)
-  } finally {
-    isUploading.value = false
-  }
-}
-
-const enhancedActiveItems = computed(() => {
-  return formattedPostedItems.value.map(item => {
-    return {
-      ...item,
-      // Add any additional properties needed
-    }
+    };
+    reader.onerror = error => reject(error);
   });
+};
+const updateProfilePicture = async (event: Event) => {
+  const target = event.target as HTMLInputElement;
+  if (!target.files?.length) return;
+
+  const file = target.files[0];
+
+  const maxSizeInMB = 10;
+  const fileSizeInMB = file.size / (1024 * 1024);
+
+  if (fileSizeInMB > maxSizeInMB) {
+    alert(`File size exceeds ${maxSizeInMB}MB. Please select a smaller image.`);
+    if (fileInput.value) fileInput.value.value = '';
+    return;
+  }
+
+  isUploading.value = true;
+
+  try {
+    // 1. Convert file to base64 directly in the browser
+    const base64Data = await fileToBase64(file);
+    const mimeType = file.type;
+
+    // 2. Update the UI immediately with the local base64 data
+    // This gives instant feedback to the user
+    user.value = {
+      ...user.value,
+      profileData: base64Data,
+      profileDataType: mimeType
+    };
+
+    // Force component to re-render
+    imageUpdateKey.value++;
+
+    // 3. In parallel, send the update to the server
+    const formData = new FormData();
+    formData.append('image', file);
+    formData.append('user', user.value.id.toString());
+
+    // Send to server but don't wait for the response to update UI
+    imageStore.updateProfilePicture(formData)
+      .then((response: unknown) => {
+        console.log('Server confirmed profile picture update:', response);
+
+        // Try to cast response to ApiResponse if it's an object
+        if (response && typeof response === 'object') {
+          // Cast to ApiResponse
+          const apiResponse = response as ApiResponse;
+
+          // Check if it has the expected structure
+          if (apiResponse.data?.profileData &&
+            apiResponse.data.profileData !== base64Data) {
+
+            user.value = {
+              ...user.value,
+              profileData: apiResponse.data.profileData,
+              profileDataType: apiResponse.data.profileDataType || mimeType
+            };
+            imageUpdateKey.value++;
+          }
+        }
+
+        // Update auth store regardless
+        if (authStore.user) {
+          authStore.updateUser({
+            ...authStore.user,
+            profileData: user.value.profileData,
+            profileDataType: user.value.profileDataType
+          });
+        }
+      })
+      .catch(error => {
+        console.error('Server error when updating profile picture:', error);
+      });
+
+  } catch (error) {
+    console.error('Error processing profile picture:', error);
+  } finally {
+    isUploading.value = false;
+    if (fileInput.value) fileInput.value.value = '';
+  }
+};
+
+// 3. Add a watch to make sure the imageUpdateKey triggers a re-render
+
+watch(() => imageUpdateKey.value, (newVal) => {
+  console.log('imageUpdateKey changed to:', newVal);
+  // The watch itself helps ensure reactivity
 });
+
 const unavailableItems = computed(() => {
   // Find items that user is interested in but are sold or reserved by others
   return itemStore.items
@@ -502,8 +559,11 @@ onMounted(async () => {
 
     }
   } else {
-    await fetchUserData();
-    console.log('User data fetched:', user.value);
+    if (!user.value?.profileData && user.value.id) {
+      await fetchUserData();
+      imageUpdateKey.value = 1;
+    }    console.log('User data fetched:', user.value);
+
     if (user.value?.id) {
       console.log('Filtering items by seller ID:', user.value.id);
       filterStore.filterItemsBySellerId(user.value.id)
