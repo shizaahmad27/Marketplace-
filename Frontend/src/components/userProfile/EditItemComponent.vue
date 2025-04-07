@@ -454,8 +454,9 @@ const cancelForm = (): void => {
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   border-radius: 10px;
   z-index: 1001;
-  max-height: 90vh;
+  max-height: 85%;
   overflow-y: auto;
+  margin: 3% auto;
 }
 
 .modal-backdrop {
