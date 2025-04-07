@@ -30,7 +30,7 @@ public class MessageService {
      */
     public boolean sendMessage(Message message) {
         try {
-            messageRepository.save(message);
+            messageRepository.addMessage(message);
             return true;
         } catch (Exception e) {
             e.printStackTrace();
