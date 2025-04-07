@@ -32,7 +32,8 @@ public class ImageRepository {
     image.setSize(rs.getLong("size"));
     image.setData(rs.getBytes("data"));
     image.setPrimary(rs.getBoolean("is_primary"));
-    image.setItem(rs.getLong("item_id") != 0 ? itemRepository.getItemById(rs.getLong("item_id")) : null);
+    image.setItem(
+        rs.getLong("item_id") != 0 ? itemRepository.getItemById(rs.getLong("item_id")) : null);
     return image;
   };
 
@@ -49,12 +50,7 @@ public class ImageRepository {
   public Image findPrimaryImageByItemId(Long itemId) {
     String query = "SELECT * FROM images WHERE item_id = ? AND is_primary = true LIMIT 1";
     List<Image> results = template.query(query, imageRowMapper, itemId);
-
-    if (results.isEmpty()) {
-      // If no primary image found, return the first image (if any)
-      return findFirstImageByItemId(itemId);
-    }
-    return results.getFirst();
+    return results.isEmpty() ? null : results.getFirst();
   }
 
   public Image findFirstImageByItemId(Long itemId) {

@@ -59,11 +59,24 @@ public class ImageService {
    * @param itemId the item id
    * @return the primary image, or first available image if no primary is set
    */
+
+  // Fix 2: Update ImageService.getPrimaryImageForItem to handle no images case
   public Image getPrimaryImageForItem(Long itemId) {
     logger.info("Fetching primary image for item ID: " + itemId);
-    return imageRepository.findPrimaryImageByItemId(itemId);
-  }
+    Image primaryImage = imageRepository.findPrimaryImageByItemId(itemId);
 
+    if (primaryImage == null) {
+      // Try to get the first available image instead
+      List<Image> images = imageRepository.findAllByItemId(itemId);
+      if (!images.isEmpty()) {
+        return images.getFirst();
+      }
+      // No images available
+      logger.info("No images found for item ID: " + itemId);
+    }
+
+    return primaryImage;
+  }
   /**
    * Set an image as the primary one for an item
    *
