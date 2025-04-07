@@ -97,8 +97,6 @@ const isCurrentUserOwner = computed(() => {
   return userId === item.value.seller.id
 })
 
-const item = computed(() => itemStore.getItemById(itemId.value))
-
 const goToItem = (id: number) => {
   router.push(`/item/${id}`)
 }
