@@ -286,4 +286,61 @@ public class MessageRepository {
             return null;
         }
     }
+
+    /**
+     * Finds messages between two users.
+     *
+     * @param user1Id the ID of the first user
+     * @param user2Id the ID of the second user
+     * @return list of messages between the two users
+     */
+    public List<Message> findMessagesBetweenUsers(Long user1Id, Long user2Id) {
+        String sql = "SELECT * FROM messages " +
+                "WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?) " +
+                "ORDER BY timestamp ASC";
+
+        return template.query(sql, messageRowMapper, user1Id, user2Id, user2Id, user1Id);
+    }
+
+    /**
+     * Finds unread messages from a sender to a receiver.
+     *
+     * @param senderId the ID of the sender
+     * @param receiverId the ID of the receiver
+     * @return list of unread messages
+     */
+    public List<Message> findUnreadMessagesFromSenderToReceiver(Long senderId, Long receiverId) {
+        String sql = "SELECT * FROM messages " +
+                "WHERE sender_id = ? AND receiver_id = ? AND seen = FALSE " +
+                "ORDER BY timestamp ASC";
+
+        return template.query(sql, messageRowMapper, senderId, receiverId);
+    }
+
+    /**
+     * Finds distinct users a specific user has conversed with.
+     *
+     * @param userId the ID of the user
+     * @return list of user IDs, first names, and last names the user has conversed with
+     */
+    public List<Object[]> findDistinctConversationPartners(Long userId) {
+        String sql = "SELECT DISTINCT " +
+                "CASE " +
+                "   WHEN m.sender_id = ? THEN m.receiver_id " +
+                "   ELSE m.sender_id " +
+                "END AS other_user_id, " +
+                "u.firstname, u.lastname " +
+                "FROM messages m " +
+                "JOIN users u ON (m.sender_id = ? AND m.receiver_id = u.id) OR (m.receiver_id = ? AND m.sender_id = u.id) " +
+                "WHERE m.sender_id = ? OR m.receiver_id = ? " +
+                "ORDER BY u.firstname, u.lastname";
+
+        return template.query(sql,
+                (rs, rowNum) -> new Object[] {
+                        rs.getLong("other_user_id"),
+                        rs.getString("firstname"),
+                        rs.getString("lastname")
+                },
+                userId, userId, userId, userId, userId);
+    }
 }

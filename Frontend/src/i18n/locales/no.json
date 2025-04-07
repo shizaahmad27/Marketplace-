@@ -53,6 +53,7 @@
     "startNewBtn": "Start ny samtale",
     "typeMessage": "Skriv en melding...",
     "send": "Send",
+    "responsTime": "Svarer vanligvis innen en time",
     "searchConversations": "Søk i samtaler...",
     "loadingConversations": "Laster samtaler...",
     "retry": "Prøv igjen",

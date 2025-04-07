@@ -44,6 +44,7 @@
     "startNewBtn": "Start New Conversation",
     "typeMessage": "Type a message...",
     "send": "Send",
+    "responseTime": "Usually responds within an hour",
     "searchConversations": "Search conversations...",
     "loadingConversations": "Loading conversations...",
     "retry": "Try Again",
