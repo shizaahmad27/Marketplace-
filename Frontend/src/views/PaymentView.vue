@@ -132,7 +132,6 @@ const countryRules = {
   }
 }
 
-// Rest of your original code...
 const itemLat = computed(() => item?.location.latitude)
 const itemLong = computed(() => item?.location.longitude)
 
@@ -160,7 +159,8 @@ const handleSubmit = (event: Event) => {
   router.push('/user-profile')
 }
 
-const formatCardNumber = (event: Event) => {
+// FIXED: Changed to accept Event | string
+const formatCardNumber = (event: Event | string) => {
   if (cardNumber.value) {
     // Remove all non-digit characters
     let value = cardNumber.value.replace(/\D/g, '')
@@ -175,7 +175,8 @@ const formatCardNumber = (event: Event) => {
   }
 }
 
-const formatExpiryDate = (event: Event) => {
+// FIXED: Changed to accept Event | string
+const formatExpiryDate = (event: Event | string) => {
   if (expiryDate.value) {
     // Remove all non-digit characters
     let value = expiryDate.value.replace(/\D/g, '')
@@ -190,12 +191,13 @@ const formatExpiryDate = (event: Event) => {
   }
 }
 
-// Function to adapt the validation message to handle input reformatting
-const handleCardNumberInput = (event: Event) => {
+// FIXED: Changed to accept Event | string
+const handleCardNumberInput = (event: Event | string) => {
   formatCardNumber(event)
 }
 
-const handleExpiryDateInput = (event: Event) => {
+// FIXED: Changed to accept Event | string
+const handleExpiryDateInput = (event: Event | string) => {
   formatExpiryDate(event)
 }
 </script>
