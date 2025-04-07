@@ -474,18 +474,19 @@ onMounted(async () => {
           </template>
           <template v-else>
             <!-- Non-owner actions -->
-            <button
+           <button
               class="btn"
               :class="[
-        'btn-primary',
-        (item.status === 'SOLD' || (item.status === 'RESERVED')) ? 'btn-disabled' : ''
-      ]"
+                'btn-primary',
+                (item.status === 'SOLD' || (item.status === 'RESERVED' && isCurrentUserOwner)) ? 'btn-disabled' : ''
+              ]"
               @click="buyItem(itemId)"
-              :disabled="item.status === 'SOLD' || (item.status === 'RESERVED')"
+              :disabled="item.status === 'SOLD' || (item.status === 'RESERVED' && isCurrentUserOwner)"
             >
               <i class="fas fa-shopping-cart"></i>
               {{ item.status === 'SOLD' ? 'Item Sold' :
-              (item.status === 'RESERVED') ? 'Item Reserved' : 'Buy Now' }}
+                 (item.status === 'RESERVED' && isCurrentUserOwner) ? 'Item Reserved' :
+                 (item.status === 'RESERVED' && !isCurrentUserOwner) ? 'Complete Purchase' : 'Buy Now' }}
             </button>
 
             <div class="button-grid">
