@@ -307,6 +307,28 @@ const getRecommendations = async () => {
   }
 }
 
+// Check if current user is the reserver of this item
+const isUserReserver = computed(() => {
+  if (!item.value || !userStore.user) return false;
+
+  // Check the reserver property if it exists
+  if (item.value.reserver && item.value.reserver.id) {
+    return item.value.reserver.id === userStore.user.id;
+  }
+
+  // Alternative check if reserved_by field exists
+  if (item.value.reserved_by) {
+    return item.value.reserved_by === userStore.user.id;
+  }
+
+  return false;
+});
+
+// Update the showActionButtons computed property
+const showActionButtons = computed(() => {
+  return !isSoldItem.value && !isBoughtItem.value;
+});
+
 const contactSeller = async () => {
   if (!item.value) return
 
@@ -388,6 +410,22 @@ onMounted(async () => {
       </div>
 
       <div class="item-details">
+
+        <div v-if="item.status === 'SOLD' && !isCurrentUserOwner" class="status-banner sold">
+          <i class="fas fa-times-circle"></i>
+          <span>This item has been sold</span>
+        </div>
+
+        <div v-else-if="item.status === 'RESERVED' && !isCurrentUserOwner && !isUserReserver" class="status-banner reserved">
+          <i class="fas fa-clock"></i>
+          <span>This item is currently reserved by another user</span>
+        </div>
+
+        <div v-else-if="item.status === 'RESERVED' && isUserReserver" class="status-banner reserved-by-you">
+          <i class="fas fa-calendar-check"></i>
+          <span>You have reserved this item</span>
+        </div>
+
         <!-- Item Details -->
         <h1 class="item-title">{{ displayItem?.name }}</h1>
         <p class="item-price">{{ displayItem?.price }}kr</p>
@@ -417,9 +455,10 @@ onMounted(async () => {
         </div>
 
         <!-- Action Buttons -->
+        <!-- Update the action buttons section of ItemView.vue -->
         <div v-if="showActionButtons" class="button-container">
           <template v-if="isCurrentUserOwner">
-            <!-- Owner actions -->
+            <!-- Owner actions - unchanged -->
             <div class="button-grid">
               <button class="btn btn-edit" @click="editItem">
                 <i class="fas fa-edit"></i> Edit
@@ -446,14 +485,25 @@ onMounted(async () => {
           </template>
           <template v-else>
             <!-- Non-owner actions -->
-            <button class="btn btn-primary" @click="buyItem(itemId)">
-              <i class="fas fa-shopping-cart"></i> Buy Now
+            <button
+              class="btn"
+              :class="[
+        'btn-primary',
+        (item.status === 'SOLD' || (item.status === 'RESERVED' && !isUserReserver)) ? 'btn-disabled' : ''
+      ]"
+              @click="buyItem(itemId)"
+              :disabled="item.status === 'SOLD' || (item.status === 'RESERVED' && !isUserReserver)"
+            >
+              <i class="fas fa-shopping-cart"></i>
+              {{ item.status === 'SOLD' ? 'Item Sold' :
+              (item.status === 'RESERVED' && !isUserReserver) ? 'Item Reserved' : 'Buy Now' }}
             </button>
 
             <div class="button-grid">
               <button class="btn btn-secondary" @click="contactSeller">
                 <i class="fas fa-comment-dots"></i> Message
               </button>
+
               <button
                 class="btn"
                 :class="isBookmarked ? 'btn-bookmarked' : 'btn-secondary'"
@@ -466,21 +516,20 @@ onMounted(async () => {
 
               <button
                 class="btn"
-                :class="item.status === 'RESERVED' ? 'btn-reserved' : 'btn-secondary'"
+                :class="item.status === 'RESERVED' ? (isUserReserver ? 'btn-reserved' : 'btn-secondary btn-disabled') : 'btn-secondary'"
                 @click="handleReserve"
+                :disabled="item.status === 'SOLD' || (item.status === 'RESERVED' && !isUserReserver)"
               >
                 <i
                   class="fas"
                   :class="item.status === 'RESERVED' ? 'fa-calendar-times' : 'fa-calendar-check'"
                 ></i>
-                {{ item.status === 'RESERVED' ? 'Unreserve' : 'Reserve' }}
+                {{ item.status === 'RESERVED' ? (isUserReserver ? 'Unreserve' : 'Reserved') : 'Reserve' }}
               </button>
-              <div v-if="false" class="debug-info">
-                Item status: {{ item.status }}
-              </div>
             </div>
           </template>
         </div>
+
       </div>
     </div>
 
@@ -873,5 +922,52 @@ onMounted(async () => {
   .item-price {
     font-size: 24px;
   }
+}
+/* Status Banners */
+.status-banner {
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.status-banner i {
+  margin-right: 12px;
+  font-size: 20px;
+}
+
+.status-banner.sold {
+  background-color: #ffe5e5;
+  color: #e53e3e;
+  border: 1px solid #feb2b2;
+}
+
+.status-banner.reserved {
+  background-color: #fff9e6;
+  color: #d97706;
+  border: 1px solid #fbd38d;
+}
+
+.status-banner.reserved-by-you {
+  background-color: #e6f7ff;
+  color: #0366d6;
+  border: 1px solid #bae3ff;
+}
+
+/* Disabled button styles */
+.btn-disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background-color: #a0aec0 !important;
+  box-shadow: none !important;
+}
+
+.btn-disabled:hover {
+  transform: none !important;
+  box-shadow: none !important;
 }
 </style>

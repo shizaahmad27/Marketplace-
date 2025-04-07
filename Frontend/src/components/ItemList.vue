@@ -7,10 +7,21 @@ import { Item } from "@/types/types";
 const router = useRouter();
 const imageStore = useImageStore();
 
-const props = defineProps<{
-  items: Item[];
-  defaultItemsPerPage?: number;
-}>();
+const props = defineProps({
+  items: {
+    type: Array as () => Item[],
+    required: true
+  },
+  defaultItemsPerPage: {
+    type: Number,
+    default: 10
+  },
+  // Add this prop to control whether to show status indicators
+  showStatusIndicators: {
+    type: Boolean,
+    default: false
+  }
+});
 
 // Pagination state
 const currentPage = ref(1);
@@ -86,6 +97,24 @@ const editDisplayCards = () => {
   display.value = display.value === 'card' ? 'list' : 'card';
 };
 
+// Add these helper methods for status badges
+const getStatusClass = (status) => {
+  if (!status) return '';
+
+  const normalizedStatus = typeof status === 'string' ? status.toLowerCase() : '';
+  if (normalizedStatus === 'sold') return 'status-sold';
+  if (normalizedStatus === 'reserved') return 'status-reserved';
+  return 'status-available';
+};
+
+const getStatusText = (status) => {
+  if (!status) return '';
+
+  const normalizedStatus = typeof status === 'string' ? status.toLowerCase() : '';
+  if (normalizedStatus === 'sold') return 'Sold';
+  if (normalizedStatus === 'reserved') return 'Reserved';
+  return 'Available';
+};
 </script>
 
 <template>
@@ -96,10 +125,21 @@ const editDisplayCards = () => {
     <div
       v-for="item in paginatedItems"
       :key="item.id"
-      :class="display === 'card' ? 'item-card' : 'item-list-element'"
+      :class="[
+        display === 'card' ? 'item-card' : 'item-list-element',
+        showStatusIndicators && (item.status === 'SOLD' || item.status === 'RESERVED') ? 'item-unavailable' : ''
+      ]"
       @click="goToItem(item.id)"
-
     >
+      <!-- Status badge (only shown when showStatusIndicators is true) -->
+      <div
+        v-if="showStatusIndicators && item.status"
+        class="item-status-badge"
+        :class="getStatusClass(item.status)"
+      >
+        {{ getStatusText(item.status) }}
+      </div>
+
       <!-- Action buttons (like archive) -->
       <div v-if="item.actions && item.actions.length" class="item-actions">
         <button
@@ -246,6 +286,8 @@ const editDisplayCards = () => {
   display: flex;
   flex-direction: column;
   grid-column: span 1; /* Takes up 1 column */
+  position: relative;
+  overflow: hidden;
 }
 
 .item-list-element {
@@ -398,6 +440,66 @@ const editDisplayCards = () => {
   border-color: #007bff;
 }
 
+/* Status badge styling */
+.item-status-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  z-index: 5;
+}
+
+.status-available {
+  background-color: #e3f2fd;
+  color: #0366d6;
+}
+
+.status-reserved {
+  background-color: #fff3e0;
+  color: #e65100;
+}
+
+.status-sold {
+  background-color: #e8f5e9;
+  color: #2e7d32;
+}
+
+/* Apply reduced opacity to unavailable items */
+.item-unavailable {
+  opacity: 0.7;
+}
+
+.item-unavailable::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(255, 255, 255, 0.1);
+  pointer-events: none;
+}
+
+.item-card {
+  position: relative;
+}
+
+.item-actions {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+}
+
+/* Adjust the position of action buttons when status badge is present */
+.item-status-badge + .item-actions {
+  top: 40px;
+}
+
 /* Responsive adjustments */
 @media (max-width: 600px) {
   .items-grid {
@@ -427,16 +529,5 @@ const editDisplayCards = () => {
     width: 100%;
     max-width: 150px;
   }
-}
-
-.item-card {
-  position: relative;
-}
-
-.item-actions {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 5;
 }
 </style>

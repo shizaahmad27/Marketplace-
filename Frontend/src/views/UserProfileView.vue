@@ -87,11 +87,11 @@
                 <span class="material-icons">visibility</span> Show All
               </button>
             </div>
+            <div class="scrollable-container">
+              <ItemList :items="limitedPostedItems" :showStatusIndicators="true" />
+            </div>
 
             <div class="items-container">
-              <div class="scrollable-container">
-                <ItemList :items="limitedPostedItems" />
-              </div>
               <div v-if="formattedPostedItems.length === 0" class="no-items-message">
                 <span class="material-icons">inventory_2</span>
                 <p>No listed items yet</p>
@@ -100,7 +100,6 @@
           </div>
 
           <!-- Bookmarked Items Section -->
-<!-- Bookmarked Items Section -->
           <div class="items-section">
             <div class="section-header">
               <h2>Bookmarked Items</h2>
@@ -111,10 +110,11 @@
                 <p>No bookmarked items available</p>
               </div>
               <div v-else class="scrollable-container">
-                <ItemList :items="limitedBookmarkedItems" />
+                <ItemList :items="limitedBookmarkedItems" :showStatusIndicators="true" />
               </div>
             </div>
           </div>
+
           <!-- Bought Items Section -->
           <div class="items-section">
             <div class="section-header">
@@ -126,7 +126,7 @@
                 <p>No purchased items yet</p>
               </div>
               <div v-else class="scrollable-container">
-                <ItemList :items="limitedBoughtItems" />
+                <ItemList :items="limitedBoughtItems" :showStatusIndicators="true" />
               </div>
             </div>
           </div>
@@ -142,7 +142,7 @@
                 <p>No reserved items yet</p>
               </div>
               <div v-else class="scrollable-container">
-                <ItemList :items="limitedReservedItems" />
+                <ItemList :items="limitedReservedItems" :showStatusIndicators="true" />
               </div>
             </div>
           </div>
@@ -387,6 +387,42 @@ const updateProfilePicture = async (event: Event) => {
     isUploading.value = false
   }
 }
+
+const enhancedActiveItems = computed(() => {
+  return formattedPostedItems.value.map(item => {
+    return {
+      ...item,
+      // Add any additional properties needed
+    }
+  });
+});
+const unavailableItems = computed(() => {
+  // Find items that user is interested in but are sold or reserved by others
+  return itemStore.items
+    .filter(item => {
+      // Check if user is not the owner
+      const userId = userStore.user?.id || parseInt(localStorage.getItem('userId') || '0');
+      const isNotOwner = item.seller?.id !== userId;
+
+      // Check if item is in user's bookmarks
+      const isBookmarked = bookmarkedItems.value.some(bookmarkedItem => bookmarkedItem.id === item.id);
+
+      // Check if item is sold or reserved
+      const isUnavailable = item.status === 'SOLD' || item.status === 'RESERVED';
+
+      // Include in unavailable if it's bookmarked, not owned by user, and unavailable
+      return isBookmarked && isNotOwner && isUnavailable;
+    })
+    .map(item => ({
+      ...item,
+      statusLabel: item.status === 'SOLD' ? 'Sold' : 'Reserved'
+    }));
+});
+
+// Limit for display in the profile
+const limitedUnavailableItems = computed(() => {
+  return unavailableItems.value.slice(0, 3);
+});
 
 // Update the handleSubmitfunc in UserProfileView.vue
 const handleSubmitfunc = async (formData: any) => {
