@@ -19,7 +19,7 @@ public class CategoryController {
 
   @Autowired
   private CategoryService categoryService;
-//  private static final Logger LOGGER = LoggerFactory.getLogger(BookmarkController.class);
+  private static final Logger LOGGER = LoggerFactory.getLogger(CategoryController.class);
 
 
   @Operation(summary = "Get all categories in the database", description = "Gets a list of all available categories")

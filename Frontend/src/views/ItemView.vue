@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useItemStore } from '@/stores/itemStore'
-import { useImageStore } from '@/stores/imageStore'
-import { useAuthStore } from '@/stores/auth'
-import { useUserStore } from '@/stores/userStore'
-import { archivedItemService } from '@/services/item/archivedItemService'
+import {computed, onMounted, ref} from 'vue'
+import {useRoute, useRouter} from 'vue-router'
+import {useItemStore} from '@/stores/itemStore'
+import {useImageStore} from '@/stores/imageStore'
+import {useAuthStore} from '@/stores/auth'
+import {useUserStore} from '@/stores/userStore'
+import {archivedItemService} from '@/services/item/archivedItemService'
 import EditItemComponent from '@/components/userProfile/EditItemComponent.vue'
-import { itemService } from '@/services/item/itemService'
-import { Item, ItemProps } from '@/types/types'
+import {itemService} from '@/services/item/itemService'
+import {Item, ItemProps} from '@/types/types'
 import ItemCollection from '@/components/ItemCollection.vue'
+import ItemImageGallery from '@/components/item/ItemImageGallery.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -27,6 +28,7 @@ const isBookmarkLoading = ref<boolean>(false)
 
 const itemId = computed(() => Number(route.params.id))
 const isLoading = ref<boolean>(false)
+const imageGalleryRef = ref<InstanceType<typeof ItemImageGallery> | null>(null);
 const items = ref<Item[]>([]);
 
 // Add this function
@@ -73,6 +75,7 @@ const openEditModal = (item: Item | null) => {
   showEditModal.value = true
 }
 
+// Close the edit modal and reset error message
 const closeEditModal = () => {
   showEditModal.value = false
   errorMessage.value = ''
@@ -101,6 +104,27 @@ const goToItem = (id: number) => {
 
 const buyItem = (id: number) => {
   router.push(`/payment/${id}`)
+}
+
+const displayItem = computed(() => {
+  if (currentItem.value) {
+    return currentItem.value;
+  }
+  return itemStore.getItemById(itemId.value);
+});
+
+const convertToPartialItem = (itemProps: ItemProps): Partial<Item> => {
+  return {
+    id: itemProps.id,
+    name: itemProps.name,
+    briefDescription: itemProps.briefDescription,
+    fullDescription: itemProps.fullDescription,
+    price: typeof itemProps.price === 'string' ? parseFloat(itemProps.price) : itemProps.price,
+    category: {
+      id: itemProps.categoryId,
+      name: item.value?.category.name || '',
+    },
+  }
 }
 
 // Owner actions
@@ -163,46 +187,92 @@ const deleteItem = async () => {
   try {
     await itemStore.deleteItem(itemId.value)
     alert('Item deleted successfully')
-    await router.push('/user/posts')
+    router.push('/user/posts')
   } catch (error) {
     console.error('Error deleting item:', error)
-  }
-}
-
-// Convert ItemProps to Partial<Item> for the update operation
-const convertToPartialItem = (itemProps: ItemProps): Partial<Item> => {
-  return {
-    id: itemProps.id,
-    name: itemProps.name,
-    briefDescription: itemProps.briefDescription,
-    fullDescription: itemProps.fullDescription,
-    price: typeof itemProps.price === 'string' ? parseFloat(itemProps.price) : itemProps.price,
-    category: {
-      id: itemProps.categoryId,
-      name: item.value?.category.name || '', // Use current item's category name if available
-    },
-    // Other fields from Item are optional in Partial<Item>
   }
 }
 
 const handleItemUpdate = async (updatedItem: ItemProps) => {
   try {
     // Convert the ItemProps to Partial<Item> before passing to updateItem
-    const partialItem = convertToPartialItem(updatedItem)
-    await itemService.updateItem(itemId.value, partialItem)
-    console.log('Item updated successfully' + itemId.value)
-    itemStore.getItemById(itemId.value)
-    showEditModal.value = false
+    const partialItem = convertToPartialItem(updatedItem);
+    await itemService.updateItem(itemId.value, partialItem);
+    console.log('Item updated successfully with ID:' + itemId.value);
+
+    // Update local state immediately for a responsive UI
+    if (currentItem.value) {
+      const updatedLocalItem = JSON.parse(JSON.stringify(currentItem.value));
+
+      // Update specific fields
+      updatedLocalItem.name = updatedItem.name;
+      updatedLocalItem.briefDescription = updatedItem.briefDescription;
+      updatedLocalItem.fullDescription = updatedItem.fullDescription;
+      updatedLocalItem.price = updatedItem.price;
+      updatedLocalItem.category = {
+        ...updatedLocalItem.category,
+        id: updatedItem.categoryId
+      };
+
+      // Update the reactive reference
+      currentItem.value = updatedLocalItem;
+    }
+
+    // Refresh the global item data in the store
+    await itemStore.fetchItemById(itemId.value);
+
+    // Close edit modal after successful update
+    closeEditModal();
   } catch (error: unknown) {
-    const errorMsg = error instanceof Error ? error.message : 'Failed to update item'
-    console.error('Error updating item:', error)
-    errorMessage.value = errorMsg
+    const errorMsg = error instanceof Error ? error.message : 'Failed to update item';
+    console.error('Error updating item:', error);
+    errorMessage.value = errorMsg;
+    // Keep modal open to show the error
   }
-}
+};
+
+const handleImagesUpdated = async (imageChanges: any) => {
+  if (!item.value || !item.value.id) return;
+
+  try {
+    const itemId = item.value.id;
+
+    // 1. Process temporary images (uploads)
+    for (const tempImg of imageChanges.tempImages) {
+      if (tempImg.file) {
+        const formData = new FormData();
+        formData.append('image', tempImg.file);
+        formData.append('item', String(itemId));
+        formData.append('primary', String(tempImg.primary));
+
+        await imageStore.addImage(formData);
+      }
+    }
+
+    // 2. Process deleted images
+    for (const deletedId of imageChanges.deletedIds) {
+      await imageStore.deleteImage(deletedId, itemId);
+    }
+
+    // 3. Update primary image if needed
+    if (imageChanges.newPrimaryId && !imageChanges.tempImages.some((img: any) => img.id === imageChanges.newPrimaryId)) {
+      await imageStore.setImageAsPrimary(imageChanges.newPrimaryId, itemId);
+    }
+
+    // 4. Finally, refresh the images in the store and reload the gallery
+    await imageStore.refreshItemImages(itemId);
+
+    if (imageGalleryRef.value) {
+      imageGalleryRef.value.reloadImages();
+    }
+  } catch (error) {
+    console.error('Error processing image changes:', error);
+  }
+};
+
 const getRecommendations = async () => {
   if (userStore.user) {
-    const recommendations = await itemStore.getRecommendedItems(itemId.value)
-    return recommendations
+    return await itemStore.getRecommendedItems(itemId.value)
   }
 }
 
@@ -211,7 +281,7 @@ const contactSeller = async () => {
 
   const sellerId = item.value.seller.id
 
-  await router.push({
+  router.push({
     path: '/message',
     query: {
       userId: sellerId,
@@ -280,21 +350,22 @@ onMounted(async () => {
   <div v-if="item" class="item-view-container">
     <div class="item-layout">
       <div class="image-gallery">
-        <div class="image-wrapper">
-          <img :src="imageDetails.imageUrl" :alt="item.name" class="item-image" />
-        </div>
+        <ItemImageGallery
+          :itemId="itemId"
+          ref="imageGalleryRef"
+        />
       </div>
 
       <div class="item-details">
         <!-- Item Details -->
-        <h1 class="item-title">{{ item.name }}</h1>
-        <p class="item-price">{{ item.price }}kr</p>
+        <h1 class="item-title">{{ displayItem?.name }}</h1>
+        <p class="item-price">{{ displayItem?.price }}kr</p>
 
         <div class="item-metadata">
           <p class="item-location">
-            <i class="fas fa-map-marker-alt location-icon"></i> {{ item.location.city }}
+            <i class="fas fa-map-marker-alt location-icon"></i> {{ displayItem?.location.city }}
           </p>
-          <p class="item-category"><span class="label">Category:</span> {{ item.category.name }}</p>
+          <p class="item-category"><span class="label">Category:</span> {{ displayItem?.category.name }}</p>
         </div>
 
         <!-- Transaction Status Indicators -->
@@ -309,9 +380,9 @@ onMounted(async () => {
         </div>
 
         <div class="description-container">
-          <p class="brief-description">{{ item.briefDescription || 'No description available' }}</p>
+          <p class="brief-description">{{ displayItem?.briefDescription || 'No description available' }}</p>
           <div class="description-divider"></div>
-          <p class="full-description">{{ item.fullDescription || 'No description available' }}</p>
+          <p class="full-description">{{ displayItem?.fullDescription || 'No description available' }}</p>
         </div>
 
         <!-- Action Buttons -->
@@ -387,6 +458,7 @@ onMounted(async () => {
     :initialItem="currentItemProps"
     :errorMessage="errorMessage"
     @handleSubmit="handleItemUpdate"
+    @imagesUpdated="handleImagesUpdated"
     @cancel="closeEditModal"
   />
   <div class="recommended-items-container">

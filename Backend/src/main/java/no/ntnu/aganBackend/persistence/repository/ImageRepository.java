@@ -7,7 +7,6 @@ import no.ntnu.aganBackend.model.Image;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -21,8 +20,10 @@ public class ImageRepository {
 
   @Autowired
   private JdbcTemplate template;
+
   @Autowired
   private ItemRepository itemRepository;
+
   private final RowMapper<Image> imageRowMapper = (rs, rowNum) -> {
     Image image = new Image();
     image.setId(rs.getLong("id"));
@@ -30,6 +31,7 @@ public class ImageRepository {
     image.setFileType(rs.getString("file_type"));
     image.setSize(rs.getLong("size"));
     image.setData(rs.getBytes("data"));
+    image.setPrimary(rs.getBoolean("is_primary"));
     image.setItem(rs.getLong("item_id") != 0 ? itemRepository.getItemById(rs.getLong("item_id")) : null);
     return image;
   };
@@ -44,12 +46,37 @@ public class ImageRepository {
     return template.query(query, new Object[] {itemId}, imageRowMapper);
   }
 
+  public Image findPrimaryImageByItemId(Long itemId) {
+    String query = "SELECT * FROM images WHERE item_id = ? AND is_primary = true LIMIT 1";
+    List<Image> results = template.query(query, new Object[] {itemId}, imageRowMapper);
+
+    if (results.isEmpty()) {
+      // If no primary image found, return the first image (if any)
+      return findFirstImageByItemId(itemId);
+    }
+    return results.get(0);
+  }
+
+  public Image findFirstImageByItemId(Long itemId) {
+    String query = "SELECT * FROM images WHERE item_id = ? LIMIT 1";
+    List<Image> results = template.query(query, new Object[] {itemId}, imageRowMapper);
+
+    return results.isEmpty() ? null : results.get(0);
+  }
+
+  public Image findById(Long id) {
+    String query = "SELECT * FROM images WHERE id = ?";
+    List<Image> results = template.query(query, new Object[] {id}, imageRowMapper);
+
+    return results.isEmpty() ? null : results.get(0);
+  }
+
   public Long save(Image image) {
     logger.info("addItemImage() called with itemImage id: " + image.getId());
     logger.info("addItemImage() called with itemImage item: " + image.getItem().getId());
 
     String sql =
-        "INSERT INTO images (filename, file_type, size, data, item_id) VALUES (?, ?, ?, ?, ?)";
+        "INSERT INTO images (filename, file_type, size, data, is_primary, item_id) VALUES (?, ?, ?, ?, ?, ?)";
     KeyHolder keyHolder = new GeneratedKeyHolder();
 
     try {
@@ -59,12 +86,19 @@ public class ImageRepository {
         ps.setString(2, image.getFileType());
         ps.setLong(3, image.getSize());
         ps.setBytes(4, image.getData());
-        ps.setLong(5, image.getItem().getId());
+        ps.setBoolean(5, image.isPrimary());
+        ps.setLong(6, image.getItem().getId());
         return ps;
       }, keyHolder);
 
       Number key = keyHolder.getKey();
       logger.info("Saved image with id: {}", key.longValue());
+
+      // If this is set as primary, make sure all other images for this item are not primary
+      if (image.isPrimary()) {
+        clearOtherPrimaryFlags(key.longValue(), image.getItem().getId());
+      }
+
       return key.longValue();
     } catch (Exception e) {
       logger.error("Error saving image: {}", e.getMessage());
@@ -72,15 +106,59 @@ public class ImageRepository {
     }
   }
 
+  public boolean setImageAsPrimary(Long imageId, Long itemId) {
+    try {
+      // First, clear primary flag on all images for this item
+      String clearSql = "UPDATE images SET is_primary = false WHERE item_id = ?";
+      template.update(clearSql, itemId);
+
+      // Then set the primary flag on the specified image
+      String setPrimarySql = "UPDATE images SET is_primary = true WHERE id = ? AND item_id = ?";
+      int updatedRows = template.update(setPrimarySql, imageId, itemId);
+
+      logger.info("Set image {} as primary for item {}", imageId, itemId);
+      return updatedRows > 0;
+    } catch (Exception e) {
+      logger.error("Error setting image as primary: {}", e.getMessage());
+      return false;
+    }
+  }
+
+  private void clearOtherPrimaryFlags(Long excludeImageId, Long itemId) {
+    String sql = "UPDATE images SET is_primary = false WHERE id != ? AND item_id = ?";
+    template.update(sql, excludeImageId, itemId);
+    logger.info("Cleared primary flags for other images of item {}", itemId);
+  }
+
   public Long deleteItemImageById(Long id) {
     String sql = "DELETE FROM images WHERE id = ?";
     try {
+      // Get the image before deleting to check if it's primary
+      Image image = findById(id);
+      if (image == null) {
+        return null;
+      }
+
       template.update(sql, id);
       logger.info("Deleted image with id: {}", id);
+
+      // If this was the primary image, set a new primary image if available
+      if (image.isPrimary() && image.getItem() != null) {
+        setNewPrimaryImageAfterDelete(image.getItem().getId());
+      }
+
       return id;
     } catch (Exception e) {
       logger.error("Error deleting image with id: {}", id, e);
       return null;
+    }
+  }
+
+  private void setNewPrimaryImageAfterDelete(Long itemId) {
+    // Find the first available image for this item
+    Image firstImage = findFirstImageByItemId(itemId);
+    if (firstImage != null) {
+      setImageAsPrimary(firstImage.getId(), itemId);
     }
   }
 }

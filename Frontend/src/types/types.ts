@@ -15,7 +15,6 @@ export interface Location {
   country: string;
 }
 
-
 export interface ItemProps {
   id: number;
   name: string;
@@ -23,6 +22,7 @@ export interface ItemProps {
   fullDescription: string;
   price: string | number;
   categoryId: number;
+  images?: any[];
 }
 
 export interface Props {
@@ -99,6 +99,7 @@ export interface Image {
   id?: number;
   image: File;
   item: Item;
+  primary?: boolean;
 }
 export interface RecommendedItem {
   id: number;

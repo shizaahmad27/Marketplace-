@@ -161,6 +161,23 @@ async fetchUserBookmarks(): Promise<void> {
       return item || null;
     },
 
+    async fetchItemById(itemId: number): Promise<void> {
+      try {
+        const updatedItem = await itemService.getItemById(itemId);
+        const index = this.items.findIndex(item => item.id === itemId);
+
+        if (index !== -1) {
+          // Replace the existing item with the updated item
+          this.items[index] = updatedItem;
+        } else {
+          // If the item doesn't exist in the store, add it
+          this.items.push(updatedItem);
+        }
+      } catch (error) {
+        console.error('Error fetching item by ID:', error);
+      }
+    },
+
     getItemsByCategory(categoryId: number) {
       if (!Array.isArray(this.items)) {
         console.warn('Items is not an array when filtering by category');

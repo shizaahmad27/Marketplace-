@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
-  import { ref, onMounted } from 'vue'
-  import type { Category } from "@/types/types"
-  import { categoryService } from "@/services/category/categoryService"
+import { ref, onMounted } from 'vue'
+import type { Category } from "@/types/types"
+import { categoryService } from "@/services/category/categoryService"
 import {Item} from "@/types/types";
 import {itemService} from "@/services/item/itemService";
 
@@ -21,7 +21,7 @@ import {itemService} from "@/services/item/itemService";
         const fetchedCategories = await categoryService.getCategories();
 
       // Add slug property to each category
-        categories.value = fetchedCategories.map(category => ({
+        categories.value = fetchedCategories.map((category: Category) => ({
         ...category,
           slug: category.slug || generateSlug(category.name)
         }));

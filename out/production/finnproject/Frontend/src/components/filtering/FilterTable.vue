@@ -1,45 +1,38 @@
 <script setup lang="ts">
-import SearchForm from '@/components/filtering/SearchForm.vue'
-import FilterDropdown from '@/components/filtering/FilterDropdown.vue'
 import FilterRadios from '@/components/filtering/FilterRadios.vue'
-import FilterLocation from '@/components/filtering/FilterLocation.vue'
 import FilterAddress from '@/components/filtering/FilterAddress.vue'
 import PriceFilter from '@/components/filtering/FilterPrice.vue'
-import ItemList from '@/components/ItemList.vue'
+import SortingFilter from '@/components/filtering/SortingFilter.vue'
+import MapComponent from '@/components/map/MapComponent.vue'
 
 import { computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useItemStore } from '@/stores/itemStore'
 import { useFilterStore } from '@/stores/filterStore'
 import { useImageStore } from '@/stores/imageStore'
 
+const route = useRoute()
 const itemStore = useItemStore()
 const filterStore = useFilterStore()
 const imageStore = useImageStore()
 
+const isMapPage = computed(() => {
+  return route.name === 'map' || route.path.includes('/map')
+})
+
 onMounted(async () => {
   try {
-    await itemStore.fetchItems();
-    await imageStore.fetchImages();
+    /*await itemStore.fetchItems();*/
+   /* await imageStore.fetchImages();*/
+    // await itemStore.fetchItems();
+    // await imageStore.fetchImages();
   } catch (error) {
     console.error("Error in onMounted:", error);
   }
 });
 
-const handleSearch = (search: string) => {
-  filterStore.searchFilter = search
-}
-
-
 const handleRadioFilter = (filter: string) => {
   filterStore.radioFilter = filter
-}
-
-const handleCheckboxFilter = (filter: string[]) => {
-  filterStore.categoriesFilter = filter
-}
-
-const handleLocationFilter = (filter: string[]) => {
-  filterStore.locationFilter = filter
 }
 
 const handleAddressFilter = (filter: { address: string; range: number }) => {
@@ -49,6 +42,10 @@ const handleAddressFilter = (filter: { address: string; range: number }) => {
 const handlePriceFilter = (filter: { minPrice: number | null; maxPrice: number | null }) => {
   filterStore.minPriceFilter = filter.minPrice
   filterStore.maxPriceFilter = filter.maxPrice
+}
+
+const handleSort = (sortValue: string) => {
+  filterStore.sortOrder = sortValue
 }
 
 const displayItems = computed(() => {
@@ -63,28 +60,58 @@ const displayItems = computed(() => {
 </script>
 
 <template>
-  <table class="layout-table">
-    <tr>
-      <td class="filter-cell">
-        <div class="filter-container">
-          <SearchForm @search="handleSearch" />
-          <div class="filter-section">
-            <FilterRadios @filter="handleRadioFilter" />
-            <FilterDropdown @filter="handleCheckboxFilter" />
-            <FilterLocation @filter="handleLocationFilter" />
-            <FilterAddress @filter="handleAddressFilter" />
-            <PriceFilter @filter="handlePriceFilter" />
-          </div>
+  <div class="filter-container">
+    <h3 class="filter-heading">Filter Options</h3>
+    <div class="filter-header">
+      <SortingFilter
+        :selectedSort="filterStore.sortOrder"
+        @sort="handleSort"
+      />
+    </div>
+
+    <div class="filter-section">
+      <FilterRadios
+        :selectedFilter="filterStore.radioFilter"
+        @filter="handleRadioFilter" />
+
+      <PriceFilter
+        :minPrice="filterStore.minPriceFilter"
+        :maxPrice="filterStore.maxPriceFilter"
+        @filter="handlePriceFilter" />
+
+      <FilterAddress
+        :addressFilter="filterStore.filterAddress"
+        @filter="handleAddressFilter" />
+
+      <div class="filter-map-container" v-if="!isMapPage">
+        <h4>Area in map</h4>
+        <div class="mini-map-wrapper">
+          <MapComponent />
         </div>
-      </td>
-      <td class="item-cell">
-        <ItemList :items=displayItems />
-      </td>
-    </tr>
-  </table>
+        <div class="map-distance">
+          <span>Distance</span>
+          <span>{{ filterStore.filterAddress.range }} km</span>
+        </div>
+      </div>
+    </div>
+  </div>
 </template>
 
 <style scoped>
+.filter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.filter-heading {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  color: #374151;
+}
+
 .filter-section {
   display: flex;
   flex-direction: column;
@@ -92,42 +119,51 @@ const displayItems = computed(() => {
 }
 
 .filter-container {
-  padding: 1rem;
-  background-color: #f9f9f9;
+  padding: 1.5rem;
+  background-color: #e6e6e6;
   border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.filter-map-container {
+  margin-top: 0;
+}
+
+.mini-map-wrapper {
+  height: 400px;
+  width: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 0.5rem 0;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
-.layout-table {
-  width: 100%;
-  border-collapse: collapse;
+.map-distance {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+  color: #666;
 }
 
-.filter-cell {
-  vertical-align: top;
-  padding: 1rem;
-  width: 30%;
-  border-right: 1px solid #ddd;
+h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #333;
 }
 
-.item-cell {
-  vertical-align: top;
-  padding: 1rem;
-  width: 70%;
-}
-
-/* Optional: adjust the layout in smaller screens */
 @media screen and (max-width: 768px) {
-  .layout-table,
-  .layout-table tr,
-  .layout-table td {
-    display: block;
+  .filter-container {
+    padding: 1rem;
     width: 100%;
+    box-sizing: border-box;
   }
 
-  .filter-cell {
-    border-right: none;
-    border-bottom: 1px solid #ddd;
+  .filter-section {
+    gap: 0.75rem;
   }
 }
 </style>
