@@ -395,7 +395,7 @@ onMounted(async () => {
               </button>
               <button
                 v-if="isCurrentUserOwner && !item.archived"
-                class="action-button archive-btn"
+                class="action-button btn-archive"
                 @click="archiveItem"
               >
                 <i class="fas fa-archive"></i> Archive
@@ -403,7 +403,7 @@ onMounted(async () => {
 
               <button
                 v-if="isCurrentUserOwner && item.archived"
-                class="action-button unarchive-btn"
+                class="action-button btn-archive"
                 @click="unarchiveItem"
               >
                 <i class="fas fa-box-open"></i> Unarchive
@@ -424,7 +424,8 @@ onMounted(async () => {
                 <i class="fas fa-comment-dots"></i> Message
               </button>
               <button
-                class="btn btn-secondary"
+                class="btn"
+                :class="isBookmarked ? 'btn-bookmarked' : 'btn-secondary'"
                 @click.prevent="toggleBookmark"
                 :disabled="isBookmarkLoading"
               >
@@ -447,6 +448,15 @@ onMounted(async () => {
         </div>
       </div>
     </div>
+
+    <!-- Recommended Items Section -->
+    <div class="recommendations-section">
+      <div class="section-header">
+        <h2 class="section-title">More like this</h2>
+        <div class="section-divider"></div>
+      </div>
+      <ItemCollection :items="items" />
+    </div>
   </div>
   <div v-else class="loading-container">
     <div class="loading-spinner"></div>
@@ -461,9 +471,6 @@ onMounted(async () => {
     @imagesUpdated="handleImagesUpdated"
     @cancel="closeEditModal"
   />
-  <div class="recommended-items-container">
-    <ItemCollection :items=items />
-  </div>
 </template>
 
 <style scoped>
@@ -473,7 +480,7 @@ onMounted(async () => {
   padding: 15px;
   border-radius: 8px;
   margin-bottom: 20px;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -497,7 +504,7 @@ onMounted(async () => {
 .item-view-container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 30px 20px;
+  padding: 30px 20px 60px;
   font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   color: #333;
 }
@@ -507,6 +514,7 @@ onMounted(async () => {
   grid-template-columns: 1fr;
   gap: 40px;
   margin-top: 20px;
+  margin-bottom: 60px;
 }
 
 @media (min-width: 768px) {
@@ -518,8 +526,13 @@ onMounted(async () => {
 .image-gallery {
   background-color: #f8f9fa;
   border-radius: 12px;
-  padding: 12px;
+  padding: 16px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 0.3s ease;
+}
+
+.image-gallery:hover {
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
 }
 
 .image-wrapper {
@@ -557,19 +570,19 @@ onMounted(async () => {
   font-size: 28px;
   font-weight: 700;
   color: #2b6cb0;
-  margin: 0;
+  margin: 6px 0 0;
 }
 
 .item-metadata {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  margin-top: -8px;
+  margin-top: 4px;
 }
 
 .item-location,
 .item-category {
-  font-size: 16px;
+  font-size: 15px;
   color: #555;
   display: flex;
   align-items: center;
@@ -589,9 +602,15 @@ onMounted(async () => {
 .description-container {
   background-color: #f9f9f9;
   border-radius: 12px;
-  padding: 20px;
+  padding: 24px;
   border: 1px solid #eaeaea;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+  transition: all 0.2s ease;
+}
+
+.description-container:hover {
+  border-color: #d0d0d0;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.06);
 }
 
 .brief-description {
@@ -613,6 +632,7 @@ onMounted(async () => {
   line-height: 1.7;
   margin: 0;
   color: #444;
+  white-space: pre-line;
 }
 
 /* Button Container and Grid Layout */
@@ -620,7 +640,7 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  margin-top: 8px;
+  margin-top: 12px;
 }
 
 .button-grid {
@@ -652,7 +672,7 @@ onMounted(async () => {
   outline: none;
 }
 
-/* Add this to your style section */
+/* Bookmarked Button */
 .btn-bookmarked {
   background-color: #fef3c7;
   color: #d97706;
@@ -662,6 +682,18 @@ onMounted(async () => {
 .btn-bookmarked:hover {
   background-color: #fde68a;
   color: #b45309;
+}
+
+/* Reserved Button */
+.btn-reserved {
+  background-color: #ede9fe;
+  color: #6d28d9;
+  border: 1px solid #c4b5fd;
+}
+
+.btn-reserved:hover {
+  background-color: #ddd6fe;
+  color: #5b21b6;
 }
 
 /* Primary Button - Buy Now */
@@ -736,6 +768,33 @@ onMounted(async () => {
   color: #c53030;
 }
 
+/* Recommendations Section Styling */
+.recommendations-section {
+  margin-top: 60px;
+}
+
+.section-header {
+  margin-bottom: 28px;
+  position: relative;
+}
+
+.section-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0 0 14px 0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.section-divider {
+  width: 60px;
+  height: 4px;
+  background-color: #2b6cb0;
+  margin-bottom: 24px;
+  border-radius: 2px;
+}
+
 /* Loading State */
 .loading-container {
   display: flex;
@@ -763,6 +822,21 @@ onMounted(async () => {
   }
   100% {
     transform: rotate(360deg);
+  }
+}
+
+/* Media queries for responsive design */
+@media (max-width: 767px) {
+  .section-title {
+    font-size: 22px;
+  }
+
+  .item-title {
+    font-size: 28px;
+  }
+
+  .item-price {
+    font-size: 24px;
   }
 }
 </style>
