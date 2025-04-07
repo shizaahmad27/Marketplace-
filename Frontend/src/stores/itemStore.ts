@@ -3,9 +3,11 @@ import type {Item} from '@/types/types'
 import {itemService} from '@/services/item/itemService'
 import {bookmarkService} from '@/services/bookmark/bookmarkService'
 import { archivedItemService } from '@/services/item/archivedItemService'
+import {reservedItemService} from '@/services/item/reservedItemService'
 import {useRouter} from "vue-router";
 
 const router = useRouter()
+
 // In your itemStore.ts, add this function
 
 export const useItemStore = defineStore('items', {
@@ -160,7 +162,7 @@ async fetchUserBookmarks(): Promise<void> {
       console.log('Reserving item with ID:', itemId);
       try {
         const userId = localStorage.getItem('userId');
-        const response = await itemService.reserveItem(itemId, userId);
+        const response = await reservedItemService.reserveItem(itemId, userId);
         console.log('Response from reserving item:', response);
 
         if (response === "Item reserved successfully") {
@@ -266,7 +268,7 @@ async fetchUserBookmarks(): Promise<void> {
 
     async unreserveItem(itemId: number): Promise<string> {
       try {
-        const response = await itemService.unreserveItem(itemId);
+        const response = await reservedItemService.unreserveItem(itemId);
         await this.fetchItems();
         return response;
       } catch (error) {

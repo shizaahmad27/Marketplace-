@@ -1,7 +1,7 @@
-package no.ntnu.aganBackend.service;
+package no.ntnu.aganBackend.service.item;
 
 import no.ntnu.aganBackend.model.Item;
-import no.ntnu.aganBackend.persistence.repository.ArchivedItemRepository;
+import no.ntnu.aganBackend.persistence.repository.item.ArchivedItemRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 

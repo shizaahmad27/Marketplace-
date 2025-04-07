@@ -6,12 +6,12 @@ const router = useRouter()
 
 class ReservedItemService extends BaseService {
   constructor() {
-    super('archive');
+    super('reserve');
   }
 
   // In your itemService.ts
   async reserveItem(itemId: number, userId: string | null): Promise<string> {
-    return await this.post(`${itemId}/reserve`, null, {
+    return await this.post(`${itemId}`, null, {
       params: { userId },
     })
   }

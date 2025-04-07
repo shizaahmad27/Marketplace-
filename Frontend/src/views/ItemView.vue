@@ -281,7 +281,7 @@ const contactSeller = async () => {
 
   const sellerId = item.value.seller.id
 
-  router.push({
+  await router.push({
     path: '/message',
     query: {
       userId: sellerId,

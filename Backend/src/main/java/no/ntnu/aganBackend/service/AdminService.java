@@ -8,6 +8,7 @@ import no.ntnu.aganBackend.persistence.repository.UserRepository;
 import no.ntnu.aganBackend.persistence.repository.admin.AdminCategoryRepository;
 import no.ntnu.aganBackend.persistence.repository.admin.AdminItemRepository;
 import no.ntnu.aganBackend.persistence.repository.admin.AdminUserRepository;
+import no.ntnu.aganBackend.service.item.BookmarkedItemService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -19,7 +20,7 @@ public class AdminService {
   private final AdminCategoryRepository adminCategoryRepository;
   private final UserRepository userRepository;
   private final CategoryRepository categoryRepository;
-  private static final Logger LOGGER = LoggerFactory.getLogger(BookmarkService.class);
+  private static final Logger LOGGER = LoggerFactory.getLogger(BookmarkedItemService.class);
 
 
   public AdminService(AdminUserRepository adminUserRepository,
