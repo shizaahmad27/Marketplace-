@@ -10,9 +10,9 @@
            @blur="handleBlur">
 
     <span v-if="isPassword"
-          class="toggle-password material-icons"
+          class="toggle-password fas"
+          :class="showPassword ? 'fa-eye-slash' : 'fa-eye'"
           @click="toggleVisibility">
-      {{ showPassword ? t('common.visibility.hide') : t('common.visibility.show') }}
     </span>
 
     <div v-if="fieldTouched && !isValid && validationMessage" class="error-message">{{ validationMessage }}</div>
@@ -93,29 +93,33 @@ onMounted(() => {
 .input-field {
   position: relative;
   width: 100%;
-  padding: 0 40px 0 10px;
+  margin-bottom: 20px;
 }
 
 .input {
   width: 100%;
-  padding: 10px;
-  margin-bottom: 20px;
+  padding: 10px 40px 10px 12px;
   border: none;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   border-radius: 5px;
-}
-
-.toggle-password {
-  position: absolute;
-  top: 50%;
-  right: 10px;
-  transform: translateY(-50%);
-  cursor: pointer;
-  font-size: 20px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  font-size: 16px;
+  box-sizing: border-box;
 }
 
 .error-message {
   color: red;
   font-size: 12px;
+}
+
+.toggle-password {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  cursor: pointer;
+  font-size: 18px;
+  color: #777;
+  z-index: 2;
+  pointer-events: auto;
 }
 </style>
