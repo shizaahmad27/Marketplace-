@@ -207,13 +207,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useMessageStore } from '@/stores/messageStore'
 import { useI18n } from 'vue-i18n'
 import { itemService } from '@/services/item/itemService'
 import messageService from '@/services/message/messageService'
+import socketService from '@/services/socketService'
+import { debounce } from 'lodash'
 import type { Conversation, Item, Message } from '@/types/types'
 import { useImageStore } from '@/stores/imageStore'
 
@@ -230,13 +232,13 @@ const imageStore = useImageStore()
 const searchQuery = ref('')
 const newMessage = ref('')
 const item = ref<Item | null>(null)
-const isTyping = ref(false)
+const localError = ref<string | null>(null) // Using a local error state
 const messageInput = ref<HTMLTextAreaElement | null>(null)
 const messageList = ref<HTMLDivElement | null>(null)
 
 // Computed properties from the store
 const isLoading = computed(() => messageStore.isLoading)
-const error = computed(() => messageStore.error)
+const error = computed(() => messageStore.error || localError.value)
 const conversations = computed(() => messageStore.conversations)
 const selectedConversation = computed(() => messageStore.selectedConversation)
 const groupedMessages = computed(() => messageStore.groupedMessages)
@@ -245,6 +247,7 @@ const filteredConversations = computed(() =>
 )
 
 const currentUserId = computed(() => authStore.user?.id)
+const isTyping = computed(() => messageStore.isUserTypingInConversation)
 
 const currentItemImage = computed(() => {
   if (!item.value || !item.value.id) return '/placeholder-image.jpg'
@@ -252,6 +255,16 @@ const currentItemImage = computed(() => {
   const image = imageStore.getImageByItemId(item.value.id) as any
   return image ? `data:${image.fileType};base64,${image.data}` : '/placeholder-image.jpg'
 })
+
+// Adding the missing fetchConversations method
+const fetchConversations = async () => {
+  try {
+    await messageStore.fetchConversations(true) // force refresh
+  } catch (error: any) {
+    console.error('Error fetching conversations:', error)
+    localError.value = error.message || 'Failed to load conversations'
+  }
+}
 
 // Consistent avatar colors with better text contrast
 const getAvatarColor = (name: string) => {
@@ -301,17 +314,22 @@ const selectConversation = async (conversation: Conversation) => {
   console.log("Selecting conversation:", conversation);
 
   // Use the store action to select the conversation
-  messageStore.selectConversation(conversation.userId, conversation.itemId);
+  if (conversation.itemId !== undefined) {
+    messageStore.selectConversation(conversation.userId, conversation.itemId);
 
-  setTimeout(scrollToBottom, 100);
+    setTimeout(scrollToBottom, 100);
 
-  // Try to fetch the associated item if we have an itemId
-  if (conversation.itemId) {
-    console.log("Found itemId in conversation, fetching item details:", conversation.itemId);
-    await fetchItemDetails(conversation.itemId);
+    // Try to fetch the associated item if we have an itemId
+    if (conversation.itemId) {
+      console.log("Found itemId in conversation, fetching item details:", conversation.itemId);
+      await fetchItemDetails(conversation.itemId);
+    } else {
+      console.log("No itemId found in conversation:", conversation);
+      item.value = null;
+    }
   } else {
-    console.log("No itemId found in conversation:", conversation);
-    item.value = null;
+    console.error("Conversation has undefined itemId:", conversation);
+    localError.value = "Invalid conversation data";
   }
 }
 
@@ -421,7 +439,7 @@ const initializeSellerConversation = async () => {
       setTimeout(scrollToBottom, 100)
     } catch (error: any) {
       console.error('Error fetching seller/item:', error)
-      error.value = 'Failed to contact seller. Please try again later.'
+      localError.value = 'Failed to contact seller. Please try again later.'
     }
   }
 }
@@ -474,12 +492,32 @@ const formatTimeShort = (timestamp: string) => {
   return date.toLocaleDateString([], { month: 'short', day: 'numeric' })
 }
 
-// UI adjustments
+// Create debounced function for typing status
+const sendTypingStatus = debounce((isTyping: boolean) => {
+  if (!selectedConversation.value || !item.value) return
+
+  if (item.value.id) {  // Add this null check
+    socketService.sendTypingStatus(
+      selectedConversation.value.userId,
+      item.value.id,
+      isTyping
+    )
+  }
+}, 300)
+
+// UI adjustments with typing status
 const adjustTextareaHeight = () => {
   if (!messageInput.value) return
 
   messageInput.value.style.height = 'auto'
   messageInput.value.style.height = `${messageInput.value.scrollHeight}px`
+
+  // Send typing indicator if message is not empty
+  if (newMessage.value.trim()) {
+    sendTypingStatus(true)
+  } else {
+    sendTypingStatus(false)
+  }
 }
 
 const scrollToBottom = () => {
@@ -528,7 +566,7 @@ const sendMessage = async () => {
     receiverId = selectedConversation.value.userId
   } else {
     console.log('Cannot determine recipient')
-    error.value = 'Unable to determine recipient. Please try again.'
+    localError.value = 'Unable to determine recipient. Please try again.'
     return
   }
 
@@ -538,13 +576,16 @@ const sendMessage = async () => {
 
   if (!itemId) {
     console.error('No item ID available for this conversation')
-    error.value = 'Unable to send message: missing item information.'
+    localError.value = 'Unable to send message: missing item information.'
     return
   }
 
   // Get message content and clear input
   const messageContent = newMessage.value.trim()
   newMessage.value = ''
+
+  // Stop typing indicator
+  sendTypingStatus(false)
 
   try {
     // Use the store to send the message
@@ -554,18 +595,23 @@ const sendMessage = async () => {
     setTimeout(scrollToBottom, 50)
   } catch (error: any) {
     console.error('Error sending message:', error)
-    error.value = 'Failed to send message. Please try again.'
+    localError.value = 'Failed to send message. Please try again.'
   }
 }
 
+// Fixed onMounted section
 onMounted(async () => {
   try {
     if (authStore.isAuthenticated) {
       try {
+        // Initialize WebSocket connection
+        await socketService.initialize()
+
         // Fetch conversations using the store
         await messageStore.fetchConversations()
       } catch (error: any) {
         console.error('Error fetching conversations:', error)
+        localError.value = error.message || 'Failed to load conversations'
       }
 
       // Check if we're coming from an item view to contact a seller
@@ -574,18 +620,29 @@ onMounted(async () => {
           await initializeSellerConversation()
         } catch (error: any) {
           console.error('Error initializing seller conversation:', error)
+          localError.value = 'Failed to initialize conversation'
         }
       } else {
         // Only initialize a selected conversation if we're not contacting a seller
         initializeSelectedConversation()
       }
     } else {
-      error.value = 'You must be logged in to view messages'
+      localError.value = 'You must be logged in to view messages'
       await router.push('/login')
     }
   } catch (error: any) {
     console.error('Error in onMounted:', error)
+    localError.value = 'An error occurred while loading messages'
   }
+})
+
+// Disconnect WebSocket when component is unmounted
+onUnmounted(() => {
+  // Clear typing status before disconnecting
+  if (selectedConversation.value && item.value) {
+    sendTypingStatus(false)
+  }
+  socketService.disconnect()
 })
 
 // Watch for route changes to handle navigation between conversations
@@ -601,12 +658,6 @@ watch(
     }
   },
 )
-
-// Clear message store on component unmount to prevent memory leaks
-// Uncomment if you want to clear on navigating away - might not be desired behavior
-// onUnmounted(() => {
-//   messageStore.clearStore()
-// })
 </script>
 <style scoped>
 .messages-page {

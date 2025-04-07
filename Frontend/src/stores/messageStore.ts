@@ -1,6 +1,7 @@
 // src/stores/messageStore.ts
 import { defineStore } from 'pinia'
 import messageService from '@/services/message/messageService'
+import socketService from '@/services/socketService'
 import { notificationService } from '@/services/notificationService'
 import type { Conversation, Message } from '@/types/types'
 import { useAuthStore } from './auth'
@@ -13,23 +14,30 @@ export const useMessageStore = defineStore('message', {
     error: null as string | null,
     lastFetchTime: null as Date | null,
     // Cache expiration time in minutes
-    cacheExpirationTime: 5
+    cacheExpirationTime: 5,
+    // Typing status tracking
+    typingUsers: {} as Record<string, { userId: number, timestamp: number }>
   }),
 
   getters: {
     selectedConversation: (state) => {
       if (!state.selectedConversationKey) return null
       return state.conversations.find(
-          (c) => `${c.userId}-${c.itemId}` === state.selectedConversationKey
+        (c) => `${c.userId}-${c.itemId}` === state.selectedConversationKey
       )
     },
 
     groupedMessages: (state) => {
-      if (!state.selectedConversation) return {}
+      const conversation = state.conversations.find(
+        (c) => `${c.userId}-${c.itemId}` === state.selectedConversationKey
+      )
+
+      if (!conversation || !conversation.messages || conversation.messages.length === 0)
+        return {}
 
       // Sort messages chronologically first
-      const sortedMessages = [...state.selectedConversation.messages].sort(
-          (a: Message, b: Message) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+      const sortedMessages = [...conversation.messages].sort(
+        (a: Message, b: Message) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
       )
 
       const groups: Record<string, Message[]> = {}
@@ -43,7 +51,7 @@ export const useMessageStore = defineStore('message', {
 
       // Sort date keys so oldest day is first
       const sortedKeys = Object.keys(groups).sort(
-          (a, b) => new Date(a).getTime() - new Date(b).getTime()
+        (a, b) => new Date(a).getTime() - new Date(b).getTime()
       )
 
       // Build the final grouped object in sorted order
@@ -61,9 +69,9 @@ export const useMessageStore = defineStore('message', {
 
       const query = searchQuery.toLowerCase().trim()
       return state.conversations.filter(
-          (conversation) =>
-              conversation.userName.toLowerCase().includes(query) ||
-              (conversation.lastMessage?.content.toLowerCase().includes(query))
+        (conversation) =>
+          conversation.userName.toLowerCase().includes(query) ||
+          (conversation.lastMessage?.content.toLowerCase().includes(query))
       )
     },
 
@@ -73,6 +81,25 @@ export const useMessageStore = defineStore('message', {
       const now = new Date()
       const diff = (now.getTime() - state.lastFetchTime.getTime()) / (1000 * 60) // diff in minutes
       return diff > state.cacheExpirationTime
+    },
+
+    // Check if a user is typing in the current conversation
+    isUserTypingInConversation: (state) => {
+      if (!state.selectedConversationKey) return false
+
+      const parts = state.selectedConversationKey.split('-')
+      if (parts.length !== 2) return false
+
+      const userId = parseInt(parts[0])
+      const itemId = parseInt(parts[1])
+
+      const key = `${userId}-${itemId}`
+      const typingInfo = state.typingUsers[key]
+
+      if (!typingInfo) return false
+
+      // Check if typing status is recent (within last 5 seconds)
+      return (Date.now() - typingInfo.timestamp) < 5000
     }
   },
 
@@ -139,7 +166,7 @@ export const useMessageStore = defineStore('message', {
         this.conversations = Object.values(groupedConversations).map(conv => {
           // Sort messages by timestamp
           conv.messages.sort((a, b) =>
-              new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+            new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
           )
 
           // Set the last message
@@ -173,7 +200,7 @@ export const useMessageStore = defineStore('message', {
 
       // Find the conversation
       const conversation = this.conversations.find(
-          c => c.userId === userId && c.itemId === itemId
+        c => c.userId === userId && c.itemId === itemId
       )
 
       if (conversation) {
@@ -208,7 +235,7 @@ export const useMessageStore = defineStore('message', {
 
         // Find or create conversation based on both user and item
         let existingConversation = this.conversations.find(
-            c => c.userId === receiverId && c.itemId === itemId
+          c => c.userId === receiverId && c.itemId === itemId
         )
 
         if (!existingConversation) {
@@ -232,7 +259,7 @@ export const useMessageStore = defineStore('message', {
 
           // Move this conversation to the top of the list
           const conversationIndex = this.conversations.findIndex(
-              c => c.userId === receiverId && c.itemId === itemId
+            c => c.userId === receiverId && c.itemId === itemId
           )
           if (conversationIndex > 0) {
             const conversation = this.conversations.splice(conversationIndex, 1)[0]
@@ -240,20 +267,33 @@ export const useMessageStore = defineStore('message', {
           }
         }
 
-        // Send actual message via API
-        const sentMessage = await messageService.sendMessage(receiverId, content, itemId)
+        // Clear typing indicator when sending message
+        this.setTypingStatus(receiverId, itemId, false)
 
-        // Send notification to the recipient
-        try {
-          const senderName = authStore.user
-              ? `${authStore.user.firstname} ${authStore.user.lastname}`
-              : 'Someone'
-          await notificationService.sendMessageNotification(receiverId, senderName)
-        } catch (notificationError) {
-          console.error('Failed to send notification:', notificationError)
+        // Try to send via WebSocket first if connected
+        let sentViaWebSocket = false
+        if (socketService.isConnected()) {
+          sentViaWebSocket = socketService.sendMessage(receiverId, content, itemId)
         }
 
-        return sentMessage
+        // If WebSocket fails or isn't connected, fall back to REST API
+        if (!sentViaWebSocket) {
+          const sentMessage = await messageService.sendMessage(receiverId, content, itemId)
+
+          // Send notification to the recipient (only needed for REST fallback)
+          try {
+            const senderName = authStore.user
+              ? `${authStore.user.firstname} ${authStore.user.lastname}`
+              : 'Someone'
+            await notificationService.sendMessageNotification(receiverId, senderName)
+          } catch (notificationError) {
+            console.error('Failed to send notification:', notificationError)
+          }
+
+          return sentMessage
+        }
+
+        return tempMessage
       } catch (error: any) {
         console.error('Error sending message:', error)
         throw new Error('Failed to send message. Please try again.')
@@ -266,14 +306,27 @@ export const useMessageStore = defineStore('message', {
       // Filter messages that are not sent by the current user and are not marked as read
       const unreadMessages = conversation.messages.filter((msg) => !msg.isSentByMe && !msg.read)
 
-      // For each unread message, call the backend API to mark it as read
+      // For each unread message, update read status
       for (const msg of unreadMessages) {
         try {
-          await messageService.markAsRead(msg.id)
-          // Once the API call succeeds, update the message locally
-          msg.read = true
+          console.log(`Attempting to mark message ${msg.id} as read`);
+
+          // Try to mark as read via WebSocket first if connected
+          if (socketService.isConnected()) {
+            console.log(`Using WebSocket to mark message ${msg.id} as read`);
+
+            socketService.markMessageAsRead(msg.id)
+            // Update UI immediately (WebSocket will confirm later)
+            msg.read = true
+          } else {
+            console.log(`Using REST API to mark message ${msg.id} as read`);
+
+            // Fall back to REST API
+            await messageService.markAsRead(msg.id)
+            msg.read = true
+          }
         } catch (error: any) {
-          console.error('Failed to mark message as read:', msg.id, error)
+          console.error(`Failed to mark message ${msg.id} as read:`, error);
         }
       }
 
@@ -282,6 +335,7 @@ export const useMessageStore = defineStore('message', {
     },
 
     // Add a message from a socket or push notification
+// Add a message from a socket or push notification
     addMessage(message: Message) {
       // Ensure it has the isSentByMe property
       const authStore = useAuthStore()
@@ -293,10 +347,14 @@ export const useMessageStore = defineStore('message', {
       let conversation = this.conversations.find(c => `${c.userId}-${c.itemId}` === conversationKey)
 
       if (!conversation) {
+        // If we don't have the user's name from the message, we need to set a default
+        // Ideally, we would get this information from the backend
+        let userName = 'Unknown User'
+
         // Create a new conversation if one doesn't exist
         conversation = {
           userId: message.isSentByMe ? message.receiverId : message.senderId,
-          userName: message.isSentByMe ? message.receiverName : message.senderName,
+          userName: userName,
           messages: [],
           unreadCount: 0,
           itemId: message.itemId,
@@ -321,7 +379,6 @@ export const useMessageStore = defineStore('message', {
         this.conversations.unshift(conv)
       }
     },
-
     // For real-time updates or synchronization
     updateMessage(messageId: number, updates: Partial<Message>) {
       this.conversations.forEach(conversation => {
@@ -340,11 +397,34 @@ export const useMessageStore = defineStore('message', {
       return this.conversations.find(c => c.userId === userId && c.itemId === itemId)
     },
 
+    // Set typing status
+    setTypingStatus(userId: number, itemId: number, isTyping: boolean) {
+      const key = `${userId}-${itemId}`
+
+      if (isTyping) {
+        this.typingUsers[key] = {
+          userId,
+          timestamp: Date.now()
+        }
+
+        // Auto-clear typing status after 5 seconds of inactivity
+        setTimeout(() => {
+          const typingInfo = this.typingUsers[key]
+          if (typingInfo && Date.now() - typingInfo.timestamp > 5000) {
+            delete this.typingUsers[key]
+          }
+        }, 5000)
+      } else {
+        delete this.typingUsers[key]
+      }
+    },
+
     // Clear store data (for logout)
     clearStore() {
       this.conversations = []
       this.selectedConversationKey = null
       this.lastFetchTime = null
+      this.typingUsers = {}
     }
   }
 })
