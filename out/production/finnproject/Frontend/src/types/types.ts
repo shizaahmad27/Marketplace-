@@ -99,6 +99,7 @@ export interface Image {
   id?: number;
   image: File;
   item: Item;
+  primary?: boolean;
 }
 export interface RecommendedItem {
   id: number;

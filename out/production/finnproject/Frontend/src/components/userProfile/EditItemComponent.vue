@@ -149,16 +149,21 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, defineEmits, defineProps, reactive, onMounted, watch } from 'vue';
+import { ref, computed, reactive, onMounted, watch } from 'vue';
 import InputComponent from "@/components/input/InputComponent.vue";
 import {categoryService} from '@/services/category/categoryService';
 import { useImageStore } from '@/stores/imageStore';
 import { ItemProps, Props, Category } from '@/types/types';
 
 const props = defineProps<Props>();
+
 const emit = defineEmits<{
   (event: "handleSubmit", payload: ItemProps): void;
-  (event: "imagesUpdated", images: any[]): void;
+  (event: "imagesUpdated", payload: {
+    tempImages: any[];
+    deletedIds: number[];
+    newPrimaryId: number | undefined;
+  }): void;
   (event: "cancel"): void;
 }>();
 
@@ -194,10 +199,6 @@ const currentCategoryName = computed(() => {
   const category = categoriesList.value.find(cat => cat.id === item.categoryId);
   return category ? category.name : null;
 });
-
-const notifyImageChange = (): void => {
-  emit('imagesUpdated', itemImages.value);
-};
 
 // Fetch categories and images on component mount
 onMounted(async () => {
