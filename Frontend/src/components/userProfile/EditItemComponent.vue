@@ -156,9 +156,14 @@ import { useImageStore } from '@/stores/imageStore';
 import { ItemProps, Props, Category } from '@/types/types';
 
 const props = defineProps<Props>();
+
 const emit = defineEmits<{
   (event: "handleSubmit", payload: ItemProps): void;
-  (event: "imagesUpdated", images: any[]): void;
+  (event: "imagesUpdated", payload: {
+    tempImages: any[];
+    deletedIds: number[];
+    newPrimaryId: number | undefined;
+  }): void;
   (event: "cancel"): void;
 }>();
 
