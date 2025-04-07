@@ -505,7 +505,9 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
   position: sticky;
   top: 12%;
-  z-index: 20;
+  border-radius: 15px;
+  width: 100%;
+  z-index: 1000;
 }
 
 .app-name {
@@ -566,10 +568,8 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 /* Main Container */
 .main-container {
   width: 100%;
-  margin-top: 12%;
-
+  margin-top: 1%;
   max-width: 1400px;
-  margin: 0 auto;
   padding: 20px;
 }
 
@@ -577,6 +577,7 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   display: flex;
   gap: 30px;
   position: relative;
+
 }
 
 /* Section Headers */
@@ -631,6 +632,7 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   height: fit-content;
   position: sticky;
   top: 23%;
+  overflow-y: auto;
 }
 .admin-button{
   margin-top: 10px;
@@ -773,13 +775,15 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 /* Content Section */
 .content-section {
   flex: 1;
-  margin-top: 5%;
   display: flex;
   flex-direction: column;
   gap: 30px;
-  min-width: 0; /* Important for proper flex behavior with text overflow */
+  min-width: 0;
   z-index: 1;
-  overflow: visible;
+  overflow-y: auto;
+  padding-right: 15px;
+  height: calc(100vh - 180px);
+  padding-bottom: 50px;
 }
 
 .items-section {
@@ -948,6 +952,9 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
     width: 100%;
     position: static;
     margin-bottom: 30px;
+
+    flex-shrink: 0;
+    overflow-y: auto;
   }
 
   .items-grid {
