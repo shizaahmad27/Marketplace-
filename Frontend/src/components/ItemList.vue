@@ -22,8 +22,13 @@ const props = defineProps({
   showStatusIndicators: {
     type: Boolean,
     default: false
+  },
+
+  showPagination: {
+    type: Boolean,
+    default: true
   }
-});
+})
 
 // Pagination state
 const currentPage = ref(1);
@@ -45,10 +50,6 @@ const isReservedByCurrentUser = (item: Item) => {
   const currentUserId = authStore.user?.id;
 
   return (
-    // Check all possible ways the reserver might be stored
-    (item.reserver && item.reserver.id === currentUserId) ||
-    (item.reserved_by === currentUserId) ||
-    (item.reservedById === currentUserId) ||
     (item.buyer && item.buyer.id === currentUserId)
   );
 };
@@ -205,7 +206,7 @@ const getStatusText = (item: Item) => {
   </div>
 
   <!-- Pagination Controls -->
-  <div class="pagination-container" v-if="totalPages > 1 || items.length > 0">
+  <div class="pagination-container" v-if="showPagination && (totalPages > 1 || items.length > 0)">
     <div class="items-per-page-selector">
       <label for="items-per-page">Items per page:</label>
       <select
@@ -280,8 +281,7 @@ const getStatusText = (item: Item) => {
       Showing {{ (currentPage - 1) * itemsPerPage + 1 }}-{{ Math.min(currentPage * itemsPerPage, items.length) }} of {{ items.length }} items
     </div>
   </div>
-  <p v-else>No items found in this category.</p>
-</template>
+  <p v-if="items.length === 0">No items found in this category.</p></template>
 
 <style scoped>
 .display-button {

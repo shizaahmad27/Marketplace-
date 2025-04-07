@@ -75,7 +75,7 @@
           <!-- Active Items Tab -->
           <div v-if="activeItemsTab === 'active'" class="items-container">
             <transition-group name="item-transition" tag="div" class="items-wrapper">
-              <ItemList :items="formattedActiveItems" :showStatusIndicators="true" />
+              <ItemList :items="formattedActiveItems" :showStatusIndicators="true" :showPagination="false" />
               <div v-if="formattedActiveItems.length === 0" class="no-items">
                 <p>You don't have any active items.</p>
               </div>
@@ -85,7 +85,7 @@
           <!-- Archived Items Tab -->
           <div v-if="activeItemsTab === 'archived'" class="items-container">
             <transition-group name="item-transition" tag="div" class="items-wrapper">
-              <ItemList :items="formattedArchivedItems" :showStatusIndicators="true" />
+              <ItemList :items="formattedArchivedItems" :showStatusIndicators="true" :showPagination="false" />
               <div v-if="formattedArchivedItems.length === 0" class="no-items">
                 <p>You don't have any archived items.</p>
               </div>
@@ -94,7 +94,7 @@
 
           <!-- Bookmarked Items Tab -->
           <div v-if="activeItemsTab === 'bookmarked'" class="items-container">
-            <ItemList :items="formattedBookmarkedItems" :showStatusIndicators="true" />
+            <ItemList :items="formattedBookmarkedItems" :showStatusIndicators="true" :showPagination="false" />
             <div v-if="formattedBookmarkedItems.length === 0" class="no-items">
               <p>You haven't bookmarked any items yet.</p>
             </div>
@@ -102,7 +102,7 @@
 
           <!-- Reserved Items Tab -->
           <div v-if="activeItemsTab === 'reserved'" class="items-container">
-            <ItemList :items="formattedReservedItems" :showStatusIndicators="true" />
+            <ItemList :items="formattedReservedItems" :showStatusIndicators="true" :showPagination="false" />
             <div v-if="formattedReservedItems.length === 0" class="no-items">
               <p>You haven't reserved any items yet.</p>
             </div>
@@ -138,7 +138,7 @@
         <div class="tab-content">
           <!-- Sold Items Tab -->
           <div v-if="activeTransactionsTab === 'sold'" class="items-container">
-            <ItemList :items="formattedSoldItems" :showStatusIndicators="true" />
+            <ItemList :items="formattedSoldItems" :showStatusIndicators="true" :showPagination="false"  />
             <div v-if="formattedSoldItems.length === 0" class="no-items">
               <p>You haven't sold any items yet.</p>
             </div>
@@ -146,7 +146,7 @@
 
           <!-- Bought Items Tab -->
           <div v-if="activeTransactionsTab === 'bought'" class="items-container">
-            <ItemList :items="formattedBoughtItems" :showStatusIndicators="true" />
+            <ItemList :items="formattedBoughtItems" :showStatusIndicators="true"  :showPagination="false" />
             <div v-if="formattedBoughtItems.length === 0" class="no-items">
               <p>You haven't bought any items yet.</p>
             </div>

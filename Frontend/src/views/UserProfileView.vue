@@ -88,7 +88,7 @@
               </button>
             </div>
             <div class="scrollable-container">
-              <ItemList :items="limitedPostedItems" :showStatusIndicators="true" />
+              <ItemList :items="limitedPostedItems" :showStatusIndicators="true"  :showPagination="false" />
             </div>
 
             <div class="items-container">
@@ -110,7 +110,7 @@
                 <p>No bookmarked items available</p>
               </div>
               <div v-else class="scrollable-container">
-                <ItemList :items="limitedBookmarkedItems" :showStatusIndicators="true" />
+                <ItemList :items="limitedBookmarkedItems" :showStatusIndicators="true"  :showPagination="false" />
               </div>
             </div>
           </div>
@@ -126,7 +126,7 @@
                 <p>No purchased items yet</p>
               </div>
               <div v-else class="scrollable-container">
-                <ItemList :items="limitedBoughtItems" :showStatusIndicators="true" />
+                <ItemList :items="limitedBoughtItems" :showStatusIndicators="true"  :showPagination="false"  />
               </div>
             </div>
           </div>
@@ -142,7 +142,7 @@
                 <p>No reserved items yet</p>
               </div>
               <div v-else class="scrollable-container">
-                <ItemList :items="limitedReservedItems" :showStatusIndicators="true" />
+                <ItemList :items="limitedReservedItems" :showStatusIndicators="true"  :showPagination="false" />
               </div>
             </div>
           </div>
