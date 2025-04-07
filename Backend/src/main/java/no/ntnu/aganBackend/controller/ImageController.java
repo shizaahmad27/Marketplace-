@@ -65,8 +65,10 @@ public class ImageController {
     logger.info("Getting primary image for item {}", itemId);
     Image primaryImage = imageService.getPrimaryImageForItem(itemId);
     if (primaryImage != null) {
+      logger.info("Found primary image {} for item {}", primaryImage.getId(), itemId);
       return ResponseEntity.ok(primaryImage);
     }
+    logger.info("No primary image found for item {}, returning 404", itemId);
     return ResponseEntity.notFound().build();
   }
 
