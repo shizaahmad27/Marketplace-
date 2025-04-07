@@ -225,10 +225,20 @@ const makeUserAdmin = async () => {
       <div class="form-container">
         <!-- Category Name Input -->
         <div class="input-container">
-          <input id="category-name" v-model="categoryName" type="text" class="input-field" placeholder="Enter category name" />
+          <input
+            id="category-name"
+            v-model="categoryName"
+            type="text"
+            class="input-field"
+            placeholder="Enter category name" />
         </div>
         <div class="input-container">
-          <input id="category-description" v-model="categoryDescription" type="text" class="input-field" placeholder="Enter category description" />
+          <input
+            id="category-description"
+            v-model="categoryDescription"
+            type="text"
+            class="input-field"
+            placeholder="Enter category description" />
         </div>
 
         <!-- Error Message -->
@@ -245,7 +255,7 @@ const makeUserAdmin = async () => {
         <!-- Category Select Dropdown -->
         <div class="select">
           <select id="category" v-model="selectedCategory" class="dropdown">
-            <option value="" disabled selected>Select a category</option>
+            <option value="null" disabled>Select a category</option>
             <option v-for="category in categories.filter(c => c.id !== 11)" :key="category.id" :value="category.id">
               {{ category.name }}
             </option>
@@ -263,7 +273,7 @@ const makeUserAdmin = async () => {
         <!-- Item Select Dropdown -->
         <div class="select">
           <select id="item" v-model="selectedItem" class="dropdown">
-            <option value="" disabled selected>Select an item</option>
+            <option value="null" disabled>Select an item</option>
             <option v-for="item in items" :key="item.id" :value="item.id">
               {{ item.name }}
             </option>
@@ -281,7 +291,7 @@ const makeUserAdmin = async () => {
         <!-- User Select Dropdown -->
         <div class="select">
           <select id="user" v-model="selectedUser" class="dropdown">
-            <option value="" disabled selected>Select a user</option>
+            <option value="null" disabled>Select a user</option>
             <option v-for="userItem in users" :key="userItem.id" :value="userItem.id">
               {{ userItem.email}}
             </option>
@@ -311,40 +321,63 @@ const makeUserAdmin = async () => {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: Arial, sans-serif;
-}
-
-body {
-  background-color: #f4f7fc;
-  padding: 20px;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
 .admin-container {
-  max-width: 1200px;
-  margin: 0 auto;
+  max-width: 800px;
+  margin: 30px auto;
   background-color: #fff;
-  padding: 20px;
-  border-radius: 8px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+  padding: 30px;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
 }
 
 /* Heading Styles */
 h1 {
   text-align: center;
-  color: #333;
+  color: #2c3e50;
   font-size: 32px;
   margin-bottom: 40px;
+  font-weight: 600;
+  position: relative;
+}
+
+h1::after {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80px;
+  height: 4px;
+  background-color: #3498db;
+  border-radius: 2px;
 }
 
 h2 {
-  color: #4a4a4a;
-  font-size: 24px;
-  border-bottom: 2px solid #f0f0f0;
-  padding-bottom: 8px;
+  color: #34495e;
+  font-size: 22px;
+  font-weight: 500;
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+  border-bottom: 2px solid #f1f1f1;
+  display: flex;
+  align-items: center;
 }
 
 section {
-  margin-bottom: 40px;
+  background-color: #f9fafc;
+  padding: 25px;
+  margin-bottom: 30px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+section:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .form-container {
@@ -359,79 +392,148 @@ section {
   gap: 10px;
 }
 
+.input-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #4a5568;
+  margin-bottom: -5px;
+}
+
 .dropdown {
-  padding: 12px;
-  font-size: 16px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  padding: 12px 15px;
+  font-size: 15px;
+  border: 1px solid #e1e5eb;
+  border-radius: 6px;
   outline: none;
-  background-color: #f9f9f9;
+  background-color: #fff;
+  transition: all 0.2s ease;
+  color: #2d3748;
+}
+
+.dropdown:focus {
+  border-color: #3498db;
+  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
+}
+
+.dropdown option[value=""] {
+  color: #a0aec0;
 }
 
 .input-field {
-  padding: 12px;
-  font-size: 16px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  padding: 12px 15px;
+  font-size: 15px;
+  border: 1px solid #e1e5eb;
+  border-radius: 6px;
   outline: none;
-  background-color: #f9f9f9;
+  background-color: #fff;
+  transition: all 0.2s ease;
+  color: #2d3748;
+}
+
+.input-field:focus {
+  border-color: #3498db;
+  box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
 }
 
 .input-field::placeholder {
-  color: #888;
+  color: #a0aec0;
 }
 
 .button {
-  margin-top: 5px;
+  margin-top: 8px;
   padding: 12px 20px;
-  background-color: #3498db;
-  color: #fff;
   border: none;
-  border-radius: 4px;
-  font-size: 16px;
+  border-radius: 6px;
+  font-size: 15px;
+  font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.3s;
+  transition: all 0.2s ease;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
 }
 
-.button:hover {
+.post-button {
+  background-color: #3498db;
+  color: white;
+}
+
+.post-button:hover {
   background-color: #2980b9;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(52, 152, 219, 0.25);
+}
+
+.post-button:active {
+  transform: translateY(0);
 }
 
 .error-message {
-  color: #d9534f;
+  color: #e53e3e;
   font-size: 14px;
-  padding: 5px;
-  background-color: #f2dede;
-  border: 1px solid #d9534f;
+  padding: 10px 12px;
+  background-color: #fff5f5;
+  border-left: 3px solid #e53e3e;
   border-radius: 4px;
-  margin-top: 10px;
+  margin-top: 5px;
 }
 
 .button-row {
   display: flex;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
 }
 
 .button-row .button {
-  flex: 1; /* This makes both buttons take up equal space */
+  flex: 1;
 }
 
-/* Red Delete Button */
+/* Delete Button */
 .delete-button {
-  background-color: #e74c3c;
+  background-color: #fff;
+  color: #e53e3e;
+  border: 1px solid #e53e3e;
 }
 
 .delete-button:hover {
-  background-color: #c0392b;
+  background-color: #e53e3e;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(229, 62, 62, 0.25);
 }
 
-/* Blue Admin Button */
+.delete-button:active {
+  transform: translateY(0);
+}
+
+/* Admin Button */
 .make-admin-button {
-  background-color: #3498db;
+  background-color: #fff;
+  color: #3498db;
+  border: 1px solid #3498db;
 }
 
 .make-admin-button:hover {
-  background-color: #2980b9;
+  background-color: #3498db;
+  color: white;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(52, 152, 219, 0.25);
+}
+
+.make-admin-button:active {
+  transform: translateY(0);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .admin-container {
+    max-width: 95%;
+    padding: 20px;
+  }
+
+  .button-row {
+    flex-direction: column;
+  }
 }
 </style>
