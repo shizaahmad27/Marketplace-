@@ -43,32 +43,32 @@ public class ImageRepository {
 
   public List<Image> findAllByItemId(Long itemId) {
     String query = "SELECT * FROM images WHERE item_id = ?";
-    return template.query(query, new Object[] {itemId}, imageRowMapper);
+    return template.query(query, imageRowMapper, itemId);
   }
 
   public Image findPrimaryImageByItemId(Long itemId) {
     String query = "SELECT * FROM images WHERE item_id = ? AND is_primary = true LIMIT 1";
-    List<Image> results = template.query(query, new Object[] {itemId}, imageRowMapper);
+    List<Image> results = template.query(query, imageRowMapper, itemId);
 
     if (results.isEmpty()) {
       // If no primary image found, return the first image (if any)
       return findFirstImageByItemId(itemId);
     }
-    return results.get(0);
+    return results.getFirst();
   }
 
   public Image findFirstImageByItemId(Long itemId) {
     String query = "SELECT * FROM images WHERE item_id = ? LIMIT 1";
-    List<Image> results = template.query(query, new Object[] {itemId}, imageRowMapper);
+    List<Image> results = template.query(query, imageRowMapper, itemId);
 
-    return results.isEmpty() ? null : results.get(0);
+    return results.isEmpty() ? null : results.getFirst();
   }
 
   public Image findById(Long id) {
     String query = "SELECT * FROM images WHERE id = ?";
-    List<Image> results = template.query(query, new Object[] {id}, imageRowMapper);
+    List<Image> results = template.query(query, imageRowMapper, id);
 
-    return results.isEmpty() ? null : results.get(0);
+    return results.isEmpty() ? null : results.getFirst();
   }
 
   public Long save(Image image) {
