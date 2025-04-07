@@ -213,7 +213,7 @@ export const useImageStore = defineStore('images', {
     // Clear cached images for a specific item and reload from server
     async refreshItemImages(itemId: number) {
       // Remove the item from any cached collections
-      if (this.itemImagesCollection && this.itemImagesCollection.has) {
+      if (this.itemImagesCollection instanceof Map) {
         this.itemImagesCollection.delete(itemId);
       }
 
