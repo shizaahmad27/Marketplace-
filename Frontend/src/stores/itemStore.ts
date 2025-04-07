@@ -264,11 +264,9 @@ async fetchUserBookmarks(): Promise<void> {
       return response;
     },
 
-    // In itemStore.ts
     async unreserveItem(itemId: number): Promise<string> {
       try {
         const response = await itemService.unreserveItem(itemId);
-        // Refresh items after unreserving
         await this.fetchItems();
         return response;
       } catch (error) {

@@ -17,7 +17,7 @@ class ItemService extends BaseService {
     }
   }
 
-async getItems(page = 1, pageSize = 20): Promise<Item[]> {
+  async getItems(page = 1, pageSize = 20): Promise<Item[]> {
     const response = await this.get('', {
       params: { page, pageSize }
     });
@@ -30,6 +30,7 @@ async getItems(page = 1, pageSize = 20): Promise<Item[]> {
 
     return Array.isArray(response) ? response : [];
   }
+
   async buyItem(itemId: number): Promise<boolean> {
     const buyerId = localStorage.getItem('userId')
     const response = await this.post('buy', {
@@ -39,6 +40,7 @@ async getItems(page = 1, pageSize = 20): Promise<Item[]> {
     console.log('Response from buying item:', response)
     return response
   }
+
   async getRecommendedItems(itemId: number): Promise<Item[]> {
     const response = await this.get(`recommendations/${itemId}`)
     console.log('Fetched recommended items based on item:', response)
@@ -69,22 +71,7 @@ async getItems(page = 1, pageSize = 20): Promise<Item[]> {
     return response
   }
 
-  // In your itemService.ts
-  async reserveItem(itemId: number, userId: string | null): Promise<string> {
-    return await this.post(`${itemId}/reserve`, null, {
-      params: { userId },
-    })
-  }
 
-  async unreserveItem(itemId: number): Promise<string> {
-    const response = await this.post(`${itemId}/cancelReservation`, null)
-    console.log('Response from unreserving item:', response)
-
-    await router.push({ path: '/user/posts' })
-
-    await this.getItems()
-    return response
-  }
 
   calculateDistance(origin: Location, destination: Location): number {
     const parseCoordinate = (coordinate: string): number => {
