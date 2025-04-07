@@ -358,14 +358,14 @@ onMounted(async () => {
 
       <div class="item-details">
         <!-- Item Details -->
-        <h1 class="item-title">{{ displayItem.name }}</h1>
-        <p class="item-price">{{ displayItem.price }}kr</p>
+        <h1 class="item-title">{{ displayItem?.name }}</h1>
+        <p class="item-price">{{ displayItem?.price }}kr</p>
 
         <div class="item-metadata">
           <p class="item-location">
-            <i class="fas fa-map-marker-alt location-icon"></i> {{ displayItem.location.city }}
+            <i class="fas fa-map-marker-alt location-icon"></i> {{ displayItem?.location.city }}
           </p>
-          <p class="item-category"><span class="label">Category:</span> {{ displayItem.category.name }}</p>
+          <p class="item-category"><span class="label">Category:</span> {{ displayItem?.category.name }}</p>
         </div>
 
         <!-- Transaction Status Indicators -->
@@ -380,9 +380,9 @@ onMounted(async () => {
         </div>
 
         <div class="description-container">
-          <p class="brief-description">{{ displayItem.briefDescription || 'No description available' }}</p>
+          <p class="brief-description">{{ displayItem?.briefDescription || 'No description available' }}</p>
           <div class="description-divider"></div>
-          <p class="full-description">{{ displayItem.fullDescription || 'No description available' }}</p>
+          <p class="full-description">{{ displayItem?.fullDescription || 'No description available' }}</p>
         </div>
 
         <!-- Action Buttons -->

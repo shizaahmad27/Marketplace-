@@ -200,10 +200,6 @@ const currentCategoryName = computed(() => {
   return category ? category.name : null;
 });
 
-const notifyImageChange = (): void => {
-  emit('imagesUpdated', itemImages.value);
-};
-
 // Fetch categories and images on component mount
 onMounted(async () => {
   await fetchCategories();
