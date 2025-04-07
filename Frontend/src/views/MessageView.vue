@@ -21,9 +21,9 @@
       <div class="conversations-list" v-if="!isLoading">
         <div
           v-for="conversation in filteredConversations"
-          :key="conversation.userId"
+          :key="`${conversation.userId}-${conversation.itemId}`"
           class="conversation-item"
-          :class="{ selected: selectedConversation?.userId === conversation.userId }"
+          :class="{ selected: selectedConversation?.userId === conversation.userId && selectedConversation?.itemId === conversation.itemId }"
           @click="selectConversation(conversation)"
         >
           <div class="avatar" :style="getAvatarColor(conversation.userName)">
