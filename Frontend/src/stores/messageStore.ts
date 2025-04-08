@@ -7,7 +7,6 @@ import type { Conversation, Message } from '@/types/types'
 import { useAuthStore } from './auth'
 import { useUserStore } from '@/stores/userStore.ts'
 
-
 export const useMessageStore = defineStore('message', {
   state: () => ({
     conversations: [] as Conversation[],
@@ -127,8 +126,12 @@ export const useMessageStore = defineStore('message', {
 
         const rawConversations = await messageService.getConversations()
         console.log(rawConversations)
-        const currentUserId = userStore.user?.id;
+        const currentUserId = userStore.user?.id
 
+        if (currentUserId === undefined) {
+          await userStore.fetchUserData()
+          const user = userStore.user
+        }
 
         // Group messages by both userId and itemId
         const groupedConversations: { [key: string]: Conversation } = {}
@@ -139,8 +142,8 @@ export const useMessageStore = defineStore('message', {
           rawConversation.messages.forEach((message) => {
             if (!message.itemId) return // Skip messages without itemId
 
-            console.log("Sender: ", message.senderId)
-            console.log("current user: ", currentUserId)
+            console.log('Sender: ', message.senderId)
+            console.log('current user: ', currentUserId)
 
             const conversationKey = `${rawConversation.userId}-${message.itemId}`
 
@@ -323,6 +326,7 @@ export const useMessageStore = defineStore('message', {
           // Try to mark as read via WebSocket first if connected
           if (socketService.isConnected()) {
             console.log(`Using WebSocket to mark message ${msg.id} as read`)
+            await socketService.initialize()
 
             socketService.markMessageAsRead(msg.id)
             // Update UI immediately (WebSocket will confirm later)
