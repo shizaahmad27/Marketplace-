@@ -1,21 +1,25 @@
 <template>
-  <div :class="['input-field', { 'position-relative': isPassword, 'focused': isFocused, 'input-invalid': !isValid }]">
-    <input class="input"
-           :type="currentType"
-           :id="fieldId"
-           :placeholder="placeholder"
-           :value="modelValue"
-           @input="handleInput"
-           @focus="handleFocus"
-           @blur="handleBlur">
+  <div class="input-field">
+    <div class="input-wrapper">
+      <input class="input"
+             :type="currentType"
+             :id="fieldId"
+             :placeholder="placeholder"
+             :value="modelValue"
+             @input="handleInput"
+             @focus="handleFocus"
+             @blur="handleBlur" />
 
-    <span v-if="isPassword"
-          class="toggle-password fas"
-          :class="showPassword ? 'fa-eye-slash' : 'fa-eye'"
-          @click="toggleVisibility">
+      <span v-if="isPassword"
+            class="toggle-password"
+            @click="toggleVisibility">
+      <i :class="showPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
     </span>
+    </div>
 
-    <div v-if="fieldTouched && !isValid && validationMessage" class="error-message">{{ validationMessage }}</div>
+    <div v-if="fieldTouched && !isValid && validationMessage" class="error-message">
+      {{ validationMessage }}
+    </div>
   </div>
 </template>
 
@@ -91,9 +95,12 @@ onMounted(() => {
 
 <style scoped>
 .input-field {
-  position: relative;
   width: 100%;
   margin-bottom: 20px;
+}
+.input-wrapper {
+  position: relative;
+  width: 100%;
 }
 
 .input {
