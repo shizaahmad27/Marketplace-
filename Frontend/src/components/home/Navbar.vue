@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n';
 import NotificationList from './NotificationList.vue';
 import LanguageSelector from './LanguageSelector.vue';
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { notificationService } from '@/services/notificationService';
+import { notificationService } from '@/services/notification/notificationService';
 import { CustomNotification } from "@/types/types";
 import { useAuthStore } from '@/stores/auth';
 import { House, Bell, Plus, MessageSquare, User, Globe, LogIn } from 'lucide-vue-next';

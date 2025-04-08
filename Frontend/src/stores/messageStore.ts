@@ -1,8 +1,8 @@
 // src/stores/messageStore.ts
 import { defineStore } from 'pinia'
 import messageService from '@/services/message/messageService'
-import socketService from '@/services/socketService.ts'
-import { notificationService } from '@/services/notificationService'
+import socketService from '@/services/message/socketService.ts'
+import { notificationService } from '@/services/notification/notificationService'
 import type { Conversation, Message } from '@/types/types'
 import { useAuthStore } from './auth'
 

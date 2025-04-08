@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted } from 'vue'
-import { useCategoryStore } from '@/stores/categoryStore'
+import { useCategoryStore } from '@/stores/categoryStore.js'
 import { useRouter } from 'vue-router'
 import {useI18n} from "vue-i18n";
 

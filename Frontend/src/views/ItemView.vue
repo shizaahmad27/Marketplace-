@@ -10,7 +10,7 @@ import {archivedItemService} from '@/services/item/archivedItemService'
 import EditItemComponent from '@/components/userProfile/EditItemComponent.vue'
 import {itemService} from '@/services/item/itemService'
 import {Item, ItemProps, Rating} from '@/types/types'
-import ItemCollection from '@/components/ItemCollection.vue'
+import ItemCollection from '@/components/item/ItemCollection.vue'
 import ItemImageGallery from '@/components/item/ItemImageGallery.vue'
 import { ratingService } from '@/services/rating/ratingService';
 import RatingStars from '@/components/rating/RatingStars.vue';
@@ -507,10 +507,10 @@ const contactSeller = async () => {
 }
 
 const imageDetails = computed(() => {
-  if (!item.value) return { itemId: undefined, imageUrl: '/images/placeholder-image.svg' }
+  if (!item.value) return { itemId: undefined, imageUrl: '/images/placeholder/placeholder-image.svg' }
 
   const image = imageStore.getImageByItemId(item.value.id) as any
-  const imageUrl = image ? `data:${image.fileType};base64,${image.data}` : '/images/placeholder-image.svg';
+  const imageUrl = image ? `data:${image.fileType};base64,${image.data}` : '/images/placeholder/placeholder-image.svg';
 
   return {
     itemId: item.value.id,

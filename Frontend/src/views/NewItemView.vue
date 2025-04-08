@@ -190,15 +190,28 @@ onMounted(() => {
   }
 })
 
-// Allow multiple file selection
+const checkImageSize = (file) => {
+  const maxSizeInMB = 5;
+  const maxSizeInBytes = maxSizeInMB * 1024 * 1024; // Convert MB to bytes
+
+  if (file.size > maxSizeInBytes) {
+    alert(`Image "${file.name}" is too large. Maximum size is ${maxSizeInMB}MB.`);
+    return false; // Image is too large
+  }
+
+  return true;
+}
+
 const handleImageUpload = (event: Event) => {
   const files = (event.target as HTMLInputElement).files
   if (files && files.length > 0) {
     for (let i = 0; i < files.length; i++) {
       console.log('image size')
       const file = files[i]
+      if (!checkImageSize(file)) {
+        continue;
+      }
       imageFiles.value.push(file)
-      // Create a preview URL for each file
       const previewUrl = URL.createObjectURL(file)
       selectedImages.value.push(previewUrl)
     }
