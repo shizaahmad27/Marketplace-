@@ -105,7 +105,7 @@
                         :disabled="image.primary"
                         title="Set as thumbnail"
                     >
-                      <i class="fas fa-thumbtack"></i>
+                      <View class="primary-icon"/>
                     </button>
 
                     <button
@@ -114,7 +114,7 @@
                         class="delete-btn"
                         title="Delete image"
                     >
-                      <i class="fas fa-trash"></i>
+                        <Trash class="trash-icon"/>
                     </button>
                   </div>
 
@@ -139,7 +139,7 @@
                     :disabled="itemImages.length >= 6"
                     :class="{ 'disabled': itemImages.length >= 6 }"
                 >
-                  <i class="fas fa-cloud-upload-alt"></i> Upload New Image
+                  <ImagePlus class="upload-image-icon"/> Upload New Image
                 </button>
                 <p class="upload-info">Max file size: 1MB. Formats: JPG, PNG, WebP</p>
                 <p v-if="itemImages.length >= 6" class="max-images-warning">
@@ -169,6 +169,7 @@ import InputComponent from "@/components/input/InputComponent.vue";
 import {categoryService} from '@/services/category/categoryService';
 import { useImageStore } from '@/stores/imageStore';
 import { ItemProps, Props, Category } from '@/types/types';
+import { View, Trash, ImagePlus } from 'lucide-vue-next';
 
 const props = defineProps<Props>();
 

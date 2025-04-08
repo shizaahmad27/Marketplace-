@@ -2,7 +2,6 @@
 import { ref, onMounted, watch } from 'vue';
 
 const sortOptions = [
-  { value: 'relevant', label: 'Most relevant' },
   { value: 'newest', label: 'Newest first' },
   { value: 'oldest', label: 'Oldest first' },
   { value: 'nearest', label: 'Nearest' },

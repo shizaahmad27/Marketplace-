@@ -1,4 +1,12 @@
 <script setup lang="ts">
+/**
+ * MapComponent.vue
+ *
+ * A Vue component for displaying items on an interactive map using Leaflet.
+ * Features include displaying item markers with popups, filtering items based on location,
+ * circle radius visualization for distance filtering and address geocoding.
+ */
+
 import { computed, onMounted, ref, watch } from 'vue'
 import L from 'leaflet'
 import { useItemStore } from '@/stores/itemStore'
@@ -6,59 +14,168 @@ import { useImageStore } from '@/stores/imageStore'
 import { useFilterStore } from '@/stores/filterStore'
 import { Item } from '@/types/types'
 
-import 'leaflet'
-
-type SafeLeafletMap = L.Map & { _layers?: any };
-
+/**  Store instances for accessing global state */
 const itemStore = useItemStore()
 const imageStore = useImageStore()
 const filterStore = useFilterStore()
-const mapContainer = ref<HTMLDivElement | null>(null)
-const map = ref<L.Map | null>(null)
-const markers = ref<L.Marker[]>([])
-const circle = ref<L.Circle | null>(null)
-const isAddressLoading = ref(false)
 
-// Get filtered items from the filter store
+/** Template refs and component state */
+const mapContainer = ref<HTMLDivElement | null>(null) // Reference to the map container element
+const map = ref<L.Map | null>(null) // The Leaflet map instance
+const markers = ref<L.Marker[]>([]) // Collection of item markers on the map
+const circle = ref<L.Circle | null>(null) // Circle representing the distance filter
+const isAddressLoading = ref(false) // Loading state for address geocoding
+const defaultCenter = ref<[number, number]>([63.4305, 10.395]) // Default map center coordinates (Trondheim, Norway)
+
+/**
+ * Computed property that retrieves filtered items from the filter store
+ * This will automatically update when the filtered items change
+ */
 const filteredItems = computed(() => filterStore.filteredItems)
 
-// Initialize map
+/**
+ * Lifecycle hook that runs after the component is mounted to the DOM
+ * Initializes the map and sets up initial markers
+ */
 onMounted(async () => {
   try {
-    // await itemStore.fetchItems()
-    // await imageStore.fetchImages()
+    // Log available items for debugging
     console.log('Items available: ', itemStore.items)
   } catch (error) {
     console.error('Error accessing items: ', error)
   }
 
-  if (mapContainer.value) {
-    map.value = L.map(mapContainer.value).setView([63.4305, 10.395], 13)
-    console.log('Map initialized: ', map.value)
-
-    const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    })
-
-    if (map.value) {
-      const safeMap = map.value as any;
-      tileLayer.addTo(safeMap);
-    }
-
-    // Initial markers
-    updateMarkers(filteredItems.value)
-
-    // Check if there's an initial address filter to apply
-    if (filterStore.filterAddress.address) {
-      await updateMapForAddress(filterStore.filterAddress.address, filterStore.filterAddress.range)
-    }
-  } else {
-    console.error('Map container is not available')
-  }
+  // Initialize the map after component is mounted
+  initializeMap()
 })
 
-// Function to update markers based on filtered items
+/**
+ * Initializes the Leaflet map with base layers and initial state
+ * Sets up the map view, adds tile layers, and places initial markers
+ */
+const initializeMap = () => {
+  if (!mapContainer.value) {
+    console.error('Map container is not available')
+    return
+  }
+
+  // Create map instance with default center and zoom level
+  map.value = L.map(mapContainer.value).setView(defaultCenter.value, 13)
+  console.log('Map initialized: ', map.value)
+
+  // Add OpenStreetMap tile layer
+  const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution:
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  })
+
+  // Add tile layer to map with type safety workaround
+  if (map.value) {
+    const safeMap = map.value as any
+    tileLayer.addTo(safeMap)
+  }
+
+  // Add markers for the filtered items
+  updateMarkers(filteredItems.value)
+
+  // Apply initial address filter if one exists
+  if (filterStore.filterAddress.address) {
+    updateMapForAddress(filterStore.filterAddress.address, filterStore.filterAddress.range)
+  } else {
+    // Otherwise just show default circle with range
+    updateCircleWithoutAddress(filterStore.filterAddress.range)
+  }
+
+  if (map.value) {
+    map.value.on('click', handleMapClick)
+  }
+}
+
+/**
+ * Handles click events on the map
+ * Moves the circle to the clicked location and updates coordinates in the filter store
+ *
+ * @param e - The Leaflet mouse event containing click coordinates
+ */
+const handleMapClick = (e: L.LeafletMouseEvent) => {
+  const { lat, lng } = e.latlng
+
+  // Create circle at the clicked location
+  const range = filterStore.filterAddress.range
+  createCircle([lat, lng], range)
+
+  // Store the coordinates for filtering
+  storeCoordinates(lat, lng)
+
+  console.log(`Circle moved to: ${lat}, ${lng}`)
+}
+
+/**
+ * Calculates appropriate zoom level based on the circle radius
+ * @param radiusInKm - The radius in kilometers
+ * @returns The zoom level value (8-14)
+ */
+const calculateZoomLevel = (radiusInKm: number): number => {
+  if (radiusInKm <= 1) return 14
+  if (radiusInKm <= 3) return 13
+  if (radiusInKm <= 8) return 12
+  if (radiusInKm <= 15) return 11
+  if (radiusInKm <= 30) return 10
+  if (radiusInKm <= 50) return 9
+  return 8 // For very large radiuses
+}
+
+/**
+ * Creates and adds a circle to the map representing the search/filter radius
+ * Removes any existing circle before creating a new one
+ *
+ * @param center - The center point coordinates
+ * @param range - The radius range in kilometers
+ * @returns The created circle object
+ */
+const createCircle = (center: L.LatLngExpression, range: number) => {
+  // Remove existing circle
+  if (circle.value) {
+    circle.value.remove()
+  }
+
+  // Create the circle with styling
+  const circleObj = L.circle(center, {
+    color: '#4264fb',
+    fillColor: '#4264fb',
+    fillOpacity: 0.2,
+    radius: range * 1000  // Convert km to meters
+  })
+
+  // Add circle to map with type safety workaround
+  if (map.value) {
+    const safeMap = map.value as any
+    circleObj.addTo(safeMap)
+    circle.value = circleObj
+  }
+
+  return circleObj
+}
+
+/**
+ * Stores location coordinates in the filter store for distance-based filtering
+ *
+ * @param lat - Latitude coordinate
+ * @param lng - Longitude coordinate
+ */
+const storeCoordinates = (lat: number, lng: number) => {
+  filterStore.setGeocodedCoordinates({
+    latitude: lat.toString(),
+    longitude: lng.toString()
+  })
+}
+
+/**
+ * Updates map markers based on the filtered items
+ * Removes existing markers and creates new ones
+ *
+ * @param items - Array of items to display on the map
+ */
 const updateMarkers = (items: Item[]) => {
   if (!map.value) return
 
@@ -66,141 +183,90 @@ const updateMarkers = (items: Item[]) => {
   markers.value.forEach(marker => marker.remove())
   markers.value = []
 
-  // Add new markers
+  // Add new markers for each item
   items.forEach((item) => {
     const lat = parseFloat(item.location.latitude)
     const lng = parseFloat(item.location.longitude)
 
+    // Skip items with invalid coordinates
     if (isNaN(lat) || isNaN(lng)) {
       console.warn(`Invalid coordinates for item: ${item.id}`)
       return
     }
 
-    const getItemImage = (itemId: number) => {
-      const image = imageStore.getImageByItemId(itemId) as any
-      return image ? `data:${image.fileType};base64,${image.data}` : null
-    }
-
-    const popupContent =
-      `<div class="popup-container">
-      ${getItemImage(item.id)?
-        `<img
-       src="${getItemImage(item.id)}"
-       alt="${item.name}"
-       class="item-image"
-       onclick="window.location.href='/item/${item.id}'"
-     />`: ''}
-      <h2>${item.name}</h2>
-      <p>${item.price} kr</p>
-      <p>${item.briefDescription}</p>
-      </div>`
-
-    const marker = L.marker([lat, lng])
-
-    if (map.value) {
-      const safeMap = map.value as any;
-      marker.addTo(safeMap);
-      marker.bindPopup(popupContent, {
-        className: 'custom-popup'
-      });
-    }
-
+    // Create and store the marker
+    const marker = createItemMarker(item, lat, lng)
     markers.value.push(marker)
-    console.log('Marker added at: ', item.name, lat, lng)
   })
 }
 
-// Function to update map based on address (using existing items)
-const updateMapForAddress = async (address: string, range: number) => {
-  if (!map.value || !address.trim()) {
-    if (circle.value) {
-      circle.value.remove()
-      circle.value = null
-    }
-    return
+/**
+ * Creates a map marker for an individual item
+ *
+ * @param item - The item to create a marker for
+ * @param lat - Latitude position
+ * @param lng - Longitude position
+ * @returns The created marker
+ */
+const createItemMarker = (item: Item, lat: number, lng: number) => {
+  // Generate popup content HTML
+  const popupContent = createPopupContent(item)
+  const marker = L.marker([lat, lng])
+
+  // Add marker to map and bind popup with custom styling
+  if (map.value) {
+    const safeMap = map.value as any
+    marker.addTo(safeMap)
+    marker.bindPopup(popupContent, {
+      className: 'custom-popup'
+    })
   }
 
-  try {
-    isAddressLoading.value = true
-
-    // First, trying to find an item with a matching address
-    const addressLower = address.toLowerCase()
-    const matchingItem = itemStore.items.find(item =>
-      item.location.address.toLowerCase().includes(addressLower) ||
-      (item.location.city && item.location.city.toLowerCase().includes(addressLower))
-    )
-
-    let lat, lng
-
-    if (matchingItem) {
-      // Using coordinates from the matching item
-      lat = parseFloat(matchingItem.location.latitude)
-      lng = parseFloat(matchingItem.location.longitude)
-      console.log(`Found matching item with coordinates: ${lat}, ${lng}`)
-    } else {
-      // If no matching item found, only then using Nominatim geocoding
-      console.log('No matching item found, geocoding address...')
-      const geocodedCoords = await geocodeAddress(address)
-
-      if (!geocodedCoords) {
-        console.warn('Could not geocode address:', address)
-        isAddressLoading.value = false
-        return
-      }
-
-      lat = geocodedCoords.lat
-      lng = geocodedCoords.lng
-    }
-
-    if (isNaN(lat) || isNaN(lng)) {
-      console.warn('Invalid coordinates')
-      isAddressLoading.value = false
-      return
-    }
-
-    // Remove existing circle
-    if (circle.value) {
-      circle.value.remove()
-    }
-
-    // Create the circle
-    const circleObj = L.circle([lat, lng], {
-      color: '#4264fb',
-      fillColor: '#4264fb',
-      fillOpacity: 0.2,
-      radius: range * 1000
-    })
-
-    // Add circle to map with type workarounde
-    if (map.value) {
-      const safeMap = map.value as any;
-      circleObj.addTo(safeMap);
-      circle.value = circleObj
-    }
-
-    // Center map on the address
-    if (map.value) {
-      map.value.flyTo([lat, lng], 13)
-    }
-
-    // Store coordinates in the filter store for distance calculations
-    filterStore.setGeocodedCoordinates({
-      latitude: lat.toString(),
-      longitude: lng.toString()
-    })
-  } catch (error) {
-    console.error("Error handling address: ", error)
-  } finally {
-    isAddressLoading.value = false
-  }
+  console.log('Marker added at: ', item.name, lat, lng)
+  return marker
 }
 
-// Only use geocoding as a fallback when no matching items are found
-const geocodeAddress = async (address: string): Promise<{lat: number, lng: number} | null> => {
+/**
+ * Generates HTML content for item marker popups
+ *
+ * @param item - The item to create popup content for
+ * @returns HTML string for the popup
+ */
+const createPopupContent = (item: Item) => {
+  // Helper function to get item image
+  const getItemImage = (itemId: number) => {
+    const image = imageStore.getImageByItemId(itemId) as any
+    return image ? `data:${image.fileType};base64,${image.data}` : null
+  }
+
+  // Create HTML for popup with conditional image
+  return `<div class="popup-container">
+    ${getItemImage(item.id) ?
+    `<img
+        src="${getItemImage(item.id)}"
+        alt="${item.name}"
+        class="item-image"
+        onclick="window.location.href='/item/${item.id}'"
+      />` : ''}
+    <h2>${item.name}</h2>
+    <p>${item.price} kr</p>
+    <p>${item.briefDescription}</p>
+    </div>`
+}
+
+/**
+ * Geocodes an address string into coordinates using OpenStreetMap Nominatim API
+ * Used as fallback when no matching items have matching addresses
+ *
+ * @param address - The address string to geocode
+ * @returns Promise with coordinates or null if geocoding fails
+ */
+const geocodeAddress = async (address: string): Promise<{ lat: number, lng: number } | null> => {
   try {
     const encodedQuery = encodeURIComponent(address)
     const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedQuery}&limit=1`
 
+    // Make API request with appropriate headers
     const response = await fetch(url, {
       headers: {
         Accept: 'application/json',
@@ -214,6 +280,7 @@ const geocodeAddress = async (address: string): Promise<{lat: number, lng: numbe
 
     const data = await response.json()
 
+    // Return coordinates if results found
     if (data && data.length > 0) {
       return {
         lat: parseFloat(data[0].lat),
@@ -228,19 +295,132 @@ const geocodeAddress = async (address: string): Promise<{lat: number, lng: numbe
   }
 }
 
-// Watch for changes in address filter
+/**
+ * Updates the map view based on an address search
+ * First tries to find matching items, then uses geocoding as fallback
+ *
+ * @param address - The address to search for
+ * @param range - The radius range in kilometers
+ */
+const updateMapForAddress = async (address: string, range: number) => {
+  if (!map.value) return
+
+  // If address is empty, revert to using current map center
+  if (!address.trim()) {
+    updateCircleWithoutAddress(range)
+    return
+  }
+
+  try {
+    isAddressLoading.value = true
+
+    // Try to find matching items with similar address
+    const addressLower = address.toLowerCase()
+    const matchingItem = itemStore.items.find(item =>
+      item.location.address.toLowerCase().includes(addressLower) ||
+      (item.location.city && item.location.city.toLowerCase().includes(addressLower))
+    )
+
+    let lat, lng
+
+    if (matchingItem) {
+      // If found matching item, use its coordinates
+      lat = parseFloat(matchingItem.location.latitude)
+      lng = parseFloat(matchingItem.location.longitude)
+      console.log(`Found matching item with coordinates: ${lat}, ${lng}`)
+    } else {
+      // If no matching item, use geocoding service
+      console.log('No matching item found, geocoding address...')
+      const geocodedCoords = await geocodeAddress(address)
+
+      if (!geocodedCoords) {
+        console.warn('Could not geocode address:', address)
+        isAddressLoading.value = false
+        updateCircleWithoutAddress(range)
+        return
+      }
+
+      lat = geocodedCoords.lat
+      lng = geocodedCoords.lng
+    }
+
+    // Validate coordinates
+    if (isNaN(lat) || isNaN(lng)) {
+      console.warn('Invalid coordinates')
+      isAddressLoading.value = false
+      updateCircleWithoutAddress(range)
+      return
+    }
+
+    // Create circle and store coordinates for filtering
+    createCircle([lat, lng], range)
+    storeCoordinates(lat, lng)
+
+    // Animate map to new location with appropriate zoom level
+    const zoomLevel = calculateZoomLevel(range)
+    if (map.value) {
+      map.value.flyTo([lat, lng], zoomLevel, {
+        duration: 0.5 // shorter animation duration for better UX
+      })
+    }
+  } catch (error) {
+    console.error("Error handling address: ", error)
+  } finally {
+    isAddressLoading.value = false
+  }
+}
+
+/**
+ * Updates the circle when no specific address is provided
+ * Uses current map center or default center
+ *
+ * @param range - The radius range in kilometers
+ */
+const updateCircleWithoutAddress = (range: number) => {
+  if (!map.value) return
+
+  // Get current map center or use default
+  const center = map.value.getCenter() || new L.LatLng(defaultCenter.value[0], defaultCenter.value[1])
+
+  // Create circle and store coordinates for filtering
+  createCircle(center, range)
+  storeCoordinates(center.lat, center.lng)
+
+  // Update map zoom based on range
+  const zoomLevel = calculateZoomLevel(range)
+  if (map.value) {
+    map.value.setZoom(zoomLevel)
+  }
+}
+
+/**
+ * Watches for changes in the address filter
+ * Updates map view when filter settings change
+ */
 watch(() => filterStore.filterAddress, (newFilter) => {
-  updateMapForAddress(newFilter.address, newFilter.range)
+  if (newFilter.address) {
+    // If address is provided, update map with the address and range
+    updateMapForAddress(newFilter.address, newFilter.range)
+  } else {
+    // If no address, just update the circle at the current map center
+    updateCircleWithoutAddress(newFilter.range)
+  }
 }, { deep: true })
 
-// Watch for changes in filtered items
+/**
+ * Watches for changes in filtered items
+ * Updates markers on the map when items change
+ */
 watch(filteredItems, (newItems) => {
   updateMarkers(newItems)
 }, { deep: true })
 </script>
 
 <template>
+  <!-- Main map container element -->
   <div ref="mapContainer" class="map-element"></div>
+
+  <!-- Loading overlay shown during address geocoding -->
   <div v-if="isAddressLoading" class="loading-overlay">
     <div class="loading-spinner"></div>
   </div>
