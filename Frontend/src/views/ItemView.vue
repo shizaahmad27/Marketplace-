@@ -11,6 +11,8 @@ import {itemService} from '@/services/item/itemService'
 import {Item, ItemProps} from '@/types/types'
 import ItemCollection from '@/components/ItemCollection.vue'
 import ItemImageGallery from '@/components/item/ItemImageGallery.vue'
+import { ratingService } from '@/services/rating/ratingService';
+import RatingStars from '@/components/rating/RatingStars.vue';
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -25,11 +27,114 @@ const currentItemProps = ref<ItemProps | null>(null)
 const errorMessage = ref<string>('')
 const isBookmarked = ref<boolean>(false)
 const isBookmarkLoading = ref<boolean>(false)
+const hasAlreadyRated = ref(false);
 
 const itemId = computed(() => Number(route.params.id))
 const isLoading = ref<boolean>(false)
 const imageGalleryRef = ref<InstanceType<typeof ItemImageGallery> | null>(null);
 const items = ref<Item[]>([]);
+
+const sellerRating = ref<{ averageRating: number, totalRatings: number } | null>(null);
+const canRateSeller = ref(false);
+const showRatingModal = ref(false);
+const newRating = ref({
+  score: 0,
+  comment: ''
+});
+
+const checkIfAlreadyRated = async () => {
+  if (!item.value || !authStore.user) {
+    hasAlreadyRated.value = false;
+    return;
+  }
+
+  try {
+    // Call your service to check if user already rated this seller/item
+    const ratingExists = await ratingService.hasUserRatedSeller(
+      authStore.user.id,
+      item.value.seller.id,
+      item.value.id
+    );
+
+    hasAlreadyRated.value = ratingExists;
+  } catch (error) {
+    console.error('Error checking if user already rated:', error);
+    hasAlreadyRated.value = false;
+  }
+};
+
+const formatDate = (dateString: string) => {
+  if (!dateString) return 'N/A';
+
+  const date = new Date(dateString);
+  return date.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long'
+  });
+};
+
+
+// Add this method to submit a rating
+const submitRating = async () => {
+  if (!item.value || !authStore.user || !newRating.value.score) return;
+
+  try {
+    await ratingService.submitRating({
+      score: newRating.value.score,
+      comment: newRating.value.comment,
+      buyer: { id: authStore.user.id },
+      seller: { id: item.value.seller.id },
+      item: { id: item.value.id }
+    });
+
+    // Reset form and close modal
+    newRating.value = { score: 0, comment: '' };
+    showRatingModal.value = false;
+    hasAlreadyRated.value = true;
+
+    // Refresh seller rating
+    await fetchSellerRating();
+
+    // Show success message
+    alert('Thank you for your rating!');
+  } catch (error) {
+    console.error('Error submitting rating:', error);
+    alert('There was an error submitting your rating. Please try again.');
+  }
+};
+
+// Add this method to fetch seller rating
+const fetchSellerRating = async () => {
+  if (!item.value || !item.value.seller) return;
+
+  try {
+    const summary = await ratingService.getSellerRatingSummary(item.value.seller.id);
+    sellerRating.value = summary;
+  } catch (error) {
+    console.error('Error fetching seller rating:', error);
+  }
+};
+
+// Add this method to check if user can rate
+const checkCanRateSeller = async () => {
+  if (!item.value || !authStore.user) {
+    canRateSeller.value = false;
+    return;
+  }
+
+  try {
+    const canRate = await ratingService.canRateSeller(
+      authStore.user.id,
+      item.value.seller.id,
+      item.value.id
+    );
+    canRateSeller.value = canRate;
+  } catch (error) {
+    console.error('Error checking if user can rate seller:', error);
+    canRateSeller.value = false;
+  }
+};
+
 
 // Add this function
 const toggleBookmark = async () => {
@@ -406,6 +511,10 @@ onMounted(async () => {
       isLoading.value = false
     }
   }
+  await fetchSellerRating();
+  await checkCanRateSeller();
+  await checkIfAlreadyRated();
+
 })
 </script>
 
@@ -560,10 +669,31 @@ onMounted(async () => {
           />
         </div>
         <div class="seller-info">
-          <h3 class="seller-fullname"  v-if="item.seller.firstname && item.seller.lastname">
-            {{ item.seller.firstname }} {{ item.seller.lastname }} </h3>
+          <h3 class="seller-fullname" v-if="item.seller.firstname && item.seller.lastname">
+            {{ item.seller.firstname }} {{ item.seller.lastname }}
+          </h3>
           <p class="seller-name">{{ item.seller.username }}</p>
+
+          <!-- Seller Rating Summary -->
+          <div class="seller-rating" v-if="sellerRating">
+            <RatingStars
+              :rating="sellerRating.averageRating || 0"
+              :count="sellerRating.totalRatings || 0"
+              :selectable="false"
+            />
+          </div>
+
           <p class="seller-email" v-if="!isCurrentUserOwner">{{ item.seller.email }}</p>
+
+          <!-- Rate seller button (only for buyers who completed a transaction) -->
+          <div v-if="canRateSeller" class="rating-action">
+            <button
+              class="btn btn-secondary rate-btn"
+              @click="showRatingModal = true"
+            >
+              <i class="fas fa-star"></i> Rate This Seller
+            </button>
+          </div>
 
           <button
             v-if="!isCurrentUserOwner && authStore.isAuthenticated"
@@ -574,8 +704,48 @@ onMounted(async () => {
           </button>
         </div>
       </div>
-    </div>
 
+      <!-- Rating Modal -->
+      <div v-if="showRatingModal" class="modal-backdrop">
+        <div class="rating-modal">
+          <h3>Rate {{ item.seller.username }}</h3>
+
+          <div class="rating-form">
+            <div class="rating-select">
+              <p>Your rating:</p>
+              <RatingStars
+                :rating="newRating.score"
+                :selectable="true"
+                :showCount="false"
+                @update:rating="newRating.score = $event"
+              />
+            </div>
+
+            <div class="rating-comment">
+              <p>Your review (optional):</p>
+              <textarea
+                v-model="newRating.comment"
+                rows="4"
+                placeholder="Share your experience with this seller..."
+              ></textarea>
+            </div>
+
+            <div class="rating-actions">
+              <button class="btn btn-secondary" @click="showRatingModal = false">
+                Cancel
+              </button>
+              <button
+                class="btn btn-primary"
+                @click="submitRating"
+                :disabled="!newRating.score"
+              >
+                Submit Rating
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Recommended Items Section -->
     <div class="recommendations-section">
@@ -602,6 +772,73 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+
+/* Add these styles to your existing <style> section */
+
+.seller-rating {
+  display: flex;
+  flex-direction: column;
+  margin: 8px 0;
+}
+
+.member-since {
+  font-size: 14px;
+  color: #666;
+  margin-top: 4px;
+}
+
+.rating-action {
+  margin-top: 12px;
+}
+
+.rate-btn {
+  font-size: 14px;
+  padding: 8px 12px;
+  background-color: #f0f7ff;
+}
+
+.rate-btn:hover {
+  background-color: #dceeff;
+}
+
+/* Modal styling */
+.rating-modal {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 500px;
+  width: 90%;
+  box-shadow: 0 6px 30px rgba(0, 0, 0, 0.2);
+}
+
+.rating-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 16px;
+}
+
+.rating-select {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rating-comment textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.rating-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+}
 
 /* Seller Section Styles */
 .seller-section {
