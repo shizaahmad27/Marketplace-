@@ -5,6 +5,7 @@ import { defineEmits, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { type Notification, notificationService } from '@/services/notificationService'
+import { Bell, Mail, Bookmark, ShoppingCart, CalendarCheck } from 'lucide-vue-next';
 
 const emit = defineEmits(['close'])
 const router = useRouter()
@@ -28,15 +29,15 @@ const fetchNotifications = async () => {
 const getIconClass = (notification: Notification) => {
   switch (notification.type) {
     case 'message':
-      return 'fas fa-envelope'
+      return Mail
     case 'bookmark':
-      return 'fas fa-bookmark'
+      return Bookmark
     case 'reserved':
-      return 'fas fa-calendar-check'
+      return CalendarCheck
     case 'bought':
-      return 'fas fa-shopping-cart'
+      return ShoppingCart
     default:
-      return 'fas fa-bell'
+      return Bell
   }
 }
 
@@ -149,7 +150,7 @@ const getNotificationMessage = (notification: Notification) => {
         @click="handleNotificationClick(notification)"
       >
         <div class="notification-icon">
-          <i :class="getIconClass(notification)"></i>
+          <component :is="getIconClass(notification)" class="notification-icon" />
         </div>
         <div class="notification-content">
           <div class="notification-message">

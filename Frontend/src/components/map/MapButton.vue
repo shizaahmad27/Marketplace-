@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
+import { Map } from 'lucide-vue-next';
 
 const { t } = useI18n();
 const emit = defineEmits(['click']);
@@ -11,7 +12,7 @@ const handleClick = () => {
 
 <template>
   <button class="style-button map-button" @click="handleClick">
-    <i class="fas fa-map"></i>
+    <Map/>
     <span class="button-text">{{t('buttons.map')}}</span>
   </button>
 </template>

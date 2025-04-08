@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue';
 import { useImageStore } from '@/stores/imageStore';
+import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
 
 const props = defineProps<{
   itemId: number;
@@ -178,7 +179,7 @@ onMounted(() => {
         @click="goToPrev"
         class="nav-arrow prev-arrow"
         aria-label="Previous image">
-        <i class="fas fa-chevron-left"></i>
+        <ChevronLeft class="left-icon"/>
       </button>
 
       <button
@@ -186,7 +187,7 @@ onMounted(() => {
         @click="goToNext"
         class="nav-arrow next-arrow"
         aria-label="Next image">
-        <i class="fas fa-chevron-right"></i>
+        <ChevronRight class="right-icon"/>
       </button>
 
       <!-- Image counter -->

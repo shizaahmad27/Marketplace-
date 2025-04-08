@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { List, LayoutGrid } from 'lucide-vue-next';
 
 const props = defineProps({
   initialDisplay: {
@@ -13,7 +14,7 @@ const emit = defineEmits(['update:display']);
 const display = ref(props.initialDisplay);
 
 const displayIcon = computed(() => {
-  return display.value === 'card' ? 'fa fa-list' : 'fa fa-th-large';
+  return display.value === 'card' ? List : LayoutGrid;
 });
 
 const toggleDisplay = () => {
@@ -24,7 +25,7 @@ const toggleDisplay = () => {
 
 <template>
   <button class="style-button display-button" @click="toggleDisplay">
-    <i :class="displayIcon"></i>
+    <component :is="displayIcon" class="display-icon" />
   </button>
 </template>
 

@@ -4,7 +4,7 @@
       <div class="header-content">
         <h1>Your Marketplace Items</h1>
         <button class="back-button" @click="goBack">
-          <i class="fas fa-arrow-left"></i> Back to Profile
+          <ArrowLeft/> Back to Profile
         </button>
       </div>
     </header>
@@ -166,6 +166,7 @@ import { useItemStore } from '@/stores/itemStore'
 import ItemList from '@/components/ItemList.vue'
 import { Item } from '@/types/types';
 import { bookmarkService } from '@/services/bookmark/bookmarkService'
+import { ArrowLeft } from 'lucide-vue-next';
 
 const bookmarkedItems = ref<Item[]>([]);
 const itemStore = useItemStore();
