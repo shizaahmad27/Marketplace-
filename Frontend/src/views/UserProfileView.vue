@@ -19,10 +19,14 @@
 
           <button class="edit-button" @click="showModalFunc">
             <span class="material-icons">edit</span> {{ t('profile.editProfile') }}
+            <span class="material-icons">edit</span>
+            {{ t('editProfile') }}
           </button>
 
           <button class="logout-button" @click="logout">
             <span class="material-icons">exit_to_app</span> {{ t('profile.logout') }}
+            <span class="material-icons">exit_to_app</span>
+            {{ t('auth.login.logout') }}
           </button>
         </div>
       </nav>
@@ -91,6 +95,8 @@
               <h2>{{ t('profile.sections.listedItems') }}</h2>
               <button class="show-all-button" @click="goToAllUserPosts">
                 <span class="material-icons">visibility</span> {{ t('profile.sections.showAll') }}
+                <span class="material-icons">visibility</span>
+                {{ t('common.visibility.showAll') }}
               </button>
             </div>
             <div class="scrollable-container">
@@ -187,6 +193,7 @@ import { ApiResponse, Item, Bookmark } from '@/types/types';
 import { useItemStore } from '@/stores/itemStore'
 import {useI18n} from "vue-i18n";
 
+const { t } = useI18n();
 const itemStore = useItemStore()
 const authStore = useAuthStore()
 const router = useRouter()
@@ -628,7 +635,7 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 }
 
 /* Buttons */
-.edit-button, .logout-button {
+.edit-button, .logout-button, .admin-button, .show-all-button {
   display: flex;
   align-items: center;
   padding: 10px 16px;
@@ -646,9 +653,10 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 }
 
 .edit-button:hover {
-  background-color: #2980b9;
+  background-color: #7fc3f1;
   transform: translateY(-2px);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  color: black;
 }
 
 .logout-button {
@@ -657,8 +665,21 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 }
 
 .logout-button:hover {
-  background-color: rgba(255, 255, 255, 0.3);
+  background-color: rgba(255, 255, 255, 0.74);
   transform: translateY(-2px);
+  color: black;
+}
+
+.admin-button{
+  background-color: #0056b3;
+  color: white;
+}
+
+.admin-button:hover {
+  background-color: rgb(127, 177, 241);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  color: black;
 }
 
 .material-icons {
@@ -698,22 +719,15 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 }
 
 .show-all-button {
-  display: flex;
-  align-items: center;
   background-color: #3498db;
   color: white;
-  border: none;
-  border-radius: 4px;
-  padding: 8px 16px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: all 0.2s ease;
 }
 
 .show-all-button:hover {
-  background-color: #2980b9;
+  background-color: #74bff4;
   transform: translateY(-2px);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  color: black;
 }
 
 .show-all-button .material-icons {
@@ -734,19 +748,6 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   position: sticky;
   top: 23%;
   overflow-y: auto;
-}
-.admin-button{
-  margin-top: 10px;
-  padding: 8px 16px;
-  background-color: #0056b3;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.admin-button:hover {
-  background-color: rgb(94, 150, 214);
 }
 
 .profile-container {

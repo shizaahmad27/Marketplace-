@@ -4,10 +4,12 @@ import { useImageStore } from "@/stores/imageStore";
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth'; // Add this import
 import { Item } from "@/types/types";
+import {useI18n} from "vue-i18n";
 
 const router = useRouter();
 const imageStore = useImageStore();
 const authStore = useAuthStore(); // Add this
+const { t } = useI18n();
 
 const props = defineProps({
   items: {
@@ -208,7 +210,7 @@ const getStatusText = (item: Item) => {
   <!-- Pagination Controls -->
   <div class="pagination-container" v-if="showPagination && (totalPages > 1 || items.length > 0)">
     <div class="items-per-page-selector">
-      <label for="items-per-page">Items per page:</label>
+      <label for="items-per-page">{{ t('pagination.itemsPerPage') }}</label>
       <select
         id="items-per-page"
         v-model="selectedItemsPerPage"
@@ -278,7 +280,9 @@ const getStatusText = (item: Item) => {
     </div>
 
     <div class="pagination-info" v-if="items.length > 0">
-      Showing {{ (currentPage - 1) * itemsPerPage + 1 }}-{{ Math.min(currentPage * itemsPerPage, items.length) }} of {{ items.length }} items
+      {{ t('pagination.showing') }}
+      {{ (currentPage - 1) * itemsPerPage + 1 }}-{{ Math.min(currentPage * itemsPerPage, items.length) }}
+      {{ t('pagination.of') }} {{ items.length }} {{ t('pagination.items') }}
     </div>
   </div>
   <p v-if="items.length === 0">No items found in this category.</p></template>

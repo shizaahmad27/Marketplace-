@@ -23,12 +23,55 @@
     "location": "Location",
     "category": "Category"
   },
+  "pagination":{
+    "itemsPerPage": "Items per page:",
+    "showing": "Showing",
+    "of": "of",
+    "items": "items"
+  },
+  "newPost": {
+    "title": "Title",
+    "briefDescription": "Brief description",
+    "summary": "A short summary of your item",
+    "characters": "characters",
+    "fullDescription": "Full description",
+    "details": "Provide detailed information about your item",
+    "selectCategory": "Select a category",
+    "streetAddress": "Street address",
+    "postalCode": "Postal code",
+    "city": "City",
+    "country": "Country",
+    "norway": "Norway",
+    "coordinates": "Coordinates",
+    "processing": "Processing...",
+    "postItem": "Post item",
+    "preview": "Preview",
+    "geocoding": "Test geocoding"
+  },
+  "admin": {
+    "title": "Admin Dashboard",
+    "categories": "Categories",
+    "categoryName": "Enter category name",
+    "categoryDescription": "Enter category description",
+    "newCategory": "Add new category",
+    "deleteCategory": "Delete category",
+    "Items": "Items",
+    "selectItem": "Select an item",
+    "deleteItem": "Delete item",
+    "users": "Users",
+    "selectUser": "Select a user",
+    "deleteUser": "Delete user",
+    "makeAdmin": "Make admin"
+  },
   "buttons": {
     "submit": "Submit",
     "cancel": "Cancel",
     "save": "Save",
     "delete": "Delete",
-    "map": "Map"
+    "map": "Map",
+    "allItems": "All Items",
+    "recommendedItems": "Recommended Items",
+    "uploadImages": "Upload Image(s)"
   },
   "messages": {
     "title": "Messages",
@@ -50,7 +93,9 @@
     "retry": "Try Again",
     "noConversationsFound": "No conversations found",
     "noMessages": "No messages yet",
-    "chooseFromSidebar": "Choose a conversation from the sidebar to start messaging"
+    "chooseFromSidebar": "Choose a conversation from the sidebar to start messaging",
+    "noRecommendations": "No recommendations available. Try searching for more items!",
+    "noItems": "No items found in this category."
   },
   "auth": {
     "login": {
@@ -62,7 +107,8 @@
       "noAccount": "Don't have an account?",
       "register": "Register user",
       "allFieldsRequired": "All fields are required",
-      "loginError": "An error occurred during login"
+      "loginError": "An error occurred during login",
+      "logout": "Log out"
     },
     "register": {
       "title": "Create account",
@@ -94,7 +140,8 @@
   "common": {
     "visibility": {
       "show": "visibility",
-      "hide": "visibility_off"
+      "hide": "visibility_off",
+      "showAll": "Show all"
     }
   },
   "notifications": {
@@ -102,9 +149,10 @@
     "empty": "No notifications",
     "newMessage": "{name} sent you a message",
     "itemSold": "Your item {item} has been sold",
-    "itemReserved": "Your item {item} has been reserved",
+    "noNotifications": "No notifications",
     "itemBookmarked": "Your item {item} has been bookmarked",
     "itemBought": "You have bought {item}",
+    "itemReserved": "Your item {item} has been reserved",
     "newNotification": "You have a new notification"
   },
   "time": {

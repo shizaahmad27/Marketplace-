@@ -3,10 +3,12 @@ import { useFilterStore } from '@/stores/filterStore';
 import { useSearchStore } from '@/stores/searchStore.ts'
 import { useUserStore } from '@/stores/userStore.ts';
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n';
 
 const filterStore = useFilterStore();
 const searchStore = useSearchStore();
 const userStore = useUserStore();
+const { t } = useI18n();
 
 const emit = defineEmits(['search']);
 
@@ -33,7 +35,7 @@ const handleKeyDown = (e: KeyboardEvent) => {
 <template>
   <div class="search-container">
     <form class="py-3 px-4 flex items-center" @submit.prevent="search">
-      <label for="search-input" class="sr-only">Search</label>
+      <label for="search-input" class="sr-only">{{ t('search.placeholder') }}</label>
       <div class="relative w-full">
         <input
           id="search-input"
@@ -41,7 +43,7 @@ const handleKeyDown = (e: KeyboardEvent) => {
           @input="type"
           @keydown="handleKeyDown"
           :value="filterStore.searchFilter"
-          placeholder="Search..."
+          :placeholder="t('search.placeholder')"
           class="input-field"/>
       </div>
     </form>
