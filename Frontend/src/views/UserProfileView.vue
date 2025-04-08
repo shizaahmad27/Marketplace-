@@ -5,7 +5,7 @@
 
     <!-- Navigation Header -->
     <header class="app-header">
-      <div class="app-name">Your Profile</div>
+      <div class="app-name">{{ t('profile.title') }}</div>
       <nav class="nav-actions">
         <div class="menu-icons">
             <!-- Only show this button if user is an admin -->
@@ -14,15 +14,15 @@
             v-if="isUserAdmin"
             @click="goToAdminPage"
           >
-            <span class="material-icons">admin_panel_settings</span> Admin
+            <span class="material-icons">admin_panel_settings</span> {{ t('profile.admin') }}
           </button>
 
           <button class="edit-button" @click="showModalFunc">
-            <span class="material-icons">edit</span> Edit Profile
+            <span class="material-icons">edit</span> {{ t('profile.editProfile') }}
           </button>
 
           <button class="logout-button" @click="logout">
-            <span class="material-icons">exit_to_app</span> Log out
+            <span class="material-icons">exit_to_app</span> {{ t('profile.logout') }}
           </button>
         </div>
       </nav>
@@ -55,7 +55,7 @@
               accept="image/png, image/jpeg, image/gif, image/jpg"
             />
             <div v-if="isUploading" class="loading-indicator">
-              <span class="material-icons loading-icon">sync</span> Uploading...
+              <span class="material-icons loading-icon">sync</span> {{ t('profile.uploaded') }}
             </div>
             <div class="profile-info">
               <h2>{{ user.username }}</h2>
@@ -65,19 +65,19 @@
             <div class="stats-container">
               <div class="stat-item">
                 <span class="stat-count">{{ formattedPostedItems.length }}</span>
-                <span class="stat-label">Listed</span>
+                <span class="stat-label">{{ t('profile.stats.active') }}</span>
               </div>
               <div class="stat-item">
                 <span class="stat-count">{{ bookmarkedItems.length }}</span>
-                <span class="stat-label">Bookmarked</span>
+                <span class="stat-label">{{ t('profile.stats.bookmarked') }}</span>
               </div>
               <div class="stat-item">
                 <span class="stat-count">{{ boughtItems.length }}</span>
-                <span class="stat-label">Bought</span>
+                <span class="stat-label">{{ t('profile.stats.bought') }}</span>
               </div>
               <div class="stat-item">
                 <span class="stat-count">{{ reservedItems.length }}</span>
-                <span class="stat-label">Reserved</span>
+                <span class="stat-label">{{ t('profile.stats.reserved') }}</span>
               </div>
             </div>
           </div>
@@ -88,9 +88,9 @@
           <!-- Listed Items Section -->
           <div class="items-section">
             <div class="section-header">
-              <h2>Your Listed Items</h2>
+              <h2>{{ t('profile.sections.listedItems') }}</h2>
               <button class="show-all-button" @click="goToAllUserPosts">
-                <span class="material-icons">visibility</span> Show All
+                <span class="material-icons">visibility</span> {{ t('profile.sections.showAll') }}
               </button>
             </div>
             <div class="scrollable-container">
@@ -100,7 +100,7 @@
             <div class="items-container">
               <div v-if="formattedPostedItems.length === 0" class="no-items-message">
                 <span class="material-icons">inventory_2</span>
-                <p>No listed items yet</p>
+                <p>{{ t('profile.emptyStates.noListedItems') }}</p>
               </div>
             </div>
           </div>
@@ -108,12 +108,12 @@
           <!-- Bookmarked Items Section -->
           <div class="items-section">
             <div class="section-header">
-              <h2>Bookmarked Items</h2>
+              <h2>{{ t('profile.sections.bookmarkedItems') }}</h2>
             </div>
             <div class="items-container">
               <div v-if="bookmarkedItems.length === 0" class="no-items-message">
                 <span class="material-icons">bookmark_border</span>
-                <p>No bookmarked items available</p>
+                <p>{{ t('profile.emptyStates.noBookmarkedItems') }}</p>
               </div>
               <div v-else class="scrollable-container">
                 <ItemList :items="limitedBookmarkedItems" :showStatusIndicators="true"  :showPagination="false" />
@@ -124,12 +124,12 @@
           <!-- Bought Items Section -->
           <div class="items-section">
             <div class="section-header">
-              <h2>Bought Items</h2>
+              <h2>{{ t('profile.sections.boughtItems') }}</h2>
             </div>
             <div class="items-container">
               <div v-if="boughtItems.length === 0" class="no-items-message">
                 <span class="material-icons">shopping_bag</span>
-                <p>No purchased items yet</p>
+                <p>{{ t('profile.emptyStates.noPurchasedItems') }}</p>
               </div>
               <div v-else class="scrollable-container">
                 <ItemList :items="limitedBoughtItems" :showStatusIndicators="true"  :showPagination="false"  />
@@ -140,12 +140,12 @@
           <!-- Reserved Items Section -->
           <div class="items-section">
             <div class="section-header">
-              <h2>Reserved Items</h2>
+              <h2>{{ t('profile.sections.reservedItems') }}</h2>
             </div>
             <div class="items-container">
               <div v-if="reservedItems.length === 0" class="no-items-message">
                 <span class="material-icons">shopping_bag</span>
-                <p>No reserved items yet</p>
+                <p>{{ t('profile.emptyStates.noReservedItems') }}</p>
               </div>
               <div v-else class="scrollable-container">
                 <ItemList :items="limitedReservedItems" :showStatusIndicators="true"  :showPagination="false" />
@@ -172,7 +172,6 @@
     </div>
   </div>
 </template>
-
 <script setup lang="ts">
 import { onMounted, ref, computed, watch} from 'vue'
 import { useRouter } from 'vue-router'
@@ -186,6 +185,7 @@ import { useFilterStore } from '@/stores/filterStore'
 import ItemList from '@/components/ItemList.vue'
 import { ApiResponse, Item, Bookmark } from '@/types/types';
 import { useItemStore } from '@/stores/itemStore'
+import {useI18n} from "vue-i18n";
 
 const itemStore = useItemStore()
 const authStore = useAuthStore()
@@ -200,6 +200,7 @@ const showModal = ref(false)
 const isUploading = ref(false)
 const errorMessage = ref('')
 const imageUpdateKey = ref(0)
+const { t } = useI18n()
 
 const filterStore = useFilterStore()
 
@@ -354,7 +355,6 @@ const fileToBase64 = (file: File): Promise<string> => {
     reader.readAsDataURL(file);
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        // Extract just the base64 part by removing the data URL prefix
         const base64Data = reader.result.split(',')[1];
         resolve(base64Data);
       } else {
@@ -364,6 +364,7 @@ const fileToBase64 = (file: File): Promise<string> => {
     reader.onerror = error => reject(error);
   });
 };
+
 const updateProfilePicture = async (event: Event) => {
   const target = event.target as HTMLInputElement;
   if (!target.files?.length) return;
