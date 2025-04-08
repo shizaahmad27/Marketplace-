@@ -20,7 +20,7 @@ class UserService extends BaseService {
     try {
       const response = await this.post("login", credentials);
       const responseData = response.data || response;
-
+console.log("Login response data:", responseData);
       if (responseData && responseData.token) {
         localStorage.setItem('token', responseData.token);
         console.log("Token saved in login:", responseData.token);

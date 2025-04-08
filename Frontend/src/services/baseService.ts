@@ -17,7 +17,7 @@ export const apiClient: AxiosInstance = axios.create({
 // Attach token from localStorage to every request
 apiClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token'); // Alternatively, retrieve from your user store if needed
+    const token = localStorage.getItem('token');
     console.log('Request interceptor: attaching token', token);
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
