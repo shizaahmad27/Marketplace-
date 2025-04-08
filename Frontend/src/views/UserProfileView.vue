@@ -19,14 +19,10 @@
 
           <button class="edit-button" @click="showModalFunc">
             <span class="material-icons">edit</span> {{ t('profile.editProfile') }}
-            <span class="material-icons">edit</span>
-            {{ t('editProfile') }}
           </button>
 
           <button class="logout-button" @click="logout">
             <span class="material-icons">exit_to_app</span> {{ t('profile.logout') }}
-            <span class="material-icons">exit_to_app</span>
-            {{ t('auth.login.logout') }}
           </button>
         </div>
       </nav>
@@ -95,8 +91,6 @@
               <h2>{{ t('profile.sections.listedItems') }}</h2>
               <button class="show-all-button" @click="goToAllUserPosts">
                 <span class="material-icons">visibility</span> {{ t('profile.sections.showAll') }}
-                <span class="material-icons">visibility</span>
-                {{ t('common.visibility.showAll') }}
               </button>
             </div>
             <div class="scrollable-container">
