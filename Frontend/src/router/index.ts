@@ -20,7 +20,7 @@ const router = createRouter({
       path: '/home',
       name: 'home',
       component: HomeView,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: false },
     },
     {
       path: '/user/posts',
@@ -64,7 +64,8 @@ const router = createRouter({
     {
       path: '/item/:id',
       name: 'ItemView',
-      component: ItemView
+      component: ItemView,
+      meta: { requiresAuth: true }
     },
     {
       path: '/map',
@@ -87,6 +88,8 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
   const authStore = useAuthStore();
   if (to.meta.requiresAuth && !authStore.token) {
+    alert('You must be logged in to access this page');
+
     next("/login");
   } else {
     next();

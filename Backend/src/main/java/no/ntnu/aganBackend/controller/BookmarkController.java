@@ -2,13 +2,9 @@ package no.ntnu.aganBackend.controller;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import no.ntnu.aganBackend.model.Bookmark;
-import no.ntnu.aganBackend.service.BookmarkService;
+import no.ntnu.aganBackend.service.item.BookmarkedItemService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,7 +25,7 @@ public class BookmarkController {
   private static final Logger LOGGER = LoggerFactory.getLogger(BookmarkController.class);
 
   @Autowired
-  private BookmarkService bookmarkService;
+  private BookmarkedItemService bookmarkedItemService;
 
   @Operation(summary = "Create a new bookmark", description = "Creates a bookmark for the specified item")
   @PostMapping("/bookmarkItem")
@@ -43,7 +39,7 @@ public class BookmarkController {
       }
 
       LOGGER.info("Creating bookmark for user ID {} and item ID {}", userId, itemId);
-      Long bookmarkId = bookmarkService.createBookmark(userId, itemId);
+      Long bookmarkId = bookmarkedItemService.createBookmark(userId, itemId);
       return ResponseEntity.status(HttpStatus.CREATED).body(bookmarkId);
     }
 
@@ -51,7 +47,7 @@ public class BookmarkController {
   @DeleteMapping("/{bookmarkId}")
   public ResponseEntity<Void> deleteBookmark(@PathVariable Long bookmarkId) {
     LOGGER.info("Deleting bookmark with ID {}", bookmarkId);
-    boolean deleted = bookmarkService.deleteBookmark(bookmarkId);
+    boolean deleted = bookmarkedItemService.deleteBookmark(bookmarkId);
 
     if (deleted) {
       return ResponseEntity.noContent().build();
@@ -64,7 +60,7 @@ public class BookmarkController {
   @GetMapping("/user/{userId}")
   public ResponseEntity<List<Bookmark>> getBookmarksByUserId(@PathVariable Long userId) {
     LOGGER.info("Fetching bookmarks for user ID {}", userId);
-    List<Bookmark> bookmarks = bookmarkService.getBookmarksByUserId(userId);
+    List<Bookmark> bookmarks = bookmarkedItemService.getBookmarksByUserId(userId);
     return ResponseEntity.ok(bookmarks);
   }
 
@@ -75,14 +71,14 @@ public class BookmarkController {
     String email = authentication.getName();
 
     LOGGER.info("Fetching bookmarks for authenticated user with email {}", email);
-    List<Bookmark> bookmarks = bookmarkService.getBookmarksByUserEmail(email);
+    List<Bookmark> bookmarks = bookmarkedItemService.getBookmarksByUserEmail(email);
     return ResponseEntity.ok(bookmarks);
   }
 
   @Operation(summary = "Check if user has bookmarked an item", description = "Checks if a user has bookmarked a specific item")
   @GetMapping("/checkBookmarkStatus")
  public boolean checkBookmarkStatus(@RequestParam Long itemId, @RequestParam Long userId) {
-      return bookmarkService.hasUserBookmarkedItem(userId, itemId);
+      return bookmarkedItemService.hasUserBookmarkedItem(userId, itemId);
   }
 
 }

@@ -1,4 +1,4 @@
-package no.ntnu.aganBackend.persistence.repository;
+package no.ntnu.aganBackend.persistence.repository.item;
 
 import no.ntnu.aganBackend.model.Item;
 import org.slf4j.Logger;

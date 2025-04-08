@@ -10,11 +10,37 @@
     </header>
 
     <main class="posts-main">
+      <div class="status-legend">
+        <h3>Item Status Guide</h3>
+        <div class="legend-items">
+          <div class="legend-item">
+            <div class="status-dot available"></div>
+            <span>Available</span>
+          </div>
+          <div class="legend-item">
+            <div class="status-dot reserved"></div>
+            <span>Reserved</span>
+          </div>
+          <div class="legend-item">
+            <div class="status-dot sold"></div>
+            <span>Sold</span>
+          </div>
+        </div>
+        <p class="legend-info">Items that are sold or reserved by others appear with reduced opacity.</p>
+      </div>
+
       <!-- First Tab Container: Your Items -->
       <div class="tab-section">
         <h2 class="section-title">Your Items</h2>
+
+
+        <!-- Tab Navigation -->
         <div class="tabs-container">
-          <div class="tab" :class="{ active: activeItemsTab === 'active' }" @click="activeItemsTab = 'active'">
+          <div
+            class="tab"
+            :class="{ active: activeItemsTab === 'active' }"
+            @click="activeItemsTab = 'active'"
+          >
             Active Items
             <span class="count-badge">{{ formattedActiveItems.length }}</span>
           </div>
@@ -26,44 +52,57 @@
             Archived Items
             <span class="count-badge">{{ formattedArchivedItems.length }}</span>
           </div>
-          <div class="tab" :class="{ active: activeItemsTab === 'bookmarked' }" @click="activeItemsTab = 'bookmarked'">
+          <div
+            class="tab"
+            :class="{ active: activeItemsTab === 'bookmarked' }"
+            @click="activeItemsTab = 'bookmarked'"
+          >
             Bookmarked Items
             <span class="count-badge">{{ formattedBookmarkedItems.length }}</span>
           </div>
-          <div class="tab" :class="{ active: activeItemsTab === 'reserved' }" @click="activeItemsTab = 'reserved'">
+          <div
+            class="tab"
+            :class="{ active: activeItemsTab === 'reserved' }"
+            @click="activeItemsTab = 'reserved'"
+          >
             Reserved Items
             <span class="count-badge">{{ formattedReservedItems.length }}</span>
           </div>
         </div>
 
+        <!-- Tab Content -->
         <div class="tab-content">
+          <!-- Active Items Tab -->
           <div v-if="activeItemsTab === 'active'" class="items-container">
             <transition-group name="item-transition" tag="div" class="items-wrapper">
-              <ItemList :items="formattedActiveItems" />
+              <ItemList :items="formattedActiveItems" :showStatusIndicators="true" :showPagination="false" />
               <div v-if="formattedActiveItems.length === 0" class="no-items">
                 <p>You don't have any active items.</p>
               </div>
             </transition-group>
           </div>
 
+          <!-- Archived Items Tab -->
           <div v-if="activeItemsTab === 'archived'" class="items-container">
             <transition-group name="item-transition" tag="div" class="items-wrapper">
-              <ItemList :items="formattedArchivedItems" />
+              <ItemList :items="formattedArchivedItems" :showStatusIndicators="true" :showPagination="false" />
               <div v-if="formattedArchivedItems.length === 0" class="no-items">
                 <p>You don't have any archived items.</p>
               </div>
             </transition-group>
           </div>
 
+          <!-- Bookmarked Items Tab -->
           <div v-if="activeItemsTab === 'bookmarked'" class="items-container">
-            <ItemList :items="formattedBookmarkedItems" />
+            <ItemList :items="formattedBookmarkedItems" :showStatusIndicators="true" :showPagination="false" />
             <div v-if="formattedBookmarkedItems.length === 0" class="no-items">
               <p>You haven't bookmarked any items yet.</p>
             </div>
           </div>
 
+          <!-- Reserved Items Tab -->
           <div v-if="activeItemsTab === 'reserved'" class="items-container">
-            <ItemList :items="formattedReservedItems" />
+            <ItemList :items="formattedReservedItems" :showStatusIndicators="true" :showPagination="false" />
             <div v-if="formattedReservedItems.length === 0" class="no-items">
               <p>You haven't reserved any items yet.</p>
             </div>
@@ -74,27 +113,40 @@
       <!-- Second Tab Container: Transactions -->
       <div class="tab-section">
         <h2 class="section-title">Transactions</h2>
+
+        <!-- Tab Navigation -->
         <div class="tabs-container">
-          <div class="tab" :class="{ active: activeTransactionsTab === 'sold' }" @click="activeTransactionsTab = 'sold'">
+          <div
+            class="tab"
+            :class="{ active: activeTransactionsTab === 'sold' }"
+            @click="activeTransactionsTab = 'sold'"
+          >
             Sold Items
             <span class="count-badge">{{ formattedSoldItems.length }}</span>
           </div>
-          <div class="tab" :class="{ active: activeTransactionsTab === 'bought' }" @click="activeTransactionsTab = 'bought'">
+          <div
+            class="tab"
+            :class="{ active: activeTransactionsTab === 'bought' }"
+            @click="activeTransactionsTab = 'bought'"
+          >
             Bought Items
             <span class="count-badge">{{ formattedBoughtItems.length }}</span>
           </div>
         </div>
 
+        <!-- Tab Content -->
         <div class="tab-content">
+          <!-- Sold Items Tab -->
           <div v-if="activeTransactionsTab === 'sold'" class="items-container">
-            <ItemList :items="formattedSoldItems" />
+            <ItemList :items="formattedSoldItems" :showStatusIndicators="true" :showPagination="false"  />
             <div v-if="formattedSoldItems.length === 0" class="no-items">
               <p>You haven't sold any items yet.</p>
             </div>
           </div>
 
+          <!-- Bought Items Tab -->
           <div v-if="activeTransactionsTab === 'bought'" class="items-container">
-            <ItemList :items="formattedBoughtItems" />
+            <ItemList :items="formattedBoughtItems" :showStatusIndicators="true"  :showPagination="false" />
             <div v-if="formattedBoughtItems.length === 0" class="no-items">
               <p>You haven't bought any items yet.</p>
             </div>
@@ -181,23 +233,7 @@ const formattedActiveItems = computed(() => {
     .filter(item => item.archived !== true && item.status.toLowerCase() !== 'sold')
     .map(item => ({
       ...item,
-      actions: [
-        {
-          icon: 'fas fa-archive',
-          label: 'Archive',
-          class: 'archive-btn',
-          onClick: () => archiveItem(item.id),
-        },
-      ],
     }));
-});
-
-const formattedBookmarkedItems = computed(() => {
-  return bookmarkedItems.value.map(item => ({
-    ...item,
-    imageUrl: item.imageUrl || '/placeholder-image.jpg',
-    status: 'bookmarked',
-  }));
 });
 
 const formattedArchivedItems = computed(() => {
@@ -206,28 +242,36 @@ const formattedArchivedItems = computed(() => {
     .map(item => ({
       ...item,
       archived: true,
-      actions: [
-        {
-          icon: 'fas fa-box-open',
-          label: 'Unarchive',
-          class: 'unarchive-btn',
-          onClick: () => unarchiveItem(item.id),
-        },
-      ],
     }));
 });
 
-const formattedSoldItems = computed(() => {
-  console.log("All items in userPostedItems:", userPostedItems.value);
-  console.log("User ID selling items:", authStore.user?.id);
+const formattedBookmarkedItems = computed(() => {
+  return bookmarkedItems.value.map(item => ({
+    ...item,
+    imageUrl: item.imageUrl || '/placeholder-image.jpg',
+  }));
+});
 
-  const soldItems = userPostedItems.value.filter(item => item.status.toLowerCase() === 'sold');
-  console.log("Filtered sold items:", soldItems);
+
+const formattedReservedItems = computed(() => {
+  return filterStore.itemsReserved?.map(item => ({
+    ...item,
+    imageUrl: item.imageUrl || '/placeholder-image.jpg',
+    status: 'RESERVED',
+    reserver: { id: authStore.user?.id },
+    reserved_by: authStore.user?.id,
+    reservedById: authStore.user?.id,
+  })) || [];
+});
+
+const formattedSoldItems = computed(() => {
+  const soldItems = userPostedItems.value.filter(item =>
+    item.status.toLowerCase() === 'sold'
+  );
 
   return soldItems.map(item => ({
     ...item,
     imageUrl: item.imageUrl || '/placeholder-image.jpg',
-    status: 'sold',
   }));
 });
 
@@ -235,76 +279,11 @@ const formattedBoughtItems = computed(() => {
   return filterStore.itemsBought?.map(item => ({
     ...item,
     imageUrl: item.imageUrl || '/placeholder-image.jpg',
-    status: 'bought',
+    // Don't override the status here
   })) || [];
 });
 
-const formattedReservedItems = computed(() => {
-  return filterStore.itemsReserved?.map(item => ({
-    ...item,
-    imageUrl: item.imageUrl || '/placeholder-image.jpg',
-    status: 'reserved',
-    actions: [
-      {
-        icon: 'fas fa-times-circle',
-        label: 'Unreserve',
-        class: 'unreserve-btn',
-        onClick: () => unreserveItem(item.id),
-      },
-    ],
-  })) || [];
-});
 
-async function unreserveItem(itemId: number) {
-  try {
-    // Call the itemStore method to unreserve the item
-    await itemStore.unreserveItem(itemId);
-
-    // Refresh the lists
-    if (authStore.user?.id) {
-      // Refresh reserved items
-      filterStore.filterReservedItemsByBuyerId(authStore.user.id);
-      // Also refresh active items as the item should now appear there
-      filterStore.filterItemsBySellerId(authStore.user.id);
-    }
-  } catch (error) {
-    console.error('Error unreserving item:', error);
-  }
-}
-async function archiveItem(itemId: number) {
-  try {
-    await itemStore.archiveItem(itemId);
-
-    if (authStore.user?.id) {
-      filterStore.filterItemsBySellerId(authStore.user.id);
-      // Switch to archived tab to show the user where their item went
-      activeItemsTab.value = 'archived';
-    }
-    await router.push({
-      name: 'AllUserPosts',
-      query: { tab: 'active' }
-    });
-  } catch (error) {
-    console.error('Error archiving item:', error);
-  }
-}
-
-async function unarchiveItem(itemId: number) {
-  try {
-    await itemStore.unarchiveItem(itemId);
-
-    if (authStore.user?.id) {
-      filterStore.filterItemsBySellerId(authStore.user.id);
-      activeItemsTab.value = 'active';
-    }
-    await router.push({
-      name: 'AllUserPosts',
-      query: { tab: 'active' } // This could be used to activate the active tab
-    });
-  } catch (error) {
-    console.error('Error unarchiving item:', error);
-  }
-}
 </script>
 
 <style scoped>
@@ -500,5 +479,59 @@ async function unarchiveItem(itemId: number) {
     flex-basis: 100%;
     max-width: 100%;
   }
+}
+
+.status-legend {
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  padding: 15px;
+  margin-bottom: 20px;
+  border: 1px solid #e0e0e0;
+}
+
+.status-legend h3 {
+  margin-top: 0;
+  margin-bottom: 12px;
+  font-size: 16px;
+  color: #333;
+}
+
+.legend-items {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 10px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  color: #555;
+}
+
+.status-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+
+.status-dot.available {
+  background-color: #0366d6;
+}
+
+.status-dot.reserved {
+  background-color: #e6b800;
+}
+
+.status-dot.sold {
+  background-color: rgba(46, 125, 50, 0.87);
+}
+
+.legend-info {
+  margin: 0;
+  font-size: 13px;
+  color: #666;
+  font-style: italic;
 }
 </style>

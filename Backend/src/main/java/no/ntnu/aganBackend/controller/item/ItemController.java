@@ -1,4 +1,4 @@
-package no.ntnu.aganBackend.controller;
+package no.ntnu.aganBackend.controller.item;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -11,7 +11,7 @@ import no.ntnu.aganBackend.model.Status;
 import no.ntnu.aganBackend.persistence.dto.UpdateItemRequestDTO;
 import no.ntnu.aganBackend.service.CategoryService;
 import no.ntnu.aganBackend.service.ImageService;
-import no.ntnu.aganBackend.service.ItemService;
+import no.ntnu.aganBackend.service.item.ItemService;
 import no.ntnu.aganBackend.service.SearchRecommendationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -153,38 +153,11 @@ public class ItemController {
     return ResponseEntity.badRequest().body("Failed to mark item as sold");
   }
 
-  @Operation(summary = "Reserve an item", description = "Reserves an item for a user")
-  @PostMapping("/{id}/reserve")
-  public ResponseEntity<String> reserveItem(@PathVariable("id") Long id,
-                                            @RequestParam("userId") Long userId) {
-    boolean success = itemService.reserveItem(id, userId);
-    if (success) {
-      return ResponseEntity.ok("Item reserved successfully");
-    }
-    return ResponseEntity.badRequest().body("Failed to reserve item");
-  }
-
-  @Operation(summary = "Cancel a reservation", description = "Cancels a reservation and makes the item available again")
-  @PostMapping("/{id}/cancelReservation")
-  public ResponseEntity<String> cancelReservation(@PathVariable("id") Long id) {
-    boolean success = itemService.cancelReservation(id);
-    if (success) {
-      return ResponseEntity.ok("Reservation canceled successfully");
-    }
-    return ResponseEntity.badRequest().body("Failed to cancel reservation");
-  }
 
   @Operation(summary = "Get available items", description = "Returns a list of all available items")
   @GetMapping("/available")
   public ResponseEntity<List<Item>> getAvailableItems() {
     List<Item> items = itemService.getAvailableItems();
-    return ResponseEntity.ok(items);
-  }
-
-  @Operation(summary = "Get reserved items", description = "Returns a list of all reserved items")
-  @GetMapping("/reserved")
-  public ResponseEntity<List<Item>> getReservedItems() {
-    List<Item> items = itemService.getReservedItems();
     return ResponseEntity.ok(items);
   }
 

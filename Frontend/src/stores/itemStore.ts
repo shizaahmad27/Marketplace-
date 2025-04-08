@@ -3,9 +3,11 @@ import type {Item} from '@/types/types'
 import {itemService} from '@/services/item/itemService'
 import {bookmarkService} from '@/services/bookmark/bookmarkService'
 import { archivedItemService } from '@/services/item/archivedItemService'
+import {reservedItemService} from '@/services/item/reservedItemService'
 import {useRouter} from "vue-router";
 
 const router = useRouter()
+
 // In your itemStore.ts, add this function
 
 export const useItemStore = defineStore('items', {
@@ -160,7 +162,7 @@ async fetchUserBookmarks(): Promise<void> {
       console.log('Reserving item with ID:', itemId);
       try {
         const userId = localStorage.getItem('userId');
-        const response = await itemService.reserveItem(itemId, userId);
+        const response = await reservedItemService.reserveItem(itemId, userId);
         console.log('Response from reserving item:', response);
 
         if (response === "Item reserved successfully") {
@@ -264,15 +266,30 @@ async fetchUserBookmarks(): Promise<void> {
       return response;
     },
 
-    // In itemStore.ts
     async unreserveItem(itemId: number): Promise<string> {
       try {
-        const response = await itemService.unreserveItem(itemId);
-        // Refresh items after unreserving
-        await this.fetchItems();
+        // Call the service to unreserve in the backend
+        const response = await reservedItemService.unreserveItem(itemId);
+
+        // Explicitly update the item status in the store
+        const itemIndex = this.items.findIndex(item => item.id === itemId);
+        if (itemIndex !== -1) {
+          // Create a new item object with updated status
+          this.items[itemIndex] = {
+            ...this.items[itemIndex],
+            status: 'AVAILABLE' // Make sure this matches whatever your backend uses
+          };
+
+          // Update localStorage
+          localStorage.setItem('storedItems', JSON.stringify(this.items));
+          console.log('Item status updated in store to:', this.items[itemIndex].status);
+        } else {
+          console.warn('Item not found in store after unreserving:', itemId);
+        }
+
         return response;
       } catch (error) {
-        console.error('Error unreserving item:', error);
+        console.error('Error unreserving item in store:', error);
         throw error;
       }
     },

@@ -1,4 +1,4 @@
-package no.ntnu.aganBackend.service;
+package no.ntnu.aganBackend.service.item;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -9,8 +9,8 @@ import no.ntnu.aganBackend.model.Bookmark;
 import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.model.Notification;
 import no.ntnu.aganBackend.model.User;
-import no.ntnu.aganBackend.persistence.repository.BookmarkRepository;
-import no.ntnu.aganBackend.persistence.repository.ItemRepository;
+import no.ntnu.aganBackend.persistence.repository.item.BookmarkedItemRepository;
+import no.ntnu.aganBackend.persistence.repository.item.ItemRepository;
 import no.ntnu.aganBackend.persistence.repository.NotificationRepository;
 import no.ntnu.aganBackend.persistence.repository.UserRepository;
 import org.slf4j.Logger;
@@ -24,12 +24,12 @@ import java.util.List;
  * Service for managing bookmarks
  */
 @Service
-public class BookmarkService {
+public class BookmarkedItemService {
 
-  private static final Logger LOGGER = LoggerFactory.getLogger(BookmarkService.class);
+  private static final Logger LOGGER = LoggerFactory.getLogger(BookmarkedItemService.class);
 
   @Autowired
-  private BookmarkRepository bookmarkRepository;
+  private BookmarkedItemRepository bookmarkedItemRepository;
   @Autowired
   private ItemRepository itemRepository;
   @Autowired
@@ -75,7 +75,7 @@ public class BookmarkService {
 
       // Save notification
       notificationRepository.save(notification);
-      return bookmarkRepository.addBookmark(bookmark);
+      return bookmarkedItemRepository.addBookmark(bookmark);
     } catch (Exception e) {
       throw new RuntimeException(e);
     }
@@ -89,7 +89,7 @@ public class BookmarkService {
    */
   public boolean deleteBookmark(Long bookmarkId) {
     LOGGER.info("Deleting bookmark with ID {}", bookmarkId);
-    return bookmarkRepository.removeBookmark(bookmarkId);
+    return bookmarkedItemRepository.removeBookmark(bookmarkId);
   }
 
   /**
@@ -100,7 +100,7 @@ public class BookmarkService {
    */
   public List<Bookmark> getBookmarksByUserId(Long userId) {
     LOGGER.info("Fetching bookmarks for user with ID {}", userId);
-    return bookmarkRepository.findBookmarksByUserId(userId);
+    return bookmarkedItemRepository.findBookmarksByUserId(userId);
   }
 
   /**
@@ -111,7 +111,7 @@ public class BookmarkService {
    */
   public List<Bookmark> getBookmarksByUserEmail(String email) {
     LOGGER.info("Fetching bookmarks for user with email {}", email);
-    return bookmarkRepository.findByUserEmail(email);
+    return bookmarkedItemRepository.findByUserEmail(email);
   }
 
   /**
@@ -122,6 +122,6 @@ public class BookmarkService {
    * @return true if the user has bookmarked the item, false otherwise
    */
   public boolean hasUserBookmarkedItem(Long userId, Long itemId) {
-    return bookmarkRepository.findByUserIdAndItemId(userId, itemId);
+    return bookmarkedItemRepository.findByUserIdAndItemId(userId, itemId);
   }
 }

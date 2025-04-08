@@ -64,6 +64,7 @@ class ImageService extends BaseService {
 
   async updateProfilePicture(data: FormData): Promise<string> {
     try {
+      console.log("Updating profile picture with data:", data)
       const response = await this.post('profile', data)
       console.log("Profile picture update response:", response)
 

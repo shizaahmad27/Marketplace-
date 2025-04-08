@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { createI18n } from "vue-i18n";
 import en from "./locales/en.json";
+import { translateText as apiTranslateText } from "../services/translation/translationService";
 
 type SupportedLocales = "en" | "no";
 
@@ -42,13 +43,18 @@ export async function loadLanguage(lang: SupportedLocales): Promise<void> {
     console.error(`Failed to load language: ${lang}`, error);
   }
 }
-
-// Define the missing translateText function
 async function translateText(text: string, targetLang: SupportedLocales): Promise<string> {
-  // Implementation for translation service
-  // This is a placeholder - replace with actual translation logic
-  console.log(`Translating to ${targetLang}: ${text}`);
-  return text; // Return original text for now
+  try {
+    // Skip translation for empty strings
+    if (!text.trim()) return text;
+
+    // Use your existing translation service
+    const translatedText = await apiTranslateText(text, targetLang);
+    return translatedText;
+  } catch (error) {
+    console.error(`Translation error: ${error}`);
+    return text; // Return original text if translation fails
+  }
 }
 
 async function translateObject(

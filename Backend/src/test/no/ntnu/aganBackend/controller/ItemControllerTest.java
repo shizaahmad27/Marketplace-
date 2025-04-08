@@ -2,7 +2,7 @@
 //
 //import no.ntnu.aganBackend.model.Item;
 //import no.ntnu.aganBackend.model.Status;
-//import no.ntnu.aganBackend.service.ItemService;
+//import no.ntnu.aganBackend.service.item.ItemService;
 //import org.junit.jupiter.api.BeforeEach;
 //import org.junit.jupiter.api.DisplayName;
 //import org.junit.jupiter.api.Nested;

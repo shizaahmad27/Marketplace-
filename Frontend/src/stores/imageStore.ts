@@ -223,18 +223,20 @@ export const useImageStore = defineStore('images', {
 
     async updateProfilePicture(formData: FormData) {
       try {
-        // The service now returns a filepath string, not an Image object
         const response = await imageService.updateProfilePicture(formData)
 
-        // We're not storing image objects anymore for profile pictures,
-        // just returning the filepath
+        // If response is a complex object with data property
+        if (response && typeof response === 'object' && response) {
+          return response
+        }
+
+        // If response is just a string file path or other simple value
         return response
       } catch (error) {
         console.error('Error updating profile picture:', error)
         throw error
       }
     },
-
     // Clear cached images for a specific item and reload from server
     async refreshItemImages(itemId: number) {
       // Remove the item from any cached collections

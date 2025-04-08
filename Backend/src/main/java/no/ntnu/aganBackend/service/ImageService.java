@@ -4,7 +4,7 @@ import java.io.IOException;
 import java.util.List;
 import no.ntnu.aganBackend.model.Image;
 import no.ntnu.aganBackend.persistence.repository.ImageRepository;
-import no.ntnu.aganBackend.persistence.repository.ItemRepository;
+import no.ntnu.aganBackend.persistence.repository.item.ItemRepository;
 import no.ntnu.aganBackend.persistence.repository.ProfileImageRepository;
 import no.ntnu.aganBackend.persistence.repository.UserRepository;
 import org.slf4j.Logger;
