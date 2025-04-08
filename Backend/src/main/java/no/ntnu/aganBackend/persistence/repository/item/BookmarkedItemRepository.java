@@ -5,9 +5,9 @@ import java.sql.Statement;
 import java.util.List;
 import java.util.Objects;
 
-import no.ntnu.aganBackend.model.Bookmark;
-import no.ntnu.aganBackend.model.Item;
-import no.ntnu.aganBackend.model.User;
+import no.ntnu.aganBackend.model.entity.item.Bookmark;
+import no.ntnu.aganBackend.model.entity.item.Item;
+import no.ntnu.aganBackend.model.entity.user.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;

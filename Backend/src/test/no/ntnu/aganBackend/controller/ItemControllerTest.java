@@ -1,6 +1,6 @@
 //package no.ntnu.aganBackend.controller;
 //
-//import no.ntnu.aganBackend.model.Item;
+//import no.ntnu.aganBackend.model.entity.item.Item;
 //import no.ntnu.aganBackend.model.Status;
 //import no.ntnu.aganBackend.service.item.ItemService;
 //import org.junit.jupiter.api.BeforeEach;

@@ -1,8 +1,7 @@
 package no.ntnu.aganBackend.persistence.repository.item;
 
-import no.ntnu.aganBackend.model.Status;
-import no.ntnu.aganBackend.persistence.repository.CategoryRepository;
-import no.ntnu.aganBackend.persistence.repository.LocationRepository;
+import no.ntnu.aganBackend.model.enums.Status;
+import no.ntnu.aganBackend.persistence.repository.content.CategoryRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;

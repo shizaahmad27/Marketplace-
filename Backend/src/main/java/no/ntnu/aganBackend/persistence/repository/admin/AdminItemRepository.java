@@ -1,6 +1,6 @@
 package no.ntnu.aganBackend.persistence.repository.admin;
 
-import no.ntnu.aganBackend.persistence.repository.UserRepository;
+import no.ntnu.aganBackend.persistence.repository.user.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
