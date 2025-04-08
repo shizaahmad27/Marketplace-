@@ -1,7 +1,7 @@
 // src/stores/messageStore.ts
 import { defineStore } from 'pinia'
 import messageService from '@/services/message/messageService'
-import socketService from '@/services/socketService'
+import socketService from '@/services/socketService.ts'
 import { notificationService } from '@/services/notificationService'
 import type { Conversation, Message } from '@/types/types'
 import { useAuthStore } from './auth'
@@ -14,9 +14,7 @@ export const useMessageStore = defineStore('message', {
     isLoading: false,
     error: null as string | null,
     lastFetchTime: null as Date | null,
-    // Cache expiration time in minutes
     cacheExpirationTime: 5,
-    // Typing status tracking
     typingUsers: {} as Record<string, { userId: number; timestamp: number }>,
   }),
 
@@ -282,9 +280,8 @@ export const useMessageStore = defineStore('message', {
         // Clear typing indicator when sending message
         this.setTypingStatus(receiverId, itemId, false)
 
-        // Try to send via WebSocket first if connected
-        let sentViaWebSocket = false
-        if (socketService.isConnected()) {
+        let sentViaWebSocket = socketService.isConnected();
+        if (sentViaWebSocket) {
           sentViaWebSocket = socketService.sendMessage(receiverId, content, itemId)
         }
 
