@@ -4,32 +4,18 @@ import FilterAddress from '@/components/filtering/FilterAddress.vue'
 import PriceFilter from '@/components/filtering/FilterPrice.vue'
 import SortingFilter from '@/components/filtering/SortingFilter.vue'
 import MapComponent from '@/components/map/MapComponent.vue'
+import FilterDropdown from '@/components/filtering/FilterDropdown.vue'
 
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { useItemStore } from '@/stores/itemStore'
 import { useFilterStore } from '@/stores/filterStore'
-import { useImageStore } from '@/stores/imageStore'
 
 const route = useRoute()
-const itemStore = useItemStore()
 const filterStore = useFilterStore()
-const imageStore = useImageStore()
 
 const isMapPage = computed(() => {
   return route.name === 'map' || route.path.includes('/map')
 })
-
-onMounted(async () => {
-  try {
-    /*await itemStore.fetchItems();*/
-   /* await imageStore.fetchImages();*/
-    // await itemStore.fetchItems();
-    // await imageStore.fetchImages();
-  } catch (error) {
-    console.error("Error in onMounted:", error);
-  }
-});
 
 const handleRadioFilter = (filter: string) => {
   filterStore.radioFilter = filter
@@ -51,37 +37,19 @@ const handleSort = (sortValue: string) => {
 const displayItems = computed(() => {
   const filteredItems = computed(() => filterStore.filteredItems)
 
-  return filteredItems.value.map(item => ({
-      id: item.id,
-      title: item.name,
-      price: item.price
-    }));
-});
+  return filteredItems.value.map((item) => ({
+    id: item.id,
+    title: item.name,
+    price: item.price,
+  }))
+})
 </script>
 
 <template>
   <div class="filter-container">
-    <h3 class="filter-heading">Filter Options</h3>
-    <div class="filter-header">
-      <SortingFilter
-        :selectedSort="filterStore.sortOrder"
-        @sort="handleSort"
-      />
-    </div>
-
     <div class="filter-section">
-      <FilterRadios
-        :selectedFilter="filterStore.radioFilter"
-        @filter="handleRadioFilter" />
-
-      <PriceFilter
-        :minPrice="filterStore.minPriceFilter"
-        :maxPrice="filterStore.maxPriceFilter"
-        @filter="handlePriceFilter" />
-
-      <FilterAddress
-        :addressFilter="filterStore.filterAddress"
-        @filter="handleAddressFilter" />
+      <h3 class="filter-heading">Filter Options</h3>
+      <FilterAddress :addressFilter="filterStore.filterAddress" @filter="handleAddressFilter" />
 
       <div class="filter-map-container" v-if="!isMapPage">
         <h4>Area in map</h4>
@@ -92,6 +60,22 @@ const displayItems = computed(() => {
           <span>Distance</span>
           <span>{{ filterStore.filterAddress.range }} km</span>
         </div>
+      </div>
+
+      <div v-if="isMapPage">
+        <FilterDropdown />
+      </div>
+
+      <FilterRadios :selectedFilter="filterStore.radioFilter" @filter="handleRadioFilter" />
+
+      <PriceFilter
+        :minPrice="filterStore.minPriceFilter"
+        :maxPrice="filterStore.maxPriceFilter"
+        @filter="handlePriceFilter"
+      />
+
+      <div class="filter-header">
+        <SortingFilter :selectedSort="filterStore.sortOrder" @sort="handleSort" />
       </div>
     </div>
   </div>

@@ -122,7 +122,10 @@ const calculateZoomLevel = (radiusInKm: number): number => {
   if (radiusInKm <= 15) return 11
   if (radiusInKm <= 30) return 10
   if (radiusInKm <= 50) return 9
-  return 8 // For very large radiuses
+  if (radiusInKm <= 70) return 8
+  if (radiusInKm <= 90) return 7
+  if (radiusInKm <= 100) return 7
+  return 7 // For very large radiuses
 }
 
 /**

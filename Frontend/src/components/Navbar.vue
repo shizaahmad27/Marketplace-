@@ -90,7 +90,7 @@ const toggleNotifications = () => {
   <nav class="navbar">
     <div class="navbar-left">
       <button
-        class="home-button"
+        class="style-button"
         :class="{ 'active': isHomeRoute }"
         @click="goToHomePage"
       >
@@ -368,23 +368,5 @@ const toggleNotifications = () => {
   .navbar-left .button-text {
     display: none;
   }
-}
-
-.navbar-left .home-button {
-  display: flex;
-  align-items: center;
-  padding: 10px 16px;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
-  transition: all 0.2s ease;
-  background-color: #7fc3f1;
-}
-.navbar-left .home-button:hover {
-  background-color: #3498db;
-  color: white;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
 }
 </style>
