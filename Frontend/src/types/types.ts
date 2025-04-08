@@ -168,3 +168,19 @@ export interface Bookmark {
     createdAt: string;
   }
 
+// Add to types.ts
+export interface Rating {
+  id?: number;
+  score: number;
+  comment?: string;
+  ratingDate: string;
+  buyer: User;
+  seller: User;
+  item: Item;
+}
+
+export interface RatingSummary {
+  averageRating: number;
+  totalRatings: number;
+}
+
