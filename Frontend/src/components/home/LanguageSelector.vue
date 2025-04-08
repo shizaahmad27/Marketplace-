@@ -17,7 +17,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { loadLanguage } from '../i18n/i18nConfig.js'
+import { loadLanguage } from '../../i18n/i18nConfig.ts'
 
 const { locale } = useI18n()
 const selectedLanguage = ref(locale.value)

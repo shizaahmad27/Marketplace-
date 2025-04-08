@@ -1,4 +1,4 @@
-import BaseService from './baseService'
+import BaseService from '../baseService'
 import type { Image } from '@/types/types'
 
 class ImageService extends BaseService {

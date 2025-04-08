@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import DisplayToggle from '@/components/DisplayToggle.vue';
-import Category from "@/components/Category.vue";
+import DisplayToggle from '@/components/item/DisplayToggle.vue';
+import Category from "@/components/home/CategoryList.vue";
 import {onMounted, computed, ref} from "vue";
 import {useRouter} from "vue-router";
 import {useI18n} from "vue-i18n";
 import {useItemStore} from "@/stores/itemStore";
-import ItemList from "@/components/ItemList.vue";
+import ItemList from "@/components/item/ItemList.vue";
 import MapButton from "@/components/map/MapButton.vue";
 import { useImageStore } from '@/stores/imageStore.ts'
 import { useCategoryStore } from '@/stores/categoryStore.ts'

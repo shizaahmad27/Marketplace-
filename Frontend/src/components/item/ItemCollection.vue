@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { useImageStore } from '@/stores/imageStore' // Adjust the path if needed
+import { useImageStore } from '@/stores/imageStore'
 import { Item } from '@/types/types'
-import ItemList from '@/components/ItemList.vue' // Adjust the path if needed
+import ItemList from '@/components/item/ItemList.vue'
 
 interface Props {
   items: Item[]
