@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import Category from "@/components/Category.vue";
-import {onMounted, computed, ref, watch} from "vue";
+import {onMounted, computed, ref} from "vue";
 import {useRouter} from "vue-router";
 import {useI18n} from "vue-i18n";
 import {useItemStore} from "@/stores/itemStore";
@@ -71,20 +71,19 @@ const switchView = (mode: 'all' | 'recommended') => {
           :class="{ active: viewMode === 'all' }"
           @click="switchView('all')"
         >
-          {{ t('All Items') }}
+          {{ t('buttons.allItems') }}
         </button>
         <button
           class="view-button"
           :class="{ active: viewMode === 'recommended' }"
           @click="switchView('recommended')"
         >
-          {{ t('Recommended Items') }}
+          {{ t('buttons.recommendedItems') }}
         </button>
       </div>
       <div class="item-cell">
-        <h1>{{ viewMode === 'all' ? t('All Posts') : t('Recommended Posts') }}</h1>
         <div v-if="viewMode === 'recommended' && recommendedItems.length === 0" class="no-recommendations">
-          {{ t('No recommendations available. Try searching for more items!') }}
+          {{ t('messages.noRecommendations') }}
         </div>
         <ItemList
           :items="displayItems"
@@ -101,6 +100,8 @@ const switchView = (mode: 'all' | 'recommended') => {
   align-items: center;
   gap: 1rem;
   justify-content: center;
+  margin-bottom: 1.5rem;
+  margin-top: 7%;
 }
 
 .layout-table {
@@ -109,43 +110,81 @@ const switchView = (mode: 'all' | 'recommended') => {
 }
 
 .item-cell {
-  vertical-align: top;
-  padding: 1rem;
   width: 100%;
 }
 
+/* View toggle with longer black underline and larger text */
 .view-toggle-container {
   display: flex;
   justify-content: center;
-  margin: 1rem 0;
-  gap: 0.5rem;
+  margin: 5rem auto 0 0;
+  max-width: 100%; /* Increased from 500px to make line longer */
+  position: relative;
+  border-bottom: 3px solid #333; /* Made line slightly thicker */
+}
+
+/* Vertical separator between buttons */
+.view-toggle-container::after {
+  content: '';
+  position: absolute;
+  top: 20%;
+  left: 50%;
+  height: 60%;
+  width: 1px;
+  background-color: #333;
 }
 
 .view-button {
-  padding: 0.5rem 1rem;
-  background-color: #f0f0f0;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  flex: 1;
+  padding: 0.75rem 1.5rem;
+  background-color: transparent;
+  border: none;
   cursor: pointer;
   font-weight: 500;
-  transition: all 0.2s ease;
+  font-size: 1.25rem; /* Increased from 1rem for bigger text */
+  color: #666;
+  transition: all 0.3s ease;
+  position: relative;
 }
 
-.view-button:hover {
-  background-color: #e0e0e0;
+.view-button:hover:not(.active) {
+  color: #333;
 }
 
 .view-button.active {
-  background-color: #4caf50;
-  color: white;
-  border-color: #4caf50;
+  color: #000;
+  font-weight: 600;
+}
+
+/* Indicator line for active tab */
+.view-button.active::after {
+  content: '';
+  position: absolute;
+  bottom: -3px; /* Adjusted to match thicker bottom border */
+  left: 0;
+  width: 100%;
+  height: 3px; /* Made indicator line thicker too */
+  background-color: #000;
+  z-index: 1;
 }
 
 .no-recommendations {
   text-align: center;
-  padding: 2rem;
-  color: #666;
+  padding: 2.5rem;
+  background-color: #f8f9fa;
+  border-radius: 8px;
+  color: #566573;
   font-style: italic;
+  margin: 1rem 0;
+  border: 1px dashed #e0e0e0;
+}
+
+h1 {
+  color: #2c3e50;
+  font-size: 1.75rem;
+  margin-bottom: 1.5rem;
+  font-weight: 600;
+  text-align: center;
 }
 
 @media screen and (max-width: 768px) {
@@ -157,8 +196,14 @@ const switchView = (mode: 'all' | 'recommended') => {
   }
 
   .view-toggle-container {
-    flex-direction: row;
-    margin: 0.5rem 0;
+    width: 95%;
+    max-width: 550px; /* Increased from 350px for mobile */
+    margin: 1rem auto;
+  }
+
+  .view-button {
+    padding: 0.6rem 1rem;
+    font-size: 1.1rem; /* Increased from 0.9rem for mobile */
   }
 }
 </style>

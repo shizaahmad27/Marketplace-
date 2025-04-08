@@ -18,11 +18,13 @@
           </button>
 
           <button class="edit-button" @click="showModalFunc">
-            <span class="material-icons">edit</span> Edit Profile
+            <span class="material-icons">edit</span>
+            {{ t('editProfile') }}
           </button>
 
           <button class="logout-button" @click="logout">
-            <span class="material-icons">exit_to_app</span> Log out
+            <span class="material-icons">exit_to_app</span>
+            {{ t('auth.login.logout') }}
           </button>
         </div>
       </nav>
@@ -84,7 +86,8 @@
             <div class="section-header">
               <h2>Your Listed Items</h2>
               <button class="show-all-button" @click="goToAllUserPosts">
-                <span class="material-icons">visibility</span> Show All
+                <span class="material-icons">visibility</span>
+                {{ t('common.visibility.showAll') }}
               </button>
             </div>
 
@@ -180,7 +183,9 @@ import { useFilterStore } from '@/stores/filterStore'
 import ItemList from '@/components/ItemList.vue'
 import { ApiResponse, Item, Bookmark } from '@/types/types';
 import { useItemStore } from '@/stores/itemStore'
+import { useI18n } from 'vue-i18n';
 
+const { t } = useI18n();
 const itemStore = useItemStore()
 const authStore = useAuthStore()
 const router = useRouter()
@@ -505,7 +510,9 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
   position: sticky;
   top: 12%;
-  z-index: 20;
+  border-radius: 15px;
+  width: 100%;
+  z-index: 1000;
 }
 
 .app-name {
@@ -525,7 +532,7 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 }
 
 /* Buttons */
-.edit-button, .logout-button {
+.edit-button, .logout-button, .admin-button, .show-all-button {
   display: flex;
   align-items: center;
   padding: 10px 16px;
@@ -543,9 +550,10 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 }
 
 .edit-button:hover {
-  background-color: #2980b9;
+  background-color: #7fc3f1;
   transform: translateY(-2px);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  color: black;
 }
 
 .logout-button {
@@ -554,8 +562,21 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 }
 
 .logout-button:hover {
-  background-color: rgba(255, 255, 255, 0.3);
+  background-color: rgba(255, 255, 255, 0.74);
   transform: translateY(-2px);
+  color: black;
+}
+
+.admin-button{
+  background-color: #0056b3;
+  color: white;
+}
+
+.admin-button:hover {
+  background-color: rgb(127, 177, 241);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  color: black;
 }
 
 .material-icons {
@@ -566,10 +587,8 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 /* Main Container */
 .main-container {
   width: 100%;
-  margin-top: 12%;
-
+  margin-top: 1%;
   max-width: 1400px;
-  margin: 0 auto;
   padding: 20px;
 }
 
@@ -577,6 +596,7 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   display: flex;
   gap: 30px;
   position: relative;
+
 }
 
 /* Section Headers */
@@ -596,22 +616,15 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 }
 
 .show-all-button {
-  display: flex;
-  align-items: center;
   background-color: #3498db;
   color: white;
-  border: none;
-  border-radius: 4px;
-  padding: 8px 16px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: all 0.2s ease;
 }
 
 .show-all-button:hover {
-  background-color: #2980b9;
+  background-color: #74bff4;
   transform: translateY(-2px);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  color: black;
 }
 
 .show-all-button .material-icons {
@@ -631,19 +644,7 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   height: fit-content;
   position: sticky;
   top: 23%;
-}
-.admin-button{
-  margin-top: 10px;
-  padding: 8px 16px;
-  background-color: #0056b3;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-
-.admin-button:hover {
-  background-color: rgb(94, 150, 214);
+  overflow-y: auto;
 }
 
 .profile-container {
@@ -773,13 +774,15 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 /* Content Section */
 .content-section {
   flex: 1;
-  margin-top: 5%;
   display: flex;
   flex-direction: column;
   gap: 30px;
-  min-width: 0; /* Important for proper flex behavior with text overflow */
+  min-width: 0;
   z-index: 1;
-  overflow: visible;
+  overflow-y: auto;
+  padding-right: 15px;
+  height: calc(100vh - 180px);
+  padding-bottom: 50px;
 }
 
 .items-section {
@@ -948,6 +951,9 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
     width: 100%;
     position: static;
     margin-bottom: 30px;
+
+    flex-shrink: 0;
+    overflow-y: auto;
   }
 
   .items-grid {
