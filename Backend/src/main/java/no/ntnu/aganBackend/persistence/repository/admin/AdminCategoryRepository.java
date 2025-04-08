@@ -20,6 +20,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class AdminCategoryRepository {
   private static final Logger logger = LoggerFactory.getLogger(UserRepository.class);
+
+
   @Autowired
   private JdbcTemplate template;
   private RowMapper<Category> categoryRowMapper = (rs, rowNum) -> new Category(

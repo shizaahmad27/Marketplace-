@@ -4,6 +4,7 @@ import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.util.List;
 import no.ntnu.aganBackend.model.entity.content.Image;
+import no.ntnu.aganBackend.persistence.exceptions.ItemNotFoundException;
 import no.ntnu.aganBackend.persistence.repository.item.ItemRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,8 +34,12 @@ public class ImageRepository {
     image.setSize(rs.getLong("size"));
     image.setData(rs.getBytes("data"));
     image.setPrimary(rs.getBoolean("is_primary"));
-    image.setItem(
-        rs.getLong("item_id") != 0 ? itemRepository.getItemById(rs.getLong("item_id")) : null);
+    try {
+      image.setItem(
+          rs.getLong("item_id") != 0 ? itemRepository.getItemById(rs.getLong("item_id")) : null);
+    } catch (ItemNotFoundException e) {
+      throw new RuntimeException(e);
+    }
     return image;
   };
 

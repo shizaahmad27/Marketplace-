@@ -11,6 +11,7 @@ import no.ntnu.aganBackend.model.entity.item.Location;
 import no.ntnu.aganBackend.model.entity.content.Notification;
 import no.ntnu.aganBackend.model.enums.Status;
 import no.ntnu.aganBackend.model.entity.user.User;
+import no.ntnu.aganBackend.persistence.exceptions.ItemNotFoundException;
 import no.ntnu.aganBackend.persistence.repository.content.CategoryRepository;
 import no.ntnu.aganBackend.persistence.repository.item.ItemRepository;
 import no.ntnu.aganBackend.persistence.repository.item.LocationRepository;
@@ -19,6 +20,7 @@ import no.ntnu.aganBackend.persistence.repository.user.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
 /**
@@ -65,7 +67,7 @@ public class ItemService {
     return itemRepository.deleteItemAndChildRecords(itemId);
   }
 
-  public Boolean buyItem(Long itemId, Long buyerId) {
+  public Boolean buyItem(Long itemId, Long buyerId) throws ItemNotFoundException {
     LOGGER.info("Buying item with ID: {}", itemId);
     Item item = itemRepository.getItemById(itemId);
     try {
@@ -115,7 +117,7 @@ public class ItemService {
    * @param item the item with updated information
    * @return true if item was successfully updated, false otherwise
    */
-  public boolean updateItem(Item item) {
+  public boolean updateItem(Item item) throws ItemNotFoundException {
     if (item == null || item.getId() == null) {
       LOGGER.error("Cannot update item: item or item ID is null");
       return false;
@@ -128,13 +130,20 @@ public class ItemService {
   /**
    * Finds an item by its ID
    *
-   * @param itemId the ID of the item
+   * @param id the ID of the item
    * @return the item if found, null otherwise
    */
 
-  public Item getItemById(Long itemId) {
-    LOGGER.info("Fetching item with ID: {}", itemId);
-    return itemRepository.getItemById(itemId);
+  public Item getItemById(long id) {
+    try {
+      return itemRepository.getItemById(id);
+    } catch (ItemNotFoundException e) {
+      LOGGER.info(e.getMessage());
+      return null;
+    } catch (DataAccessException e) {
+      LOGGER.error("Database error retrieving item with id: {}", id, e);
+      return null;
+    }
   }
 
   /**
@@ -275,16 +284,6 @@ public class ItemService {
     return getItemsByStatus(Status.SOLD);
   }
 
-  /**
-   * Retrieves the seller of a specific item.
-   *
-   * @param itemId the ID of the item
-   * @return the User who is selling the item, or null if the item doesn't exist
-   */
-  public User getItemSeller(Long itemId) {
-    Item item = itemRepository.getItemById(itemId);
-    return item != null ? item.getSeller() : null;
-  }
 
 
 }

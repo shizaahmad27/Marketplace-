@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@RestController
+@RestController("NotificationController")
 @RequestMapping("/api/notifications")
 public class NotificationController {
 

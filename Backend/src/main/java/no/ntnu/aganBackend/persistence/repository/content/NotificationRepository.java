@@ -19,7 +19,7 @@ import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
 @Slf4j
-@Repository
+@Repository()
 public class NotificationRepository {
 
   @Autowired
