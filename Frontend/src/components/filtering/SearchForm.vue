@@ -1,4 +1,10 @@
 <script setup lang="ts">
+/**
+ * SearchForm.vue
+ *
+ * Search input form that allows users to search for items.
+ * Connects with filter, search, and user stores.
+ */
 import { useFilterStore } from '@/stores/filterStore';
 import { useSearchStore } from '@/stores/searchStore.ts'
 import { useUserStore } from '@/stores/userStore.ts';
@@ -9,8 +15,17 @@ const searchStore = useSearchStore();
 const userStore = useUserStore();
 const { t } = useI18n();
 
+/**
+ * Define emitted events
+ * 'search' event is emitted when search text changes
+ */
 const emit = defineEmits(['search']);
 
+/**
+ * Handles input typing in the search field
+ * Updates the search filter in the store and emits search event
+ * @param e Input event from the search field
+ */
 const type = (e: Event) => {
   const target = e.target as HTMLInputElement;
   if (target) {
@@ -19,11 +34,21 @@ const type = (e: Event) => {
   }
 };
 
+/**
+ * Executes the search when form is submitted
+ * Calls searchItems method from search store with current filter and user ID
+ * @param e Submit event from the form
+ */
 const search = (e: Event) => {
   e.preventDefault();
   searchStore.searchItems(filterStore.searchFilter, userStore?.user?.id || 0);
 }
 
+/**
+ * Handles Enter key press in the search field
+ * Triggers the search function when Enter is pressed
+ * @param e Keyboard event from the search field
+ */
 const handleKeyDown = (e: KeyboardEvent) => {
   if (e.key === 'Enter') {
     search(e);
@@ -32,10 +57,16 @@ const handleKeyDown = (e: KeyboardEvent) => {
 </script>
 
 <template>
+  <!-- Main search container -->
   <div class="search-container">
+    <!-- Search form with submit handler -->
     <form class="py-3 px-4 flex items-center form-full-width" @submit.prevent="search">
+      <!-- Accessibility label (screen reader only) -->
       <label for="search-input" class="sr-only">{{ t('search.placeholder') }}</label>
+
+      <!-- Input wrapper with relative positioning -->
       <div class="relative w-full">
+        <!-- Search input field -->
         <input
           id="search-input"
           type="text"
