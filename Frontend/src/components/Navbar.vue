@@ -34,8 +34,6 @@ const toggleMenu = () => {
   isMenuOpen.value = !isMenuOpen.value;
 };
 
-
-
 const goToHomePage = () => {
   router.push({ name: 'home' });
   isMenuOpen.value = false;
@@ -47,8 +45,6 @@ const isNewItemRoute = computed(() => route.name === 'new-item');
 const isMessageRoute = computed(() => route.name === 'message');
 const isUserProfileRoute = computed(() => route.name === 'user-profile');
 const isLoginRoute = computed(() => route.name === 'login');
-
-
 
 const goToMessagePage = () => {
   router.push({ name: 'message' });
@@ -73,7 +69,7 @@ const goToLoginPage = () => {
 // Poll for notifications
 onMounted(() => {
   fetchNotifications();
-  const interval = setInterval(fetchNotifications, 60000); // Every minute
+  const interval = setInterval(fetchNotifications, 60000);
   onBeforeUnmount(() => clearInterval(interval));
 });
 
@@ -84,7 +80,7 @@ const unreadCount = computed(() => {
 const toggleNotifications = () => {
   showNotifications.value = !showNotifications.value;
   if (showNotifications.value) {
-    fetchNotifications(); // Refresh when opening
+    fetchNotifications();
   }
 };
 </script>
@@ -93,7 +89,7 @@ const toggleNotifications = () => {
   <nav class="navbar">
     <div class="navbar-left">
       <button
-        class="style-button"
+        class="home-button"
         :class="{ 'active': isHomeRoute }"
         @click="goToHomePage"
       >
@@ -102,7 +98,6 @@ const toggleNotifications = () => {
       </button>
     </div>
 
-    <!-- Mobile menu toggle button with prominent icon -->
     <button class="menu-toggle" @click="toggleMenu">
       <span class="hamburger-icon">
         <span class="bar"></span>
@@ -111,16 +106,18 @@ const toggleNotifications = () => {
       </span>
     </button>
 
-    <!-- Desktop navbar - right side items -->
     <div class="desktop-menu">
-      <button class="style-button" @click="toggleNotifications">
-        <i class="fas fa-bell"></i>
-        <span v-if="unreadCount > 0" class="notification-badge">{{ unreadCount }}</span>
-      </button>
-      <NotificationList
-        v-if="showNotifications"
-        @close="showNotifications = false"
-      />
+      <div class="notification-wrapper">
+        <button class="style-button" @click="toggleNotifications">
+          <i class="fas fa-bell"></i>
+          <span v-if="unreadCount > 0" class="notification-badge">{{ unreadCount }}</span>
+        </button>
+        <NotificationList
+            v-if="showNotifications"
+            @close="showNotifications = false"
+            class="notification-dropdown"
+        />
+      </div>
       <button
         class="style-button"
         :class="{ 'active': isNewItemRoute }"
@@ -142,7 +139,7 @@ const toggleNotifications = () => {
         <i class="fas fa-user"></i>
         <span class="button-text">{{ t('navbar.profile') }}</span>
       </button>
-      <!-- Conditionally show login/logout button -->
+
       <button
         v-if="!authStore.token"
         class="style-button"
@@ -157,7 +154,6 @@ const toggleNotifications = () => {
       </div>
     </div>
 
-    <!-- Mobile dropdown menu -->
     <div class="mobile-menu" :class="{ 'menu-open': isMenuOpen }">
       <button class="style-button" @click="toggleNotifications">
         <i class="fas fa-bell"></i>
@@ -179,7 +175,7 @@ const toggleNotifications = () => {
         <i class="fas fa-user"></i>
         <span>{{ t('navbar.profile') }}</span>
       </button>
-      <!-- Conditionally show login/logout button in mobile menu -->
+
       <button
         v-if="!authStore.token"
         class="style-button"
@@ -188,7 +184,6 @@ const toggleNotifications = () => {
         <span>{{ t('navbar.login') }}</span>
       </button>
 
-      <!-- Language selector in mobile menu -->
       <div class="style-button language-nav-button">
         <i class="fas fa-globe"></i>
         <LanguageSelector class="mobile-language-selector" />
@@ -218,7 +213,22 @@ const toggleNotifications = () => {
   align-items: center;
 }
 
-/* Desktop menu - right side container */
+.notification-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.notification-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  background-color: #fff;
+  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
+  z-index: 10000;
+  min-width: 250px;
+  margin-top: 0.5rem;
+}
+
 .desktop-menu {
   display: flex;
   align-items: center;
@@ -255,14 +265,12 @@ const toggleNotifications = () => {
   background-color: rgba(0, 0, 0, 0.08);
 }
 
-/* Style the globe icon if needed */
 .navbar-language-selector :deep() {
   margin-right: 0.5rem;
   font-size: 1.25rem;
   color: #333;
 }
 
-/* Custom hamburger icon */
 .hamburger-icon {
   display: flex;
   flex-direction: column;
@@ -278,7 +286,6 @@ const toggleNotifications = () => {
   border-radius: 3px;
 }
 
-/* Mobile menu toggle button */
 .menu-toggle {
   display: none;
   background-color: #f5f5f5;
@@ -295,7 +302,6 @@ const toggleNotifications = () => {
   background-color: #e9e9e9;
 }
 
-/* Mobile dropdown menu */
 .mobile-menu {
   display: none;
   position: absolute;
@@ -319,8 +325,7 @@ const toggleNotifications = () => {
   font-size: 1.1rem;
 }
 
-
-.mobile-language-selector :deep() {
+.mobile-language-selector :deep(.language-selector select) {
   width: 100%;
 }
 
@@ -338,7 +343,6 @@ const toggleNotifications = () => {
   padding: 0.75rem 2rem 0.75rem 0.75rem;
 }
 
-/* Responsive styles */
 @media screen and (max-width: 968px) {
   .desktop-menu {
     display: none;
@@ -363,5 +367,23 @@ const toggleNotifications = () => {
   .navbar-left .button-text {
     display: none;
   }
+}
+
+.navbar-left .home-button {
+  display: flex;
+  align-items: center;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  background-color: #7fc3f1;
+}
+.navbar-left .home-button:hover {
+  background-color: #3498db;
+  color: white;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
 }
 </style>

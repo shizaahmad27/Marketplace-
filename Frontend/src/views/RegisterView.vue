@@ -271,7 +271,7 @@ form {
 }
 
 .signup-link {
-  color:#2a6eff;
+  color:#3498db;
   text-decoration: none;
   cursor: pointer;
   font-weight: bold;
@@ -287,7 +287,7 @@ form {
 }
 
 .error-message {
-  color: red;
+  color: #e74c3c;
 }
 
 @media (max-width: 360px) {
