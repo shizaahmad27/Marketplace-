@@ -3,9 +3,11 @@ import { computed, ref, watch } from 'vue';
 import { useImageStore } from "@/stores/imageStore";
 import { useRouter } from 'vue-router'
 import { Item } from "@/types/types";
+import {useI18n} from "vue-i18n";
 
 const router = useRouter();
 const imageStore = useImageStore();
+const { t } = useI18n();
 
 const props = defineProps<{
   items: Item[];
@@ -140,7 +142,7 @@ const editDisplayCards = () => {
   <!-- Pagination Controls -->
   <div class="pagination-container" v-if="totalPages > 1 || items.length > 0">
     <div class="items-per-page-selector">
-      <label for="items-per-page">Items per page:</label>
+      <label for="items-per-page">{{ t('pagination.itemsPerPage') }}</label>
       <select
         id="items-per-page"
         v-model="selectedItemsPerPage"
@@ -210,10 +212,12 @@ const editDisplayCards = () => {
     </div>
 
     <div class="pagination-info" v-if="items.length > 0">
-      Showing {{ (currentPage - 1) * itemsPerPage + 1 }}-{{ Math.min(currentPage * itemsPerPage, items.length) }} of {{ items.length }} items
+      {{ t('pagination.showing') }}
+      {{ (currentPage - 1) * itemsPerPage + 1 }}-{{ Math.min(currentPage * itemsPerPage, items.length) }}
+      {{ t('pagination.of') }} {{ items.length }} {{ t('pagination.items') }}
     </div>
   </div>
-  <p v-else>No items found in this category.</p>
+  <p v-else>{{ t('messages.noItems')}}</p>
 </template>
 
 <style scoped>
