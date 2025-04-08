@@ -114,7 +114,7 @@ onMounted(() => {
 }
 
 .error-message {
-  color: red;
+  color: #e74c3c;
   font-size: 12px;
 }
 

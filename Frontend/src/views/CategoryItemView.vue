@@ -215,7 +215,7 @@ const goToMapPage = () => {
 }
 
 .not-found {
-  color: #d9534f;
+  color: #e74c3c;
 }
 
 .not-found-actions {

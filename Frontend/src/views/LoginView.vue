@@ -198,14 +198,14 @@ input[type="text"], input[type="password"] {
 }
 
 .login-link {
-  color: #2a6eff;
+  color: #3498db;
   cursor: pointer;
   font-weight: bold;
 }
 
 .login-link:hover {
   text-decoration: underline;
-  color: #5facff;
+  color: #7fc3f1;
 }
 
 .error-message {
@@ -217,7 +217,7 @@ input[type="text"], input[type="password"] {
 }
 .forgot-password-link {
   margin-top: 15px;
-  color: #2a6eff;
+  color: #3498db;
   cursor: pointer;
   font-size: 0.9em;
 }

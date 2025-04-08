@@ -445,7 +445,8 @@ input, select {
   transition: background-color 0.3s;
 }
 .btn-submit:hover {
-  background-color: #2980b9;
+  background-color: #7fc3f1;
+  color: black;
 }
 
 .btn-submit:disabled {

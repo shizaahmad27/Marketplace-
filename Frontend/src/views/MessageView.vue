@@ -723,7 +723,7 @@ watch(
 
 .search-input:focus {
   outline: none;
-  border-color: #0366d6;
+  border-color: #3498db;
   background-color: #fff;
   box-shadow: 0 0 0 2px rgba(3, 102, 214, 0.15);
 }
@@ -748,7 +748,7 @@ watch(
 
 .conversation-item.selected {
   background-color: #e7f3ff;
-  border-left: 3px solid #0366d6;
+  border-left: 3px solid #3498db;
 }
 
 .conversation-preview {
@@ -797,7 +797,7 @@ watch(
 }
 
 .unread-badge {
-  background-color: #0366d6;
+  background-color: #3498db;
   color: white;
   font-size: 12px;
   min-width: 18px;
@@ -833,7 +833,7 @@ watch(
   height: 24px;
   border: 3px solid rgba(3, 102, 214, 0.2);
   border-radius: 50%;
-  border-top-color: #0366d6;
+  border-top-color: #3498db;
   animation: spin 1s ease-in-out infinite;
 }
 
@@ -902,7 +902,7 @@ watch(
 }
 
 .item-preview:hover {
-  border-color: #0366d6;
+  border-color: #3498db;
   box-shadow: 0 2px 8px rgba(3, 102, 214, 0.15);
 }
 
@@ -942,7 +942,7 @@ watch(
   margin: 0;
   font-size: 18px;
   font-weight: 700;
-  color: #0366d6;
+  color: #3498db;
 }
 
 .item-category {
@@ -961,7 +961,7 @@ watch(
 }
 
 .item-chevron {
-  color: #0366d6;
+  color: #3498db;
   margin-left: 12px;
   font-size: 16px;
 }
@@ -980,7 +980,7 @@ watch(
 
 .status-available {
   background-color: #e3f2fd;
-  color: #0366d6;
+  color: #3498db;
 }
 
 .status-reserved {
@@ -1085,7 +1085,7 @@ watch(
 }
 
 .message-sent .message-bubble {
-  background-color: #0366d6;
+  background-color: #3498db;
   color: white;
   border-bottom-right-radius: 4px;
 }
@@ -1204,7 +1204,7 @@ watch(
 .retry-button {
   margin-top: 12px;
   padding: 8px 16px;
-  background-color: #0366d6;
+  background-color: #3498db;
   color: white;
   border: none;
   border-radius: 4px;
@@ -1214,7 +1214,8 @@ watch(
 }
 
 .retry-button:hover {
-  background-color: #0255b8;
+  background-color: #7fc3f1;
+  color: black;
 }
 
 /* Message input area */
@@ -1239,6 +1240,7 @@ watch(
   background: transparent;
   resize: none;
   font-size: 15px;
+  font-family: 'Arial', sans-serif;
   line-height: 1.4;
   max-height: 120px;
   padding: 8px 0;
@@ -1265,7 +1267,7 @@ watch(
 
 .attach-button:hover {
   background-color: #e4e6eb;
-  color: #0366d6;
+  color: #3498db;
 }
 
 .send-button {
@@ -1283,13 +1285,14 @@ watch(
 }
 
 .send-active {
-  background-color: #0366d6;
+  background-color: #3498db;
   color: white;
   cursor: pointer;
 }
 
 .send-active:hover {
-  background-color: #0255b8;
+  background-color: #7fc3f1;
+  color: black;
 }
 
 /* Responsive design */
@@ -1336,5 +1339,4 @@ watch(
     flex: 1;
   }
 }
-
 </style>

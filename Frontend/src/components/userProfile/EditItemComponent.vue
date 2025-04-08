@@ -567,7 +567,7 @@ h2 {
 }
 
 button[type="submit"] {
-  background-color: #0056b3;
+  background-color: #3498db;
   color: white;
   border: none;
   padding: 10px 20px;
@@ -576,7 +576,7 @@ button[type="submit"] {
 }
 
 button[type="submit"]:hover {
-  background-color: #003d82;
+  background-color: #7fc3f1;
 }
 
 button[type="submit"]:disabled {

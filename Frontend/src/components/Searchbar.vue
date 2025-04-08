@@ -139,7 +139,7 @@ defineOptions({
 .search-button {
   padding: 0 16px;
   height: 42px;
-  background-color: #4a90e2;
+  background-color: #3498db;
   color: white;
   border: none;
   border-radius: 8px;
