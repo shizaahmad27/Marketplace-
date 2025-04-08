@@ -184,7 +184,7 @@
   import { useUserStore } from '@/stores/userStore'
   import { useFilterStore } from '@/stores/filterStore'
   import ItemList from '@/components/ItemList.vue'
-  import { ApiResponse, Item, Bookmark } from '@/types/types';
+  import { ApiResponse, Item } from '@/types/types';
   import { useItemStore } from '@/stores/itemStore'
   import {useI18n} from "vue-i18n";
 
@@ -478,10 +478,6 @@
       }));
   });
 
-  // Limit for display in the profile
-  const limitedUnavailableItems = computed(() => {
-    return unavailableItems.value.slice(0, 3);
-  });
 
   // Update the handleSubmitfunc in UserProfileView.vue
   const handleSubmitfunc = async (formData: any) => {
@@ -905,17 +901,6 @@
     padding-bottom: 10px; /* Space for potential scrollbar */
     margin: 0 -10px; /* Negative margin to offset padding on item-grid */
   }
-
-  .scrollable-container :deep(.item-grid) {
-    display:grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 25px;
-  }
-
-  .scrollable-container :deep(.item-card) {
-    max-width: 100%;
-  }
-
 
   .items-grid {
     display: grid;

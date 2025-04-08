@@ -257,6 +257,25 @@ const handleItemUpdate = async (updatedItem: ItemProps) => {
   }
 };
 
+const getSellerProfilePicture = () => {
+  if (!item.value || !item.value.seller) return '/default-profile.jpg';
+
+  const seller = item.value.seller;
+
+  // Check for the format used in UserProfileView (what actually works)
+  if ((seller as any).profileData && (seller as any).profileDataType) {
+    return `data:${(seller as any).profileDataType};base64,${(seller as any).profileData}`;
+  }
+
+  // Check for the profilePictureUrl defined in the User interface
+  if (seller.profilePictureUrl) {
+    return seller.profilePictureUrl.toString();
+  }
+
+  // Fallback to default
+  return '/default-profile.jpg';
+}
+
 const handleImagesUpdated = async (imageChanges: any) => {
   if (!item.value || !item.value.id) return;
 
@@ -498,9 +517,6 @@ onMounted(async () => {
             </button>
 
             <div class="button-grid">
-              <button class="btn btn-secondary" @click="contactSeller">
-                <i class="fas fa-comment-dots"></i> Message
-              </button>
 
               <button
                 class="btn"
@@ -529,6 +545,37 @@ onMounted(async () => {
 
       </div>
     </div>
+    <div class="seller-section">
+      <div class="section-header">
+        <h2 class="section-title">Seller Information</h2>
+        <div class="section-divider"></div>
+      </div>
+
+      <div class="seller-card" v-if="item && item.seller">
+        <div class="seller-avatar">
+          <img
+            :src="getSellerProfilePicture()"
+            alt="Seller Profile"
+            class="profile-image"
+          />
+        </div>
+        <div class="seller-info">
+          <h3 class="seller-fullname"  v-if="item.seller.firstname && item.seller.lastname">
+            {{ item.seller.firstname }} {{ item.seller.lastname }} </h3>
+          <p class="seller-name">{{ item.seller.username }}</p>
+          <p class="seller-email" v-if="!isCurrentUserOwner">{{ item.seller.email }}</p>
+
+          <button
+            v-if="!isCurrentUserOwner && authStore.isAuthenticated"
+            class="btn btn-secondary contact-btn"
+            @click="contactSeller"
+          >
+            <i class="fas fa-comment-dots"></i> Contact Seller
+          </button>
+        </div>
+      </div>
+    </div>
+
 
     <!-- Recommended Items Section -->
     <div class="recommendations-section">
@@ -555,6 +602,96 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+
+/* Seller Section Styles */
+.seller-section {
+  margin-top: 40px;
+  margin-bottom: 40px;
+  background-color: #ffffff;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 0.3s ease;
+}
+
+.seller-section:hover {
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.seller-card {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 16px 0;
+}
+
+@media (max-width: 576px) {
+  .seller-card {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+.seller-avatar {
+  flex-shrink: 0;
+}
+
+.profile-image {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #f0f7ff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.seller-info {
+  flex-grow: 1;
+}
+
+.seller-name {
+  font-size: 16px;
+  color: #2b6cb0;
+  margin: 0 0 4px 0;
+}
+
+.seller-fullname {
+  font-size: 22px;
+  font-weight: 700;
+
+  color: #4a5568;
+  margin: 0 0 8px 0;
+}
+
+.seller-id, .seller-email {
+  font-size: 14px;
+  color: #718096;
+  margin: 4px 0;
+}
+
+.seller-role {
+  margin: 8px 0;
+}
+
+.role-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.role-badge.user {
+  background-color: #e6fffa;
+  color: #319795;
+  border: 1px solid #b2f5ea;
+}
+
+.contact-btn {
+  margin-top: 12px;
+}
 .transaction-status {
   display: flex;
   align-items: center;
