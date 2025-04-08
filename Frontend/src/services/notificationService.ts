@@ -91,7 +91,6 @@ class NotificationService extends BaseService {
     ) {
       const notification = new window.Notification(title, {
         body: message,
-        icon: '/favicon.ico',
       })
 
       notification.onclick = () => {
