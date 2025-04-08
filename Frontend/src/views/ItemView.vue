@@ -575,7 +575,7 @@ onMounted(async () => {
     // Check bookmark status if authenticated
     if (authStore.isAuthenticated && itemId.value) {
       try {
-        isBookmarked.value = await itemStore.isItemBookmarked(itemId.value)
+        isBookmarked.value = itemStore.bookmarkedItems.find((item) => item?.id == itemId.value) !== undefined
       } catch (error) {
         console.error('Error checking bookmark status:', error)
       }
