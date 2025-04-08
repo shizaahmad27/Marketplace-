@@ -9,6 +9,7 @@ import FilterTable from '@/components/filtering/FilterTable.vue';
 import {useFilterStore} from '@/stores/filterStore';
 import MapButton from '@/components/map/MapButton.vue';
 import SearchForm from '@/components/filtering/SearchForm.vue';
+import DisplayToggle from '@/components/DisplayToggle.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -16,10 +17,15 @@ const categoryStore = useCategoryStore();
 const itemStore = useItemStore();
 const imageStore = useImageStore();
 const filterStore = useFilterStore();
+const displayMode = ref('card');
 
 const categorySlug = ref(route.params.slug as string);
 const loading = ref(true);
 const error = ref<string | null>(null);
+
+const updateDisplay = (mode: string) => {
+  displayMode.value = mode;
+};
 
 const fetchData = async () => {
   loading.value = true;
@@ -100,7 +106,6 @@ const goToMapPage = () => {
         <p v-if="category" class="category-description">{{ category.description }}</p>
         <div class="header-container">
           <SearchForm />
-          <MapButton @click="goToMapPage" />
         </div>
       </div>
 
@@ -114,8 +119,13 @@ const goToMapPage = () => {
         <!-- Right content area with items -->
         <div class="items-area">
           <div v-if="displayItems.length > 0">
+            <div class="item-views">
+              <DisplayToggle @update:display="updateDisplay" />
+              <MapButton @click="goToMapPage" />
+            </div>
             <ItemList
               :items="displayItems"
+              :display="displayMode"
               :defaultItemsPerPage="10"
             />
           </div>
@@ -182,6 +192,11 @@ const goToMapPage = () => {
   border-bottom: 1px solid #eee;
   padding-bottom: 1rem;
   padding-top: 10px;
+}
+
+.item-views {
+  display: flex;
+  margin-bottom: 1rem;
 }
 
 .category-description {

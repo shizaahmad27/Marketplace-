@@ -14,7 +14,7 @@
         class="clear-button"
         @click="clearSearch"
       >
-        <i class="fas fa-times"></i>
+        <SearchX class="clear-search-icon" />
       </button>
     </div>
     <button
@@ -30,6 +30,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { SearchX } from 'lucide-vue-next';
 
 const { t } = useI18n();
 

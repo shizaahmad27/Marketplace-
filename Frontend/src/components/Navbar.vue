@@ -7,6 +7,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { notificationService } from '@/services/notificationService';
 import { CustomNotification } from "@/types/types";
 import { useAuthStore } from '@/stores/auth';
+import { House, Bell, Plus, MessageSquare, User, Globe, LogIn } from 'lucide-vue-next';
 
 
 defineOptions({
@@ -93,7 +94,7 @@ const toggleNotifications = () => {
         :class="{ 'active': isHomeRoute }"
         @click="goToHomePage"
       >
-        <i class="fas fa-home"></i>
+        <House class="home-icon"/>
         <span class="button-text">{{ t('navbar.home') }}</span>
       </button>
     </div>
@@ -109,7 +110,7 @@ const toggleNotifications = () => {
     <div class="desktop-menu">
       <div class="notification-wrapper">
         <button class="style-button" @click="toggleNotifications">
-          <i class="fas fa-bell"></i>
+          <Bell class="notification-icon"/>
           <span v-if="unreadCount > 0" class="notification-badge">{{ unreadCount }}</span>
         </button>
         <NotificationList
@@ -122,21 +123,21 @@ const toggleNotifications = () => {
         class="style-button"
         :class="{ 'active': isNewItemRoute }"
         @click="goToNewItemPage">
-        <i class="fas fa-plus"></i>
+        <Plus class="new-item-icon"/>
         <span class="button-text">{{ t('navbar.newPost') }}</span>
       </button>
       <button
         class="style-button"
         :class="{ 'active': isMessageRoute }"
         @click="goToMessagePage">
-        <i class="fas fa-message"></i>
+        <MessageSquare class="message-icon"/>
         <span class="button-text">{{ t('navbar.messages') }}</span>
       </button>
       <button
         class="style-button"
         :class="{ 'active': isUserProfileRoute }"
         @click="goToUserProfilePage">
-        <i class="fas fa-user"></i>
+        <User class="user-icon"/>
         <span class="button-text">{{ t('navbar.profile') }}</span>
       </button>
 
@@ -145,18 +146,18 @@ const toggleNotifications = () => {
         class="style-button"
         :class="{ 'active': isLoginRoute }"
         @click="goToLoginPage">
-        <i class="fas fa-sign-in-alt"></i>
+        <LogIn class="login-icon"/>
         <span class="button-text">{{ t('navbar.login') }}</span>
       </button>
       <div class="style-button language-nav-button">
-        <i class="fas fa-globe"></i>
+        <Globe class="language-icon"/>
         <LanguageSelector class="desktop-language-selector" />
       </div>
     </div>
 
     <div class="mobile-menu" :class="{ 'menu-open': isMenuOpen }">
       <button class="style-button" @click="toggleNotifications">
-        <i class="fas fa-bell"></i>
+        <Bell class="notification-icon"/>
         <span v-if="unreadCount > 0" class="notification-badge">{{ unreadCount }}</span>
       </button>
       <NotificationList
@@ -164,15 +165,15 @@ const toggleNotifications = () => {
         @close="showNotifications = false"
       />
       <button class="style-button" @click="goToNewItemPage">
-        <i class="fas fa-plus"></i>
+        <Plus class="new-item-icon"/>
         <span>{{ t('navbar.newPost') }}</span>
       </button>
       <button class="style-button" @click="goToMessagePage">
-        <i class="fas fa-message"></i>
+        <MessageSquare class="message-icon"/>
         <span>{{ t('navbar.messages') }}</span>
       </button>
       <button class="style-button" @click="goToUserProfilePage">
-        <i class="fas fa-user"></i>
+        <User class="user-icon"/>
         <span>{{ t('navbar.profile') }}</span>
       </button>
 
@@ -180,12 +181,12 @@ const toggleNotifications = () => {
         v-if="!authStore.token"
         class="style-button"
         @click="goToLoginPage">
-        <i class="fas fa-sign-in-alt"></i>
+        <LogIn class="login-icon"/>
         <span>{{ t('navbar.login') }}</span>
       </button>
 
       <div class="style-button language-nav-button">
-        <i class="fas fa-globe"></i>
+        <Globe class="language-icon"/>
         <LanguageSelector class="mobile-language-selector" />
       </div>
     </div>

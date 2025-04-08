@@ -7,25 +7,28 @@ html, body {
   height: 100%;
   overflow-x: hidden;
   overflow-y: auto;
-  font-family: 'Arial', sans-serif;/* Ensure vertical scrolling works */
+  font-family: 'Arial', sans-serif;
 }
 
 .content-wrapper {
-  padding-top: 80px; /* Fixed space for navbar */
-  padding-left: 2rem;
-  padding-right: 2rem;
+  padding-top: 80px;
   padding-bottom: 2rem;
   margin: 0 auto;
 }
 
 
 #app {
-  width: 100%;
-  max-width: 100%;
-  margin: 0;
-  padding: 0;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
   font-weight: normal;
-  min-height: 100vh; /* Ensures the app can grow */
+  min-height: 100vh;
+}
+
+#app, #app > div, .container {
+  width: 100% !important;
+  max-width: 100% !important;
 }
 
 body {

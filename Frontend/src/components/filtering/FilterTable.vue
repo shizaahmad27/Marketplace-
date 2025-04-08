@@ -120,7 +120,7 @@ const displayItems = computed(() => {
 
 .filter-container {
   padding: 1.5rem;
-  background-color: #e6e6e6;
+  background-color: #ffffff;
   border-radius: 8px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   width: 100%;

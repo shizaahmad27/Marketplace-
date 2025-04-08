@@ -58,6 +58,7 @@ public class SecurityConfig {
             .requestMatchers("/api/bookmarks/**").permitAll()
             .requestMatchers("/api/archive/**").permitAll()
             .requestMatchers("/api/search/**").permitAll()
+            .requestMatchers("/api/ratings/**").permitAll()
             .requestMatchers("/api/messages/**").authenticated()
             .anyRequest().authenticated()
         )

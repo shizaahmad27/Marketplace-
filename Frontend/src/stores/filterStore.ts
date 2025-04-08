@@ -15,7 +15,7 @@ export const useFilterStore = defineStore('filter', () => {
   const maxPriceFilter = ref<number | null>(null);
   const itemsBySeller = ref<Item[]>([]);
   const itemStore = useItemStore();
-  const sortOrder = ref('relevant');
+  const sortOrder = ref('price_low_high');
   const itemsBought = ref<Item[]>([]);
   const itemsReserved = ref<Item[]>([]);
 

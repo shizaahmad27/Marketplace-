@@ -2,7 +2,6 @@
 import { useFilterStore } from '@/stores/filterStore';
 import { useSearchStore } from '@/stores/searchStore.ts'
 import { useUserStore } from '@/stores/userStore.ts';
-import { ref } from 'vue'
 import { useI18n } from 'vue-i18n';
 
 const filterStore = useFilterStore();
@@ -21,7 +20,7 @@ const type = (e: Event) => {
 };
 
 const search = (e: Event) => {
-  e.preventDefault(); // Prevent form submission
+  e.preventDefault();
   searchStore.searchItems(filterStore.searchFilter, userStore?.user?.id || 0);
 }
 
@@ -34,7 +33,7 @@ const handleKeyDown = (e: KeyboardEvent) => {
 
 <template>
   <div class="search-container">
-    <form class="py-3 px-4 flex items-center" @submit.prevent="search">
+    <form class="py-3 px-4 flex items-center form-full-width" @submit.prevent="search">
       <label for="search-input" class="sr-only">{{ t('search.placeholder') }}</label>
       <div class="relative w-full">
         <input
@@ -52,8 +51,12 @@ const handleKeyDown = (e: KeyboardEvent) => {
 
 
 <style scoped>
+.form-full-width {
+  width: 100%;
+}
+
 .search-container {
-  margin-top: 20px;
+  margin-top: 2%;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -63,7 +66,6 @@ const handleKeyDown = (e: KeyboardEvent) => {
 
 .input-field {
   width: 100%;
-  min-width: 1000px;
   padding: 0.75rem 1rem;
   font-size: 1rem;
   border: 2px solid #d1d5db;

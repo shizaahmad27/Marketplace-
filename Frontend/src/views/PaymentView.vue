@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useItemStore} from '@/stores/itemStore.ts'
 import InputComponent from '@/components/input/InputComponent.vue'
+import { Lock } from 'lucide-vue-next';
 
 const route = useRoute();
 const router = useRouter();
@@ -336,7 +337,7 @@ const handleExpiryDateInput = (event: Event | string) => {
 
       <button type="submit" class="btn-submit" :disabled="!isFormValid">Complete Payment</button>
       <div class="secure-info">
-        <i class="fas fa-lock"></i> Your payment information is secure and encrypted
+        <Lock/> Your payment information is secure and encrypted
       </div>
     </form>
   </div>

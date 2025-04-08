@@ -4,7 +4,7 @@
       <div class="header-content">
         <h1>Your Marketplace Items</h1>
         <button class="back-button" @click="goBack">
-          <i class="fas fa-arrow-left"></i> Back to Profile
+          <ArrowLeft/> Back to Profile
         </button>
       </div>
     </header>
@@ -188,6 +188,9 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import ItemList from '@/components/ItemList.vue'
 import { useProfileItemStore } from '@/stores/profileItemStore.ts'
+import { Item } from '@/types/types';
+import { bookmarkService } from '@/services/bookmark/bookmarkService'
+import { ArrowLeft } from 'lucide-vue-next';
 
 const bookmarkedItems = computed(() => profileItemStore.bookmarkedItems)
 const router = useRouter()

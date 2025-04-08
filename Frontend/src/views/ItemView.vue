@@ -5,12 +5,16 @@ import {useItemStore} from '@/stores/itemStore'
 import {useImageStore} from '@/stores/imageStore'
 import {useAuthStore} from '@/stores/auth'
 import {useUserStore} from '@/stores/userStore'
+import {useRatingStore} from '@/stores/ratingStore' // Import the rating store
 import {archivedItemService} from '@/services/item/archivedItemService'
 import EditItemComponent from '@/components/userProfile/EditItemComponent.vue'
 import {itemService} from '@/services/item/itemService'
-import {Item, ItemProps} from '@/types/types'
+import {Item, ItemProps, Rating} from '@/types/types'
 import ItemCollection from '@/components/ItemCollection.vue'
 import ItemImageGallery from '@/components/item/ItemImageGallery.vue'
+import { ratingService } from '@/services/rating/ratingService';
+import RatingStars from '@/components/rating/RatingStars.vue';
+import { CircleCheck, ShoppingBag, Clock, MapPin, Pencil, Archive, ArchiveRestore, Trash, ShoppingCart, Bookmark, BookmarkCheck, CalendarCheck, CalendarX, MessageSquareMore } from 'lucide-vue-next';
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -18,6 +22,7 @@ const userStore = useUserStore()
 const route = useRoute()
 const itemStore = useItemStore()
 const imageStore = useImageStore()
+const ratingStore = useRatingStore() // Initialize rating store
 
 const showEditModal = ref<boolean>(false)
 const currentItem = ref<Item | null>(null)
@@ -25,11 +30,176 @@ const currentItemProps = ref<ItemProps | null>(null)
 const errorMessage = ref<string>('')
 const isBookmarked = ref<boolean>(false)
 const isBookmarkLoading = ref<boolean>(false)
+const hasAlreadyRated = ref(false);
 
 const itemId = computed(() => Number(route.params.id))
 const isLoading = ref<boolean>(false)
 const imageGalleryRef = ref<InstanceType<typeof ItemImageGallery> | null>(null);
 const items = ref<Item[]>([]);
+
+const sellerRating = ref<{ averageRating: number, totalRatings: number } | null>(null);
+const canRateSeller = ref(false);
+const showRatingModal = ref(false);
+const newRating = ref({
+  score: 0,
+  comment: ''
+});
+const userRating = ref<Rating | null>(null);
+
+const checkIfAlreadyRated = async () => {
+  if (!item.value || !authStore.user) {
+    hasAlreadyRated.value = false;
+    return;
+  }
+
+  try {
+    // Check user rating status through the store instead of direct service call
+    // This ensures we're using the same cached data throughout the application
+    if (item.value.seller.id) {
+      // Force a refresh of ratings from the server to ensure we have the latest data
+      await ratingStore.fetchSellerRatings(item.value.seller.id);
+
+      // Check if there's a rating for this specific buyer-seller-item combination
+      const sellerRatings = ratingStore.sellerRatings[item.value.seller.id] || [];
+      const foundRating = sellerRatings.find((rating: Rating) =>
+        rating.buyer.id === authStore.user?.id &&
+        rating.item.id === item.value?.id
+      );
+
+      hasAlreadyRated.value = Boolean(foundRating);
+      userRating.value = foundRating || null;
+    } else {
+      // Fallback to direct service call if seller ID is not available
+      const ratingExists = await ratingService.hasUserRatedSeller(
+        authStore.user.id,
+        item.value.seller.id,
+        item.value.id
+      );
+
+      hasAlreadyRated.value = ratingExists;
+    }
+  } catch (error) {
+    console.error('Error checking if user already rated:', error);
+    hasAlreadyRated.value = false;
+  }
+};
+
+const formatDate = (dateString: string) => {
+  if (!dateString) return 'N/A';
+
+  const date = new Date(dateString);
+  return date.toLocaleDateString('en-US', {
+    year: 'numeric',
+    month: 'long'
+  });
+};
+
+// Updated to use the rating store
+const submitRating = async () => {
+  if (!item.value || !authStore.user || !newRating.value.score) return;
+
+  try {
+    const ratingData = {
+      score: newRating.value.score,
+      comment: newRating.value.comment,
+      buyer: { id: authStore.user.id },
+      seller: { id: item.value.seller.id },
+      item: { id: item.value.id }
+    };
+
+    // Use the rating store to submit
+    await ratingStore.submitRating(ratingData);
+
+    // Update local state
+    hasAlreadyRated.value = true;
+    canRateSeller.value = false;
+
+    // Store the user's rating for display temporarily
+    // We'll refresh from the server to get the actual stored value with ID and timestamp
+    userRating.value = {
+      ...ratingData,
+      id: 0,
+      ratingDate: new Date().toISOString()
+    } as Rating;
+
+    // Reset form and close modal
+    newRating.value = { score: 0, comment: '' };
+    showRatingModal.value = false;
+
+    // Refresh ALL data from the store to ensure consistency after submission
+    if (item.value && item.value.seller) {
+      // Fetch fresh ratings
+      await ratingStore.fetchSellerRatings(item.value.seller.id, true);
+
+      // Update summary
+      sellerRating.value = await ratingStore.fetchRatingSummary(item.value.seller.id);
+
+      // Get our updated rating with proper ID and timestamp from the server
+      const sellerRatings = ratingStore.sellerRatings[item.value.seller.id] || [];
+      const freshRating = sellerRatings.find((rating: Rating)=>
+        rating.buyer.id === authStore.user?.id &&
+        rating.item.id === item.value?.id
+      );
+
+      if (freshRating) {
+        userRating.value = freshRating;
+      }
+    }
+
+    // Show success message
+    alert('Thank you for your rating!');
+  } catch (error) {
+    console.error('Error submitting rating:', error);
+    alert('There was an error submitting your rating. Please try again.');
+  }
+};
+
+// Use the rating store to fetch seller summary
+const fetchSellerRating = async () => {
+  if (!item.value || !item.value.seller) return;
+
+  try {
+    // Force a refresh from the server to ensure we have the latest data
+    sellerRating.value = await ratingStore.fetchRatingSummary(item.value.seller.id);
+
+    // Update seller ratings at the same time to ensure consistency
+    if (authStore.user) {
+      await ratingStore.fetchSellerRatings(item.value.seller.id);
+    }
+  } catch (error) {
+    console.error('Error fetching seller rating:', error);
+  }
+};
+
+// Add this method to check if user can rate
+const checkCanRateSeller = async () => {
+  if (!item.value || !authStore.user) {
+    canRateSeller.value = false;
+    return;
+  }
+
+  try {
+    // First check if the user has already rated from our store data
+    // This ensures we respect the store's state across page refreshes
+    if (hasAlreadyRated.value) {
+      canRateSeller.value = false;
+      return;
+    }
+
+    // Then check with the service if the user can rate
+    const canRate = await ratingService.canRateSeller(
+      authStore.user.id,
+      item.value.seller.id,
+      item.value.id
+    );
+
+    canRateSeller.value = canRate;
+  } catch (error) {
+    console.error('Error checking if user can rate seller:', error);
+    canRateSeller.value = false;
+  }
+};
+
 
 // Add this function
 const toggleBookmark = async () => {
@@ -174,19 +344,14 @@ const unarchiveItem = async () => {
   if (!item.value) return
 
   try {
-    // Call the itemStore method
     await itemStore.unarchiveItem(item.value.id)
 
-    // Refresh item data after unarchiving
     if (itemId.value) {
       await itemStore.getItemById(itemId.value)
     }
 
-    // Optional: You could add a toast notification here
-    // to inform the user of successful unarchiving
   } catch (error) {
     console.error('Error unarchiving item:', error)
-    // Optional: You could add error handling UI here
   }
 }
 
@@ -262,6 +427,25 @@ const handleItemUpdate = async (updatedItem: ItemProps) => {
   }
 };
 
+const getSellerProfilePicture = () => {
+  if (!item.value || !item.value.seller) return '/default-profile.jpg';
+
+  const seller = item.value.seller;
+
+  // Check for the format used in UserProfileView (what actually works)
+  if ((seller as any).profileData && (seller as any).profileDataType) {
+    return `data:${(seller as any).profileDataType};base64,${(seller as any).profileData}`;
+  }
+
+  // Check for the profilePictureUrl defined in the User interface
+  if (seller.profilePictureUrl) {
+    return seller.profilePictureUrl.toString();
+  }
+
+  // Fallback to default
+  return '/default-profile.jpg';
+}
+
 const handleImagesUpdated = async (imageChanges: any) => {
   if (!item.value || !item.value.id) return;
 
@@ -334,7 +518,20 @@ const imageDetails = computed(() => {
   }
 })
 
-// Add these computed properties to your script setup
+const formattedAddress = computed(() => {
+  if (!displayItem.value?.location) return '';
+
+  const loc = displayItem.value.location;
+  const parts = [
+    loc.address,
+    loc.city,
+    loc.areaCode,
+    loc.country
+  ].filter(part => part && part.trim() !== '');
+
+  return parts.join(', ');
+});
+
 const isSoldItem = computed(() => {
   return item.value?.status === 'SOLD' && isCurrentUserOwner.value
 })
@@ -349,7 +546,6 @@ const isUserBuyer = computed(() => {
 
   const currentUserId = authStore.user.id;
 
-  // Check if current user is the buyer for SOLD items
   return Boolean(item.value.buyer && item.value.buyer.id === currentUserId);
 });
 
@@ -363,22 +559,40 @@ const buyerName = computed(() => {
 })
 
 onMounted(async () => {
-  const recommendations = await getRecommendations()
-  items.value = recommendations || [] // Ensure items.value is always an array
+  isLoading.value = true;
 
-  if (itemStore.items.length === 0) {
-    await itemStore.fetchItems()
-  }
+  try {
+    // Load recommendations
+    const recommendations = await getRecommendations()
+    items.value = recommendations || []
 
-  if (authStore.isAuthenticated && itemId.value) {
-    try {
-      isLoading.value = true
-      isBookmarked.value = await itemStore.isItemBookmarked(itemId.value)
-    } catch (error) {
-      console.error('Error checking bookmark status:', error)
-    } finally {
-      isLoading.value = false
+    if (itemStore.items.length === 0) {
+      await itemStore.fetchItems()
     }
+
+    // First, fetch seller ratings and summary
+    // This ensures the rating data is loaded before we check if user can rate
+    if (item.value && item.value.seller) {
+      await fetchSellerRating();
+    }
+
+    // Check bookmark status if authenticated
+    if (authStore.isAuthenticated && itemId.value) {
+      try {
+        isBookmarked.value = await itemStore.isItemBookmarked(itemId.value)
+      } catch (error) {
+        console.error('Error checking bookmark status:', error)
+      }
+    }
+
+    // Order matters here - we need to check if user has already rated first
+    // because that affects whether they can rate
+    await checkIfAlreadyRated();
+    await checkCanRateSeller();
+  } catch (error) {
+    console.error('Error during component mount:', error);
+  } finally {
+    isLoading.value = false;
   }
 })
 </script>
@@ -396,22 +610,22 @@ onMounted(async () => {
       <div class="item-details">
 
         <div v-if="item.status === 'SOLD' && isUserBuyer" class="status-banner reserved-by-you">
-          <i class="fas fa-check-circle"></i>
+          <CircleCheck/>
           <span>You have bought this item</span>
         </div>
 
         <div v-else-if="item.status === 'SOLD'" class="status-banner reserved">
-          <i class="fas fa-shopping-bag"></i>
+          <ShoppingBag/>
           <span>This item has been sold to another user</span>
         </div>
 
         <div v-else-if="item.status === 'RESERVED' && isCurrentUserOwner  " class="status-banner reserved">
-          <i class="fas fa-clock"></i>
+          <Clock/>
           <span>This item is currently reserved by another user</span>
         </div>
 
         <div v-else-if="item.status === 'RESERVED'  && !isCurrentUserOwner " class="status-banner reserved-by-you">
-          <i class="fas fa-calendar-check"></i>
+          <CalendarCheck/>
           <span>You have reserved this item</span>
         </div>
 
@@ -419,21 +633,22 @@ onMounted(async () => {
         <h1 class="item-title">{{ displayItem?.name }}</h1>
         <p class="item-price">{{ displayItem?.price }}kr</p>
 
+
         <div class="item-metadata">
           <p class="item-location">
-            <i class="fas fa-map-marker-alt location-icon"></i> {{ displayItem?.location.city }}
+            <MapPin class="location-icon"/> {{ formattedAddress }}
           </p>
           <p class="item-category"><span class="label">Category:</span> {{ displayItem?.category.name }}</p>
         </div>
 
         <!-- Transaction Status Indicators -->
         <div v-if="isSoldItem && !isCurrentUserOwner" class="transaction-status sold">
-          <i class="fas fa-check-circle"></i>
+            <CircleCheck/>
           <span>{{ buyerName }} has bought this item from you</span>
         </div>
 
         <div v-if="isBoughtItem && isCurrentUserOwner" class="transaction-status bought">
-          <i class="fas fa-shopping-bag"></i>
+          <ShoppingBag/>
           <span>You have bought this item</span>
         </div>
 
@@ -450,14 +665,14 @@ onMounted(async () => {
             <!-- Owner actions - unchanged -->
             <div class="button-grid">
               <button class="btn btn-edit" @click="editItem">
-                <i class="fas fa-edit"></i> Edit
+                <Pencil/> Edit
               </button>
               <button
                 v-if="isCurrentUserOwner && !item.archived"
                 class="btn btn-archive"
                 @click="archiveItem"
               >
-                <i class="fas fa-archive"></i> Archive
+                <Archive/> Archive
               </button>
 
               <button
@@ -465,16 +680,16 @@ onMounted(async () => {
                 class="btn btn-archive"
                 @click="unarchiveItem"
               >
-                <i class="fas fa-box-open"></i> Unarchive
+                <ArchiveRestore/> Unarchive
               </button>
               <button class="btn btn-delete" @click="deleteItem">
-                <i class="fas fa-trash"></i> Delete
+                <Trash/> Delete
               </button>
             </div>
           </template>
           <template v-else>
             <!-- Non-owner actions -->
-           <button
+            <button
               class="btn"
               :class="[
                 'btn-primary',
@@ -483,16 +698,13 @@ onMounted(async () => {
               @click="buyItem(itemId)"
               :disabled="item.status === 'SOLD' || (item.status === 'RESERVED' && isCurrentUserOwner)"
             >
-              <i class="fas fa-shopping-cart"></i>
+              <ShoppingCart/>
               {{ item.status === 'SOLD' ? 'Item Sold' :
-                 (item.status === 'RESERVED' && isCurrentUserOwner) ? 'Item Reserved' :
-                 (item.status === 'RESERVED' && !isCurrentUserOwner) ? 'Complete Purchase' : 'Buy Now' }}
+              (item.status === 'RESERVED' && isCurrentUserOwner) ? 'Item Reserved' :
+                (item.status === 'RESERVED' && !isCurrentUserOwner) ? 'Complete Purchase' : 'Buy Now' }}
             </button>
 
             <div class="button-grid">
-              <button class="btn btn-secondary" @click="contactSeller">
-                <i class="fas fa-comment-dots"></i> Message
-              </button>
 
               <button
                 class="btn"
@@ -500,7 +712,7 @@ onMounted(async () => {
                 @click.prevent="toggleBookmark"
                 :disabled="isBookmarkLoading"
               >
-                <i :class="isBookmarked ? 'fas fa-bookmark' : 'far fa-bookmark'"></i>
+                <component :is="isBookmarked ? BookmarkCheck : Bookmark" class="icon" />
                 {{ isBookmarked ? 'Bookmarked' : 'Bookmark' }}
               </button>
 
@@ -509,16 +721,126 @@ onMounted(async () => {
                 :class="item.status === 'RESERVED' ? 'btn-reserved' : 'btn-secondary'"
                 @click="handleReserve"
               >
-                <i
-                  class="fas"
-                  :class="item.status === 'RESERVED' ? 'fa-calendar-times' : 'fa-calendar-check'"
-                ></i>
+                <component
+                    :is="item.status === 'RESERVED' ? CalendarX : CalendarCheck"
+                    class="icon"
+                />
                 {{ item.status === 'RESERVED' ? 'Unreserve' : 'Reserve' }}
               </button>
             </div>
           </template>
         </div>
 
+      </div>
+    </div>
+    <div class="seller-section">
+      <div class="section-header">
+        <h2 class="section-title">Seller Information</h2>
+        <div class="section-divider"></div>
+      </div>
+
+      <div class="seller-card" v-if="item && item.seller">
+        <div class="seller-avatar">
+          <img
+            :src="getSellerProfilePicture()"
+            alt="Seller Profile"
+            class="profile-image"
+          />
+        </div>
+        <div class="seller-info">
+          <h3 class="seller-fullname" v-if="item.seller.firstname && item.seller.lastname">
+            {{ item.seller.firstname }} {{ item.seller.lastname }}
+          </h3>
+          <p class="seller-name">{{ item.seller.username }}</p>
+
+          <!-- Seller Rating Summary -->
+          <div class="seller-rating" v-if="sellerRating">
+            <RatingStars
+              :rating="sellerRating.averageRating || 0"
+              :count="sellerRating.totalRatings || 0"
+              :selectable="false"
+            />
+          </div>
+
+          <p class="seller-email" v-if="!isCurrentUserOwner">{{ item.seller.email }}</p>
+
+          <!-- User's Rating Display (if they've rated) -->
+          <div v-if="hasAlreadyRated && userRating" class="user-rating">
+            <h4 class="user-rating-title">Your Rating</h4>
+            <div class="user-rating-content">
+              <RatingStars
+                :rating="userRating.score || 0"
+                :showCount="false"
+                :selectable="false"
+              />
+              <p v-if="userRating.comment" class="user-rating-comment">
+                "{{ userRating.comment }}"
+              </p>
+              <p class="user-rating-date">
+                Rated on {{ formatDate(userRating.ratingDate) }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Rate seller button (only for buyers who completed a transaction and haven't rated yet) -->
+          <div v-if="canRateSeller && !hasAlreadyRated" class="rating-action">
+            <button
+              class="btn btn-secondary rate-btn"
+              @click="showRatingModal = true"
+            >
+              <i class="fas fa-star"></i> Rate This Seller
+            </button>
+          </div>
+
+          <button
+            v-if="!isCurrentUserOwner && authStore.isAuthenticated"
+            class="btn btn-secondary contact-btn"
+            @click="contactSeller"
+          >
+            <MessageSquareMore/> Contact Seller
+          </button>
+        </div>
+      </div>
+
+      <!-- Rating Modal -->
+      <div v-if="showRatingModal" class="modal-backdrop">
+        <div class="rating-modal">
+          <h3>Rate {{ item.seller.username }}</h3>
+
+          <div class="rating-form">
+            <div class="rating-select">
+              <p>Your rating:</p>
+              <RatingStars
+                :rating="newRating.score"
+                :selectable="true"
+                :showCount="false"
+                @update:rating="newRating.score = $event"
+              />
+            </div>
+
+            <div class="rating-comment">
+              <p>Your review (optional):</p>
+              <textarea
+                v-model="newRating.comment"
+                rows="4"
+                placeholder="Share your experience with this seller..."
+              ></textarea>
+            </div>
+
+            <div class="rating-actions">
+              <button class="btn btn-secondary" @click="showRatingModal = false">
+                Cancel
+              </button>
+              <button
+                class="btn btn-primary"
+                @click="submitRating"
+                :disabled="!newRating.score"
+              >
+                Submit Rating
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -528,7 +850,7 @@ onMounted(async () => {
         <h2 class="section-title">More like this</h2>
         <div class="section-divider"></div>
       </div>
-      <ItemCollection :items="items" />
+      <ItemCollection :items="items" :showPagination="false" />
     </div>
   </div>
   <div v-else class="loading-container">
@@ -547,6 +869,193 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+
+.user-rating {
+  margin: 1rem 0;
+  padding: 0.75rem;
+  background-color: #f8f9fa;
+  border-radius: 0.5rem;
+  border-left: 3px solid #4caf50;
+}
+
+.user-rating-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #333;
+}
+
+.user-rating-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.user-rating-comment {
+  font-style: italic;
+  color: #555;
+  font-size: 0.9rem;
+  margin: 0.25rem 0;
+}
+
+.user-rating-date {
+  font-size: 0.8rem;
+  color: #777;
+}
+.seller-rating {
+  display: flex;
+  flex-direction: column;
+  margin: 8px 0;
+}
+
+.member-since {
+  font-size: 14px;
+  color: #666;
+  margin-top: 4px;
+}
+
+.rating-action {
+  margin-top: 12px;
+}
+
+.rate-btn {
+  font-size: 14px;
+  padding: 8px 12px;
+  background-color: #f0f7ff;
+}
+
+.rate-btn:hover {
+  background-color: #dceeff;
+}
+
+/* Modal styling */
+.rating-modal {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 500px;
+  width: 90%;
+  box-shadow: 0 6px 30px rgba(0, 0, 0, 0.2);
+}
+
+.rating-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: 16px;
+}
+
+.rating-select {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rating-comment textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  resize: vertical;
+  font-family: inherit;
+}
+
+.rating-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+/* Seller Section Styles */
+.seller-section {
+  margin-top: 40px;
+  margin-bottom: 40px;
+  background-color: #ffffff;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 0.3s ease;
+}
+
+.seller-section:hover {
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.seller-card {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 16px 0;
+}
+
+@media (max-width: 576px) {
+  .seller-card {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+.seller-avatar {
+  flex-shrink: 0;
+}
+
+.profile-image {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #f0f7ff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.seller-info {
+  flex-grow: 1;
+}
+
+.seller-name {
+  font-size: 16px;
+  color: #2b6cb0;
+  margin: 0 0 4px 0;
+}
+
+.seller-fullname {
+  font-size: 22px;
+  font-weight: 700;
+
+  color: #4a5568;
+  margin: 0 0 8px 0;
+}
+
+.seller-id, .seller-email {
+  font-size: 14px;
+  color: #718096;
+  margin: 4px 0;
+}
+
+.seller-role {
+  margin: 8px 0;
+}
+
+.role-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.role-badge.user {
+  background-color: #e6fffa;
+  color: #319795;
+  border: 1px solid #b2f5ea;
+}
+
+.contact-btn {
+  margin-top: 12px;
+}
 .transaction-status {
   display: flex;
   align-items: center;

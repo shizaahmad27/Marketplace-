@@ -13,7 +13,8 @@
       <span v-if="isPassword"
             class="toggle-password"
             @click="toggleVisibility">
-      <i :class="showPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+      <Eye v-if="!showPassword" />
+      <EyeOff v-else />
     </span>
     </div>
 
@@ -26,6 +27,7 @@
 <script lang="ts" setup>
 import { ref, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { Eye, EyeOff } from 'lucide-vue-next';
 
 const { t } = useI18n();
 
