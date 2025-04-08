@@ -235,7 +235,7 @@
   import { useImageStore } from '@/stores/imageStore'
   import { useUserStore } from '@/stores/userStore'
   import { useFilterStore } from '@/stores/filterStore'
-  import ItemList from '@/components/ItemList.vue'
+  import ItemList from '@/components/item/ItemList.vue'
   import { ApiResponse, Item } from '@/types/types';
   import { useItemStore } from '@/stores/itemStore'
   import {useI18n} from "vue-i18n";

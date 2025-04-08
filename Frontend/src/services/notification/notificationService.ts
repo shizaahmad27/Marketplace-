@@ -1,4 +1,4 @@
-import BaseService from './baseService'
+import BaseService from '../baseService'
 
 // Define a local interface instead of importing it
 interface Notification {

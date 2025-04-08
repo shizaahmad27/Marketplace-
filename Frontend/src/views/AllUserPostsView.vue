@@ -163,7 +163,7 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useFilterStore } from '@/stores/filterStore'
 import { useItemStore } from '@/stores/itemStore'
-import ItemList from '@/components/ItemList.vue'
+import ItemList from '@/components/item/ItemList.vue'
 import { Item } from '@/types/types';
 import { bookmarkService } from '@/services/bookmark/bookmarkService'
 import { ArrowLeft } from 'lucide-vue-next';

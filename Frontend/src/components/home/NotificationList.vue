@@ -4,7 +4,7 @@
 import { defineEmits, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { type Notification, notificationService } from '@/services/notificationService'
+import { type Notification, notificationService } from '@/services/notification/notificationService'
 import { Bell, Mail, Bookmark, ShoppingCart, CalendarCheck } from 'lucide-vue-next';
 
 const emit = defineEmits(['close'])
