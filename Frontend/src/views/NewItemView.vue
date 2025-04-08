@@ -136,7 +136,6 @@
         <span v-if="isAddressConverting">{{ t('newPost.processing') }}</span>
         <span v-else>{{ t('newPost.postItem') }}</span>
       </button>
-      <button @click="previewItem" class="button preview-button">{{ t('newPost.preview') }}</button>
       <button @click="testGeocoding" class="button test-button">{{ t('newPost.geocoding') }}</button>
     </div>
   </div>
@@ -151,6 +150,7 @@ import { Item, Role } from '@/types/types'
 import { useUserStore } from '@/stores/userStore'
 import userService from '@/services/user/userService'
 import { useI18n } from 'vue-i18n'
+import router from "@/router";
 
 const itemStore = useItemStore()
 const categoryStore = useCategoryStore()
@@ -394,24 +394,10 @@ const postItem = async () => {
     alert('An error occurred while posting the item. Please try again.')
     return
   }
+
+  await router.push({name: 'user-profile'});
 }
 
-const previewItem = async () => {
-  await convertAddressToCoordinates()
-  console.log({
-    title: itemTitle.value,
-    briefDescription: itemBriefDescription.value,
-    fullDescription: itemFullDescription.value,
-    price: itemPrice.value,
-    images: selectedImages.value,
-    categoryId: selectedCategory.value,
-    address: `${streetAddress.value}, ${postalCode.value} ${city.value}, ${country.value}`,
-    coordinates: {
-      latitude: itemLat.value,
-      longitude: itemLong.value,
-    },
-  })
-}
 </script>
 
 <style scoped>
