@@ -93,15 +93,17 @@ const clearFilter = () => {
 }
 
 .price-filter button {
-  background-color: #ef4444;
-  color: #fff;
-  border: none;
   padding: 0.5rem;
   border-radius: 6px;
   cursor: pointer;
+  background-color: #fff5f5;
+  color: #e53e3e;
+  border: 1px solid #fed7d7;
 }
 
 .price-filter button:hover {
-  background-color: #dc2626;
+  background-color: #fed7d7;
+  color: #c53030;
 }
+
 </style>
