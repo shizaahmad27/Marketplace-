@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import type { Image } from '@/types/types'
+import type { Image, Item } from '@/types/types'
 import { imageService } from '@/services/imageService'
 
 export const useImageStore = defineStore('images', {
@@ -13,15 +13,6 @@ export const useImageStore = defineStore('images', {
   actions: {
     async fetchImages() {
       this.images = await imageService.getImage()
-    },
-
-    async getImageById(id: number) {
-      const image = this.images.find((image) => image.id === id)
-      if (image) {
-        return image
-      } else {
-        throw new Error(`Image with id ${id} not found`)
-      }
     },
 
     getImageByItemId(itemId: number) {
@@ -41,10 +32,11 @@ export const useImageStore = defineStore('images', {
         this.loadingItems.add(itemId)
 
         // Fetch primary image and add it to our cache
-        imageService.getPrimaryImageForItem(itemId)
-          .then(image => {
+        imageService
+          .getPrimaryImageForItem(itemId)
+          .then((image) => {
             if (image) {
-              const exists = this.images.some(img => img.id === image.id)
+              const exists = this.images.some((img) => img.id === image.id)
               if (!exists) {
                 this.images.push(image)
               }
@@ -54,7 +46,7 @@ export const useImageStore = defineStore('images', {
             }
             this.loadingItems.delete(itemId)
           })
-          .catch(error => {
+          .catch((error) => {
             console.error('Error fetching primary image:', error)
             // Mark this item as having no images to prevent future requests
             this.failedItemRequests.add(itemId)
@@ -64,6 +56,20 @@ export const useImageStore = defineStore('images', {
 
       // Return what we have for now (which might be undefined)
       return existingImage
+    },
+
+    async getImagesForItems(items: Item[]): Promise<void> {
+      for (const item of items) {
+        const images = await this.getAllImagesForItem(item.id)
+        if (images && images.length > 0) {
+          for (const image of images) {
+            const exists = this.images.some((img) => img.id === image.id)
+            if (!exists) {
+              this.images.push(image)
+            }
+          }
+        }
+      }
     },
 
     // Get all images for a specific item
@@ -89,7 +95,7 @@ export const useImageStore = defineStore('images', {
 
             // Also add any new images to our main array
             for (const image of images) {
-              const exists = this.images.some(img => img.id === image.id)
+              const exists = this.images.some((img) => img.id === image.id)
               if (!exists) {
                 this.images.push(image)
               }
@@ -137,19 +143,19 @@ export const useImageStore = defineStore('images', {
             const images = this.itemImagesCollection.get(itemId) || []
             this.itemImagesCollection.set(
               itemId,
-              images.map(img => ({
+              images.map((img) => ({
                 ...img,
-                primary: img.id === imageId
-              }))
+                primary: img.id === imageId,
+              })),
             )
           }
 
           // Also update any matching images in the main images array
-          this.images = this.images.map(img => {
+          this.images = this.images.map((img) => {
             if (img.item?.id === itemId) {
               return {
                 ...img,
-                primary: img.id === imageId
+                primary: img.id === imageId,
               }
             }
             return img
@@ -168,12 +174,12 @@ export const useImageStore = defineStore('images', {
         const success = await imageService.deleteImage(imageId)
         if (success) {
           // Remove from main array
-          this.images = this.images.filter(img => img.id !== imageId)
+          this.images = this.images.filter((img) => img.id !== imageId)
 
           // Remove from item collection if we have it cached
           if (this.itemImagesCollection.has(itemId)) {
             const images = this.itemImagesCollection.get(itemId) || []
-            const updatedImages = images.filter(img => img.id !== imageId)
+            const updatedImages = images.filter((img) => img.id !== imageId)
 
             if (updatedImages.length === 0) {
               // If no images left, mark as failed
@@ -241,34 +247,34 @@ export const useImageStore = defineStore('images', {
     async refreshItemImages(itemId: number) {
       // Remove the item from any cached collections
       if (this.itemImagesCollection instanceof Map) {
-        this.itemImagesCollection.delete(itemId);
+        this.itemImagesCollection.delete(itemId)
       }
 
       // Reload images from server
       try {
-        const images = await imageService.getAllImagesForItem(itemId);
+        const images = await imageService.getAllImagesForItem(itemId)
         if (images && images.length > 0) {
           // If we have a collection map, update it
           if (this.itemImagesCollection && this.itemImagesCollection.set) {
-            this.itemImagesCollection.set(itemId, images);
+            this.itemImagesCollection.set(itemId, images)
           }
 
           // Also update any existing images in the main images array
           const existingImageIds = this.images
-            .filter(img => img.item?.id === itemId)
-            .map(img => img.id);
+            .filter((img) => img.item?.id === itemId)
+            .map((img) => img.id)
 
           // Remove old images for this item
-          this.images = this.images.filter(img => img.item?.id !== itemId);
+          this.images = this.images.filter((img) => img.item?.id !== itemId)
 
           // Add the new images
-          this.images.push(...images);
+          this.images.push(...images)
         }
-        return images;
+        return images
       } catch (error) {
-        console.error('Error refreshing images for item:', error);
-        return [];
+        console.error('Error refreshing images for item:', error)
+        return []
       }
-    }
+    },
   },
 })

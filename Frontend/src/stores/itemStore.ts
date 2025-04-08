@@ -19,21 +19,13 @@ export const useItemStore = defineStore('items', {
   }),
 
   actions: {
-async fetchItems(page = 1, pageSize = 20) {
+async fetchItems(page: number, size :number): Promise<void> {
   this.loading = true;
-
   try {
-  //   // Update itemService to support pagination
     const items = await itemService.getAvailableItems();
     this.items = items;
-  //   // Only store current page in localStorage
-    try {
-      localStorage.setItem('storedItems', JSON.stringify(items));
-      localStorage.setItem('currentPage', String(page));
-    } catch (storageError) {
-      console.warn('Could not save to localStorage:', storageError);
-    }
     this.error = null;
+
   } catch (error) {
     this.error = error as Error;
     console.error('Error fetching items:', error);
@@ -107,48 +99,10 @@ async fetchItems(page = 1, pageSize = 20) {
       }
     },
 
-
-async fetchUserBookmarks(): Promise<void> {
-   try {
-     // const bookmarks = await bookmarkService.getUserBookmarks();
-     // Handle both possible structures
-     this.bookmarkedItems = bookmarks.map((bookmark: any) => {
-       // If the bookmark has an item object with an id
-       if (bookmark.item && bookmark.item.id) {
-         return bookmark.item.id;
-       }
-       // If the bookmark has a direct itemId property
-       else if (bookmark.itemId) {
-         return bookmark.itemId;
-       }
-       // If the bookmark itself has an id
-       else if (bookmark.id) {
-         return bookmark.id;
-       }
-       return null;
-     }).filter(id => id !== null);
-
-     // Save to localStorage after fetching from server
-     this.saveBookmarksToStorage();
-   } catch (error) {
-     console.error('Error fetching user bookmarks:', error);
-   }
- },
     // Save bookmarks to localStorage
     saveBookmarksToStorage(): void {
       localStorage.setItem('bookmarkedItems', JSON.stringify(this.bookmarkedItems));
     },
-
-    // Restore bookmarks from localStorage
-    restoreBookmarks(): boolean {
-    const storedBookmarks = localStorage.getItem('bookmarkedItems');
-    if (storedBookmarks) {
-      this.bookmarkedItems = JSON.parse(storedBookmarks);
-      return true;
-    }
-    return false;
-  },
-
 
     restoreItems() {
       const storedItems = localStorage.getItem('storedItems');

@@ -71,8 +71,13 @@ const socketService = {
   subscribeToChannels() {
     const messageStore = useMessageStore()
     const authStore = useAuthStore()
-    const currentUserId = authStore.user?.id
     const userEmail = authStore.user?.email
+
+    if (!authStore.user?.id) {
+      authStore.fetchUserProfile()
+    }
+    const currentUserId = authStore.user?.id
+
 
     console.log('User data for subscriptions:', { id: currentUserId, email: userEmail })
 

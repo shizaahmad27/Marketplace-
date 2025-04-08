@@ -36,10 +36,8 @@ export const useAuthStore = defineStore("auth", {
         const response = await userService.login(credentials);
         // Expecting token in the response
         if (response && response.token) {
-          localStorage.setItem("token", response.token);
           this.token = response.token;
           this.isAuthenticated = true;
-          console.log("Login successful, token stored:", response.token);
           await this.fetchUserProfile();
 
           if (this.user && this.user.id != null) {

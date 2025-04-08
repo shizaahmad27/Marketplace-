@@ -119,7 +119,6 @@ export const useMessageStore = defineStore('message', {
           this.isLoading = false
           return []
         }
-
         const rawConversations = await messageService.getConversations()
         const currentUserId = authStore.user?.id
 
