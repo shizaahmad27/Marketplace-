@@ -425,9 +425,9 @@ const getStatusText = (item: Item) => {
 }
 
 .page-number.active {
-  background-color: #007bff;
+  background-color: #3498db;
   color: white;
-  border-color: #007bff;
+  background-color: #3498db;
 }
 
 .page-number:hover:not(.active) {
@@ -461,7 +461,7 @@ const getStatusText = (item: Item) => {
 
 .items-per-page-dropdown:focus {
   outline: none;
-  border-color: #007bff;
+  background-color: #7fc3f1;
 }
 
 /* Status badge styling */

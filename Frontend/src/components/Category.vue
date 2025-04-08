@@ -47,12 +47,13 @@ const goToCategory = (categorySlug) => {
 
 .category-button {
   color: white;
-  background: #3A6EA5;
+  background-color: #3498db;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 .category-button:hover {
-  background-color: #2C5882;
+  background-color: #7fc3f1;
+  color: black;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
 }
 

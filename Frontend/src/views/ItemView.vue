@@ -462,7 +462,7 @@ onMounted(async () => {
               </button>
               <button
                 v-if="isCurrentUserOwner && !item.archived"
-                class="action-button btn-archive"
+                class="btn btn-archive"
                 @click="archiveItem"
               >
                 <i class="fas fa-archive"></i> Archive
@@ -470,7 +470,7 @@ onMounted(async () => {
 
               <button
                 v-if="isCurrentUserOwner && item.archived"
-                class="action-button btn-archive"
+                class="btn btn-archive"
                 @click="unarchiveItem"
               >
                 <i class="fas fa-box-open"></i> Unarchive
@@ -797,7 +797,6 @@ onMounted(async () => {
   box-shadow: 0 2px 4px rgba(43, 108, 176, 0.2);
 }
 
-/* Secondary Buttons - Message, Bookmark, Reserve */
 .btn-secondary {
   background-color: #f0f7ff;
   color: #2b6cb0;
@@ -813,19 +812,17 @@ onMounted(async () => {
   background-color: #d1e3ff;
 }
 
-/* Edit Button */
 .btn-edit {
   background-color: #ebf8ff;
-  color: #3182ce;
+  color: #3498db;
   border: 1px solid #bee3f8;
 }
 
 .btn-edit:hover {
-  background-color: #bee3f8;
-  color: #2c5282;
+  background-color: #7fc3f1;
+  color: black;
 }
 
-/* Archive Button */
 .btn-archive {
   background-color: #f0fff4;
   color: #38a169;
@@ -833,23 +830,21 @@ onMounted(async () => {
 }
 
 .btn-archive:hover {
-  background-color: #c6f6d5;
-  color: #276749;
+  background-color: #22c55e;
+  color: black;
 }
 
-/* Delete Button */
 .btn-delete {
   background-color: #fff5f5;
-  color: #e53e3e;
+  color: #ef4444;
   border: 1px solid #fed7d7;
 }
 
 .btn-delete:hover {
-  background-color: #fed7d7;
-  color: #c53030;
+  background-color: #f87171;
+  color: black;
 }
 
-/* Recommendations Section Styling */
 .recommendations-section {
   margin-top: 60px;
 }
@@ -876,7 +871,6 @@ onMounted(async () => {
   border-radius: 2px;
 }
 
-/* Loading State */
 .loading-container {
   display: flex;
   flex-direction: column;
@@ -906,7 +900,6 @@ onMounted(async () => {
   }
 }
 
-/* Media queries for responsive design */
 @media (max-width: 767px) {
   .section-title {
     font-size: 22px;
@@ -920,7 +913,7 @@ onMounted(async () => {
     font-size: 24px;
   }
 }
-/* Status Banners */
+
 .status-banner {
   display: flex;
   align-items: center;
