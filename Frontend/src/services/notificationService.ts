@@ -1,7 +1,7 @@
 import BaseService from './baseService'
 
 // Define a local interface instead of importing it
-interface NotificationType {
+interface Notification {
   id: number
   read: boolean
   type: string
@@ -18,7 +18,7 @@ class NotificationService extends BaseService {
   /**
    * Fetch all notifications for the current user
    */
-  async getNotifications(): Promise<NotificationType[]> {
+  async getNotifications(): Promise<Notification[]> {
     try {
       const response = await this.get('')
       return response.data || response
