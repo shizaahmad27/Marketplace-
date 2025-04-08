@@ -20,7 +20,7 @@ const displayImages = computed(() => {
     const image = imageStore.getImageByItemId(item.id) as any
     const imageUrl = image
       ? `data:${image.fileType};base64,${image.data}`
-      : '/placeholder-image.jpg'
+      : '/images/placeholder/placeholder-image.svg'
     return {
       itemId: item.id,
       imageUrl: imageUrl,

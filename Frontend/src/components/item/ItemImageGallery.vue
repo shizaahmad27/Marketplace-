@@ -14,7 +14,7 @@ const isLoading = ref(true);
 
 const getCurrentImage = computed(() => {
   if (images.value.length === 0) {
-    return { url: '/images/placeholder-image.svg' };
+    return { url: '/images/placeholder/placeholder-image.svg' };
   }
   return images.value[currentIndex.value];
 });
@@ -46,7 +46,7 @@ const handleKeyDown = (e: KeyboardEvent) => {
 const getImageUrl = (image: any): string => {
   // Handle null or undefined image
   if (!image) {
-    return '/images/placeholder-image.svg';
+    return '/images/placeholder/placeholder-image.svg';
   }
 
   // If the image has a data property (base64 encoded data)
@@ -65,7 +65,7 @@ const getImageUrl = (image: any): string => {
   }
 
   // Fallback to placeholder
-  return '/images/placeholder-image.svg';
+  return '/images/placeholder/placeholder-image.svg';
 };
 
 const loadImages = async () => {
@@ -110,7 +110,7 @@ const loadImages = async () => {
         // No images available, use placeholder
         images.value = [{
           id: 1,
-          url: '/images/placeholder-image.svg',
+          url: '/images/placeholder/placeholder-image.svg',
           isPrimary: true
         }];
       }
@@ -120,7 +120,7 @@ const loadImages = async () => {
     // Fallback to placeholder
     images.value = [{
       id: 1,
-      url: '/images/placeholder-image.svg',
+      url: '/images/placeholder/placeholder-image.svg',
       isPrimary: true
     }];
   } finally {
