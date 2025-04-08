@@ -670,12 +670,12 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 }
 
 .admin-button{
-  background-color: #0056b3;
+  background-color: #3498db;
   color: white;
 }
 
 .admin-button:hover {
-  background-color: rgb(127, 177, 241);
+  background-color: #7fc3f1;
   transform: translateY(-2px);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
   color: black;
