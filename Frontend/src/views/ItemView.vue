@@ -11,6 +11,7 @@ import {itemService} from '@/services/item/itemService'
 import {Item, ItemProps} from '@/types/types'
 import ItemCollection from '@/components/ItemCollection.vue'
 import ItemImageGallery from '@/components/item/ItemImageGallery.vue'
+import { CircleCheck, ShoppingBag, Clock, MapPin, Pencil, Archive, ArchiveRestore, Trash, ShoppingCart, Bookmark, BookmarkCheck, CalendarCheck, CalendarX, MessageSquareMore } from 'lucide-vue-next';
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -422,22 +423,22 @@ onMounted(async () => {
       <div class="item-details">
 
         <div v-if="item.status === 'SOLD' && isUserBuyer" class="status-banner reserved-by-you">
-          <i class="fas fa-check-circle"></i>
+          <CircleCheck/>
           <span>You have bought this item</span>
         </div>
 
         <div v-else-if="item.status === 'SOLD'" class="status-banner reserved">
-          <i class="fas fa-shopping-bag"></i>
+          <ShoppingBag/>
           <span>This item has been sold to another user</span>
         </div>
 
         <div v-else-if="item.status === 'RESERVED' && isCurrentUserOwner  " class="status-banner reserved">
-          <i class="fas fa-clock"></i>
+          <Clock/>
           <span>This item is currently reserved by another user</span>
         </div>
 
         <div v-else-if="item.status === 'RESERVED'  && !isCurrentUserOwner " class="status-banner reserved-by-you">
-          <i class="fas fa-calendar-check"></i>
+          <CalendarCheck/>
           <span>You have reserved this item</span>
         </div>
 
@@ -448,19 +449,19 @@ onMounted(async () => {
 
         <div class="item-metadata">
           <p class="item-location">
-            <i class="fas fa-map-marker-alt location-icon"></i> {{ formattedAddress }}
+            <MapPin class="location-icon"/> {{ formattedAddress }}
           </p>
           <p class="item-category"><span class="label">Category:</span> {{ displayItem?.category.name }}</p>
         </div>
 
         <!-- Transaction Status Indicators -->
         <div v-if="isSoldItem && !isCurrentUserOwner" class="transaction-status sold">
-          <i class="fas fa-check-circle"></i>
+            <CircleCheck/>
           <span>{{ buyerName }} has bought this item from you</span>
         </div>
 
         <div v-if="isBoughtItem && isCurrentUserOwner" class="transaction-status bought">
-          <i class="fas fa-shopping-bag"></i>
+          <ShoppingBag/>
           <span>You have bought this item</span>
         </div>
 
@@ -477,14 +478,14 @@ onMounted(async () => {
             <!-- Owner actions - unchanged -->
             <div class="button-grid">
               <button class="btn btn-edit" @click="editItem">
-                <i class="fas fa-edit"></i> Edit
+                <Pencil/> Edit
               </button>
               <button
                 v-if="isCurrentUserOwner && !item.archived"
                 class="btn btn-archive"
                 @click="archiveItem"
               >
-                <i class="fas fa-archive"></i> Archive
+                <Archive/> Archive
               </button>
 
               <button
@@ -492,10 +493,10 @@ onMounted(async () => {
                 class="btn btn-archive"
                 @click="unarchiveItem"
               >
-                <i class="fas fa-box-open"></i> Unarchive
+                <ArchiveRestore/> Unarchive
               </button>
               <button class="btn btn-delete" @click="deleteItem">
-                <i class="fas fa-trash"></i> Delete
+                <Trash/> Delete
               </button>
             </div>
           </template>
@@ -510,7 +511,7 @@ onMounted(async () => {
               @click="buyItem(itemId)"
               :disabled="item.status === 'SOLD' || (item.status === 'RESERVED' && isCurrentUserOwner)"
             >
-              <i class="fas fa-shopping-cart"></i>
+              <ShoppingCart/>
               {{ item.status === 'SOLD' ? 'Item Sold' :
                  (item.status === 'RESERVED' && isCurrentUserOwner) ? 'Item Reserved' :
                  (item.status === 'RESERVED' && !isCurrentUserOwner) ? 'Complete Purchase' : 'Buy Now' }}
@@ -524,7 +525,7 @@ onMounted(async () => {
                 @click.prevent="toggleBookmark"
                 :disabled="isBookmarkLoading"
               >
-                <i :class="isBookmarked ? 'fas fa-bookmark' : 'far fa-bookmark'"></i>
+                <component :is="isBookmarked ? BookmarkCheck : Bookmark" class="icon" />
                 {{ isBookmarked ? 'Bookmarked' : 'Bookmark' }}
               </button>
 
@@ -533,10 +534,10 @@ onMounted(async () => {
                 :class="item.status === 'RESERVED' ? 'btn-reserved' : 'btn-secondary'"
                 @click="handleReserve"
               >
-                <i
-                  class="fas"
-                  :class="item.status === 'RESERVED' ? 'fa-calendar-times' : 'fa-calendar-check'"
-                ></i>
+                <component
+                    :is="item.status === 'RESERVED' ? CalendarX : CalendarCheck"
+                    class="icon"
+                />
                 {{ item.status === 'RESERVED' ? 'Unreserve' : 'Reserve' }}
               </button>
             </div>
@@ -570,7 +571,7 @@ onMounted(async () => {
             class="btn btn-secondary contact-btn"
             @click="contactSeller"
           >
-            <i class="fas fa-comment-dots"></i> Contact Seller
+            <MessageSquareMore/> Contact Seller
           </button>
         </div>
       </div>

@@ -8,7 +8,7 @@
 
       <div class="search-container">
         <div class="search-input-wrapper">
-          <i class="fas fa-search search-icon"></i>
+          <Search/>
           <input
             type="text"
             v-model="searchQuery"
@@ -74,10 +74,10 @@
             <p class="item-price">{{ formatPrice(item.price) }} kr</p>
             <p class="item-category" v-if="item.category">{{ item.category.name }}</p>
             <p class="item-location" v-if="item.location">
-              <i class="fas fa-map-marker-alt"></i> {{ item.location.city }}
+              <MapPin/> {{ item.location.city }}
             </p>
           </div>
-          <i class="fas fa-chevron-right item-chevron"></i>
+          <ChevronRight class="item-chevron"/>
         </div>
         <div class="seller-info">
           <div class="avatar" :style="getAvatarColor(selectedConversation.userName)">
@@ -86,7 +86,7 @@
           <div class="seller-details">
             <h2>{{ selectedConversation.userName }}</h2>
             <p class="response-time">
-              <i class="fas fa-clock"></i> {{ t('messages.responseTime') }}
+              <Clock/> {{ t('messages.responseTime') }}
             </p>
           </div>
         </div>
@@ -146,7 +146,7 @@
                   <div class="message-timestamp" :class="{ 'timestamp-sent': message.isSentByMe }">
                     {{ formatTime(message.timestamp) }}
                     <span v-if="message.isSentByMe" class="message-status">
-                      <i class="fas" :class="message.read ? 'fa-check-double' : 'fa-check'"></i>
+                      <component :is="message.read ? CheckCheck : Check" />
                     </span>
                   </div>
                 </div>
@@ -178,7 +178,7 @@
           ></textarea>
           <div class="attachment-options">
             <button class="attach-button" title="Attach image">
-              <i class="fas fa-image"></i>
+              <Image/>
             </button>
           </div>
           <div>
@@ -188,7 +188,7 @@
               @click="sendMessage"
               :disabled="!newMessage.trim()"
             >
-              <i class="fas fa-paper-plane"></i>
+              <Send/>
             </button>
           </div>
         </div>
@@ -198,7 +198,7 @@
     <!-- Empty state when no conversation is selected -->
     <div class="empty-conversation-state" v-else>
       <div class="empty-illustration">
-        <i class="fas fa-comments"></i>
+        <MessageSquareMore/>
       </div>
       <h2>{{ t('messages.selectConversation') }}</h2>
       <p>{{ t('messages.chooseFromSidebar') }}</p>
@@ -218,6 +218,7 @@ import socketService from '@/services/socketService.ts'
 import { debounce } from 'lodash'
 import type { Conversation, Item, Message } from '@/types/types'
 import { useImageStore } from '@/stores/imageStore'
+import { Search, MapPin, ChevronRight, Clock, MessageSquareMore, Send, Image, CheckCheck, Check } from 'lucide-vue-next';
 
 const { t } = useI18n()
 

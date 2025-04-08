@@ -7,7 +7,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { notificationService } from '@/services/notificationService';
 import { CustomNotification } from "@/types/types";
 import { useAuthStore } from '@/stores/auth';
-import { Camera } from 'lucide-vue-next';
+import { House, Bell, Plus, MessageSquare, User, Globe, LogIn } from 'lucide-vue-next';
 
 
 defineOptions({
@@ -94,7 +94,7 @@ const toggleNotifications = () => {
         :class="{ 'active': isHomeRoute }"
         @click="goToHomePage"
       >
-        <i class="fas fa-home"></i>
+        <House class="home-icon"/>
         <span class="button-text">{{ t('navbar.home') }}</span>
       </button>
     </div>
@@ -110,7 +110,7 @@ const toggleNotifications = () => {
     <div class="desktop-menu">
       <div class="notification-wrapper">
         <button class="style-button" @click="toggleNotifications">
-          <img src="/icons/bell.png" alt="Bell Icon" class="bell-icon" />
+          <Bell class="notification-icon"/>
           <span v-if="unreadCount > 0" class="notification-badge">{{ unreadCount }}</span>
         </button>
         <NotificationList
@@ -123,21 +123,21 @@ const toggleNotifications = () => {
         class="style-button"
         :class="{ 'active': isNewItemRoute }"
         @click="goToNewItemPage">
-        <img src="/icons/plus.png" alt="Plus Icon" class="plus-icon" />
+        <Plus class="new-item-icon"/>
         <span class="button-text">{{ t('navbar.newPost') }}</span>
       </button>
       <button
         class="style-button"
         :class="{ 'active': isMessageRoute }"
         @click="goToMessagePage">
-        <img src="/icons/message.png" alt="Message Icon" class="message-icon" />
+        <MessageSquare class="message-icon"/>
         <span class="button-text">{{ t('navbar.messages') }}</span>
       </button>
       <button
         class="style-button"
         :class="{ 'active': isUserProfileRoute }"
         @click="goToUserProfilePage">
-        <img src="/icons/user.png" alt="User Icon" class="user-icon" />
+        <User class="user-icon"/>
         <span class="button-text">{{ t('navbar.profile') }}</span>
       </button>
 
@@ -146,18 +146,18 @@ const toggleNotifications = () => {
         class="style-button"
         :class="{ 'active': isLoginRoute }"
         @click="goToLoginPage">
-        <i class="fas fa-sign-in-alt"></i>
+        <LogIn class="login-icon"/>
         <span class="button-text">{{ t('navbar.login') }}</span>
       </button>
       <div class="style-button language-nav-button">
-        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-globe-icon lucide-globe"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+        <Globe class="language-icon"/>
         <LanguageSelector class="desktop-language-selector" />
       </div>
     </div>
 
     <div class="mobile-menu" :class="{ 'menu-open': isMenuOpen }">
       <button class="style-button" @click="toggleNotifications">
-        <i class="fas fa-bell"></i>
+        <Bell class="notification-icon"/>
         <span v-if="unreadCount > 0" class="notification-badge">{{ unreadCount }}</span>
       </button>
       <NotificationList
@@ -165,15 +165,15 @@ const toggleNotifications = () => {
         @close="showNotifications = false"
       />
       <button class="style-button" @click="goToNewItemPage">
-        <i class="fas fa-plus"></i>
+        <Plus class="new-item-icon"/>
         <span>{{ t('navbar.newPost') }}</span>
       </button>
       <button class="style-button" @click="goToMessagePage">
-        <i class="fas fa-message"></i>
+        <MessageSquare class="message-icon"/>
         <span>{{ t('navbar.messages') }}</span>
       </button>
       <button class="style-button" @click="goToUserProfilePage">
-        <i class="fas fa-user"></i>
+        <User class="user-icon"/>
         <span>{{ t('navbar.profile') }}</span>
       </button>
 
@@ -181,12 +181,12 @@ const toggleNotifications = () => {
         v-if="!authStore.token"
         class="style-button"
         @click="goToLoginPage">
-        <i class="fas fa-sign-in-alt"></i>
+        <LogIn class="login-icon"/>
         <span>{{ t('navbar.login') }}</span>
       </button>
 
       <div class="style-button language-nav-button">
-        <i class="fas fa-globe"></i>
+        <Globe class="language-icon"/>
         <LanguageSelector class="mobile-language-selector" />
       </div>
     </div>
