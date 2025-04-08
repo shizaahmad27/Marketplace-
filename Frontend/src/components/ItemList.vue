@@ -18,7 +18,7 @@ const props = defineProps({
   },
   defaultItemsPerPage: {
     type: Number,
-    default: 10
+    default: 12
   },
   // Add this prop to control whether to show status indicators
   showStatusIndicators: {
@@ -34,7 +34,7 @@ const props = defineProps({
 
 // Pagination state
 const currentPage = ref(1);
-const selectedItemsPerPage = ref(props.defaultItemsPerPage || 10);
+const selectedItemsPerPage = ref(props.defaultItemsPerPage || 12);
 const itemsPerPage = computed(() => selectedItemsPerPage.value);
 
 // Calculate total pages
@@ -216,9 +216,10 @@ const getStatusText = (item: Item) => {
         v-model="selectedItemsPerPage"
         class="items-per-page-dropdown"
       >
-        <option :value="10">10</option>
-        <option :value="25">25</option>
-        <option :value="50">50</option>
+
+        <option :value="12">12</option>
+        <option :value="20">20</option>
+        <option :value="40">40</option>
       </select>
     </div>
 

@@ -535,7 +535,7 @@ onMounted(async () => {
         <h2 class="section-title">More like this</h2>
         <div class="section-divider"></div>
       </div>
-      <ItemCollection :items="items" />
+      <ItemCollection :items="items" :showPagination="false" />
     </div>
   </div>
   <div v-else class="loading-container">
