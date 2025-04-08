@@ -6,7 +6,7 @@
       type="number"
       v-model.number="minPriceInput"
       :placeholder="'Min price'"
-      @input="applyFilter"
+      @input="handleInputChange"
     />
 
     <label for="max-price">Max Price:</label>
@@ -15,7 +15,7 @@
       type="number"
       v-model.number="maxPriceInput"
       :placeholder="'Max price'"
-      @input="applyFilter"
+      @input="handleInputChange"
     />
 
     <button @click="clearFilter" v-if="minPriceInput || maxPriceInput">Clear Price Filter</button>
@@ -23,7 +23,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, watch } from 'vue';
 
 const props = defineProps<{
   minPrice?: number | null;
@@ -33,7 +33,6 @@ const props = defineProps<{
 const minPriceInput = ref<number | null>(null);
 const maxPriceInput = ref<number | null>(null);
 
-// Initialize from props if provided
 onMounted(() => {
   minPriceInput.value = props.minPrice ?? null;
   maxPriceInput.value = props.maxPrice ?? null;
@@ -42,6 +41,18 @@ onMounted(() => {
 const emit = defineEmits<{
   (event: 'filter', filter: { minPrice: number | null; maxPrice: number | null }): void;
 }>();
+
+const handleInputChange = () => {
+  if (minPriceInput.value === null || minPriceInput.value.toString() === '') {
+    minPriceInput.value = null;
+  }
+
+  if (maxPriceInput.value === null || maxPriceInput.value.toString() === '') {
+    maxPriceInput.value = null;
+  }
+
+  applyFilter();
+};
 
 const applyFilter = () => {
   emit('filter', {
@@ -53,7 +64,7 @@ const applyFilter = () => {
 const clearFilter = () => {
   minPriceInput.value = null;
   maxPriceInput.value = null;
-  applyFilter(); // Emit empty filter to reset
+  applyFilter();
 };
 </script>
 
