@@ -19,6 +19,7 @@ export const useFilterStore = defineStore('filter', () => {
   const itemsBought = ref<Item[]>([]);
   const itemsReserved = ref<Item[]>([]);
   const categoryFilter = ref<string[]>([]);
+  const locationFilterActive = ref(false);
 
   const filterItemsByBuyerId = (buyerId: string | number) => {
     const buyerIdNumber = typeof buyerId === 'string' ? parseInt(buyerId) : buyerId;
@@ -52,7 +53,23 @@ export const useFilterStore = defineStore('filter', () => {
     geocodedCoordinates.value = coords;
   };
 
- const filterItemsBySellerId = (sellerId: string | number) => {
+  // Method to enable/disable location filter
+  const setLocationFilter = (active: boolean) => {
+    locationFilterActive.value = active;
+    console.log('Location filter set to:', active);
+  };
+
+  // Method to set address
+  const setAddress = (address: string) => {
+    filterAddress.value.address = address;
+  };
+
+  // Method to set range
+  const setRange = (range: number) => {
+    filterAddress.value.range = range;
+  };
+
+  const filterItemsBySellerId = (sellerId: string | number) => {
    const sellerIdNumber = typeof sellerId === 'string' ? parseInt(sellerId) : sellerId;
    console.log('Filtering items by seller ID:', sellerIdNumber);
    itemsBySeller.value = itemStore.items.filter(item => {
@@ -60,8 +77,7 @@ export const useFilterStore = defineStore('filter', () => {
      return item.seller && item.seller.id === sellerIdNumber;
    });
    console.log('Filtered items result:', itemsBySeller.value);
- };
-
+  };
 
   // Calculate distance between item and reference location
   const calculateDistanceToReferenceLocation = (item: Item): number => {
@@ -92,7 +108,6 @@ export const useFilterStore = defineStore('filter', () => {
 
 
         // Filter using radio filter logic (free or sale)
-    // Filter using radio filter logic (e.g. free or sale)
         switch (radioFilter.value) {
           case 'free':
             filtered = filtered.filter((item) => item.price === 0);
@@ -103,24 +118,22 @@ export const useFilterStore = defineStore('filter', () => {
         }
 
         // Filter by address/location
-        if (filterAddress.value.address.trim() !== '') {
-          const filterAddr = filterAddress.value.address.toLowerCase();
+        if (locationFilterActive.value && geocodedCoordinates.value) {
           const filterRange = filterAddress.value.range;
 
           filtered = filtered.filter(item => {
-            // First trying simple text search in the address
-            if (item.location.address.toLowerCase().includes(filterAddr) ||
-              (item.location.city && item.location.city.toLowerCase().includes(filterAddr))) {
-              return true;
+            // Text-based address match if address is provided
+            if (filterAddress.value.address.trim() !== '') {
+              const filterAddr = filterAddress.value.address.toLowerCase();
+              if (item.location.address.toLowerCase().includes(filterAddr) ||
+                (item.location.city && item.location.city.toLowerCase().includes(filterAddr))) {
+                return true;
+              }
             }
 
-            // If we have geocoded coordinates, trying distance calculation
-            if (geocodedCoordinates.value) {
-              const distance = calculateDistanceToReferenceLocation(item);
-              return distance <= filterRange;
-            }
-
-            return false;
+            // Distance-based filtering using coordinates
+            const distance = calculateDistanceToReferenceLocation(item);
+            return distance <= filterRange;
           });
         }
 
@@ -235,5 +248,9 @@ export const useFilterStore = defineStore('filter', () => {
     sortOrder,
     setGeocodedCoordinates,
     geocodedCoordinates,
+    locationFilterActive,
+    setLocationFilter,
+    setAddress,
+    setRange
   };
 });
