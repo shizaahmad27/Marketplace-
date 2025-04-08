@@ -5,7 +5,6 @@ import socketService from '@/services/socketService.ts'
 import { notificationService } from '@/services/notificationService'
 import type { Conversation, Message } from '@/types/types'
 import { useAuthStore } from './auth'
-import { useUserStore } from '@/stores/userStore.ts'
 
 export const useMessageStore = defineStore('message', {
   state: () => ({
@@ -104,7 +103,6 @@ export const useMessageStore = defineStore('message', {
 
   actions: {
     async fetchConversations(forceRefresh = false) {
-      const userStore = useUserStore()
 
       // If data is fresh enough and not forced refresh, use cache
       if (!forceRefresh && !this.shouldRefreshData && this.conversations.length > 0) {
@@ -123,13 +121,7 @@ export const useMessageStore = defineStore('message', {
         }
 
         const rawConversations = await messageService.getConversations()
-        console.log(rawConversations)
-        const currentUserId = userStore.user?.id
-
-        if (currentUserId === undefined) {
-          await userStore.fetchUserData()
-          const user = userStore.user
-        }
+        const currentUserId = authStore.user?.id
 
         // Group messages by both userId and itemId
         const groupedConversations: { [key: string]: Conversation } = {}
@@ -139,9 +131,6 @@ export const useMessageStore = defineStore('message', {
           // Process each message
           rawConversation.messages.forEach((message) => {
             if (!message.itemId) return // Skip messages without itemId
-
-            console.log('Sender: ', message.senderId)
-            console.log('current user: ', currentUserId)
 
             const conversationKey = `${rawConversation.userId}-${message.itemId}`
 
@@ -280,7 +269,7 @@ export const useMessageStore = defineStore('message', {
         // Clear typing indicator when sending message
         this.setTypingStatus(receiverId, itemId, false)
 
-        let sentViaWebSocket = socketService.isConnected();
+        let sentViaWebSocket = socketService.isConnected()
         if (sentViaWebSocket) {
           sentViaWebSocket = socketService.sendMessage(receiverId, content, itemId)
         }
@@ -345,8 +334,9 @@ export const useMessageStore = defineStore('message', {
     },
 
     // Add a message from a socket or push notification
+    // Add a message from a socket or push notification
     addMessage(message: Message) {
-      // Ensure it has the isSentByMe property - FIXED: Use String comparison for consistency
+      // Ensure it has the isSentByMe property
       const authStore = useAuthStore()
       const currentUserId = authStore.user?.id
       message.isSentByMe = String(message.senderId) == String(currentUserId)
@@ -360,11 +350,11 @@ export const useMessageStore = defineStore('message', {
       )
 
       if (!conversation) {
-        // If we don't have the user's name from the message, use sender/receiver name if available
+        // Create a new conversation if one doesn't exist
         let userName = message.isSentByMe
           ? (message as any).receiverName || 'Unknown Receiver'
           : (message as any).senderName || 'Unknown User'
-        // Create a new conversation if one doesn't exist
+
         conversation = {
           userId: otherPersonId,
           userName: userName,
@@ -376,22 +366,35 @@ export const useMessageStore = defineStore('message', {
         this.conversations.push(conversation)
       }
 
-      // Add the message
-      conversation.messages.push(message)
-      conversation.lastMessage = message
+      // Check if this message is a duplicate (similar content, timestamp within 5 seconds)
+      const isDuplicate = conversation.messages.some((existingMsg) => {
+        if (existingMsg.content !== message.content) return false
 
-      // Update unread count if message is from another user
-      if (!message.isSentByMe) {
-        conversation.unreadCount++
-      }
+        // Check if timestamps are within 5 seconds of each other
+        const existingTime = new Date(existingMsg.timestamp).getTime()
+        const newTime = new Date(message.timestamp).getTime()
+        return Math.abs(existingTime - newTime) < 5000
+      })
 
-      // Move this conversation to the top
-      const index = this.conversations.findIndex(
-        (c) => `${c.userId}-${c.itemId}` === conversationKey,
-      )
-      if (index > 0) {
-        const conv = this.conversations.splice(index, 1)[0]
-        this.conversations.unshift(conv)
+      // Only add the message if it's not a duplicate
+      if (!isDuplicate) {
+        // Add the message
+        conversation.messages.push(message)
+        conversation.lastMessage = message
+
+        // Update unread count if message is from another user
+        if (!message.isSentByMe) {
+          conversation.unreadCount++
+        }
+
+        // Move this conversation to the top
+        const index = this.conversations.findIndex(
+          (c) => `${c.userId}-${c.itemId}` === conversationKey,
+        )
+        if (index > 0) {
+          const conv = this.conversations.splice(index, 1)[0]
+          this.conversations.unshift(conv)
+        }
       }
     },
     // For real-time updates or synchronization

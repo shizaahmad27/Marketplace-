@@ -601,6 +601,7 @@ const sendMessage = async () => {
 
 // Fixed onMounted section
 onMounted(async () => {
+  await authStore.fetchUserProfile(); // Ensure user profile is fetched
   try {
     if (authStore.isAuthenticated) {
       try {
