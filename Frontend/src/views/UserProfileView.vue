@@ -193,7 +193,6 @@ import { ApiResponse, Item, Bookmark } from '@/types/types';
 import { useItemStore } from '@/stores/itemStore'
 import {useI18n} from "vue-i18n";
 
-const { t } = useI18n();
 const itemStore = useItemStore()
 const authStore = useAuthStore()
 const router = useRouter()
