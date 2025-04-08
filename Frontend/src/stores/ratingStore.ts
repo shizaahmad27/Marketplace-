@@ -11,7 +11,7 @@ export const useRatingStore = defineStore('rating', () => {
   const loadingRatings = ref(false);
 
   // Actions
-  async function fetchSellerRatings(sellerId: number) {
+  async function fetchSellerRatings(sellerId: number, forceRefresh = false) {
     if (sellerRatings.value[sellerId] && sellerRatings.value[sellerId].length > 0) {
       return sellerRatings.value[sellerId];
     }
@@ -33,7 +33,6 @@ export const useRatingStore = defineStore('rating', () => {
     if (ratingSummaries.value[sellerId]) {
       return ratingSummaries.value[sellerId];
     }
-
     try {
       const summary = await ratingService.getSellerRatingSummary(sellerId);
       ratingSummaries.value[sellerId] = summary;
@@ -51,7 +50,7 @@ export const useRatingStore = defineStore('rating', () => {
       // Update the store after submission
       if (rating.seller && rating.seller.id) {
         // Refresh the seller's ratings
-        await fetchSellerRatings(rating.seller.id);
+        await fetchSellerRatings(rating.seller.id, true);
         await fetchRatingSummary(rating.seller.id);
       }
 

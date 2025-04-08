@@ -5,10 +5,11 @@ import {useItemStore} from '@/stores/itemStore'
 import {useImageStore} from '@/stores/imageStore'
 import {useAuthStore} from '@/stores/auth'
 import {useUserStore} from '@/stores/userStore'
+import {useRatingStore} from '@/stores/ratingStore' // Import the rating store
 import {archivedItemService} from '@/services/item/archivedItemService'
 import EditItemComponent from '@/components/userProfile/EditItemComponent.vue'
 import {itemService} from '@/services/item/itemService'
-import {Item, ItemProps} from '@/types/types'
+import {Item, ItemProps, Rating} from '@/types/types'
 import ItemCollection from '@/components/ItemCollection.vue'
 import ItemImageGallery from '@/components/item/ItemImageGallery.vue'
 import { ratingService } from '@/services/rating/ratingService';
@@ -20,6 +21,7 @@ const userStore = useUserStore()
 const route = useRoute()
 const itemStore = useItemStore()
 const imageStore = useImageStore()
+const ratingStore = useRatingStore() // Initialize rating store
 
 const showEditModal = ref<boolean>(false)
 const currentItem = ref<Item | null>(null)
@@ -41,6 +43,7 @@ const newRating = ref({
   score: 0,
   comment: ''
 });
+const userRating = ref<Rating | null>(null);
 
 const checkIfAlreadyRated = async () => {
   if (!item.value || !authStore.user) {
@@ -49,13 +52,31 @@ const checkIfAlreadyRated = async () => {
   }
 
   try {
-    const ratingExists = await ratingService.hasUserRatedSeller(
-      authStore.user.id,
-      item.value.seller.id,
-      item.value.id
-    );
+    // Check user rating status through the store instead of direct service call
+    // This ensures we're using the same cached data throughout the application
+    if (item.value.seller.id) {
+      // Force a refresh of ratings from the server to ensure we have the latest data
+      await ratingStore.fetchSellerRatings(item.value.seller.id);
 
-    hasAlreadyRated.value = ratingExists;
+      // Check if there's a rating for this specific buyer-seller-item combination
+      const sellerRatings = ratingStore.sellerRatings[item.value.seller.id] || [];
+      const foundRating = sellerRatings.find((rating: Rating) =>
+        rating.buyer.id === authStore.user?.id &&
+        rating.item.id === item.value?.id
+      );
+
+      hasAlreadyRated.value = Boolean(foundRating);
+      userRating.value = foundRating || null;
+    } else {
+      // Fallback to direct service call if seller ID is not available
+      const ratingExists = await ratingService.hasUserRatedSeller(
+        authStore.user.id,
+        item.value.seller.id,
+        item.value.id
+      );
+
+      hasAlreadyRated.value = ratingExists;
+    }
   } catch (error) {
     console.error('Error checking if user already rated:', error);
     hasAlreadyRated.value = false;
@@ -72,27 +93,57 @@ const formatDate = (dateString: string) => {
   });
 };
 
-
-// Add this method to submit a rating
+// Updated to use the rating store
 const submitRating = async () => {
   if (!item.value || !authStore.user || !newRating.value.score) return;
 
   try {
-    await ratingService.submitRating({
+    const ratingData = {
       score: newRating.value.score,
       comment: newRating.value.comment,
       buyer: { id: authStore.user.id },
       seller: { id: item.value.seller.id },
       item: { id: item.value.id }
-    });
+    };
+
+    // Use the rating store to submit
+    await ratingStore.submitRating(ratingData);
+
+    // Update local state
+    hasAlreadyRated.value = true;
+    canRateSeller.value = false;
+
+    // Store the user's rating for display temporarily
+    // We'll refresh from the server to get the actual stored value with ID and timestamp
+    userRating.value = {
+      ...ratingData,
+      id: 0,
+      ratingDate: new Date().toISOString()
+    } as Rating;
 
     // Reset form and close modal
     newRating.value = { score: 0, comment: '' };
     showRatingModal.value = false;
-    hasAlreadyRated.value = true;
 
-    // Refresh seller rating
-    await fetchSellerRating();
+    // Refresh ALL data from the store to ensure consistency after submission
+    if (item.value && item.value.seller) {
+      // Fetch fresh ratings
+      await ratingStore.fetchSellerRatings(item.value.seller.id, true);
+
+      // Update summary
+      sellerRating.value = await ratingStore.fetchRatingSummary(item.value.seller.id);
+
+      // Get our updated rating with proper ID and timestamp from the server
+      const sellerRatings = ratingStore.sellerRatings[item.value.seller.id] || [];
+      const freshRating = sellerRatings.find((rating: Rating)=>
+        rating.buyer.id === authStore.user?.id &&
+        rating.item.id === item.value?.id
+      );
+
+      if (freshRating) {
+        userRating.value = freshRating;
+      }
+    }
 
     // Show success message
     alert('Thank you for your rating!');
@@ -102,13 +153,18 @@ const submitRating = async () => {
   }
 };
 
-// Add this method to fetch seller rating
+// Use the rating store to fetch seller summary
 const fetchSellerRating = async () => {
   if (!item.value || !item.value.seller) return;
 
   try {
-    const summary = await ratingService.getSellerRatingSummary(item.value.seller.id);
-    sellerRating.value = summary;
+    // Force a refresh from the server to ensure we have the latest data
+    sellerRating.value = await ratingStore.fetchRatingSummary(item.value.seller.id);
+
+    // Update seller ratings at the same time to ensure consistency
+    if (authStore.user) {
+      await ratingStore.fetchSellerRatings(item.value.seller.id);
+    }
   } catch (error) {
     console.error('Error fetching seller rating:', error);
   }
@@ -122,11 +178,20 @@ const checkCanRateSeller = async () => {
   }
 
   try {
+    // First check if the user has already rated from our store data
+    // This ensures we respect the store's state across page refreshes
+    if (hasAlreadyRated.value) {
+      canRateSeller.value = false;
+      return;
+    }
+
+    // Then check with the service if the user can rate
     const canRate = await ratingService.canRateSeller(
       authStore.user.id,
       item.value.seller.id,
       item.value.id
     );
+
     canRateSeller.value = canRate;
   } catch (error) {
     console.error('Error checking if user can rate seller:', error);
@@ -493,27 +558,41 @@ const buyerName = computed(() => {
 })
 
 onMounted(async () => {
-  const recommendations = await getRecommendations()
-  items.value = recommendations || []
+  isLoading.value = true;
 
-  if (itemStore.items.length === 0) {
-    await itemStore.fetchItems()
-  }
+  try {
+    // Load recommendations
+    const recommendations = await getRecommendations()
+    items.value = recommendations || []
 
-  if (authStore.isAuthenticated && itemId.value) {
-    try {
-      isLoading.value = true
-      isBookmarked.value = await itemStore.isItemBookmarked(itemId.value)
-    } catch (error) {
-      console.error('Error checking bookmark status:', error)
-    } finally {
-      isLoading.value = false
+    if (itemStore.items.length === 0) {
+      await itemStore.fetchItems()
     }
-  }
-  await fetchSellerRating();
-  await checkCanRateSeller();
-  await checkIfAlreadyRated();
 
+    // First, fetch seller ratings and summary
+    // This ensures the rating data is loaded before we check if user can rate
+    if (item.value && item.value.seller) {
+      await fetchSellerRating();
+    }
+
+    // Check bookmark status if authenticated
+    if (authStore.isAuthenticated && itemId.value) {
+      try {
+        isBookmarked.value = await itemStore.isItemBookmarked(itemId.value)
+      } catch (error) {
+        console.error('Error checking bookmark status:', error)
+      }
+    }
+
+    // Order matters here - we need to check if user has already rated first
+    // because that affects whether they can rate
+    await checkIfAlreadyRated();
+    await checkCanRateSeller();
+  } catch (error) {
+    console.error('Error during component mount:', error);
+  } finally {
+    isLoading.value = false;
+  }
 })
 </script>
 
@@ -609,7 +688,7 @@ onMounted(async () => {
           </template>
           <template v-else>
             <!-- Non-owner actions -->
-           <button
+            <button
               class="btn"
               :class="[
                 'btn-primary',
@@ -620,8 +699,8 @@ onMounted(async () => {
             >
               <i class="fas fa-shopping-cart"></i>
               {{ item.status === 'SOLD' ? 'Item Sold' :
-                 (item.status === 'RESERVED' && isCurrentUserOwner) ? 'Item Reserved' :
-                 (item.status === 'RESERVED' && !isCurrentUserOwner) ? 'Complete Purchase' : 'Buy Now' }}
+              (item.status === 'RESERVED' && isCurrentUserOwner) ? 'Item Reserved' :
+                (item.status === 'RESERVED' && !isCurrentUserOwner) ? 'Complete Purchase' : 'Buy Now' }}
             </button>
 
             <div class="button-grid">
@@ -684,8 +763,26 @@ onMounted(async () => {
 
           <p class="seller-email" v-if="!isCurrentUserOwner">{{ item.seller.email }}</p>
 
-          <!-- Rate seller button (only for buyers who completed a transaction) -->
-          <div v-if="canRateSeller" class="rating-action">
+          <!-- User's Rating Display (if they've rated) -->
+          <div v-if="hasAlreadyRated && userRating" class="user-rating">
+            <h4 class="user-rating-title">Your Rating</h4>
+            <div class="user-rating-content">
+              <RatingStars
+                :rating="userRating.score || 0"
+                :showCount="false"
+                :selectable="false"
+              />
+              <p v-if="userRating.comment" class="user-rating-comment">
+                "{{ userRating.comment }}"
+              </p>
+              <p class="user-rating-date">
+                Rated on {{ formatDate(userRating.ratingDate) }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Rate seller button (only for buyers who completed a transaction and haven't rated yet) -->
+          <div v-if="canRateSeller && !hasAlreadyRated" class="rating-action">
             <button
               class="btn btn-secondary rate-btn"
               @click="showRatingModal = true"
@@ -772,8 +869,38 @@ onMounted(async () => {
 
 <style scoped>
 
-/* Add these styles to your existing <style> section */
+.user-rating {
+  margin: 1rem 0;
+  padding: 0.75rem;
+  background-color: #f8f9fa;
+  border-radius: 0.5rem;
+  border-left: 3px solid #4caf50;
+}
 
+.user-rating-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #333;
+}
+
+.user-rating-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.user-rating-comment {
+  font-style: italic;
+  color: #555;
+  font-size: 0.9rem;
+  margin: 0.25rem 0;
+}
+
+.user-rating-date {
+  font-size: 0.8rem;
+  color: #777;
+}
 .seller-rating {
   display: flex;
   flex-direction: column;
