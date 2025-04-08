@@ -1,22 +1,49 @@
-// src/components/rating/RatingStars.vue
 <template>
   <div class="rating-stars">
-    <i v-for="index in 5" :key="index"
-       :class="[
-         'fas',
-         index <= Math.floor(rating) ? 'fa-star' :
-         (index - 0.5 <= rating) ? 'fa-star-half-alt' : 'far fa-star',
-         selectable ? 'selectable' : ''
-       ]"
-       :style="{ color: starColor }"
-       @click="selectable ? selectRating(index) : null"
-       :title="selectable ? `Rate ${index} stars` : `${rating} out of 5 stars`">
-    </i>
+    <div v-for="index in 5" :key="index"
+         class="star-container"
+         :class="{ selectable: selectable }"
+         @click="selectable ? selectRating(index) : null"
+         :title="selectable ? `Rate ${index} stars` : `${rating} out of 5 stars`">
+
+      <!-- Full star -->
+      <Star v-if="index <= Math.floor(rating)"
+            :size="20"
+            :class="['star', 'filled']"
+            :color="starColor"
+            :fill="starColor"
+            strokeWidth={1.5} />
+
+      <!-- Half star -->
+      <div v-else-if="index - 0.5 <= rating" class="half-star-container">
+        <Star
+          :size="20"
+          :class="['star', 'half-filled']"
+          :color="starColor"
+          strokeWidth={1.5}
+          :style="{ position: 'absolute', opacity: 0.3 }" />
+        <StarHalf
+          :size="20"
+          :class="['star', 'half-filled']"
+          :color="starColor"
+          :fill="starColor"
+          strokeWidth={1.5} />
+      </div>
+
+      <!-- Empty star -->
+      <Star v-else
+            :size="20"
+            :class="['star', 'empty']"
+            :color="starColor"
+            strokeWidth={1.5}
+            :style="{ opacity: 0.3 }" />
+    </div>
     <span v-if="showCount" class="rating-count">({{ count }})</span>
   </div>
 </template>
 
 <script setup lang="ts">
+import { Star, StarHalf } from 'lucide-vue-next';
 import { computed } from 'vue';
 
 const props = defineProps({
@@ -59,13 +86,29 @@ const selectRating = (rating: number) => {
   align-items: center;
 }
 
-.rating-stars i {
+.star-container {
   margin-right: 2px;
   cursor: default;
+  display: flex;
+  align-items: center;
+  position: relative;
 }
 
-.rating-stars i.selectable {
+.half-star-container {
+  position: relative;
+}
+
+.star-container.selectable {
   cursor: pointer;
+}
+
+.star-container.selectable:hover {
+  transform: scale(1.2);
+  transition: transform 0.2s ease;
+}
+
+.star-container.selectable:hover .star {
+  fill: v-bind(starColor);
 }
 
 .rating-count {
@@ -74,8 +117,14 @@ const selectRating = (rating: number) => {
   color: #666;
 }
 
-.rating-stars i.selectable:hover {
-  transform: scale(1.2);
-  transition: transform 0.2s ease;
+/* Animation for when stars are clicked */
+@keyframes pulse {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+.star-container.selectable:active .star {
+  animation: pulse 0.3s ease;
 }
 </style>
