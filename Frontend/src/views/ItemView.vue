@@ -507,10 +507,10 @@ const contactSeller = async () => {
 }
 
 const imageDetails = computed(() => {
-  if (!item.value) return { itemId: undefined, imageUrl: '/images/placeholder-image.svg' }
+  if (!item.value) return { itemId: undefined, imageUrl: '/images/placeholder/placeholder-image.svg' }
 
   const image = imageStore.getImageByItemId(item.value.id) as any
-  const imageUrl = image ? `data:${image.fileType};base64,${image.data}` : '/images/placeholder-image.svg';
+  const imageUrl = image ? `data:${image.fileType};base64,${image.data}` : '/images/placeholder/placeholder-image.svg';
 
   return {
     itemId: item.value.id,
