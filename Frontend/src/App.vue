@@ -17,8 +17,8 @@ const router = useRouter();
 
 onMounted(async () => {
   const itemsRestored = itemStore.restoreItems();
-
-  await itemStore.fetchUserBookmarks();
+  await categoryStore.fetchCategories();
+  // await itemStore.fetchUserBookmarks();
 
   if (!itemsRestored || itemStore.items.length === 0) {
     await itemStore.fetchItems();

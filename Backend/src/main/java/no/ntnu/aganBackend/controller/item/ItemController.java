@@ -11,8 +11,8 @@ import no.ntnu.aganBackend.model.Status;
 import no.ntnu.aganBackend.persistence.dto.UpdateItemRequestDTO;
 import no.ntnu.aganBackend.service.CategoryService;
 import no.ntnu.aganBackend.service.ImageService;
-import no.ntnu.aganBackend.service.item.ItemService;
 import no.ntnu.aganBackend.service.SearchRecommendationService;
+import no.ntnu.aganBackend.service.item.ItemService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -68,6 +68,15 @@ public class ItemController {
     }
   }
 
+  @Operation(summary = "Gets all items a user interacts with", description = "Gets a list of all items a user interacts with")
+  @GetMapping("/user/{userId}")
+  public ResponseEntity<List<Item>> getUserItems(@PathVariable String userId) {
+    Long id = Long.valueOf(userId);
+    logger.info("Getting items for user ID: {}", userId);
+    List<Item> items = itemService.getUserItems(id);
+    return ResponseEntity.ok(items);
+  }
+
   @Operation(summary = "Buy an item", description = "Marks an item as sold and sets the buyer")
   @PostMapping("/buy")
   public ResponseEntity<String> buyItem(@RequestBody Map<String, Object> payload) {
@@ -120,16 +129,18 @@ public class ItemController {
 
   @Operation(summary = "Get recommendations based on an item", description = "Returns a list of recommended items based on the given item ID")
   @GetMapping("/recommendations/{itemId}")
-    public ResponseEntity<List<Map<String, Object>>> getRecommendations(@PathVariable("itemId") Long itemId) {
+  public ResponseEntity<List<Map<String, Object>>> getRecommendations(
+      @PathVariable("itemId") Long itemId) {
     logger.info("Getting recommendations for item ID: {}", itemId);
     try {
-      List<Map<String, Object>> recommendations = searchRecommendationService.generateSuggestionsByItem(itemId);
+      List<Map<String, Object>> recommendations =
+          searchRecommendationService.generateSuggestionsByItem(itemId);
       return ResponseEntity.ok(recommendations);
     } catch (Exception e) {
-        logger.error("Error getting recommendations for item ID: {}", itemId, e);
-        return ResponseEntity.badRequest().body(null);
+      logger.error("Error getting recommendations for item ID: {}", itemId, e);
+      return ResponseEntity.badRequest().body(null);
     }
-    }
+  }
 
   @Operation(summary = "Delete an item", description = "Deletes an item by its ID")
   @DeleteMapping("/{itemId}")

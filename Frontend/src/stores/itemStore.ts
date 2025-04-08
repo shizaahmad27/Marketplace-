@@ -21,11 +21,12 @@ export const useItemStore = defineStore('items', {
   actions: {
 async fetchItems(page = 1, pageSize = 20) {
   this.loading = true;
+
   try {
-    // Update itemService to support pagination
-    const items = await itemService.getItems(page, pageSize);
+  //   // Update itemService to support pagination
+    const items = await itemService.getAvailableItems();
     this.items = items;
-    // Only store current page in localStorage
+  //   // Only store current page in localStorage
     try {
       localStorage.setItem('storedItems', JSON.stringify(items));
       localStorage.setItem('currentPage', String(page));
@@ -109,7 +110,7 @@ async fetchItems(page = 1, pageSize = 20) {
 
 async fetchUserBookmarks(): Promise<void> {
    try {
-     const bookmarks = await bookmarkService.getUserBookmarks();
+     // const bookmarks = await bookmarkService.getUserBookmarks();
      // Handle both possible structures
      this.bookmarkedItems = bookmarks.map((bookmark: any) => {
        // If the bookmark has an item object with an id

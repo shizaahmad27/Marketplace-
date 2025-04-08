@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import no.ntnu.aganBackend.model.Bookmark;
+import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.service.item.BookmarkedItemService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,9 +59,9 @@ public class BookmarkController {
 
   @Operation(summary = "Get bookmarks by user ID", description = "Retrieves all bookmarks for a specific user")
   @GetMapping("/user/{userId}")
-  public ResponseEntity<List<Bookmark>> getBookmarksByUserId(@PathVariable Long userId) {
+  public ResponseEntity<List<Item>> getBookmarksByUserId(@PathVariable Long userId) {
     LOGGER.info("Fetching bookmarks for user ID {}", userId);
-    List<Bookmark> bookmarks = bookmarkedItemService.getBookmarksByUserId(userId);
+    List<Item> bookmarks = bookmarkedItemService.getBookmarksByUserId(userId);
     return ResponseEntity.ok(bookmarks);
   }
 

@@ -65,6 +65,14 @@ public class ItemRepository {
     return returnItemsByList(template.queryForList(sql));
   }
 
+  public List<Item> getItemsByUserId(Long userId) {
+    String sql = "SELECT * FROM items WHERE seller_id = ? OR buyer_id = ?";
+
+
+    List<Map<String, Object>> rows = template.queryForList(sql, userId, userId);
+    return returnItemsByList(rows);
+  }
+
   private List<Item> returnItemsByList(List<Map<String, Object>> rows) {
     List<Item> items = new ArrayList<>();
 

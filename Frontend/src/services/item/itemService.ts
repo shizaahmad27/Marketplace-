@@ -17,6 +17,18 @@ class ItemService extends BaseService {
     }
   }
 
+  async fetchProfileItemsByUserId(userId: number): Promise<Item[]> {
+    const response = await this.get(`user/${userId}`);
+    console.log('Fetched profile items:', response)
+    return response;
+  }
+
+  async getAvailableItems(): Promise<Item[]> {
+    const response = await this.get('available')
+    console.log('Fetched available items:', response)
+    return response;
+  }
+
   async getItems(page = 1, pageSize = 20): Promise<Item[]> {
     const response = await this.get('', {
       params: { page, pageSize }

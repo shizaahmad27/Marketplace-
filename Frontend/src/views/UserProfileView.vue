@@ -8,12 +8,8 @@
       <div class="app-name">{{ t('profile.title') }}</div>
       <nav class="nav-actions">
         <div class="menu-icons">
-            <!-- Only show this button if user is an admin -->
-          <button
-            class="admin-button"
-            v-if="isUserAdmin"
-            @click="goToAdminPage"
-          >
+          <!-- Only show this button if user is an admin -->
+          <button class="admin-button" v-if="isUserAdmin" @click="goToAdminPage">
             <span class="material-icons">admin_panel_settings</span> {{ t('profile.admin') }}
           </button>
 
@@ -100,11 +96,15 @@
               </button>
             </div>
             <div class="scrollable-container">
-              <ItemList :items="limitedPostedItems" :showStatusIndicators="true"  :showPagination="false" />
+              <ItemList
+                :items="limitedPostedItems"
+                :showStatusIndicators="true"
+                :showPagination="false"
+              />
             </div>
 
             <div class="items-container">
-              <div v-if="formattedPostedItems.length === 0" class="no-items-message">
+              <div v-if="limitedPostedItems.length === 0" class="no-items-message">
                 <span class="material-icons">inventory_2</span>
                 <p>{{ t('profile.emptyStates.noListedItems') }}</p>
               </div>
@@ -117,12 +117,16 @@
               <h2>{{ t('profile.sections.bookmarkedItems') }}</h2>
             </div>
             <div class="items-container">
-              <div v-if="bookmarkedItems.length === 0" class="no-items-message">
+              <div v-if="limitedBookmarkedItems.length === 0" class="no-items-message">
                 <span class="material-icons">bookmark_border</span>
                 <p>{{ t('profile.emptyStates.noBookmarkedItems') }}</p>
               </div>
               <div v-else class="scrollable-container">
-                <ItemList :items="limitedBookmarkedItems" :showStatusIndicators="true"  :showPagination="false" />
+                <ItemList
+                  :items="limitedBookmarkedItems"
+                  :showStatusIndicators="true"
+                  :showPagination="false"
+                />
               </div>
             </div>
           </div>
@@ -133,12 +137,16 @@
               <h2>{{ t('profile.sections.boughtItems') }}</h2>
             </div>
             <div class="items-container">
-              <div v-if="boughtItems.length === 0" class="no-items-message">
+              <div v-if="limitedBoughtItems.length === 0" class="no-items-message">
                 <span class="material-icons">shopping_bag</span>
                 <p>{{ t('profile.emptyStates.noPurchasedItems') }}</p>
               </div>
               <div v-else class="scrollable-container">
-                <ItemList :items="limitedBoughtItems" :showStatusIndicators="true"  :showPagination="false"  />
+                <ItemList
+                  :items="limitedBoughtItems"
+                  :showStatusIndicators="true"
+                  :showPagination="false"
+                />
               </div>
             </div>
           </div>
@@ -149,12 +157,16 @@
               <h2>{{ t('profile.sections.reservedItems') }}</h2>
             </div>
             <div class="items-container">
-              <div v-if="reservedItems.length === 0" class="no-items-message">
+              <div v-if="limitedReservedItems.length === 0" class="no-items-message">
                 <span class="material-icons">shopping_bag</span>
                 <p>{{ t('profile.emptyStates.noReservedItems') }}</p>
               </div>
               <div v-else class="scrollable-container">
-                <ItemList :items="limitedReservedItems" :showStatusIndicators="true"  :showPagination="false" />
+                <ItemList
+                  :items="limitedReservedItems"
+                  :showStatusIndicators="true"
+                  :showPagination="false"
+                />
               </div>
             </div>
           </div>
@@ -179,26 +191,27 @@
   </div>
 </template>
 <script setup lang="ts">
-import { onMounted, ref, computed, watch} from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import userService from '@/services/user/userService'
-import {bookmarkService} from '@/services/bookmark/bookmarkService'
 import EditUserProfileComponent from '@/components/userProfile/EditUserProfileComponent.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useImageStore } from '@/stores/imageStore'
 import { useUserStore } from '@/stores/userStore'
 import { useFilterStore } from '@/stores/filterStore'
 import ItemList from '@/components/ItemList.vue'
-import { ApiResponse, Item, Bookmark } from '@/types/types';
+import { ApiResponse, Item } from '@/types/types'
 import { useItemStore } from '@/stores/itemStore'
-import {useI18n} from "vue-i18n";
+import { useI18n } from 'vue-i18n'
+import { useProfileItemStore } from '@/stores/profileItemStore'
 
+const profileItemStore = useProfileItemStore()
 const itemStore = useItemStore()
 const authStore = useAuthStore()
 const router = useRouter()
-const bookmarkedItems = ref<Item[]>([]);
-const boughtItems = ref<Item[]>([])
-const reservedItems = ref<Item[]>([]);
+const bookmarkedItems = computed(() => profileItemStore.bookmarkedItems)
+const boughtItems = computed(() => profileItemStore.boughtItems)
+const reservedItems = computed(() => profileItemStore.reservedItems)
 const imageStore = useImageStore()
 const userStore = useUserStore()
 const user = ref<any>({})
@@ -214,22 +227,17 @@ const hover = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const defaultProfileImage = '/images/profilePage/profile-pic.jpg'
 
-const isMenuOpen = ref(false);
+const isMenuOpen = ref(false)
 const goToAdminPage = () => {
-  router.push({ name: 'admin' });
+  router.push({ name: 'admin' })
   console.log('Admin button clicked, redirecting to admin page...')
-  isMenuOpen.value = false;
-};
+  isMenuOpen.value = false
+}
 
 const isUserAdmin = computed(() => {
   // Check both stores and the local user object
-  return (
-    userStore.isAdmin() ||
-    authStore.user?.role === 'ADMIN' ||
-    user.value?.role === 'ADMIN'
-  )
+  return userStore.isAdmin() || authStore.user?.role === 'ADMIN' || user.value?.role === 'ADMIN'
 })
-
 
 // Create a computed property to get the profile image source - focusing only on base64 data
 const getProfileImageSrc = computed(() => {
@@ -241,78 +249,28 @@ const getProfileImageSrc = computed(() => {
   return `data:${user.value.profileDataType};base64,${user.value.profileData}`
 })
 
-
-const fetchReservedItems = async () => {
-  try {
-    if (authStore.user && authStore.user.id) {
-      // Use the filter store to get reserved items
-      filterStore.filterReservedItemsByBuyerId(authStore.user.id);
-      reservedItems.value = filterStore.itemsReserved || [];
-      console.log("Reserved items:", reservedItems.value);
-    }
-  } catch (error) {
-    console.error('Error fetching reserved items:', error);
-  }
-};
-
-const navigateToItem = (itemId: number) => {
-  router.push(`/item/${itemId}`);
-};
-
-
-// Update the fetchBookmarkedItems function
-const fetchBookmarkedItems = async () => {
-  try {
-    // Get the bookmarks data from service
-    const bookmarks = await bookmarkService.getUserBookmarks();
-    console.log("Raw bookmarks data:", bookmarks);
-
-    // Extract the actual items from bookmarks
-    const bookmarkedItemIds = bookmarks.map(bookmark =>
-      bookmark.item?.id || bookmark.itemId
-    ).filter(id => id !== undefined);
-
-    // Filter the itemStore.items to only include bookmarked items
-    bookmarkedItems.value = itemStore.items.filter((item: Item) =>
-      bookmarkedItemIds.includes(item.id)
-    );
-
-    console.log("Processed bookmarked items:", bookmarkedItems.value);
-  } catch (error) {
-    console.error('Error fetching bookmarked items:', error);
-    bookmarkedItems.value = [];
-  }
-};
-const fetchBoughtItems = async () => {
-  try {
-    if (authStore.user && authStore.user.id) {
-      boughtItems.value = filterStore.itemsBought || [];
-      console.log("Bought items:", boughtItems.value);
-    }
-  } catch (error) {
-    console.error('Error fetching bought items:', error);
-  }
-};
-
 const limitedBoughtItems = computed(() => {
-  return boughtItems.value.slice(0, 3);
-});
+  return profileItemStore.boughtItems.slice(0, 3)
+})
 
 const limitedPostedItems = computed(() => {
-  return formattedPostedItems.value.slice(0, 3);
-});
+  return profileItemStore.activeItems.slice(0, 3)
+})
 
 const limitedReservedItems = computed(() => {
-  return formattedReservedItems.value.slice(0, 3);
-});
+  console.log(formattedReservedItems.value)
+  const items = formattedReservedItems.value.slice(0, 3)
+  console.log('Reserved items:', items)
+  return items
+})
 
 const limitedBookmarkedItems = computed(() => {
-  return bookmarkedItems.value.slice(0, 3);
-});
+  return profileItemStore.bookmarkedItems.slice(0, 3)
+})
 // Add this function to navigate to all posts view
 const goToAllUserPosts = () => {
-  router.push('/user/posts');
-};
+  router.push('/user/posts')
+}
 
 const logout = async () => {
   try {
@@ -347,7 +305,6 @@ const fetchUserData = async () => {
   }
 }
 
-
 // Trigger the file input for updating profile picture
 const triggerFileInput = () => {
   if (fileInput.value) {
@@ -357,78 +314,77 @@ const triggerFileInput = () => {
 
 const fileToBase64 = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
+    const reader = new FileReader()
+    reader.readAsDataURL(file)
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        const base64Data = reader.result.split(',')[1];
-        resolve(base64Data);
+        const base64Data = reader.result.split(',')[1]
+        resolve(base64Data)
       } else {
-        reject(new Error('Failed to convert file to base64'));
+        reject(new Error('Failed to convert file to base64'))
       }
-    };
-    reader.onerror = error => reject(error);
-  });
-};
+    }
+    reader.onerror = (error) => reject(error)
+  })
+}
 
 const updateProfilePicture = async (event: Event) => {
-  const target = event.target as HTMLInputElement;
-  if (!target.files?.length) return;
+  const target = event.target as HTMLInputElement
+  if (!target.files?.length) return
 
-  const file = target.files[0];
+  const file = target.files[0]
 
-  const maxSizeInMB = 10;
-  const fileSizeInMB = file.size / (1024 * 1024);
+  const maxSizeInMB = 10
+  const fileSizeInMB = file.size / (1024 * 1024)
 
   if (fileSizeInMB > maxSizeInMB) {
-    alert(`File size exceeds ${maxSizeInMB}MB. Please select a smaller image.`);
-    if (fileInput.value) fileInput.value.value = '';
-    return;
+    alert(`File size exceeds ${maxSizeInMB}MB. Please select a smaller image.`)
+    if (fileInput.value) fileInput.value.value = ''
+    return
   }
 
-  isUploading.value = true;
+  isUploading.value = true
 
   try {
     // 1. Convert file to base64 directly in the browser
-    const base64Data = await fileToBase64(file);
-    const mimeType = file.type;
+    const base64Data = await fileToBase64(file)
+    const mimeType = file.type
 
     // 2. Update the UI immediately with the local base64 data
     // This gives instant feedback to the user
     user.value = {
       ...user.value,
       profileData: base64Data,
-      profileDataType: mimeType
-    };
+      profileDataType: mimeType,
+    }
 
     // Force component to re-render
-    imageUpdateKey.value++;
+    imageUpdateKey.value++
 
     // 3. In parallel, send the update to the server
-    const formData = new FormData();
-    formData.append('image', file);
-    formData.append('user', user.value.id.toString());
+    const formData = new FormData()
+    formData.append('image', file)
+    formData.append('user', user.value.id.toString())
 
     // Send to server but don't wait for the response to update UI
-    imageStore.updateProfilePicture(formData)
+    imageStore
+      .updateProfilePicture(formData)
       .then((response: unknown) => {
-        console.log('Server confirmed profile picture update:', response);
+        console.log('Server confirmed profile picture update:', response)
 
         // Try to cast response to ApiResponse if it's an object
         if (response && typeof response === 'object') {
           // Cast to ApiResponse
-          const apiResponse = response as ApiResponse;
+          const apiResponse = response as ApiResponse
 
           // Check if it has the expected structure
-          if (apiResponse.data?.profileData &&
-            apiResponse.data.profileData !== base64Data) {
-
+          if (apiResponse.data?.profileData && apiResponse.data.profileData !== base64Data) {
             user.value = {
               ...user.value,
               profileData: apiResponse.data.profileData,
-              profileDataType: apiResponse.data.profileDataType || mimeType
-            };
-            imageUpdateKey.value++;
+              profileDataType: apiResponse.data.profileDataType || mimeType,
+            }
+            imageUpdateKey.value++
           }
         }
 
@@ -437,56 +393,29 @@ const updateProfilePicture = async (event: Event) => {
           authStore.updateUser({
             ...authStore.user,
             profileData: user.value.profileData,
-            profileDataType: user.value.profileDataType
-          });
+            profileDataType: user.value.profileDataType,
+          })
         }
       })
-      .catch(error => {
-        console.error('Server error when updating profile picture:', error);
-      });
-
+      .catch((error) => {
+        console.error('Server error when updating profile picture:', error)
+      })
   } catch (error) {
-    console.error('Error processing profile picture:', error);
+    console.error('Error processing profile picture:', error)
   } finally {
-    isUploading.value = false;
-    if (fileInput.value) fileInput.value.value = '';
+    isUploading.value = false
+    if (fileInput.value) fileInput.value.value = ''
   }
-};
+}
 
-// 3. Add a watch to make sure the imageUpdateKey triggers a re-render
 
-watch(() => imageUpdateKey.value, (newVal) => {
-  console.log('imageUpdateKey changed to:', newVal);
-  // The watch itself helps ensure reactivity
-});
-
-const unavailableItems = computed(() => {
-  // Find items that user is interested in but are sold or reserved by others
-  return itemStore.items
-    .filter(item => {
-      // Check if user is not the owner
-      const userId = userStore.user?.id || parseInt(localStorage.getItem('userId') || '0');
-      const isNotOwner = item.seller?.id !== userId;
-
-      // Check if item is in user's bookmarks
-      const isBookmarked = bookmarkedItems.value.some(bookmarkedItem => bookmarkedItem.id === item.id);
-
-      // Check if item is sold or reserved
-      const isUnavailable = item.status === 'SOLD' || item.status === 'RESERVED';
-
-      // Include in unavailable if it's bookmarked, not owned by user, and unavailable
-      return isBookmarked && isNotOwner && isUnavailable;
-    })
-    .map(item => ({
-      ...item,
-      statusLabel: item.status === 'SOLD' ? 'Sold' : 'Reserved'
-    }));
-});
-
-// Limit for display in the profile
-const limitedUnavailableItems = computed(() => {
-  return unavailableItems.value.slice(0, 3);
-});
+watch(
+  () => imageUpdateKey.value,
+  (newVal) => {
+    console.log('imageUpdateKey changed to:', newVal)
+    // The watch itself helps ensure reactivity
+  },
+)
 
 // Update the handleSubmitfunc in UserProfileView.vue
 const handleSubmitfunc = async (formData: any) => {
@@ -521,10 +450,10 @@ const handleSubmitfunc = async (formData: any) => {
     console.error('Error updating profile:', error)
     errorMessage.value = error.message || 'Failed to update profile'
   }
-};
+}
 
 const formattedReservedItems = computed(() => {
-  return reservedItems.value.map(item => ({
+  return reservedItems.value.map((item) => ({
     ...item,
     imageUrl: item.imageUrl || '/placeholder-image.jpg',
     status: 'RESERVED',
@@ -532,57 +461,57 @@ const formattedReservedItems = computed(() => {
     reserver: { id: authStore.user?.id },
     reserved_by: authStore.user?.id,
     reservedById: authStore.user?.id,
-  }));
-});
+  }))
+})
 
 const formattedPostedItems = computed<Item[]>(() => {
-  return userPostedItems.value.filter(item =>
-    (!item.archived &&
-      item.status?.toLowerCase() !== 'sold')
-  ).map(item => ({
-    ...item
-  }));
-});
+  return userPostedItems.value
+    .filter((item) => !item.archived && item.status?.toLowerCase() !== 'sold')
+    .map((item) => ({
+      ...item,
+    }))
+})
 
 onMounted(async () => {
-  window.scrollTo(0, 0);
-  await authStore.checkAuth();
-  console.log('Auth store token:', authStore.token);
-  if (!authStore.token) {
-    console.log("No token available, redirecting to login");
-    await router.push('/login');
-    return;
-  }
-  console.log('Auth store user:', authStore.user);
-  if (authStore.user) {
-    user.value = authStore.user;
-    console.log('User data from auth store:', user.value);
-    if (user.value.id) {
-      console.log('User ID for filtering:', user.value.id);
-      filterStore.filterItemsBySellerId(user.value.id);
-      await fetchBoughtItems();
-      await fetchReservedItems();
-      await fetchBookmarkedItems();
+  window.scrollTo(0, 0)
+  await authStore.checkAuth()
 
+  console.log('Auth store token:', authStore.token)
+  if (!authStore.token) {
+    console.log('No token available, redirecting to login')
+    await router.push('/login')
+    return
+  }
+  console.log('Auth store user:', authStore.user)
+  if (authStore.user) {
+    user.value = authStore.user
+    console.log('User data from auth store:', user.value)
+    if (user.value.id) {
+      console.log('User ID for filtering:', user.value.id)
+      filterStore.filterItemsBySellerId(user.value.id)
     }
   } else {
     if (!user.value?.profileData && user.value.id) {
-      await fetchUserData();
-      imageUpdateKey.value = 1;
-    }    console.log('User data fetched:', user.value);
+      await fetchUserData()
+      imageUpdateKey.value = 1
+    }
+    console.log('User data fetched:', user.value)
 
     if (user.value?.id) {
-      console.log('Filtering items by seller ID:', user.value.id);
-      filterStore.filterItemsBySellerId(user.value.id)
-      await fetchBoughtItems();
-      await fetchReservedItems();
-      await fetchBookmarkedItems();
-
+      console.log('Filtering items by seller ID:', user.value.id)
     }
   }
 
+  await profileItemStore.fetchProfileItemsByUserId(authStore.user?.id || 0)
+  await profileItemStore.getUserBookmarks(authStore.user?.id || 0)
+  profileItemStore.getUserArchivedItems(authStore.user?.id || 0)
+  profileItemStore.getUserReservedItems(authStore.user?.id || 0)
+  profileItemStore.getUserBoughtItems(authStore.user?.id || 0)
+  profileItemStore.getUserActiveItems(authStore.user?.id || 0)
+  profileItemStore.getUserSoldItems(authStore.user?.id || 0)
+
   await imageStore.fetchImages()
-});
+})
 
 const userPostedItems = computed(() => filterStore.itemsBySeller)
 </script>
@@ -634,7 +563,10 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 }
 
 /* Buttons */
-.edit-button, .logout-button, .admin-button, .show-all-button {
+.edit-button,
+.logout-button,
+.admin-button,
+.show-all-button {
   display: flex;
   align-items: center;
   padding: 10px 16px;
@@ -669,7 +601,7 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   color: black;
 }
 
-.admin-button{
+.admin-button {
   background-color: #3498db;
   color: white;
 }
@@ -698,7 +630,6 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   display: flex;
   gap: 30px;
   position: relative;
-
 }
 
 /* Section Headers */
@@ -819,8 +750,12 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 }
 
 @keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
 .profile-info {
@@ -835,7 +770,8 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   color: #2c3e50;
 }
 
-.user-email, .user-name {
+.user-email,
+.user-name {
   color: #666;
   margin-bottom: 5px;
   font-size: 14px;
@@ -1119,7 +1055,8 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
     width: 100%;
   }
 
-  .edit-button, .logout-button {
+  .edit-button,
+  .logout-button {
     width: 100%;
     justify-content: center;
   }

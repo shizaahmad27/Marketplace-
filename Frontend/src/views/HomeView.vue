@@ -28,12 +28,8 @@ const viewMode = ref<'all' | 'recommended'>('all');
 
 
 onMounted(() => {
-  Promise.all([
-    userStore.fetchUserData(),
-    itemStore.fetchItems(),
-    imageStore.fetchImages(),
-    categoryStore.fetchCategories()
-  ]).then(() => {loadRecommendedItems()})
+  itemStore.fetchItems();
+  imageStore.fetchImages();
 });
 
 const goToMapPage = () => {

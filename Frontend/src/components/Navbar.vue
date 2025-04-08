@@ -25,7 +25,7 @@ const authStore = useAuthStore();
 
 const fetchNotifications = async () => {
   try {
-    notifications.value = await notificationService.getNotifications();
+    // notifications.value = await notificationService.getNotifications();
   } catch (error) {
     console.error('Error fetching notifications:', error);
   }

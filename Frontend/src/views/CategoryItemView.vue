@@ -26,11 +26,11 @@ const fetchData = async () => {
   error.value = null;
 
   try {
-    await Promise.all([
-      categoryStore.fetchCategories(),
-      itemStore.fetchItems(),
-      imageStore.fetchImages()
-    ]);
+    // await Promise.all([
+    //   categoryStore.fetchCategories(),
+    //   itemStore.fetchItems(),
+    //   imageStore.fetchImages()
+    // ]);
 
     if (categorySlug.value && !categoryStore.getCategoryBySlug(categorySlug.value)) {
       error.value = "Category not found.";
