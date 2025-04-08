@@ -5,7 +5,7 @@
 
     <!-- Navigation Header -->
     <header class="app-header">
-      <div class="app-name">Your Profile</div>
+      <div class="app-name">{{ t('profile.title') }}</div>
       <nav class="nav-actions">
         <div class="menu-icons">
             <!-- Only show this button if user is an admin -->
@@ -14,15 +14,17 @@
             v-if="isUserAdmin"
             @click="goToAdminPage"
           >
-            <span class="material-icons">admin_panel_settings</span> Admin
+            <span class="material-icons">admin_panel_settings</span> {{ t('profile.admin') }}
           </button>
 
           <button class="edit-button" @click="showModalFunc">
+            <span class="material-icons">edit</span> {{ t('profile.editProfile') }}
             <span class="material-icons">edit</span>
             {{ t('editProfile') }}
           </button>
 
           <button class="logout-button" @click="logout">
+            <span class="material-icons">exit_to_app</span> {{ t('profile.logout') }}
             <span class="material-icons">exit_to_app</span>
             {{ t('auth.login.logout') }}
           </button>
@@ -37,7 +39,13 @@
         <aside class="profile-section">
           <div class="profile-container">
             <div class="image-wrapper" @mouseover="hover = true" @mouseleave="hover = false">
-              <img class="img" :src="getProfileImageSrc" alt="Profile" @click="triggerFileInput" />
+              <img
+                class="img"
+                :src="getProfileImageSrc"
+                alt="Profile"
+                @click="triggerFileInput"
+                :key="imageUpdateKey"
+              />
               <div class="edit-overlay" v-show="hover && !isUploading" @click="triggerFileInput">
                 <span class="material-icons">edit</span>
               </div>
@@ -51,7 +59,7 @@
               accept="image/png, image/jpeg, image/gif, image/jpg"
             />
             <div v-if="isUploading" class="loading-indicator">
-              <span class="material-icons loading-icon">sync</span> Uploading...
+              <span class="material-icons loading-icon">sync</span> {{ t('profile.uploaded') }}
             </div>
             <div class="profile-info">
               <h2>{{ user.username }}</h2>
@@ -61,19 +69,19 @@
             <div class="stats-container">
               <div class="stat-item">
                 <span class="stat-count">{{ formattedPostedItems.length }}</span>
-                <span class="stat-label">Listed</span>
+                <span class="stat-label">{{ t('profile.stats.active') }}</span>
               </div>
               <div class="stat-item">
                 <span class="stat-count">{{ bookmarkedItems.length }}</span>
-                <span class="stat-label">Saved</span>
+                <span class="stat-label">{{ t('profile.stats.bookmarked') }}</span>
               </div>
               <div class="stat-item">
                 <span class="stat-count">{{ boughtItems.length }}</span>
-                <span class="stat-label">Bought</span>
+                <span class="stat-label">{{ t('profile.stats.bought') }}</span>
               </div>
               <div class="stat-item">
                 <span class="stat-count">{{ reservedItems.length }}</span>
-                <span class="stat-label">Reserved</span>
+                <span class="stat-label">{{ t('profile.stats.reserved') }}</span>
               </div>
             </div>
           </div>
@@ -84,52 +92,53 @@
           <!-- Listed Items Section -->
           <div class="items-section">
             <div class="section-header">
-              <h2>Your Listed Items</h2>
+              <h2>{{ t('profile.sections.listedItems') }}</h2>
               <button class="show-all-button" @click="goToAllUserPosts">
+                <span class="material-icons">visibility</span> {{ t('profile.sections.showAll') }}
                 <span class="material-icons">visibility</span>
                 {{ t('common.visibility.showAll') }}
               </button>
             </div>
+            <div class="scrollable-container">
+              <ItemList :items="limitedPostedItems" :showStatusIndicators="true"  :showPagination="false" />
+            </div>
 
             <div class="items-container">
-              <div class="scrollable-container">
-                <ItemList :items="limitedPostedItems" />
-              </div>
               <div v-if="formattedPostedItems.length === 0" class="no-items-message">
                 <span class="material-icons">inventory_2</span>
-                <p>No listed items yet</p>
+                <p>{{ t('profile.emptyStates.noListedItems') }}</p>
               </div>
             </div>
           </div>
 
           <!-- Bookmarked Items Section -->
-<!-- Bookmarked Items Section -->
           <div class="items-section">
             <div class="section-header">
-              <h2>Bookmarked Items</h2>
+              <h2>{{ t('profile.sections.bookmarkedItems') }}</h2>
             </div>
             <div class="items-container">
               <div v-if="bookmarkedItems.length === 0" class="no-items-message">
                 <span class="material-icons">bookmark_border</span>
-                <p>No bookmarked items available</p>
+                <p>{{ t('profile.emptyStates.noBookmarkedItems') }}</p>
               </div>
               <div v-else class="scrollable-container">
-                <ItemList :items="limitedBookmarkedItems" />
+                <ItemList :items="limitedBookmarkedItems" :showStatusIndicators="true"  :showPagination="false" />
               </div>
             </div>
           </div>
+
           <!-- Bought Items Section -->
           <div class="items-section">
             <div class="section-header">
-              <h2>Bought Items</h2>
+              <h2>{{ t('profile.sections.boughtItems') }}</h2>
             </div>
             <div class="items-container">
               <div v-if="boughtItems.length === 0" class="no-items-message">
                 <span class="material-icons">shopping_bag</span>
-                <p>No purchased items yet</p>
+                <p>{{ t('profile.emptyStates.noPurchasedItems') }}</p>
               </div>
               <div v-else class="scrollable-container">
-                <ItemList :items="limitedBoughtItems" />
+                <ItemList :items="limitedBoughtItems" :showStatusIndicators="true"  :showPagination="false"  />
               </div>
             </div>
           </div>
@@ -137,15 +146,15 @@
           <!-- Reserved Items Section -->
           <div class="items-section">
             <div class="section-header">
-              <h2>Reserved Items</h2>
+              <h2>{{ t('profile.sections.reservedItems') }}</h2>
             </div>
             <div class="items-container">
               <div v-if="reservedItems.length === 0" class="no-items-message">
                 <span class="material-icons">shopping_bag</span>
-                <p>No reserved items yet</p>
+                <p>{{ t('profile.emptyStates.noReservedItems') }}</p>
               </div>
               <div v-else class="scrollable-container">
-                <ItemList :items="limitedReservedItems" />
+                <ItemList :items="limitedReservedItems" :showStatusIndicators="true"  :showPagination="false" />
               </div>
             </div>
           </div>
@@ -169,9 +178,8 @@
     </div>
   </div>
 </template>
-
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue'
+import { onMounted, ref, computed, watch} from 'vue'
 import { useRouter } from 'vue-router'
 import userService from '@/services/user/userService'
 import {bookmarkService} from '@/services/bookmark/bookmarkService'
@@ -183,9 +191,8 @@ import { useFilterStore } from '@/stores/filterStore'
 import ItemList from '@/components/ItemList.vue'
 import { ApiResponse, Item, Bookmark } from '@/types/types';
 import { useItemStore } from '@/stores/itemStore'
-import { useI18n } from 'vue-i18n';
+import {useI18n} from "vue-i18n";
 
-const { t } = useI18n();
 const itemStore = useItemStore()
 const authStore = useAuthStore()
 const router = useRouter()
@@ -198,7 +205,8 @@ const user = ref<any>({})
 const showModal = ref(false)
 const isUploading = ref(false)
 const errorMessage = ref('')
-
+const imageUpdateKey = ref(0)
+const { t } = useI18n()
 
 const filterStore = useFilterStore()
 
@@ -347,51 +355,138 @@ const triggerFileInput = () => {
   }
 }
 
+const fileToBase64 = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        const base64Data = reader.result.split(',')[1];
+        resolve(base64Data);
+      } else {
+        reject(new Error('Failed to convert file to base64'));
+      }
+    };
+    reader.onerror = error => reject(error);
+  });
+};
 
 const updateProfilePicture = async (event: Event) => {
-  const target = event.target as HTMLInputElement
-  if (!target.files?.length) return
+  const target = event.target as HTMLInputElement;
+  if (!target.files?.length) return;
 
-  const file = target.files[0]
-  const formData = new FormData()
-  formData.append('image', file)
-  formData.append('user', user.value.id.toString()) // Add user ID
+  const file = target.files[0];
 
-  isUploading.value = true
-  try {
-    // Submit the new profile picture
-    const apiResponse = await imageStore.updateProfilePicture(formData)
+  const maxSizeInMB = 10;
+  const fileSizeInMB = file.size / (1024 * 1024);
 
-    // Type the response explicitly
-    const response = apiResponse as unknown as ApiResponse
-
-    // Expected response containing base64 data
-    if (response?.data?.profileData) {
-      // Update local user data with new base64 image
-      user.value = {
-        ...user.value,
-        profileData: response.data.profileData,
-        profileDataType: response.data.profileDataType || 'image/jpeg'
-      }
-
-      // Also update auth store
-      if (authStore.user) {
-        await authStore.updateUser({
-          ...authStore.user,
-          profileData: response.data.profileData,
-          profileDataType: response.data.profileDataType || 'image/jpeg'
-        })
-      }
-    } else {
-      // If the response doesn't include the expected data, fetch the full profile
-      await fetchUserData()
-    }
-  } catch (error) {
-    console.error('Error updating profile picture:', error)
-  } finally {
-    isUploading.value = false
+  if (fileSizeInMB > maxSizeInMB) {
+    alert(`File size exceeds ${maxSizeInMB}MB. Please select a smaller image.`);
+    if (fileInput.value) fileInput.value.value = '';
+    return;
   }
-}
+
+  isUploading.value = true;
+
+  try {
+    // 1. Convert file to base64 directly in the browser
+    const base64Data = await fileToBase64(file);
+    const mimeType = file.type;
+
+    // 2. Update the UI immediately with the local base64 data
+    // This gives instant feedback to the user
+    user.value = {
+      ...user.value,
+      profileData: base64Data,
+      profileDataType: mimeType
+    };
+
+    // Force component to re-render
+    imageUpdateKey.value++;
+
+    // 3. In parallel, send the update to the server
+    const formData = new FormData();
+    formData.append('image', file);
+    formData.append('user', user.value.id.toString());
+
+    // Send to server but don't wait for the response to update UI
+    imageStore.updateProfilePicture(formData)
+      .then((response: unknown) => {
+        console.log('Server confirmed profile picture update:', response);
+
+        // Try to cast response to ApiResponse if it's an object
+        if (response && typeof response === 'object') {
+          // Cast to ApiResponse
+          const apiResponse = response as ApiResponse;
+
+          // Check if it has the expected structure
+          if (apiResponse.data?.profileData &&
+            apiResponse.data.profileData !== base64Data) {
+
+            user.value = {
+              ...user.value,
+              profileData: apiResponse.data.profileData,
+              profileDataType: apiResponse.data.profileDataType || mimeType
+            };
+            imageUpdateKey.value++;
+          }
+        }
+
+        // Update auth store regardless
+        if (authStore.user) {
+          authStore.updateUser({
+            ...authStore.user,
+            profileData: user.value.profileData,
+            profileDataType: user.value.profileDataType
+          });
+        }
+      })
+      .catch(error => {
+        console.error('Server error when updating profile picture:', error);
+      });
+
+  } catch (error) {
+    console.error('Error processing profile picture:', error);
+  } finally {
+    isUploading.value = false;
+    if (fileInput.value) fileInput.value.value = '';
+  }
+};
+
+// 3. Add a watch to make sure the imageUpdateKey triggers a re-render
+
+watch(() => imageUpdateKey.value, (newVal) => {
+  console.log('imageUpdateKey changed to:', newVal);
+  // The watch itself helps ensure reactivity
+});
+
+const unavailableItems = computed(() => {
+  // Find items that user is interested in but are sold or reserved by others
+  return itemStore.items
+    .filter(item => {
+      // Check if user is not the owner
+      const userId = userStore.user?.id || parseInt(localStorage.getItem('userId') || '0');
+      const isNotOwner = item.seller?.id !== userId;
+
+      // Check if item is in user's bookmarks
+      const isBookmarked = bookmarkedItems.value.some(bookmarkedItem => bookmarkedItem.id === item.id);
+
+      // Check if item is sold or reserved
+      const isUnavailable = item.status === 'SOLD' || item.status === 'RESERVED';
+
+      // Include in unavailable if it's bookmarked, not owned by user, and unavailable
+      return isBookmarked && isNotOwner && isUnavailable;
+    })
+    .map(item => ({
+      ...item,
+      statusLabel: item.status === 'SOLD' ? 'Sold' : 'Reserved'
+    }));
+});
+
+// Limit for display in the profile
+const limitedUnavailableItems = computed(() => {
+  return unavailableItems.value.slice(0, 3);
+});
 
 // Update the handleSubmitfunc in UserProfileView.vue
 const handleSubmitfunc = async (formData: any) => {
@@ -432,7 +527,11 @@ const formattedReservedItems = computed(() => {
   return reservedItems.value.map(item => ({
     ...item,
     imageUrl: item.imageUrl || '/placeholder-image.jpg',
-    status: 'reserved'
+    status: 'RESERVED',
+    // These properties ensure the item is correctly identified as reserved by the current user
+    reserver: { id: authStore.user?.id },
+    reserved_by: authStore.user?.id,
+    reservedById: authStore.user?.id,
   }));
 });
 
@@ -467,8 +566,11 @@ onMounted(async () => {
 
     }
   } else {
-    await fetchUserData();
-    console.log('User data fetched:', user.value);
+    if (!user.value?.profileData && user.value.id) {
+      await fetchUserData();
+      imageUpdateKey.value = 1;
+    }    console.log('User data fetched:', user.value);
+
     if (user.value?.id) {
       console.log('Filtering items by seller ID:', user.value.id);
       filterStore.filterItemsBySellerId(user.value.id)

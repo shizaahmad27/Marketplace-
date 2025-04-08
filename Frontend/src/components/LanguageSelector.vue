@@ -15,7 +15,7 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { loadLanguage } from '../i18n/i18nConfig.js'
 
@@ -23,8 +23,21 @@ const { locale } = useI18n()
 const selectedLanguage = ref(locale.value)
 
 const changeLanguage = async () => {
-  await loadLanguage(selectedLanguage.value)
+  console.log(`Changing language to: ${selectedLanguage.value}`)
+  try {
+    await loadLanguage(selectedLanguage.value)
+    console.log(`Language changed to: ${selectedLanguage.value}`)
+  } catch (error) {
+    console.error('Error changing language:', error)
+    // Revert on failure
+    selectedLanguage.value = locale.value
+  }
 }
+
+// Test translation on mount
+onMounted(() => {
+  console.log('LanguageSelector mounted, current locale:', locale.value)
+})
 </script>
 
 <style scoped>
@@ -37,10 +50,8 @@ const changeLanguage = async () => {
   transition: border 0.2s, box-shadow 0.2s;
 }
 
-/* Focus state - removes native blue and adds custom highlight */
 .language-selector select:focus {
-  border: none; /* Tailwind blue-600 */
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25); /* Soft blue ring */
+  border: none;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
 }
-
 </style>

@@ -1,4 +1,4 @@
-package no.ntnu.aganBackend.persistence.repository;
+package no.ntnu.aganBackend.persistence.repository.item;
 
 import java.sql.PreparedStatement;
 import java.sql.Statement;
@@ -21,9 +21,9 @@ import org.springframework.stereotype.Repository;
  * The type Bookmark repository.
  */
 @Repository
-public class BookmarkRepository {
+public class BookmarkedItemRepository {
 
-  private static final Logger LOGGER = LoggerFactory.getLogger(BookmarkRepository.class);
+  private static final Logger LOGGER = LoggerFactory.getLogger(BookmarkedItemRepository.class);
 
   @Autowired
   private JdbcTemplate template;

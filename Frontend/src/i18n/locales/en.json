@@ -160,21 +160,47 @@
     "minutesAgo": "{minutes} min ago",
     "hoursAgo": "{hours} h ago"
   },
-  "search": {
-    "placeholder": "Search...",
-    "button": "Search"
-  },
-  "editProfile": "Edit Profile",
-  "firstname": "First Name",
-  "lastname": "Last Name",
-  "username": "Username",
-  "currentPassword": "Current Password",
-  "newPassword": "New Password",
-  "confirmNewPassword": "Confirm New Password",
-  "save": "SAVE",
-  "close": "CLOSE",
-  "currentPasswordRequired": "Current password is required to edit user.",
-  "passwordsDoNotMatch": "The passwords do not match."
+  "profile": {
+    "title": "Your Profile",
+    "admin": "Admin",
+    "editProfile": "Edit Profile",
+    "logout": "Log out",
+    "uploaded": "Uploading...",
+    "stats": {
+      "active": "Active",
+      "bookmarked": "Bookmarked",
+      "bought": "Bought",
+      "reserved": "Reserved"
+    },
+    "sections": {
+      "listedItems": "Your Listed Items",
+      "bookmarkedItems": "Bookmarked Items",
+      "boughtItems": "Bought Items",
+      "reservedItems": "Reserved Items",
+      "showAll": "Show All"
+    },
+    "emptyStates": {
+      "noListedItems": "No listed items yet",
+      "noBookmarkedItems": "No bookmarked items available",
+      "noPurchasedItems": "No purchased items yet",
+      "noReservedItems": "No reserved items yet"
+    },
+    "search": {
+      "placeholder": "Search...",
+      "button": "Search"
+    },
+    "editProfile": "Edit Profile",
+    "firstname": "First Name",
+    "lastname": "Last Name",
+    "username": "Username",
+    "currentPassword": "Current Password",
+    "newPassword": "New Password",
+    "confirmNewPassword": "Confirm New Password",
+    "save": "SAVE",
+    "close": "CLOSE",
+    "currentPasswordRequired": "Current password is required to edit user.",
+    "passwordsDoNotMatch": "The passwords do not match."
+  }
 }
 
 

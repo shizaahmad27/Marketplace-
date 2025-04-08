@@ -159,6 +159,31 @@
     "placeholder": "Søk...",
     "button": "Søk"
   },
+  "profile": {
+    "title": "Din Profil",
+    "admin": "Admin",
+    "editProfile": "Rediger Profil",
+    "logout": "Logg ut",
+    "uploaded": "Laster opp...",
+    "stats": {
+      "active": "Aktive",
+      "bookmarked": "Favoritter",
+      "bought": "Kjøpt",
+      "reserved": "Reservert"
+    },
+    "sections": {
+      "listedItems": "Dine annonser",
+      "bookmarkedItems": "Favoritter",
+      "boughtItems": "Kjøpte varer",
+      "reservedItems": "Reserverte varer",
+      "showAll": "Vis alle"
+    },
+    "emptyStates": {
+      "noListedItems": "Ingen annonser ennå",
+      "noBookmarkedItems": "Ingen favoritter tilgjengelig",
+      "noPurchasedItems": "Ingen kjøpte varer ennå",
+      "noReservedItems": "Ingen reserverte varer ennå"
+    },
     "editProfile": "Rediger profil",
     "firstname": "Fornavn",
     "lastname": "Etternavn",
@@ -176,3 +201,4 @@
     "currentPasswordRequired": "Nåværende passord er påkrevd",
     "passwordsDoNotMatch": "Passordene stemmer ikke overens"
   }
+}

@@ -100,8 +100,8 @@ public class ImageController {
     Long id = Long.parseLong(userId);
     logger.info("Adding profile image to user {}", id);
     try {
-      imageService.addUserProfilePicture(image, id);
-      if (imageService.addUserProfilePicture(image, id)) {
+      boolean success = imageService.addUserProfilePicture(image, id);
+      if (success) {
         logger.info("Profile image added for user ID: {}", id);
         return ResponseEntity.ok().body("Profile picture updated successfully");
       }
