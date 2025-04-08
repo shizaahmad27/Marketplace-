@@ -1,4 +1,5 @@
 // src/main/java/no/ntnu/aganBackend/security/SecurityConfig.java
+
 package no.ntnu.aganBackend.security;
 
 import java.util.Arrays;
@@ -29,46 +30,50 @@ public class SecurityConfig {
 
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-    JwtAuthenticationFilter jwtFilter = new JwtAuthenticationFilter(jwtTokenUtil, userDetailsService);
+    JwtAuthenticationFilter jwtFilter =
+        new JwtAuthenticationFilter(jwtTokenUtil, userDetailsService);
 
     http
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-            .csrf(csrf -> csrf.disable())
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(auth -> auth
-                    .requestMatchers("/ws/**").permitAll()
-                    .requestMatchers("/api/auth/login", "/api/auth/signIn").permitAll()
-                    .requestMatchers("/api/auth/profile").authenticated()
-                    .requestMatchers("/api/auth/**").permitAll()
-                    .requestMatchers("/api/items").permitAll()
-                    .requestMatchers("/api/items/**").permitAll()
-                    .requestMatchers("/api/items/update/**").permitAll()
-                    .requestMatchers("/api/items/delete/**").permitAll()
-                    .requestMatchers("/api/items/recommendations/**").permitAll()
-                    .requestMatchers("/api/categories/**").permitAll()
-                    .requestMatchers("/api/images/**").permitAll()
-                    .requestMatchers("/api/user/**").permitAll()
-                    .requestMatchers("/api/notifications/**").permitAll()
-                    .requestMatchers("/api/bookmarks/**").permitAll()
-                    .requestMatchers("/api/archive/**").permitAll()
-                    .requestMatchers("/api/search/**").permitAll()
-                    .requestMatchers("/api/messages/**").authenticated()
-                    .anyRequest().authenticated()
-            )
-            .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+        .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+        .csrf(csrf -> csrf.disable())
+        .sessionManagement(
+            session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .authorizeHttpRequests(auth -> auth
+            .requestMatchers("/ws/**").permitAll()
+            .requestMatchers("/ws/info/**").permitAll()
+
+            .requestMatchers("/api/auth/login", "/api/auth/signIn").permitAll()
+            .requestMatchers("/api/auth/profile").authenticated()
+            .requestMatchers("/api/auth/**").permitAll()
+            .requestMatchers("/api/items").permitAll()
+            .requestMatchers("/api/items/**").permitAll()
+            .requestMatchers("/api/items/update/**").permitAll()
+            .requestMatchers("/api/items/delete/**").permitAll()
+            .requestMatchers("/api/items/recommendations/**").permitAll()
+            .requestMatchers("/api/categories/**").permitAll()
+            .requestMatchers("/api/images/**").permitAll()
+            .requestMatchers("/api/user/**").permitAll()
+            .requestMatchers("/api/notifications/**").permitAll()
+            .requestMatchers("/api/bookmarks/**").permitAll()
+            .requestMatchers("/api/archive/**").permitAll()
+            .requestMatchers("/api/search/**").permitAll()
+            .requestMatchers("/api/messages/**").authenticated()
+            .anyRequest().authenticated()
+        )
+        .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
 
     return http.build();
   }
 
-@Bean
-public CorsConfigurationSource corsConfigurationSource() {
+  @Bean
+  public CorsConfigurationSource corsConfigurationSource() {
     CorsConfiguration configuration = new CorsConfiguration();
     configuration.setAllowedOrigins(Arrays.asList("http://localhost:5173"));
     configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
     configuration.setAllowedHeaders(Arrays.asList(
-            "Authorization", "Content-Type", "X-Requested-With",
-            "accept", "Origin", "Access-Control-Request-Method",
-            "Access-Control-Request-Headers", "Sec-WebSocket-Protocol"
+        "Authorization", "Content-Type", "X-Requested-With",
+        "accept", "Origin", "Access-Control-Request-Method",
+        "Access-Control-Request-Headers", "Sec-WebSocket-Protocol"
     ));
     configuration.setExposedHeaders(Arrays.asList("Sec-WebSocket-Accept"));
     configuration.setAllowCredentials(true);
@@ -77,5 +82,5 @@ public CorsConfigurationSource corsConfigurationSource() {
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
     source.registerCorsConfiguration("/**", configuration);
     return source;
-}
+  }
 }

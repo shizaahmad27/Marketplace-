@@ -9,6 +9,7 @@
     async getConversations(): Promise<Conversation[]> {
       try {
         const response = await this.get('conversations');
+        console.log("MessageService: getConversations response:", response);
 
         return (response.data || response).map((conv: any) => ({
           userId: conv.userId,
