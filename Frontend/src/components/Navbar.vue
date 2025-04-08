@@ -187,13 +187,7 @@ const toggleNotifications = () => {
         <i class="fas fa-sign-in-alt"></i>
         <span>{{ t('navbar.login') }}</span>
       </button>
-      <button
-        v-else
-        class="style-button"
-        @click="logout">
-        <i class="fas fa-sign-out-alt"></i>
-        <span>{{ t('navbar.logout') }}</span>
-      </button>
+
       <!-- Language selector in mobile menu -->
       <div class="style-button language-nav-button">
         <i class="fas fa-globe"></i>
