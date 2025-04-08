@@ -26,6 +26,16 @@ watch(range, (newRange) => {
   };
 });
 
+watch(tempAddress, (newValue) => {
+  if (newValue === '') {
+    address.value = '';
+    filterStore.filterAddress = {
+      address: '',
+      range: range.value
+    };
+  }
+});
+
 const handleEnterKey = (event: KeyboardEvent) => {
   if (event.key === 'Enter') {
     address.value = tempAddress.value;
@@ -43,6 +53,15 @@ const handleSubmit = () => {
     range: range.value
   };
 };
+
+const clearAddress = () => {
+  tempAddress.value = '';
+  address.value = '';
+  filterStore.filterAddress = {
+    address: '',
+    range: range.value
+  };
+};
 </script>
 
 <template>
@@ -55,6 +74,9 @@ const handleSubmit = () => {
         placeholder="Enter address"
         class="input-field"
       />
+      <button v-if="tempAddress" @click="clearAddress" class="clear-button">
+        ✕
+      </button>
       <button @click="handleSubmit" class="search-button">
         <span class="search-icon">🔍</span>
       </button>
@@ -112,6 +134,26 @@ const handleSubmit = () => {
 .search-button:hover {
   background-color: rgba(0, 0, 0, 0.5);
   color: #3b82f6;
+}
+.clear-button {
+  position: absolute;
+  right: 40px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: #6b7280;
+  cursor: pointer;
+  padding: 0.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s;
+}
+.clear-button:hover {
+  background-color: rgba(0, 0, 0, 0.1);
+  color: #ef4444;
 }
 .search-icon {
   font-size: 1rem;
