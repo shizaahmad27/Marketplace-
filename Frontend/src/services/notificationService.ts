@@ -6,8 +6,8 @@ export interface Notification {
   read: boolean
   type: string
   content: string
-  // Add other properties as needed
   createdAt?: string
+  data?: string
 }
 
 class NotificationService extends BaseService {
