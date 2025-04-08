@@ -14,49 +14,52 @@
 
             <h3>Title</h3>
             <InputComponent
-              field-id="title-field"
-              placeholder="Title"
-              v-model="item.name"
-              :isPassword="false"
-              :isValid="isTitleValid"
-              :validationRules="titleValidationRules"
+                field-id="title-field"
+                placeholder="Title"
+                v-model="item.name"
+                :isPassword="false"
+                :isValid="isTitleValid"
+                :validationRules="titleValidationRules"
             />
 
             <h3>Brief Description</h3>
             <textarea
-              id="brief-description-field"
-              v-model="item.briefDescription"
-              placeholder="Brief summary of your item"
-              rows="2"
-              maxlength="150"
-              class="description-input"
+                id="brief-description-field"
+                v-model="item.briefDescription"
+                placeholder="Brief summary of your item"
+                rows="2"
+                maxlength="150"
+                class="description-input"
             ></textarea>
             <small class="char-count">{{ item.briefDescription.length }}/150 characters</small>
 
             <h3>Full Description</h3>
             <textarea
-              id="full-description-field"
-              v-model="item.fullDescription"
-              placeholder="Detailed description of your item"
-              rows="4"
-              class="description-input"
+                id="full-description-field"
+                v-model="item.fullDescription"
+                placeholder="Detailed description of your item"
+                rows="4"
+                maxlength="500"
+                class="description-input"
             ></textarea>
+            <small class="char-count">{{ item.fullDescription.length }}/500 characters</small>
 
             <h3>Price</h3>
             <InputComponent
-              field-id="price-field"
-              placeholder="Price"
-              v-model="priceString"
-              :isPassword="false"
-              :isValid="isPriceValid"
-              :validationRules="priceValidationRules"
+                field-id="price-field"
+                placeholder="Price"
+                v-model="priceString"
+                :isPassword="false"
+                :isValid="isPriceValid"
+                :validationRules="priceValidationRules"
             />
 
             <h3>Category</h3>
             <div v-if="isLoadingCategories">Loading categories...</div>
             <div v-else>
               <div v-if="currentCategoryName" class="current-category">
-                Current category: <strong>{{ currentCategoryName }}</strong>
+                <strong> Current category: </strong>
+                {{ currentCategoryName }}
               </div>
               <select v-model="item.categoryId" class="category-select">
                 <option disabled :value="0">Select a category</option>
@@ -68,7 +71,8 @@
 
             <!-- Item Images Section -->
             <div class="images-section">
-              <h3>Item Images</h3>
+              <h3>Images</h3>
+              <p class="image-count">{{ itemImages.length }}/6 images</p>
 
               <div v-if="isLoadingImages" class="loading-images">
                 <div class="spinner"></div>
@@ -76,60 +80,71 @@
               </div>
 
               <div v-else-if="itemImages.length === 0" class="no-images">
-                <p>No images available. Upload some images from the item page.</p>
+                <p>No images available,</p>
+                <p>upload images.</p>
               </div>
 
-              <div v-else class="image-gallery">
+              <div v-else class="image-gallery" :class="imageGalleryClass">
                 <div
-                  v-for="image in itemImages"
-                  :key="image.id"
-                  class="image-container"
-                  :class="{ 'primary-image': image.primary }"
+                    v-for="image in itemImages"
+                    :key="image.id"
+                    class="image-container"
+                    :class="{ 'primary-image': image.primary }"
                 >
                   <img
-                    :src="getImageUrl(image)"
-                    :alt="'Image of ' + item.name"
-                    class="item-thumbnail"
+                      :src="getImageUrl(image)"
+                      :alt="'Image of ' + item.name"
+                      class="item-thumbnail"
                   />
 
                   <div class="image-actions">
                     <button
-                      type="button"
-                      @click="setAsPrimary(image.id)"
-                      class="primary-btn"
-                      :disabled="image.primary"
-                      title="Set as primary image"
+                        type="button"
+                        @click="setAsPrimary(image.id)"
+                        class="primary-btn"
+                        :disabled="image.primary"
+                        title="Set as thumbnail"
                     >
-                      <i class="fas fa-star"></i>
+                      <i class="fas fa-thumbtack"></i>
                     </button>
 
                     <button
-                      type="button"
-                      @click="deleteImage(image.id)"
-                      class="delete-btn"
-                      title="Delete image"
+                        type="button"
+                        @click="deleteImage(image.id)"
+                        class="delete-btn"
+                        title="Delete image"
                     >
                       <i class="fas fa-trash"></i>
                     </button>
                   </div>
 
-                  <div v-if="image.primary" class="primary-badge">Primary</div>
+                  <div v-if="image.primary" class="primary-badge">Thumbnail</div>
                 </div>
               </div>
 
               <div class="upload-section">
                 <input
-                  type="file"
-                  id="image-upload"
-                  @change="handleImageUpload"
-                  accept="image/jpeg, image/png, image/webp"
-                  style="display: none"
-                  ref="fileInput"
+                    type="file"
+                    id="image-upload"
+                    @change="handleImageUpload"
+                    accept="image/jpeg, image/png, image/webp"
+                    style="display: none"
+                    ref="fileInput"
+                    :disabled="itemImages.length >= 6"
                 />
-                <button type="button" @click="triggerFileInput" class="upload-btn">
+                <button
+                    type="button"
+                    @click="triggerFileInput"
+                    class="upload-btn"
+                    :disabled="itemImages.length >= 6"
+                    :class="{ 'disabled': itemImages.length >= 6 }"
+                >
                   <i class="fas fa-cloud-upload-alt"></i> Upload New Image
                 </button>
                 <p class="upload-info">Max file size: 1MB. Formats: JPG, PNG, WebP</p>
+                <p v-if="itemImages.length >= 6" class="max-images-warning">
+                  Maximum number of images reached
+                </p>
               </div>
             </div>
 
@@ -192,6 +207,14 @@ const isLoadingCategories = ref(true);
 const itemImages = ref<any[]>([]);
 const originalImages = ref<any[]>([]); // Store original images for comparison
 const isLoadingImages = ref(true);
+
+// Compute optimal grid layout based on number of images
+const imageGalleryClass = computed(() => {
+  const count = itemImages.value.length;
+  if (count <= 3) return 'few-images';
+  if (count === 4) return 'four-images';
+  return 'many-images'; // 5-6 images
+});
 
 // Add this computed property to find the current category name
 const currentCategoryName = computed(() => {
@@ -267,6 +290,11 @@ function getImageUrl(image: any): string {
 
 // Image upload handling
 function triggerFileInput() {
+  if (itemImages.value.length >= 6) {
+    errorMessage.value = 'Maximum number of images (6) reached';
+    return;
+  }
+
   if (fileInput.value) {
     fileInput.value.click();
   }
@@ -277,6 +305,12 @@ async function handleImageUpload(event: Event) {
   if (!input.files || input.files.length === 0) return;
 
   const file = input.files[0];
+
+  // Check if maximum images reached
+  if (itemImages.value.length >= 6) {
+    errorMessage.value = 'Maximum number of images (6) reached';
+    return;
+  }
 
   // Validate file
   if (file.size > 5 * 1024 * 1024) {
@@ -377,10 +411,10 @@ const priceValidationRules = {
 
 const canSubmit = computed(() => {
   return isTitleValid.value &&
-    isBriefDescriptionValid.value &&
-    isFullDescriptionValid.value &&
-    isPriceValid.value &&
-    item.categoryId > 0;
+      isBriefDescriptionValid.value &&
+      isFullDescriptionValid.value &&
+      isPriceValid.value &&
+      item.categoryId > 0;
 });
 
 // When form is submitted, process all image changes
@@ -407,8 +441,8 @@ const submitForm = async (): Promise<void> => {
       const imageChanges = {
         tempImages: itemImages.value.filter(img => img.isTemp),
         deletedIds: originalImages.value
-          .filter(original => !itemImages.value.some(img => img.id === original.id))
-          .map(img => img.id),
+        .filter(original => !itemImages.value.some(img => img.id === original.id))
+        .map(img => img.id),
         newPrimaryId: itemImages.value.find(img => img.primary)?.id
       };
 
@@ -480,7 +514,9 @@ const cancelForm = (): void => {
   width: 100%;
   padding: 8px;
   border: 1px solid #ccc;
-  border-radius: 4px;
+  border-radius: 5px;
+  font-size: 16px;
+  font-family: 'Arial', sans-serif;
   margin-bottom: 15px;
   resize: vertical;
 }
@@ -567,7 +603,6 @@ button[type="submit"]:disabled {
   font-size: 0.9em;
 }
 
-/* Image Gallery Styles */
 .images-section {
   margin: 20px 0;
   border: 1px solid #eee;
@@ -576,12 +611,37 @@ button[type="submit"]:disabled {
   background-color: #f9f9f9;
 }
 
+.image-count {
+  text-align: center;
+  font-size: 0.9rem;
+  color: #666;
+  margin-top: -5px;
+  margin-bottom: 10px;
+}
+
+/* Dynamic grid layouts based on number of images */
 .image-gallery {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
   gap: 15px;
   margin-bottom: 20px;
   width: 100%;
+}
+
+/* For 1-3 images */
+.image-gallery.few-images {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* For exactly 4 images */
+.image-gallery.four-images {
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+}
+
+/* For 5-6 images */
+.image-gallery.many-images {
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
 }
 
 .image-container {
@@ -674,10 +734,22 @@ button[type="submit"]:disabled {
   gap: 5px;
 }
 
+.upload-btn.disabled {
+  background-color: #cccccc;
+  cursor: not-allowed;
+}
+
 .upload-info {
   font-size: 12px;
   color: #666;
   margin-top: 5px;
+}
+
+.max-images-warning {
+  color: #e74c3c;
+  font-size: 13px;
+  margin-top: 5px;
+  font-weight: bold;
 }
 
 .loading-images {
@@ -707,8 +779,13 @@ button[type="submit"]:disabled {
 }
 
 @media (max-width: 1200px) {
-  .image-gallery {
-    grid-template-columns: repeat(4, 1fr);
+  .image-gallery.many-images,
+  .image-gallery.few-images {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .image-gallery.four-images {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
@@ -717,14 +794,20 @@ button[type="submit"]:disabled {
     width: 90%;
   }
 
-  .image-gallery {
-    grid-template-columns: repeat(3, 1fr);
+  .image-gallery.many-images {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .image-gallery.few-images {
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
 @media (max-width: 480px) {
-  .image-gallery {
-    grid-template-columns: repeat(2, 1fr);
+  .image-gallery.many-images,
+  .image-gallery.few-images,
+  .image-gallery.four-images {
+    grid-template-columns: repeat(1, 1fr);
   }
 }
 </style>
