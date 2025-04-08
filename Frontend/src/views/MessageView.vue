@@ -247,7 +247,7 @@ const item = ref<Item | null>(null)
 const localError = ref<string | null>(null) // Using a local error state
 const messageInput = ref<HTMLTextAreaElement | null>(null)
 const messageList = ref<HTMLDivElement | null>(null)
-const observer = ref(null)
+const observer = ref<IntersectionObserver | null>(null)
 const loadingMoreMessages = ref(false)
 
 // Computed properties from the store
