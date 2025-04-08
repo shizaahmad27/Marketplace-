@@ -1,328 +1,287 @@
 // src/services/socketService.ts
 import SockJS from 'sockjs-client'
-import { Client, IMessage, Stomp, Frame } from '@stomp/stompjs'
+import Stomp from 'stompjs'
 import { useMessageStore } from '@/stores/messageStore'
 import { useAuthStore } from '@/stores/auth'
-import type { Message } from '@/types/types'
+import { IMessage } from '@stomp/stompjs'
 
-class SocketService {
-    private stompClient: any = null // Using any to avoid type issues
-    private connected = false
-    private connecting = false
-    private subscriptions: { [key: string]: any } = {}
-    private reconnectTimer: number | null = null
-    private reconnectAttempts = 0
-    private maxReconnectAttempts = 5
+let stompClient: any = null
+let connected = false
+let subscriptions: any[] = []
 
-    /**
-     * Initialize WebSocket connection
-     */
-    async initialize() {
-        if (this.connecting || this.connected) return
+const socketService = {
+  async initialize() {
+    if (!connected) {
+      console.log('Initializing WebSocket connection...')
+      await this.connect()
+    }
+  },
 
+  connect() {
+    return new Promise((resolve, reject) => {
+      try {
+        const wsUrl = 'http://localhost:8080/ws'
+        console.log('Connecting to WebSocket URL:', wsUrl)
+
+        // Create SockJS instance
+        const socket = new SockJS(wsUrl)
+        stompClient = Stomp.over(socket)
+
+        // Get JWT token
         const authStore = useAuthStore()
-        if (!authStore.isAuthenticated || !authStore.user?.id) {
-            console.warn('Cannot initialize WebSocket: User not authenticated')
-            return
+        const token = authStore.token || localStorage.getItem('token')
+
+        console.log('Token available for WebSocket:', token ? 'Yes' : 'No')
+
+        // Create headers with JWT token
+        const headers: Record<string, string> = {}
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`
+          console.log('Adding Authorization header for WebSocket connection')
         }
 
-        this.connecting = true
-
-        try {
-            // Create Stomp client over SockJS
-            const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8080';
-            const wsUrl = `${baseUrl}/ws`;
-            console.log('Connecting to WebSocket at:', wsUrl);
-
-            // Use wsUrl here instead of baseUrl
-            const socket = new SockJS(wsUrl);
-            this.stompClient = Stomp.over(socket);
-            this.stompClient.reconnect_delay = 5000; // 5 seconds delay between reconnection attempts
-
-
-            // More verbose debug logging
-            this.stompClient.debug = (msg: any) => {
-                if (process.env.NODE_ENV === 'development') {
-                    console.log('[STOMP DEBUG]:', msg);
-                }
-            };
-            // Reduce debug logging
-            this.stompClient.debug = process.env.NODE_ENV === 'development'
-                ? console.log
-                : () => {}
-
-            // Connect with JWT authentication
-            await new Promise<void>((resolve, reject) => {
-                this.stompClient.connect(
-                    {
-                        Authorization: `Bearer ${authStore.token}`
-                    },
-                    (frame: Frame) => {
-                        console.log('WebSocket connected with frame:', frame);
-                        this.connected = true
-                        this.connecting = false
-                        this.reconnectAttempts = 0
-                        this.subscribeToUserQueues()
-                        resolve()
-                    },
-                    (error: any) => {
-                        console.error('WebSocket connection error with details:', {
-                            error,
-                            errorMessage: error.headers?.message || 'Unknown reason',
-                            authToken: authStore.token ? 'Token present (not shown)' : 'No token'
-                        });                        this.connected = false
-                        this.connecting = false
-                        reject(error)
-                        this.attemptReconnect()
-                    }
-                )
-            })
-        } catch (error) {
-            console.error('WebSocket connection error details:', {
-                error,
-                url: `${import.meta.env.VITE_API_URL}/ws`,
-                authStatus: !!authStore.token
-            });      this.connected = false
-            this.connecting = false
-            this.attemptReconnect()
+        // Disable debug logging in production to avoid console spam
+        if (process.env.NODE_ENV === 'production') {
+          stompClient.debug = () => {}
         }
+
+        stompClient.connect(
+          headers,
+          (frame: any) => {
+            console.log('WebSocket Connected:', frame)
+            connected = true
+            this.subscribeToChannels()
+            resolve(true)
+          },
+          (error: any) => {
+            console.error('WebSocket Connection Error:', error)
+            connected = false
+
+            // For app to continue functioning with REST fallback
+            resolve(false)
+          },
+        )
+      } catch (error) {
+        console.error('WebSocket Setup Error:', error)
+        reject(error)
+      }
+    })
+  },
+
+  subscribeToChannels() {
+    const messageStore = useMessageStore()
+    const authStore = useAuthStore()
+    const currentUserId = authStore.user?.id
+    const userEmail = authStore.user?.email
+
+    console.log('User data for subscriptions:', { id: currentUserId, email: userEmail })
+
+    if (!currentUserId) {
+      console.error('Cannot subscribe to channels: User ID not available')
+      return
     }
 
-    /**
-     * Subscribe to user-specific message queues
-     */
-    private subscribeToUserQueues() {
-        if (!this.stompClient || !this.connected) return
-
-        const authStore = useAuthStore()
-        const messageStore = useMessageStore()
-        const userEmail = authStore.user?.email
-
-        if (!userEmail) return
-
-        // Subscribe to messages queue
-        this.subscriptions.messages = this.stompClient.subscribe(
-            `/user/${userEmail}/queue/messages`,
-            (message: IMessage) => {
-                try {
-                    const messageData: Message = JSON.parse(message.body)
-                    console.log('Received message via WebSocket:', messageData)
-
-                    // Process message for store
-                    const processedMessage: Message = {
-                        ...messageData,
-                        isSentByMe: messageData.senderId === authStore.user?.id
-                    }
-
-                    // Add message to store
-                    messageStore.addMessage(processedMessage)
-
-                    // Play notification sound if it's a received message
-                    if (!processedMessage.isSentByMe) {
-                        this.playNotificationSound()
-                    }
-                } catch (error) {
-                    console.error('Error processing message:', error)
-                }
-            }
-        )
+    try {
+      // Subscribe to user-specific destinations
+      if (userEmail) {
+        // Subscribe to personal messages - make sure to properly handle the email format
+        this.subscribeToUserQueue(userEmail, 'messages', (messageData) => {
+          console.log('Personal message received:', messageData)
+          messageStore.addMessage(messageData)
+        })
 
         // Subscribe to typing status
-        this.subscriptions.typing = this.stompClient.subscribe(
-            `/user/${userEmail}/queue/typing`,
-            (message: IMessage) => {
-                try {
-                    const typingData = JSON.parse(message.body)
-                    console.log('Typing status received:', typingData)
-
-                    messageStore.setTypingStatus(
-                        typingData.senderId,
-                        typingData.itemId,
-                        typingData.typing
-                    )
-                } catch (error) {
-                    console.error('Error processing typing status:', error)
-                }
-            }
-        )
+        this.subscribeToUserQueue(userEmail, 'typing', (typingData) => {
+          console.log('Typing status update:', typingData)
+          messageStore.setTypingStatus(typingData.senderId, typingData.itemId, typingData.isTyping)
+        })
 
         // Subscribe to read receipts
-        this.subscriptions.read = this.stompClient.subscribe(
-            `/user/${userEmail}/queue/read-receipts`,
-            (message: IMessage) => {
-                try {
-                    const readData = JSON.parse(message.body)
-                    console.log('Read receipt received:', readData)
-
-                    messageStore.updateMessage(readData.messageId, { read: true })
-                } catch (error) {
-                    console.error('Error processing read receipt:', error)
-                }
-            }
-        )
-    }
-
-    /**
-     * Send a message via WebSocket
-     */
-    sendMessage(receiverId: number, content: string, itemId: number) {
-        if (!this.stompClient || !this.connected) {
-            console.warn('Cannot send message: WebSocket not connected. Status:', {
-                client: !!this.stompClient,
-                connected: this.connected
-            });
-            return false;
-        }
-
-        const authStore = useAuthStore()
-        if (!authStore.user?.id) return false
-
-        try {
-            const message = {
-                senderId: authStore.user.id,
-                receiverId: receiverId,
-                content: content,
-                itemId: itemId
-            }
-            const destination = '/app/chat.sendMessage';
-            console.log(`Sending message to ${destination}:`, message);
-
-            this.stompClient.send(
-                '/app/chat.sendMessage',
-                {},
-                JSON.stringify(message)
-            );
-
-            return true
-        } catch (error) {
-            console.error('Error sending message via WebSocket:', error, {
-                destination: '/app/chat.sendMessage',
-                message: { receiverId, content, itemId }
-            });      return false
-        }
-    }
-
-    /**
-     * Send typing status
-     */
-    sendTypingStatus(receiverId: number, itemId: number, isTyping: boolean) {
-        if (!this.stompClient || !this.connected) return
-
-        const authStore = useAuthStore()
-        if (!authStore.user?.id) return
-
-        try {
-            const typingStatus = {
-                senderId: authStore.user.id,
-                receiverId: receiverId,
-                itemId: itemId,
-                typing: isTyping
-            }
-
-            this.stompClient.send(
-                '/app/chat.typing',
-                {},
-                JSON.stringify(typingStatus)
-            );
-        } catch (error) {
-            console.error('Error sending typing status:', error)
-        }
-    }
-
-    /**
-     * Mark message as read
-     */
-    markMessageAsRead(messageId: number) {
-        if (!this.stompClient || !this.connected) return
-
-        const authStore = useAuthStore()
-        if (!authStore.user?.id) return
-
-        try {
-            const readReceipt = {
-                messageId: messageId,
-                readerId: authStore.user.id
-            }
-
-            this.stompClient.send(
-                '/app/chat.read',
-                {},
-                JSON.stringify(readReceipt)
-            );
-        } catch (error) {
-            console.error('Error sending read receipt:', error)
-        }
-    }
-
-    /**
-     * Disconnect WebSocket
-     */
-    disconnect() {
-        // Clear all subscriptions
-        Object.values(this.subscriptions).forEach(subscription => {
-            if (subscription && typeof subscription.unsubscribe === 'function') {
-                subscription.unsubscribe()
-            }
+        this.subscribeToUserQueue(userEmail, 'read-receipts', (readReceipt) => {
+          console.log('Read receipt received:', readReceipt)
+          messageStore.updateMessage(readReceipt.messageId, { read: true })
         })
-        this.subscriptions = {}
+      }
 
-        // Disconnect client
-        if (this.stompClient) {
-            this.stompClient.disconnect()
-            this.stompClient = null
-        }
-
-        // Clear reconnect timer
-        if (this.reconnectTimer) {
-            window.clearTimeout(this.reconnectTimer)
-            this.reconnectTimer = null
-        }
-
-        this.connected = false
-        this.connecting = false
-        console.log('WebSocket disconnected')
+      // Always subscribe to topic-based messages as a fallback
+      this.subscribeToTopicChannels(currentUserId)
+    } catch (error) {
+      console.error('Error subscribing to channels:', error)
+      // Ensure topic fallback works
+      this.subscribeToTopicChannels(currentUserId)
     }
+  },
 
-    /**
-     * Attempt to reconnect
-     */
-    private attemptReconnect() {
-        if (this.reconnectTimer || this.reconnectAttempts >= this.maxReconnectAttempts) return
-
-        this.reconnectAttempts++
-        console.log(`Attempting to reconnect (${this.reconnectAttempts}/${this.maxReconnectAttempts})...`)
-
-        // Exponential backoff
-        const delay = Math.min(30000, 1000 * Math.pow(2, this.reconnectAttempts))
-
-        this.reconnectTimer = window.setTimeout(() => {
-            this.reconnectTimer = null
-            this.initialize()
-        }, delay)
+  // Helper method to subscribe to user-specific destinations
+  subscribeToUserQueue(email: string, destination: string, callback: (data: any) => void) {
+    try {
+      // Subscribe to user destination
+      const subscription = stompClient.subscribe(
+        `/user/${email}/queue/${destination}`,
+        (message: IMessage) => {
+          try {
+            const data = JSON.parse(message.body)
+            callback(data)
+          } catch (error) {
+            console.error(`Error processing ${destination}:`, error)
+          }
+        },
+      )
+      subscriptions.push(subscription)
+      console.log(`Subscribed to ${destination}: /user/${email}/queue/${destination}`)
+      return subscription
+    } catch (error) {
+      console.error(`Error subscribing to ${destination}:`, error)
+      return null
     }
+  },
 
-    /**
-     * Play notification sound
-     */
-    private playNotificationSound() {
+  // Topic-based subscription method
+  subscribeToTopicChannels(currentUserId: number) {
+    const messageStore = useMessageStore()
+
+    try {
+      // Subscribe to public messages channel
+      const messageSub = stompClient.subscribe('/topic/messages', (message: IMessage) => {
         try {
-            const audio = new Audio('/assets/sounds/notification.mp3')
-            audio.volume = 0.5
-            audio.play().catch(e => {
-                // Browser might block autoplay
-                console.log('Could not play notification sound:', e)
-            })
+          const messageData = JSON.parse(message.body)
+          console.log('Topic message received:', messageData)
+
+          // Only process messages relevant to this user
+          if (messageData.senderId === currentUserId || messageData.receiverId === currentUserId) {
+            messageStore.addMessage(messageData)
+          }
         } catch (error) {
-            console.error('Error playing notification sound:', error)
+          console.error('Error processing topic message:', error)
         }
+      })
+      subscriptions.push(messageSub)
+      console.log('Subscribed to topic: /topic/messages')
+
+      // Subscribe to typing status channel
+      const typingSub = stompClient.subscribe('/topic/typing', (message: IMessage) => {
+        try {
+          const typingData = JSON.parse(message.body)
+          console.log('Topic typing status update:', typingData)
+
+          // Only process if this message is for the current user
+          if (typingData.receiverId === currentUserId) {
+            messageStore.setTypingStatus(
+              typingData.senderId,
+              typingData.itemId,
+              typingData.isTyping,
+            )
+          }
+        } catch (error) {
+          console.error('Error processing typing status:', error)
+        }
+      })
+      subscriptions.push(typingSub)
+      console.log('Subscribed to topic: /topic/typing')
+
+      // Subscribe to read receipts
+      const readSub = stompClient.subscribe('/topic/read-receipts', (message: IMessage) => {
+        try {
+          const readReceipt = JSON.parse(message.body)
+          console.log('Topic read receipt received:', readReceipt)
+          messageStore.updateMessage(readReceipt.messageId, { read: true })
+        } catch (error) {
+          console.error('Error processing read receipt:', error)
+        }
+      })
+      subscriptions.push(readSub)
+      console.log('Subscribed to topic: /topic/read-receipts')
+    } catch (error) {
+      console.error('Error subscribing to topic channels:', error)
+    }
+  },
+
+  sendMessage(receiverId: number, content: string, itemId: number) {
+    if (!this.isConnected()) {
+      console.error('Cannot send message: WebSocket not connected')
+      return false
     }
 
-    /**
-     * Check if connected
-     */
-    isConnected() {
-        return this.connected
+    const authStore = useAuthStore()
+    const message = {
+      senderId: authStore.user?.id,
+      receiverId: receiverId,
+      content: content,
+      itemId: itemId,
+      timestamp: new Date().toISOString(),
+      read: false,
     }
+
+    try {
+      console.log('Sending message via WebSocket:', message)
+      stompClient.send('/app/send', {}, JSON.stringify(message))
+      return true
+    } catch (error) {
+      console.error('Error sending message via WebSocket:', error)
+      return false
+    }
+  },
+
+  sendTypingStatus(receiverId: number, itemId: number, isTyping: boolean) {
+    if (!this.isConnected()) {
+      console.warn('Cannot send typing status: WebSocket not connected')
+      return false
+    }
+
+    const authStore = useAuthStore()
+    const status = {
+      senderId: authStore.user?.id,
+      receiverId: receiverId,
+      itemId: itemId,
+      isTyping: isTyping,
+    }
+
+    try {
+      stompClient.send('/app/chat.typing', {}, JSON.stringify(status))
+      return true
+    } catch (error) {
+      console.error('Error sending typing status:', error)
+      return false
+    }
+  },
+
+  markMessageAsRead(messageId: number) {
+    if (!this.isConnected()) {
+      console.warn('Cannot mark as read: WebSocket not connected')
+      return false
+    }
+
+    const authStore = useAuthStore()
+    const readReceipt = {
+      messageId: messageId,
+      readerId: authStore.user?.id,
+    }
+
+    try {
+      stompClient.send('/app/chat.read', {}, JSON.stringify(readReceipt))
+      return true
+    } catch (error) {
+      console.error('Error sending read receipt:', error)
+      return false
+    }
+  },
+
+  disconnect() {
+    if (stompClient && connected) {
+      // Unsubscribe from all channels
+      subscriptions.forEach((sub) => sub.unsubscribe())
+      subscriptions = []
+
+      stompClient.disconnect(() => {
+        console.log('WebSocket Disconnected')
+      })
+      connected = false
+    }
+  },
+
+  isConnected() {
+    return connected
+  },
 }
 
-export default new SocketService()
+export default socketService
