@@ -30,22 +30,21 @@ class RatingService extends BaseService {
   }
 
 
-  async hasUserRatedSeller(
-    buyerId: number,
-    sellerId: number,
-    itemId: number
-  ): Promise<boolean> {
-    try {
-      const response = await this.get<boolean>(
-        `/api/ratings/check?buyerId=${buyerId}&sellerId=${sellerId}&itemId=${itemId}`
-      );
-      return response.data;
-    } catch (error) {
-      console.error('Error checking if user has rated seller:', error);
-      // In case of error, assume user hasn't rated to prevent blocking functionality
-      return false;
-    }
-  }
+ async hasUserRatedSeller(
+   buyerId: number,
+   sellerId: number,
+   itemId: number
+ ): Promise<boolean> {
+   try {
+     const response = await this.get('has-rated', {
+       params: { buyerId, sellerId, itemId }
+     });
+     return response.data;
+   } catch (error) {
+     console.error('Error checking if user has rated seller:', error);
+     return false;
+   }
+ }
 }
 
 export const ratingService = new RatingService();

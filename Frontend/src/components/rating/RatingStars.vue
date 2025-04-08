@@ -5,7 +5,8 @@
        :class="[
          'fas',
          index <= Math.floor(rating) ? 'fa-star' :
-         (index - 0.5 <= rating) ? 'fa-star-half-alt' : 'fa-star far'
+         (index - 0.5 <= rating) ? 'fa-star-half-alt' : 'far fa-star',
+         selectable ? 'selectable' : ''
        ]"
        :style="{ color: starColor }"
        @click="selectable ? selectRating(index) : null"
@@ -71,5 +72,10 @@ const selectRating = (rating: number) => {
   margin-left: 5px;
   font-size: 14px;
   color: #666;
+}
+
+.rating-stars i.selectable:hover {
+  transform: scale(1.2);
+  transition: transform 0.2s ease;
 }
 </style>

@@ -80,6 +80,58 @@
                   <span class="stat-label">{{ t('profile.stats.reserved') }}</span>
                 </div>
               </div>
+              <div class="items-section ratings-section">
+                <div class="section-header">
+                  <h2>{{ t('profile.sections.ratings') || 'Ratings & Reviews' }}</h2>
+                </div>
+
+                <div v-if="loadingRatings" class="loading-ratings">
+                  <span class="material-icons loading-icon">sync</span> Loading ratings...
+                </div>
+
+                <div v-else-if="userRatings.length === 0" class="no-items-message">
+                  <span class="material-icons">star_border</span>
+                  <p>{{ t('profile.emptyStates.noRatings') || 'No ratings yet' }}</p>
+                </div>
+
+                <div v-else class="ratings-container">
+                  <div class="rating-summary">
+                    <div class="average-rating">
+                      <div class="rating-value">{{ ratingSummary.averageRating.toFixed(1) }}</div>
+                      <RatingStars
+                        :rating="ratingSummary.averageRating"
+                        :showCount="false"
+                        :selectable="false"
+                      />
+                      <div class="rating-count">{{ ratingSummary.totalRatings }} ratings</div>
+                    </div>
+                  </div>
+
+                  <div class="rating-list">
+                    <div
+                      v-for="rating in userRatings"
+                      :key="rating.id"
+                      class="rating-item"
+                    >
+                      <div class="rating-header">
+                        <RatingStars
+                          :rating="rating.score"
+                          :showCount="false"
+                          :selectable="false"
+                        />
+                        <div class="rating-date">{{ formatDate(rating.ratingDate) }}</div>
+                      </div>
+                      <div class="rating-comment" v-if="rating.comment">
+                        {{ rating.comment }}
+                      </div>
+                      <div class="rating-buyer">
+                        by {{ rating.buyer.username }}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
             </div>
           </aside>
 
@@ -187,6 +239,8 @@
   import { ApiResponse, Item } from '@/types/types';
   import { useItemStore } from '@/stores/itemStore'
   import {useI18n} from "vue-i18n";
+  import RatingStars from '@/components/rating/RatingStars.vue';
+  import { useRatingStore } from '@/stores/ratingStore';
 
   const itemStore = useItemStore()
   const authStore = useAuthStore()
@@ -204,12 +258,43 @@
   const { t } = useI18n()
 
   const filterStore = useFilterStore()
-
+  const ratingStore = useRatingStore();
+  const userRatings = ref<any[]>([]);
+  const ratingSummary = ref<{ averageRating: number, totalRatings: number }>({
+    averageRating: 0,
+    totalRatings: 0
+  });
+  const loadingRatings = ref(false);
   const hover = ref(false)
   const fileInput = ref<HTMLInputElement | null>(null)
   const defaultProfileImage = '/images/profilePage/profile-pic.jpg'
 
   const isMenuOpen = ref(false);
+
+
+  const formatDate = (dateString: string) => {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
+  };
+
+  const fetchUserRatings = async () => {
+    if (!user.value?.id) return;
+
+    loadingRatings.value = true;
+    try {
+      userRatings.value = await ratingStore.fetchSellerRatings(user.value.id);
+      ratingSummary.value = await ratingStore.fetchRatingSummary(user.value.id);
+    } catch (error) {
+      console.error('Error fetching user ratings:', error);
+    } finally {
+      loadingRatings.value = false;
+    }
+  };
   const goToAdminPage = () => {
     router.push({ name: 'admin' });
     console.log('Admin button clicked, redirecting to admin page...')
@@ -554,6 +639,8 @@
         await fetchBoughtItems();
         await fetchReservedItems();
         await fetchBookmarkedItems();
+        await fetchUserRatings();
+
 
       }
     } else {
@@ -568,6 +655,7 @@
         await fetchBoughtItems();
         await fetchReservedItems();
         await fetchBookmarkedItems();
+        await fetchUserRatings();
 
       }
     }
@@ -708,6 +796,94 @@
     font-weight: 600;
   }
 
+  .ratings-section {
+    margin-top: 30px;
+  }
+
+  .rating-summary {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 24px;
+    padding: 20px;
+    background-color: #f8f9fa;
+    border-radius: 10px;
+  }
+
+  .average-rating {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .rating-value {
+    font-size: 48px;
+    font-weight: 700;
+    color: #2b6cb0;
+    line-height: 1;
+  }
+
+  .rating-count {
+    color: #666;
+    margin-top: 4px;
+    font-size: 14px;
+  }
+
+  .rating-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .rating-item {
+    background-color: white;
+    border: 1px solid #eaeaea;
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+    transition: all 0.2s ease;
+  }
+
+  .rating-item:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+
+  .rating-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .rating-date {
+    color: #666;
+    font-size: 14px;
+  }
+
+  .rating-comment {
+    font-size: 15px;
+    line-height: 1.6;
+    margin-bottom: 12px;
+    white-space: pre-line;
+  }
+
+  .rating-buyer {
+    font-size: 13px;
+    color: #666;
+    text-align: right;
+    font-style: italic;
+  }
+
+  .loading-ratings {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    color: #2b6cb0;
+  }
+
+  .loading-ratings .loading-icon {
+    animation: spin 1s infinite linear;
+    margin-right: 8px;
+  }
   .show-all-button {
     background-color: #3498db;
     color: white;

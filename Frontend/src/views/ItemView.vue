@@ -49,7 +49,6 @@ const checkIfAlreadyRated = async () => {
   }
 
   try {
-    // Call your service to check if user already rated this seller/item
     const ratingExists = await ratingService.hasUserRatedSeller(
       authStore.user.id,
       item.value.seller.id,
