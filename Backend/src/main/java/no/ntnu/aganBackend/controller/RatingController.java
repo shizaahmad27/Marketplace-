@@ -42,4 +42,13 @@ public class RatingController {
           @RequestParam Long itemId) {
     return ResponseEntity.ok(ratingService.canUserRateSeller(buyerId, sellerId, itemId));
   }
+
+  @GetMapping("/has-rated")
+  public ResponseEntity<Boolean> hasUserRatedSeller(
+          @RequestParam Long buyerId,
+          @RequestParam Long sellerId,
+          @RequestParam Long itemId) {
+      return ResponseEntity.ok(ratingService.hasUserRatedSeller(buyerId, sellerId, itemId));
+  }
+
 }

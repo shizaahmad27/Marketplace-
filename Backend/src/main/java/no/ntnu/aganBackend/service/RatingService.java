@@ -1,12 +1,9 @@
 package no.ntnu.aganBackend.service;
 
-import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.model.Rating;
-import no.ntnu.aganBackend.model.User;
 import no.ntnu.aganBackend.persistence.repository.RatingRepository;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.stereotype.Service;
 
 import java.nio.file.AccessDeniedException;
@@ -126,42 +123,21 @@ public class RatingService {
    * @param itemId The item ID
    * @return true if the user can rate, false otherwise
    */
+  
   public boolean canUserRateSeller(Long buyerId, Long sellerId, Long itemId) {
-    Boolean hasCompletedTransaction = jdbcTemplate.query(
-            "SELECT COUNT(*) > 0 FROM items WHERE id = ? AND buyer_id = ? AND seller_id = ? AND status = 'SOLD'",
-            new Object[]{itemId, buyerId, sellerId},
-            new int[]{Types.BIGINT, Types.BIGINT, Types.BIGINT},
-            rs -> {
-              if (rs.next()) {
-                return rs.getBoolean(1);
-              }
-              return false;
-            }
-    );
-
-    // If no completed transaction found, user cannot rate
-    if (hasCompletedTransaction == null || !hasCompletedTransaction) {
-      return false;
-    }
-
-
-    Boolean hasAlreadyRated = jdbcTemplate.query(
-        "SELECT COUNT(*) > 0 FROM ratings WHERE buyer_id = ? AND seller_id = ? AND item_id = ?",
-        new Object[]{buyerId, sellerId, itemId},
-        new int[]{Types.BIGINT, Types.BIGINT, Types.BIGINT},
-        rs -> {
-            if (rs.next()) {
-                return rs.getBoolean(1);
-            }
-            return false;
-        }
-    );
-
-    if (hasAlreadyRated != null && hasAlreadyRated) {
-        return false;
-    }
-
-    return true;
+    return ratingRepository.canUserRateSeller(buyerId, sellerId, itemId);
+  }
+  /**
+   * Checks if a user has already rated a seller for a specific item
+   * 
+   * @param buyerId  the ID of the buyer
+   * @param sellerId the ID of the seller
+   * @param itemId the ID of the item
+   * @return true if the user has rated the seller, false otherwise
+   */
+  
+  public boolean hasUserRatedSeller(Long buyerId, Long sellerId, Long itemId) {
+    return ratingRepository.findByBuyerIdAndSellerIdAndItemId(buyerId, sellerId, itemId).isPresent();
   }
 
   /**
@@ -170,41 +146,7 @@ public class RatingService {
    * @return Optional containing the rating, or empty if not found
    */
   public Optional<Rating> getRatingById(Long ratingId) {
-    try {
-      Rating rating = jdbcTemplate.queryForObject(
-              "SELECT * FROM ratings WHERE id = ?",
-              new Object[]{ratingId},
-              new int[]{Types.BIGINT},
-              (rs, rowNum) -> {
-                Rating r = new Rating();
-                r.setId(rs.getLong("id"));
-                r.setScore(rs.getInt("score"));
-                r.setComment(rs.getString("comment"));
-
-                Timestamp ratingDate = rs.getTimestamp("rating_date");
-                if (ratingDate != null) {
-                  r.setRatingDate(new Timestamp(System.currentTimeMillis()));  // Instead of LocalDateTime.now()
-                }
-
-                User buyer = new User();
-                buyer.setId(rs.getLong("buyer_id"));
-                r.setBuyer(buyer);
-
-                User seller = new User();
-                seller.setId(rs.getLong("seller_id"));
-                r.setSeller(seller);
-
-                Item item = new Item();
-                item.setId(rs.getLong("item_id"));
-                r.setItem(item);
-
-                return r;
-              }
-      );
-      return Optional.ofNullable(rating);
-    } catch (EmptyResultDataAccessException e) {
-      return Optional.empty();
-    }
+    return ratingRepository.getRatingById(ratingId);
   }
 
   /**
@@ -213,29 +155,9 @@ public class RatingService {
    * @return Map containing distribution of ratings (count of 1-star, 2-star, etc.)
    */
   public Map<Integer, Integer> getSellerRatingDistribution(Long sellerId) {
-    Map<Integer, Integer> distribution = new HashMap<>();
-
-    // Initialize with zero counts for all rating scores (1-5)
-    for (int i = 1; i <= 5; i++) {
-      distribution.put(i, 0);
-    }
-
-    // Query to get count of each rating score
-    List<Map<String, Object>> results = jdbcTemplate.queryForList(
-            "SELECT score, COUNT(*) as count FROM ratings WHERE seller_id = ? GROUP BY score ORDER BY score",
-            sellerId
-    );
-
-    // Populate the distribution map with actual counts
-    for (Map<String, Object> row : results) {
-      Integer score = ((Number) row.get("score")).intValue();
-      Integer count = ((Number) row.get("count")).intValue();
-      distribution.put(score, count);
-    }
-
-    return distribution;
+    return ratingRepository.getSellerRatingDistribution(sellerId);
   }
-
+  
   /**
    * Deletes a rating (administrative function)
    * @param ratingId The rating ID to delete
@@ -252,36 +174,6 @@ public class RatingService {
    * @return List of ratings
    */
   public List<Rating> getRatingsByBuyer(Long buyerId) {
-    return jdbcTemplate.query(
-            "SELECT * FROM ratings WHERE buyer_id = ? ORDER BY rating_date DESC",
-            new Object[]{buyerId},
-            new int[]{Types.BIGINT},
-            (rs, rowNum) -> {
-              Rating r = new Rating();
-              r.setId(rs.getLong("id"));
-              r.setScore(rs.getInt("score"));
-              r.setComment(rs.getString("comment"));
-
-              Timestamp ratingDate = rs.getTimestamp("rating_date");
-              if (ratingDate != null) {
-                r.setRatingDate(new Timestamp(System.currentTimeMillis()));
-
-              }
-
-              User buyer = new User();
-              buyer.setId(rs.getLong("buyer_id"));
-              r.setBuyer(buyer);
-
-              User seller = new User();
-              seller.setId(rs.getLong("seller_id"));
-              r.setSeller(seller);
-
-              Item item = new Item();
-              item.setId(rs.getLong("item_id"));
-              r.setItem(item);
-
-              return r;
-            }
-    );
+    return ratingRepository.getRatingsByBuyer(buyerId);
   }
 }
