@@ -247,6 +247,8 @@ const item = ref<Item | null>(null)
 const localError = ref<string | null>(null) // Using a local error state
 const messageInput = ref<HTMLTextAreaElement | null>(null)
 const messageList = ref<HTMLDivElement | null>(null)
+const observer = ref(null)
+const loadingMoreMessages = ref(false)
 
 // Computed properties from the store
 const isLoading = computed(() => messageStore.isLoading)
@@ -612,9 +614,34 @@ const sendMessage = async () => {
     localError.value = 'Failed to send message. Please try again.'
   }
 }
+const setupInfiniteScroll = () => {
+  if (!messageList.value) return
 
+  const loadingTrigger = document.createElement('div')
+  loadingTrigger.className = 'loading-trigger'
+  loadingTrigger.textContent = '' // Empty element
+  loadingTrigger.style.height = '1px' // Almost invisible
+  messageList.value.prepend(loadingTrigger)
+
+  observer.value = new IntersectionObserver(
+    async (entries) => {
+      const entry = entries[0]
+      if (entry.isIntersecting && !loadingMoreMessages.value && messageStore.hasMoreMessages) {
+        loadingMoreMessages.value = true
+        await messageStore.loadMoreMessages()
+        loadingMoreMessages.value = false
+      }
+    },
+    { threshold: 0.1, root: messageList.value },
+  )
+
+  observer.value.observe(loadingTrigger)
+}
 // Fixed onMounted section
 onMounted(async () => {
+  if (messageList.value) {
+    setupInfiniteScroll()
+  }
   if (!authStore.token) {
     await authStore.fetchUserProfile() // Ensure user profile is fetched
   }
@@ -654,6 +681,9 @@ onMounted(async () => {
 
 // Disconnect WebSocket when component is unmounted
 onUnmounted(() => {
+  if (observer.value) {
+    observer.value.disconnect()
+  }
   // Clear typing status before disconnecting
   if (selectedConversation.value && item.value) {
     sendTypingStatus(false)

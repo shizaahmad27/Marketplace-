@@ -6,6 +6,7 @@ import { notificationService } from '@/services/notificationService'
 import type { Conversation, Message } from '@/types/types'
 import { useAuthStore } from './auth'
 
+
 export const useMessageStore = defineStore('message', {
   state: () => ({
     conversations: [] as Conversation[],
@@ -15,8 +16,10 @@ export const useMessageStore = defineStore('message', {
     lastFetchTime: null as Date | null,
     cacheExpirationTime: 5,
     typingUsers: {} as Record<string, { userId: number; timestamp: number }>,
+    messagesPerPage: 10,
+    currentPage: 1,
+    hasMoreMessages: false,
   }),
-
   getters: {
     selectedConversation: (state) => {
       if (!state.selectedConversationKey) return null
@@ -102,8 +105,61 @@ export const useMessageStore = defineStore('message', {
   },
 
   actions: {
-    async fetchConversations(forceRefresh = false) {
+async loadMessagesForConversation(userId: number, itemId: number, page = 1) {
+  this.isLoading = true
 
+  try {
+    const response = await messageService.getMessages(
+      userId,
+      itemId,
+      page,
+      this.messagesPerPage,
+    )
+
+    const conversation = this.findConversation(userId, itemId)
+    if (!conversation) return
+
+    // Get current user ID for isSentByMe comparison
+    const authStore = useAuthStore()
+    const currentUserId = authStore.user?.id
+
+    // Process messages to set isSentByMe flag
+    const processedMessages = response.messages.map(msg => ({
+      ...msg,
+      isSentByMe: Number(msg.senderId) === Number(currentUserId)
+    }))
+
+    if (page === 1) {
+      // First page - replace messages
+      conversation.messages = processedMessages
+    } else {
+      // Additional pages - prepend older messages
+      conversation.messages = [...processedMessages, ...conversation.messages]
+    }
+
+    this.hasMoreMessages = response.totalPages > page
+    this.currentPage = page
+  } catch (error) {
+    console.error('Error loading paginated messages:', error)
+  } finally {
+    this.isLoading = false
+  }
+},
+
+    loadMoreMessages() {
+      if (!this.hasMoreMessages || this.isLoading) return
+
+      const conversation = this.selectedConversation
+      if (!conversation) return
+
+      this.loadMessagesForConversation(
+        conversation.userId,
+        conversation.itemId || 0,
+        this.currentPage + 1,
+      )
+    },
+
+    async fetchConversations(forceRefresh = false) {
       // If data is fresh enough and not forced refresh, use cache
       if (!forceRefresh && !this.shouldRefreshData && this.conversations.length > 0) {
         return this.conversations
@@ -119,61 +175,20 @@ export const useMessageStore = defineStore('message', {
           this.isLoading = false
           return []
         }
-        const rawConversations = await messageService.getConversations()
-        const currentUserId = authStore.user?.id
 
-        // Group messages by both userId and itemId
-        const groupedConversations: { [key: string]: Conversation } = {}
+        // Only fetch conversation metadata, not full message content
+        const conversationMetadata = await messageService.getConversationsList()
 
-        // Process the raw conversations
-        rawConversations.forEach((rawConversation) => {
-          // Process each message
-          rawConversation.messages.forEach((message) => {
-            if (!message.itemId) return // Skip messages without itemId
-
-            const conversationKey = `${rawConversation.userId}-${message.itemId}`
-
-            if (!groupedConversations[conversationKey]) {
-              // Create a new conversation for this user-item combination
-              groupedConversations[conversationKey] = {
-                userId: rawConversation.userId,
-                userName: rawConversation.userName,
-                messages: [],
-                unreadCount: 0,
-                itemId: message.itemId,
-                conversationKey: conversationKey,
-              }
-            }
-
-            // Add the message to its specific conversation
-            const processedMessage = {
-              ...message,
-              isSentByMe: message.senderId === currentUserId,
-            }
-
-            groupedConversations[conversationKey].messages.push(processedMessage)
-
-            // Update unread count
-            if (!processedMessage.isSentByMe && !message.read) {
-              groupedConversations[conversationKey].unreadCount++
-            }
-          })
-        })
-
-        // Convert the grouped conversations to array and set last message
-        this.conversations = Object.values(groupedConversations).map((conv) => {
-          // Sort messages by timestamp
-          conv.messages.sort(
-            (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime(),
-          )
-
-          // Set the last message
-          if (conv.messages.length > 0) {
-            conv.lastMessage = conv.messages[conv.messages.length - 1]
-          }
-
-          return conv
-        })
+        // Create conversation objects with empty message arrays
+        this.conversations = conversationMetadata.map((metadata: any) => ({
+          userId: metadata.userId,
+          userName: metadata.userName,
+          itemId: metadata.itemId,
+          lastMessage: metadata.lastMessage,
+          unreadCount: metadata.unreadCount || 0,
+          messages: [], // Start with empty array
+          conversationKey: `${metadata.userId}-${metadata.itemId}`,
+        }))
 
         // Sort conversations by most recent message first
         this.conversations.sort((a, b) => {
@@ -195,6 +210,7 @@ export const useMessageStore = defineStore('message', {
 
     selectConversation(userId: number, itemId: number) {
       this.selectedConversationKey = `${userId}-${itemId}`
+      this.currentPage = 1 // Reset pagination when selecting a conversation
 
       // Find the conversation
       const conversation = this.conversations.find(
@@ -203,6 +219,9 @@ export const useMessageStore = defineStore('message', {
 
       if (conversation) {
         this.markConversationAsRead(conversation)
+
+        // Load first page of messages
+        this.loadMessagesForConversation(userId, itemId, 1)
       }
 
       return conversation

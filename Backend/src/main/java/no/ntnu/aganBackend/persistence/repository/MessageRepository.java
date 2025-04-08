@@ -322,6 +322,44 @@ public class MessageRepository {
   }
 
   /**
+   * Count messages between two users for a specific item.
+   *
+   * @param user1Id the ID of the first user
+   * @param user2Id the ID of the second user
+   * @param itemId  the ID of the item
+   * @return the count of messages
+   */
+  public int countMessagesByUserIdsAndItemId(Long user1Id, Long user2Id, Long itemId) {
+    String sql = "SELECT COUNT(*) FROM messages " +
+        "WHERE ((sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)) " +
+        "AND item_id = ?";
+
+    return template.queryForObject(sql, Integer.class, user1Id, user2Id, user2Id, user1Id, itemId);
+  }
+
+  /**
+   * Finds paginated messages between two users for a specific item.
+   *
+   * @param user1Id the ID of the first user
+   * @param user2Id the ID of the second user
+   * @param itemId  the ID of the item
+   * @param offset  the offset for pagination
+   * @param limit   the limit for pagination
+   * @return list of paginated messages
+   */
+  public List<Message> findMessagesByUserIdsAndItemIdPaginated(Long user1Id, Long user2Id,
+                                                               Long itemId, int offset, int limit) {
+    String sql = "SELECT * FROM messages " +
+        "WHERE ((sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)) " +
+        "AND item_id = ? " +
+        "ORDER BY timestamp DESC " +
+        "LIMIT ? OFFSET ?";
+
+    return template.query(sql, messageRowMapper, user1Id, user2Id, user2Id, user1Id, itemId, limit,
+        offset);
+  }
+
+  /**
    * Finds distinct users a specific user has conversed with.
    *
    * @param userId the ID of the user

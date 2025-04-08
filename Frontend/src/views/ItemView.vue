@@ -566,10 +566,6 @@ onMounted(async () => {
     const recommendations = await getRecommendations()
     items.value = recommendations || []
 
-    if (itemStore.items.length === 0) {
-      await itemStore.fetchItems()
-    }
-
     // First, fetch seller ratings and summary
     // This ensures the rating data is loaded before we check if user can rate
     if (item.value && item.value.seller) {
