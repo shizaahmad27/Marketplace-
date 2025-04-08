@@ -601,7 +601,6 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   min-height: 100vh;
 }
 
-/* Header Styling */
 .app-header {
   display: flex;
   justify-content: space-between;
@@ -613,6 +612,7 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   position: sticky;
   top: 12%;
   border-radius: 15px;
+  margin-bottom: 20px;
   width: 100%;
   z-index: 1000;
 }
@@ -633,7 +633,6 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   gap: 15px;
 }
 
-/* Buttons */
 .edit-button, .logout-button, .admin-button, .show-all-button {
   display: flex;
   align-items: center;
@@ -686,22 +685,19 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   margin-right: 6px;
 }
 
-/* Main Container */
 .main-container {
   width: 100%;
-  margin-top: 1%;
-  max-width: 1400px;
-  padding: 20px;
+  margin-top: 0;
+  max-width: 100%;
+  padding: 20px 0 0 0;
 }
 
 .user-content {
   display: flex;
   gap: 30px;
   position: relative;
-
 }
 
-/* Section Headers */
 .section-header {
   display: flex;
   justify-content: space-between;
@@ -734,9 +730,8 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   font-size: 16px;
 }
 
-/* Profile Section */
 .profile-section {
-  width: 320px;
+  width: 26%;
   flex-shrink: 0;
   background: white;
   border-radius: 12px;
@@ -873,13 +868,11 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   margin-top: 3px;
 }
 
-/* Content Section */
 .content-section {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 30px;
-  min-width: 0;
   z-index: 1;
   overflow-y: auto;
   padding-right: 15px;
@@ -899,7 +892,6 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
 }
 
-/* Better container for items to handle overflow */
 .items-container {
   position: relative;
 }
@@ -907,15 +899,15 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
 .scrollable-container {
   overflow-x: auto;
   overflow-y: hidden;
-  padding-bottom: 10px; /* Space for potential scrollbar */
-  margin: 0 -10px; /* Negative margin to offset padding on item-grid */
+  padding-bottom: 10px;
+  margin: 0 -10px;
 }
 
 .items-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: 20px;
-  padding: 0 10px; /* Padding to prevent items touching the edge */
+  padding: 0 10px;
 }
 
 .item-card {
@@ -1012,7 +1004,6 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   font-size: 16px;
 }
 
-/* Modal */
 .modal-backdrop {
   position: fixed;
   top: 0;
@@ -1027,7 +1018,6 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   backdrop-filter: blur(4px);
 }
 
-/* Profile banner */
 .profile-banner {
   background: linear-gradient(135deg, #3498db, #2c3e50);
   color: white;
@@ -1043,7 +1033,6 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   margin-bottom: 10px;
 }
 
-/* Responsive Design */
 @media (max-width: 1100px) {
   .user-content {
     flex-direction: column;

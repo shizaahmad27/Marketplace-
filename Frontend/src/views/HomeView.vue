@@ -60,7 +60,7 @@ const switchView = (mode: 'all' | 'recommended') => {
 <template>
   <div>
     <div class="header-container">
-      <SearchForm />
+      <SearchForm class="flex-grow"/>
       <MapButton @click="goToMapPage" />
     </div>
     <div class="layout-table">
@@ -99,9 +99,16 @@ const switchView = (mode: 'all' | 'recommended') => {
   display: flex;
   align-items: center;
   gap: 1rem;
-  justify-content: center;
+  justify-content: space-between;
   margin-bottom: 1.5rem;
   margin-top: 7%;
+  width: 100%;
+}
+
+.flex-grow {
+  flex-grow: 1;
+  flex-basis: 0;
+  min-width: 0;
 }
 
 .layout-table {
@@ -113,17 +120,15 @@ const switchView = (mode: 'all' | 'recommended') => {
   width: 100%;
 }
 
-/* View toggle with longer black underline and larger text */
 .view-toggle-container {
   display: flex;
   justify-content: center;
   margin: 5rem auto 0 0;
-  max-width: 100%; /* Increased from 500px to make line longer */
+  max-width: 100%;
   position: relative;
-  border-bottom: 3px solid #333; /* Made line slightly thicker */
+  border-bottom: 3px solid #333;
 }
 
-/* Vertical separator between buttons */
 .view-toggle-container::after {
   content: '';
   position: absolute;
@@ -141,7 +146,7 @@ const switchView = (mode: 'all' | 'recommended') => {
   border: none;
   cursor: pointer;
   font-weight: 500;
-  font-size: 1.25rem; /* Increased from 1rem for bigger text */
+  font-size: 1.25rem;
   color: #666;
   transition: all 0.3s ease;
   position: relative;
@@ -156,14 +161,13 @@ const switchView = (mode: 'all' | 'recommended') => {
   font-weight: 600;
 }
 
-/* Indicator line for active tab */
 .view-button.active::after {
   content: '';
   position: absolute;
-  bottom: -3px; /* Adjusted to match thicker bottom border */
+  bottom: -3px;
   left: 0;
   width: 100%;
-  height: 3px; /* Made indicator line thicker too */
+  height: 3px;
   background-color: #000;
   z-index: 1;
 }
@@ -197,13 +201,13 @@ h1 {
 
   .view-toggle-container {
     width: 95%;
-    max-width: 550px; /* Increased from 350px for mobile */
+    max-width: 550px;
     margin: 1rem auto;
   }
 
   .view-button {
     padding: 0.6rem 1rem;
-    font-size: 1.1rem; /* Increased from 0.9rem for mobile */
+    font-size: 1.1rem;
   }
 }
 </style>
