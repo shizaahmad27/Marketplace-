@@ -426,6 +426,7 @@ onMounted(async () => {
         <h1 class="item-title">{{ displayItem?.name }}</h1>
         <p class="item-price">{{ displayItem?.price }}kr</p>
 
+
         <div class="item-metadata">
           <p class="item-location">
             <i class="fas fa-map-marker-alt location-icon"></i> {{ formattedAddress }}
