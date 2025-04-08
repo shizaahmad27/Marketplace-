@@ -174,19 +174,14 @@ const unarchiveItem = async () => {
   if (!item.value) return
 
   try {
-    // Call the itemStore method
     await itemStore.unarchiveItem(item.value.id)
 
-    // Refresh item data after unarchiving
     if (itemId.value) {
       await itemStore.getItemById(itemId.value)
     }
 
-    // Optional: You could add a toast notification here
-    // to inform the user of successful unarchiving
   } catch (error) {
     console.error('Error unarchiving item:', error)
-    // Optional: You could add error handling UI here
   }
 }
 
@@ -334,7 +329,20 @@ const imageDetails = computed(() => {
   }
 })
 
-// Add these computed properties to your script setup
+const formattedAddress = computed(() => {
+  if (!displayItem.value?.location) return '';
+
+  const loc = displayItem.value.location;
+  const parts = [
+    loc.address,
+    loc.city,
+    loc.areaCode,
+    loc.country
+  ].filter(part => part && part.trim() !== '');
+
+  return parts.join(', ');
+});
+
 const isSoldItem = computed(() => {
   return item.value?.status === 'SOLD' && isCurrentUserOwner.value
 })
@@ -349,7 +357,6 @@ const isUserBuyer = computed(() => {
 
   const currentUserId = authStore.user.id;
 
-  // Check if current user is the buyer for SOLD items
   return Boolean(item.value.buyer && item.value.buyer.id === currentUserId);
 });
 
@@ -364,7 +371,7 @@ const buyerName = computed(() => {
 
 onMounted(async () => {
   const recommendations = await getRecommendations()
-  items.value = recommendations || [] // Ensure items.value is always an array
+  items.value = recommendations || []
 
   if (itemStore.items.length === 0) {
     await itemStore.fetchItems()
@@ -421,7 +428,7 @@ onMounted(async () => {
 
         <div class="item-metadata">
           <p class="item-location">
-            <i class="fas fa-map-marker-alt location-icon"></i> {{ displayItem?.location.city }}
+            <i class="fas fa-map-marker-alt location-icon"></i> {{ formattedAddress }}
           </p>
           <p class="item-category"><span class="label">Category:</span> {{ displayItem?.category.name }}</p>
         </div>
