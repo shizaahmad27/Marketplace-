@@ -53,7 +53,11 @@ const loadRecommendedItems = async () => {
 };
 
 const displayItems = computed(() => {
-  return viewMode.value === 'all' ? filterStore.filteredItems : filterStore.applyFilters(recommendedItems.value);
+  if (viewMode.value === 'all') {
+    return itemStore.items;
+  } else {
+    return filterStore.applyFilters(recommendedItems.value);
+  }
 });
 
 const switchView = (mode: 'all' | 'recommended') => {
@@ -64,11 +68,9 @@ const switchView = (mode: 'all' | 'recommended') => {
 
 <template>
   <div>
-    <div class="header-container">
-      <SearchForm class="flex-grow"/>
-    </div>
+    <Category />
+    <SearchForm class="flex-grow"/>
     <div class="layout-table">
-      <Category />
       <div class="view-toggle-container">
         <button
           class="view-button"
@@ -108,7 +110,7 @@ const switchView = (mode: 'all' | 'recommended') => {
   display: flex;
   align-items: center;
   gap: 1rem;
-  justify-content: space-between;
+  justify-content: center;
   margin-bottom: 1.5rem;
   margin-top: 7%;
   width: 100%;
