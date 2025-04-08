@@ -15,12 +15,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 
 import java.security.Principal;
 import java.sql.Timestamp;
-import java.util.Date;
 import java.util.Optional;
 
 @Controller
@@ -43,7 +41,7 @@ public class WebSocketController {
   /**
    * Handle chat messages sent from clients
    */
-  @MessageMapping("/chat.sendMessage")
+  @MessageMapping("/send")
   public void handleChatMessage(@Payload ChatMessage chatMessage, Principal principal) {
     logger.info("Received message: {}", chatMessage.getContent());
 
@@ -86,19 +84,29 @@ public class WebSocketController {
       messageDTO.setRead(message.isSeen());
       messageDTO.setItemId(message.getItemId());
 
+      // Log the destination we're sending to
+      logger.info("Sending message to user destination: /user/{}/queue/messages", receiver.getEmail());
+
       // Send to the receiver
       messagingTemplate.convertAndSendToUser(
-              receiver.getEmail(),
-              "/queue/messages",
-              messageDTO
+          receiver.getEmail(),
+          "/queue/messages",
+          messageDTO
       );
 
+      // Also send via topic as fallback
+      logger.info("Sending message to topic destination: /topic/messages");
+      messagingTemplate.convertAndSend("/topic/messages", messageDTO);
+
       // Send back to sender for confirmation
+      logger.info("Sending confirmation to sender: /user/{}/queue/messages", sender.getEmail());
       messagingTemplate.convertAndSendToUser(
-              sender.getEmail(),
-              "/queue/messages",
-              messageDTO
+          sender.getEmail(),
+          "/queue/messages",
+          messageDTO
       );
+
+      logger.info("Message sent from {} to {}", sender.getEmail(), receiver.getEmail());
     } else {
       logger.error("Failed to save message from {} to {}", sender.getEmail(), receiver.getEmail());
     }
@@ -132,12 +140,17 @@ public class WebSocketController {
     // Set sender name for frontend convenience
     typingStatus.setSenderId(sender.getId());
 
-    // Send typing status to receiver
+    // Send typing status to receiver via user destination
+    logger.info("Sending typing status to: /user/{}/queue/typing", receiver.getEmail());
     messagingTemplate.convertAndSendToUser(
-            receiver.getEmail(),
-            "/queue/typing",
-            typingStatus
+        receiver.getEmail(),
+        "/queue/typing",
+        typingStatus
     );
+
+    // Also send via topic as fallback
+    logger.info("Sending typing status to topic: /topic/typing");
+    messagingTemplate.convertAndSend("/topic/typing", typingStatus);
   }
 
   /**
@@ -173,12 +186,17 @@ public class WebSocketController {
       message.setSeen(true);
       messageRepository.save(message);
 
-      // Notify the original sender
+      // Notify the original sender via user destination
+      logger.info("Sending read receipt to: /user/{}/queue/read-receipts", message.getSender().getEmail());
       messagingTemplate.convertAndSendToUser(
-              message.getSender().getEmail(),
-              "/queue/read-receipts",
-              readReceipt
+          message.getSender().getEmail(),
+          "/queue/read-receipts",
+          readReceipt
       );
+
+      // Also send via topic as fallback
+      logger.info("Sending read receipt to topic: /topic/read-receipts");
+      messagingTemplate.convertAndSend("/topic/read-receipts", readReceipt);
     } else {
       logger.error("Message not found for ID: {}", readReceipt.getMessageId());
     }

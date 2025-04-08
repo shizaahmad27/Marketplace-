@@ -136,7 +136,6 @@
         <span v-if="isAddressConverting">{{ t('newPost.processing') }}</span>
         <span v-else>{{ t('newPost.postItem') }}</span>
       </button>
-      <button @click="previewItem" class="button preview-button">{{ t('newPost.preview') }}</button>
       <button @click="testGeocoding" class="button test-button">{{ t('newPost.geocoding') }}</button>
     </div>
   </div>
@@ -151,6 +150,7 @@ import { Item, Role } from '@/types/types'
 import { useUserStore } from '@/stores/userStore'
 import userService from '@/services/user/userService'
 import { useI18n } from 'vue-i18n'
+import router from "@/router";
 
 const itemStore = useItemStore()
 const categoryStore = useCategoryStore()
@@ -394,24 +394,10 @@ const postItem = async () => {
     alert('An error occurred while posting the item. Please try again.')
     return
   }
+
+  await router.push({name: 'user-profile'});
 }
 
-const previewItem = async () => {
-  await convertAddressToCoordinates()
-  console.log({
-    title: itemTitle.value,
-    briefDescription: itemBriefDescription.value,
-    fullDescription: itemFullDescription.value,
-    price: itemPrice.value,
-    images: selectedImages.value,
-    categoryId: selectedCategory.value,
-    address: `${streetAddress.value}, ${postalCode.value} ${city.value}, ${country.value}`,
-    coordinates: {
-      latitude: itemLat.value,
-      longitude: itemLong.value,
-    },
-  })
-}
 </script>
 
 <style scoped>
@@ -472,7 +458,7 @@ label {
 .dropdown:focus,
 .price-input:focus,
 .description-textarea:focus {
-  border-color: #4f46e5;
+  border-color: #3498db;
   box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.1);
   outline: none;
 }
@@ -538,13 +524,13 @@ label {
 }
 
 .image-upload:hover {
-  border-color: #4f46e5;
+  border-color: #7fc3f1;
 }
 
 .upload-label {
   display: inline-block;
   padding: 0.75rem 1.5rem;
-  background-color: #4f46e5;
+  background-color: #3498db;
   color: white;
   border-radius: 6px;
   cursor: pointer;
@@ -553,7 +539,8 @@ label {
 }
 
 .upload-label:hover {
-  background-color: #4338ca;
+  background-color: #7fc3f1;
+  color: black;
 }
 
 .file-input {
@@ -602,7 +589,7 @@ label {
 }
 
 .remove-button:hover {
-  background-color: rgba(255, 255, 255, 1);
+  background-color: #f87171;
 }
 
 /* Location section */
@@ -621,7 +608,7 @@ label {
 
 /* Error message */
 .error-message {
-  color: #ef4444;
+  color: #e74c3c;
   font-size: 0.9rem;
   margin-top: 0.5rem;
   margin-bottom: 0.5rem;
@@ -646,13 +633,14 @@ label {
 }
 
 .post-button {
-  background-color: #4f46e5;
+  background-color: #3498db;
   color: white;
   flex: 1;
 }
 
 .post-button:hover {
-  background-color: #4338ca;
+  background-color: #7fc3f1;
+  color: black;
 }
 
 .post-button:disabled {

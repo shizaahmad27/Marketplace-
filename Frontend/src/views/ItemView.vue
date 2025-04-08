@@ -174,19 +174,14 @@ const unarchiveItem = async () => {
   if (!item.value) return
 
   try {
-    // Call the itemStore method
     await itemStore.unarchiveItem(item.value.id)
 
-    // Refresh item data after unarchiving
     if (itemId.value) {
       await itemStore.getItemById(itemId.value)
     }
 
-    // Optional: You could add a toast notification here
-    // to inform the user of successful unarchiving
   } catch (error) {
     console.error('Error unarchiving item:', error)
-    // Optional: You could add error handling UI here
   }
 }
 
@@ -262,6 +257,25 @@ const handleItemUpdate = async (updatedItem: ItemProps) => {
   }
 };
 
+const getSellerProfilePicture = () => {
+  if (!item.value || !item.value.seller) return '/default-profile.jpg';
+
+  const seller = item.value.seller;
+
+  // Check for the format used in UserProfileView (what actually works)
+  if ((seller as any).profileData && (seller as any).profileDataType) {
+    return `data:${(seller as any).profileDataType};base64,${(seller as any).profileData}`;
+  }
+
+  // Check for the profilePictureUrl defined in the User interface
+  if (seller.profilePictureUrl) {
+    return seller.profilePictureUrl.toString();
+  }
+
+  // Fallback to default
+  return '/default-profile.jpg';
+}
+
 const handleImagesUpdated = async (imageChanges: any) => {
   if (!item.value || !item.value.id) return;
 
@@ -334,7 +348,20 @@ const imageDetails = computed(() => {
   }
 })
 
-// Add these computed properties to your script setup
+const formattedAddress = computed(() => {
+  if (!displayItem.value?.location) return '';
+
+  const loc = displayItem.value.location;
+  const parts = [
+    loc.address,
+    loc.city,
+    loc.areaCode,
+    loc.country
+  ].filter(part => part && part.trim() !== '');
+
+  return parts.join(', ');
+});
+
 const isSoldItem = computed(() => {
   return item.value?.status === 'SOLD' && isCurrentUserOwner.value
 })
@@ -349,7 +376,6 @@ const isUserBuyer = computed(() => {
 
   const currentUserId = authStore.user.id;
 
-  // Check if current user is the buyer for SOLD items
   return Boolean(item.value.buyer && item.value.buyer.id === currentUserId);
 });
 
@@ -364,7 +390,7 @@ const buyerName = computed(() => {
 
 onMounted(async () => {
   const recommendations = await getRecommendations()
-  items.value = recommendations || [] // Ensure items.value is always an array
+  items.value = recommendations || []
 
   if (itemStore.items.length === 0) {
     await itemStore.fetchItems()
@@ -419,9 +445,10 @@ onMounted(async () => {
         <h1 class="item-title">{{ displayItem?.name }}</h1>
         <p class="item-price">{{ displayItem?.price }}kr</p>
 
+
         <div class="item-metadata">
           <p class="item-location">
-            <i class="fas fa-map-marker-alt location-icon"></i> {{ displayItem?.location.city }}
+            <i class="fas fa-map-marker-alt location-icon"></i> {{ formattedAddress }}
           </p>
           <p class="item-category"><span class="label">Category:</span> {{ displayItem?.category.name }}</p>
         </div>
@@ -454,7 +481,7 @@ onMounted(async () => {
               </button>
               <button
                 v-if="isCurrentUserOwner && !item.archived"
-                class="action-button btn-archive"
+                class="btn btn-archive"
                 @click="archiveItem"
               >
                 <i class="fas fa-archive"></i> Archive
@@ -462,7 +489,7 @@ onMounted(async () => {
 
               <button
                 v-if="isCurrentUserOwner && item.archived"
-                class="action-button btn-archive"
+                class="btn btn-archive"
                 @click="unarchiveItem"
               >
                 <i class="fas fa-box-open"></i> Unarchive
@@ -490,9 +517,6 @@ onMounted(async () => {
             </button>
 
             <div class="button-grid">
-              <button class="btn btn-secondary" @click="contactSeller">
-                <i class="fas fa-comment-dots"></i> Message
-              </button>
 
               <button
                 class="btn"
@@ -521,6 +545,37 @@ onMounted(async () => {
 
       </div>
     </div>
+    <div class="seller-section">
+      <div class="section-header">
+        <h2 class="section-title">Seller Information</h2>
+        <div class="section-divider"></div>
+      </div>
+
+      <div class="seller-card" v-if="item && item.seller">
+        <div class="seller-avatar">
+          <img
+            :src="getSellerProfilePicture()"
+            alt="Seller Profile"
+            class="profile-image"
+          />
+        </div>
+        <div class="seller-info">
+          <h3 class="seller-fullname"  v-if="item.seller.firstname && item.seller.lastname">
+            {{ item.seller.firstname }} {{ item.seller.lastname }} </h3>
+          <p class="seller-name">{{ item.seller.username }}</p>
+          <p class="seller-email" v-if="!isCurrentUserOwner">{{ item.seller.email }}</p>
+
+          <button
+            v-if="!isCurrentUserOwner && authStore.isAuthenticated"
+            class="btn btn-secondary contact-btn"
+            @click="contactSeller"
+          >
+            <i class="fas fa-comment-dots"></i> Contact Seller
+          </button>
+        </div>
+      </div>
+    </div>
+
 
     <!-- Recommended Items Section -->
     <div class="recommendations-section">
@@ -528,7 +583,7 @@ onMounted(async () => {
         <h2 class="section-title">More like this</h2>
         <div class="section-divider"></div>
       </div>
-      <ItemCollection :items="items" />
+      <ItemCollection :items="items" :showPagination="false" />
     </div>
   </div>
   <div v-else class="loading-container">
@@ -547,6 +602,96 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+
+/* Seller Section Styles */
+.seller-section {
+  margin-top: 40px;
+  margin-bottom: 40px;
+  background-color: #ffffff;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 0.3s ease;
+}
+
+.seller-section:hover {
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+.seller-card {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 16px 0;
+}
+
+@media (max-width: 576px) {
+  .seller-card {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+.seller-avatar {
+  flex-shrink: 0;
+}
+
+.profile-image {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #f0f7ff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.seller-info {
+  flex-grow: 1;
+}
+
+.seller-name {
+  font-size: 16px;
+  color: #2b6cb0;
+  margin: 0 0 4px 0;
+}
+
+.seller-fullname {
+  font-size: 22px;
+  font-weight: 700;
+
+  color: #4a5568;
+  margin: 0 0 8px 0;
+}
+
+.seller-id, .seller-email {
+  font-size: 14px;
+  color: #718096;
+  margin: 4px 0;
+}
+
+.seller-role {
+  margin: 8px 0;
+}
+
+.role-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.role-badge.user {
+  background-color: #e6fffa;
+  color: #319795;
+  border: 1px solid #b2f5ea;
+}
+
+.contact-btn {
+  margin-top: 12px;
+}
 .transaction-status {
   display: flex;
   align-items: center;
@@ -789,7 +934,6 @@ onMounted(async () => {
   box-shadow: 0 2px 4px rgba(43, 108, 176, 0.2);
 }
 
-/* Secondary Buttons - Message, Bookmark, Reserve */
 .btn-secondary {
   background-color: #f0f7ff;
   color: #2b6cb0;
@@ -805,19 +949,17 @@ onMounted(async () => {
   background-color: #d1e3ff;
 }
 
-/* Edit Button */
 .btn-edit {
   background-color: #ebf8ff;
-  color: #3182ce;
+  color: #3498db;
   border: 1px solid #bee3f8;
 }
 
 .btn-edit:hover {
-  background-color: #bee3f8;
-  color: #2c5282;
+  background-color: #7fc3f1;
+  color: black;
 }
 
-/* Archive Button */
 .btn-archive {
   background-color: #f0fff4;
   color: #38a169;
@@ -825,23 +967,21 @@ onMounted(async () => {
 }
 
 .btn-archive:hover {
-  background-color: #c6f6d5;
-  color: #276749;
+  background-color: #22c55e;
+  color: black;
 }
 
-/* Delete Button */
 .btn-delete {
   background-color: #fff5f5;
-  color: #e53e3e;
+  color: #ef4444;
   border: 1px solid #fed7d7;
 }
 
 .btn-delete:hover {
-  background-color: #fed7d7;
-  color: #c53030;
+  background-color: #f87171;
+  color: black;
 }
 
-/* Recommendations Section Styling */
 .recommendations-section {
   margin-top: 60px;
 }
@@ -868,7 +1008,6 @@ onMounted(async () => {
   border-radius: 2px;
 }
 
-/* Loading State */
 .loading-container {
   display: flex;
   flex-direction: column;
@@ -898,7 +1037,6 @@ onMounted(async () => {
   }
 }
 
-/* Media queries for responsive design */
 @media (max-width: 767px) {
   .section-title {
     font-size: 22px;
@@ -912,7 +1050,7 @@ onMounted(async () => {
     font-size: 24px;
   }
 }
-/* Status Banners */
+
 .status-banner {
   display: flex;
   align-items: center;

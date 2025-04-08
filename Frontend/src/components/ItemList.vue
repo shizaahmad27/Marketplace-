@@ -18,7 +18,7 @@ const props = defineProps({
   },
   defaultItemsPerPage: {
     type: Number,
-    default: 10
+    default: 12
   },
   // Add this prop to control whether to show status indicators
   showStatusIndicators: {
@@ -29,12 +29,17 @@ const props = defineProps({
   showPagination: {
     type: Boolean,
     default: true
+  },
+
+  display: {
+    type: String,
+    default: 'card'
   }
 })
 
 // Pagination state
 const currentPage = ref(1);
-const selectedItemsPerPage = ref(props.defaultItemsPerPage || 10);
+const selectedItemsPerPage = ref(props.defaultItemsPerPage || 12);
 const itemsPerPage = computed(() => selectedItemsPerPage.value);
 
 // Calculate total pages
@@ -105,16 +110,6 @@ const goToPage = (page: number) => {
   }
 }
 
-const display = ref('card')
-
-const displayIcon = computed(() => {
-  return display.value === 'card' ? 'fa fa-list' : 'fa fa-th-large';
-});
-
-const editDisplayCards = () => {
-  display.value = display.value === 'card' ? 'list' : 'card';
-};
-
 // Modify the status badge helpers to account for current user reservations
 const getStatusClass = (item: Item) => {
   if (!item.status) return '';
@@ -148,15 +143,12 @@ const getStatusText = (item: Item) => {
 </script>
 
 <template>
-  <button class="style-button display-button" @click="editDisplayCards">
-    <i :class="displayIcon"></i>
-  </button>
   <div v-if="items.length > 0" class="items-grid">
     <div
       v-for="item in paginatedItems"
       :key="item.id"
       :class="[
-        display === 'card' ? 'item-card' : 'item-list-element',
+        props.display === 'card' ? 'item-card' : 'item-list-element',
         showStatusIndicators && (item.status === 'SOLD' || (item.status === 'RESERVED' && !isReservedByCurrentUser(item))) ? 'item-unavailable' : ''
       ]"
       @click="goToItem(item.id)"
@@ -216,9 +208,10 @@ const getStatusText = (item: Item) => {
         v-model="selectedItemsPerPage"
         class="items-per-page-dropdown"
       >
-        <option :value="10">10</option>
-        <option :value="25">25</option>
-        <option :value="50">50</option>
+
+        <option :value="12">12</option>
+        <option :value="20">20</option>
+        <option :value="40">40</option>
       </select>
     </div>
 
@@ -300,7 +293,7 @@ const getStatusText = (item: Item) => {
 
 .items-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 20px;
   margin-top: 20px;
 }
@@ -432,9 +425,9 @@ const getStatusText = (item: Item) => {
 }
 
 .page-number.active {
-  background-color: #007bff;
+  background-color: #3498db;
   color: white;
-  border-color: #007bff;
+  background-color: #3498db;
 }
 
 .page-number:hover:not(.active) {
@@ -468,7 +461,7 @@ const getStatusText = (item: Item) => {
 
 .items-per-page-dropdown:focus {
   outline: none;
-  border-color: #007bff;
+  background-color: #7fc3f1;
 }
 
 /* Status badge styling */

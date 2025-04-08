@@ -27,7 +27,7 @@ public class NotificationController {
         return ResponseEntity.ok().build();
     }
 
-    @PostMapping("/message")
+    @PostMapping("/send")
     public ResponseEntity<?> createMessageNotification(@RequestBody MessageNotificationRequest request) {
         notificationService.createMessageNotification(
             request.getReceiverId(),
