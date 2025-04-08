@@ -1,4 +1,4 @@
-package no.ntnu.aganBackend.service;
+package no.ntnu.aganBackend.service.item;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDateTime;
@@ -12,7 +12,7 @@ import no.ntnu.aganBackend.model.Notification;
 import no.ntnu.aganBackend.model.Status;
 import no.ntnu.aganBackend.model.User;
 import no.ntnu.aganBackend.persistence.repository.CategoryRepository;
-import no.ntnu.aganBackend.persistence.repository.ItemRepository;
+import no.ntnu.aganBackend.persistence.repository.item.ItemRepository;
 import no.ntnu.aganBackend.persistence.repository.LocationRepository;
 import no.ntnu.aganBackend.persistence.repository.NotificationRepository;
 import no.ntnu.aganBackend.persistence.repository.UserRepository;
@@ -193,6 +193,7 @@ public class ItemService {
         .toList();
   }
 
+
   /**
    * Adds a new item to the database.
    *
@@ -219,40 +220,6 @@ public class ItemService {
     return item.getId();
   }
 
-  /**
-   * Reserves an item for a user
-   *
-   * @param itemId the ID of the item to reserve
-   * @param userId the ID of the user reserving the item
-   * @return true if the item was successfully reserved, false otherwise
-   */
-  public boolean reserveItem(Long itemId, Long userId) {
-    Item item = itemRepository.getItemById(itemId);
-    try {
-      Notification notification = new Notification();
-      notification.setType("reserved");
-      notification.setTime(LocalDateTime.now());
-      notification.setClickable(true);
-      notification.setUnread(true);
-      notification.setUser(userRepository.findUserById(item.getSeller().getId()));
-
-      // Create notification data
-      Map<String, Object> notificationData = new HashMap<>();
-      notificationData.put("name", item.getName());
-      notificationData.put("itemId", item.getId());
-      notification.setData(objectMapper.writeValueAsString(notificationData));
-
-      // Save notification
-      notificationRepository.save(notification);
-
-      LOGGER.info("Reserving item ID {} for user ID {}", itemId, userId);
-      return itemRepository.reserveItem(itemId, userId);
-    } catch (Exception e) {
-      LOGGER.error("Error during item reservation: {}", e.getMessage(), e);
-      return false;
-    }
-
-  }
 
   /**
    * Marks an item as sold by setting a buyer and updating status
@@ -267,14 +234,14 @@ public class ItemService {
   }
 
   /**
-   * Cancels a reservation for an item
+   *  Gets all reserved items
    *
-   * @param itemId the ID of the item
-   * @return true if the reservation was successfully canceled, false otherwise
+   *  @return list of reserved items
    */
-  public boolean cancelReservation(Long itemId) {
-    LOGGER.info("Canceling reservation for item ID {}", itemId);
-    return itemRepository.cancelReservation(itemId);
+
+  public List<Item> getReservedItems() {
+    LOGGER.info("Fetching all reserved items");
+    return itemRepository.getItemsByStatus(Status.RESERVED);
   }
 
   /**
@@ -296,16 +263,6 @@ public class ItemService {
   public List<Item> getAvailableItems() {
     LOGGER.info("Fetching all available items");
     return getItemsByStatus(Status.AVAILABLE);
-  }
-
-  /**
-   * Gets all reserved items
-   *
-   * @return list of reserved items
-   */
-  public List<Item> getReservedItems() {
-    LOGGER.info("Fetching all reserved items");
-    return getItemsByStatus(Status.RESERVED);
   }
 
   /**

@@ -1,7 +1,7 @@
-package no.ntnu.aganBackend.controller;
+package no.ntnu.aganBackend.controller.item;
 
 import no.ntnu.aganBackend.model.Item;
-import no.ntnu.aganBackend.service.ArchivedItemService;
+import no.ntnu.aganBackend.service.item.ArchivedItemService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

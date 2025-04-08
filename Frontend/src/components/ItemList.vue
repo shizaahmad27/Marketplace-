@@ -1,18 +1,36 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useImageStore } from "@/stores/imageStore";
-import { useRouter } from 'vue-router'
+import { useRouter } from 'vue-router';
+import { useAuthStore } from '@/stores/auth'; // Add this import
 import { Item } from "@/types/types";
 import {useI18n} from "vue-i18n";
 
 const router = useRouter();
 const imageStore = useImageStore();
+const authStore = useAuthStore(); // Add this
 const { t } = useI18n();
 
-const props = defineProps<{
-  items: Item[];
-  defaultItemsPerPage?: number;
-}>();
+const props = defineProps({
+  items: {
+    type: Array as () => Item[],
+    required: true
+  },
+  defaultItemsPerPage: {
+    type: Number,
+    default: 10
+  },
+  // Add this prop to control whether to show status indicators
+  showStatusIndicators: {
+    type: Boolean,
+    default: false
+  },
+
+  showPagination: {
+    type: Boolean,
+    default: true
+  }
+})
 
 // Pagination state
 const currentPage = ref(1);
@@ -28,6 +46,15 @@ const paginatedItems = computed(() => {
   const endIndex = startIndex + itemsPerPage.value;
   return props.items.slice(startIndex, endIndex);
 });
+
+// Add computed property to determine if an item is reserved by current user
+const isReservedByCurrentUser = (item: Item) => {
+  const currentUserId = authStore.user?.id;
+
+  return (
+    (item.buyer && item.buyer.id === currentUserId)
+  );
+};
 
 // Watch for items changes to reset pagination when data changes
 watch(() => props.items, () => {
@@ -88,6 +115,36 @@ const editDisplayCards = () => {
   display.value = display.value === 'card' ? 'list' : 'card';
 };
 
+// Modify the status badge helpers to account for current user reservations
+const getStatusClass = (item: Item) => {
+  if (!item.status) return '';
+
+  const normalizedStatus = item.status.toLowerCase();
+
+  if (normalizedStatus === 'sold') return 'status-sold';
+
+  if (normalizedStatus === 'reserved') {
+    // Different styling for items reserved by current user
+    return isReservedByCurrentUser(item) ? 'status-reserved-by-me' : 'status-reserved';
+  }
+
+  return 'status-available';
+};
+
+const getStatusText = (item: Item) => {
+  if (!item.status) return '';
+
+  const normalizedStatus = item.status.toLowerCase();
+
+  if (normalizedStatus === 'sold') return 'Sold';
+
+  if (normalizedStatus === 'reserved') {
+    // Different text for items reserved by current user
+    return isReservedByCurrentUser(item) ? 'Reserved by you' : 'Reserved';
+  }
+
+  return 'Available';
+};
 </script>
 
 <template>
@@ -98,10 +155,21 @@ const editDisplayCards = () => {
     <div
       v-for="item in paginatedItems"
       :key="item.id"
-      :class="display === 'card' ? 'item-card' : 'item-list-element'"
+      :class="[
+        display === 'card' ? 'item-card' : 'item-list-element',
+        showStatusIndicators && (item.status === 'SOLD' || (item.status === 'RESERVED' && !isReservedByCurrentUser(item))) ? 'item-unavailable' : ''
+      ]"
       @click="goToItem(item.id)"
-
     >
+      <!-- Status badge (only shown when showStatusIndicators is true) -->
+      <div
+        v-if="showStatusIndicators && item.status"
+        class="item-status-badge"
+        :class="getStatusClass(item)"
+      >
+        {{ getStatusText(item) }}
+      </div>
+
       <!-- Action buttons (like archive) -->
       <div v-if="item.actions && item.actions.length" class="item-actions">
         <button
@@ -140,7 +208,7 @@ const editDisplayCards = () => {
   </div>
 
   <!-- Pagination Controls -->
-  <div class="pagination-container" v-if="totalPages > 1 || items.length > 0">
+  <div class="pagination-container" v-if="showPagination && (totalPages > 1 || items.length > 0)">
     <div class="items-per-page-selector">
       <label for="items-per-page">{{ t('pagination.itemsPerPage') }}</label>
       <select
@@ -217,8 +285,7 @@ const editDisplayCards = () => {
       {{ t('pagination.of') }} {{ items.length }} {{ t('pagination.items') }}
     </div>
   </div>
-  <p v-else>{{ t('messages.noItems')}}</p>
-</template>
+  <p v-if="items.length === 0">No items found in this category.</p></template>
 
 <style scoped>
 .display-button {
@@ -250,6 +317,8 @@ const editDisplayCards = () => {
   display: flex;
   flex-direction: column;
   grid-column: span 1; /* Takes up 1 column */
+  position: relative;
+  overflow: hidden;
 }
 
 .item-list-element {
@@ -402,6 +471,73 @@ const editDisplayCards = () => {
   border-color: #007bff;
 }
 
+/* Status badge styling */
+.item-status-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  z-index: 5;
+}
+
+.status-available {
+  background-color: #e3f2fd;
+  color: #0366d6;
+}
+
+.status-reserved {
+  background-color: #fff3e0;
+  color: #e65100;
+}
+
+/* Add new style for items reserved by current user */
+.status-reserved-by-me {
+  background-color: #e8f5e9;
+  color: #2e7d32;
+  border: 1px solid #2e7d32;
+}
+
+.status-sold {
+  background-color: #e8f5e9;
+  color: #2e7d32;
+}
+
+/* Apply reduced opacity to unavailable items */
+.item-unavailable {
+  opacity: 0.7;
+}
+
+.item-unavailable::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(255, 255, 255, 0.1);
+  pointer-events: none;
+}
+
+.item-card {
+  position: relative;
+}
+
+.item-actions {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+}
+
+/* Adjust the position of action buttons when status badge is present */
+.item-status-badge + .item-actions {
+  top: 40px;
+}
+
 /* Responsive adjustments */
 @media (max-width: 600px) {
   .items-grid {
@@ -431,16 +567,5 @@ const editDisplayCards = () => {
     width: 100%;
     max-width: 150px;
   }
-}
-
-.item-card {
-  position: relative;
-}
-
-.item-actions {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 5;
 }
 </style>

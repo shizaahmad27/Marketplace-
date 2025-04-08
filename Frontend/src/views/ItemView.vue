@@ -54,22 +54,53 @@ const toggleBookmark = async () => {
 }
 
 const handleReserve = async () => {
-  console.log('Toggling reservation for item:', itemId.value)
-  if (!item.value) return
+  console.log('Toggling reservation for item:', itemId.value);
+  if (!item.value) return;
 
   try {
     if (item.value.status === 'RESERVED') {
-      await itemStore.unreserveItem(item.value.id)
-    } else {
-      await itemStore.reserveItem(item.value.id)
-    }
+      // Unreserve the item
+      await itemStore.unreserveItem(item.value.id);
 
-    // Refresh the item data to update the UI
-    await itemStore.getItemById(itemId.value)
+      // Explicitly force a refresh of the item
+      const updatedItem = await itemService.getItemById(itemId.value);
+
+      // Make sure we actually got an item back with the correct status
+      console.log('Updated item after unreserve:', updatedItem);
+
+      // Instead of relying on the store, directly update the item
+      // This ensures the UI will reflect the current state
+      if (updatedItem) {
+        // Force update of the item in the store
+        const index = itemStore.items.findIndex(i => i.id === itemId.value);
+        if (index !== -1) {
+          itemStore.items[index] = updatedItem;
+        } else {
+          itemStore.items.push(updatedItem);
+        }
+      }
+    } else {
+      // Reserve the item
+      await itemStore.reserveItem(item.value.id);
+
+      // Similar refresh for reserving
+      const updatedItem = await itemService.getItemById(itemId.value);
+      console.log('Updated item after reserve:', updatedItem);
+
+      if (updatedItem) {
+        const index = itemStore.items.findIndex(i => i.id === itemId.value);
+        if (index !== -1) {
+          itemStore.items[index] = updatedItem;
+        } else {
+          itemStore.items.push(updatedItem);
+        }
+      }
+    }
   } catch (error) {
-    console.error('Error toggling reservation:', error)
+    console.error('Error toggling reservation:', error);
   }
 }
+
 const openEditModal = (item: Item | null) => {
   currentItem.value = item
   showEditModal.value = true
@@ -276,12 +307,13 @@ const getRecommendations = async () => {
   }
 }
 
+
 const contactSeller = async () => {
   if (!item.value) return
 
   const sellerId = item.value.seller.id
 
-  router.push({
+  await router.push({
     path: '/message',
     query: {
       userId: sellerId,
@@ -308,13 +340,18 @@ const isSoldItem = computed(() => {
 })
 
 const isBoughtItem = computed(() => {
-  // Check if current user is the buyer
   if (!item.value || !userStore.user) return false
-
-  // Assuming there's a buyer property on SOLD items
-  // You might need to adjust this based on your data structure
   return item.value.status === 'SOLD' && item.value.buyer?.id === userStore.user.id
 })
+
+const isUserBuyer = computed(() => {
+  if (!item.value || !authStore.user) return false;
+
+  const currentUserId = authStore.user.id;
+
+  // Check if current user is the buyer for SOLD items
+  return Boolean(item.value.buyer && item.value.buyer.id === currentUserId);
+});
 
 const showActionButtons = computed(() => {
   return !isSoldItem.value && !isBoughtItem.value
@@ -357,6 +394,27 @@ onMounted(async () => {
       </div>
 
       <div class="item-details">
+
+        <div v-if="item.status === 'SOLD' && isUserBuyer" class="status-banner reserved-by-you">
+          <i class="fas fa-check-circle"></i>
+          <span>You have bought this item</span>
+        </div>
+
+        <div v-else-if="item.status === 'SOLD'" class="status-banner reserved">
+          <i class="fas fa-shopping-bag"></i>
+          <span>This item has been sold to another user</span>
+        </div>
+
+        <div v-else-if="item.status === 'RESERVED' && isCurrentUserOwner  " class="status-banner reserved">
+          <i class="fas fa-clock"></i>
+          <span>This item is currently reserved by another user</span>
+        </div>
+
+        <div v-else-if="item.status === 'RESERVED'  && !isCurrentUserOwner " class="status-banner reserved-by-you">
+          <i class="fas fa-calendar-check"></i>
+          <span>You have reserved this item</span>
+        </div>
+
         <!-- Item Details -->
         <h1 class="item-title">{{ displayItem?.name }}</h1>
         <p class="item-price">{{ displayItem?.price }}kr</p>
@@ -369,12 +427,12 @@ onMounted(async () => {
         </div>
 
         <!-- Transaction Status Indicators -->
-        <div v-if="isSoldItem" class="transaction-status sold">
+        <div v-if="isSoldItem && !isCurrentUserOwner" class="transaction-status sold">
           <i class="fas fa-check-circle"></i>
           <span>{{ buyerName }} has bought this item from you</span>
         </div>
 
-        <div v-if="isBoughtItem" class="transaction-status bought">
+        <div v-if="isBoughtItem && isCurrentUserOwner" class="transaction-status bought">
           <i class="fas fa-shopping-bag"></i>
           <span>You have bought this item</span>
         </div>
@@ -386,16 +444,17 @@ onMounted(async () => {
         </div>
 
         <!-- Action Buttons -->
+        <!-- Update the action buttons section of ItemView.vue -->
         <div v-if="showActionButtons" class="button-container">
           <template v-if="isCurrentUserOwner">
-            <!-- Owner actions -->
+            <!-- Owner actions - unchanged -->
             <div class="button-grid">
               <button class="btn btn-edit" @click="editItem">
                 <i class="fas fa-edit"></i> Edit
               </button>
               <button
                 v-if="isCurrentUserOwner && !item.archived"
-                class="action-button archive-btn"
+                class="action-button btn-archive"
                 @click="archiveItem"
               >
                 <i class="fas fa-archive"></i> Archive
@@ -403,7 +462,7 @@ onMounted(async () => {
 
               <button
                 v-if="isCurrentUserOwner && item.archived"
-                class="action-button unarchive-btn"
+                class="action-button btn-archive"
                 @click="unarchiveItem"
               >
                 <i class="fas fa-box-open"></i> Unarchive
@@ -415,22 +474,36 @@ onMounted(async () => {
           </template>
           <template v-else>
             <!-- Non-owner actions -->
-            <button class="btn btn-primary" @click="buyItem(itemId)">
-              <i class="fas fa-shopping-cart"></i> Buy Now
+           <button
+              class="btn"
+              :class="[
+                'btn-primary',
+                (item.status === 'SOLD' || (item.status === 'RESERVED' && isCurrentUserOwner)) ? 'btn-disabled' : ''
+              ]"
+              @click="buyItem(itemId)"
+              :disabled="item.status === 'SOLD' || (item.status === 'RESERVED' && isCurrentUserOwner)"
+            >
+              <i class="fas fa-shopping-cart"></i>
+              {{ item.status === 'SOLD' ? 'Item Sold' :
+                 (item.status === 'RESERVED' && isCurrentUserOwner) ? 'Item Reserved' :
+                 (item.status === 'RESERVED' && !isCurrentUserOwner) ? 'Complete Purchase' : 'Buy Now' }}
             </button>
 
             <div class="button-grid">
               <button class="btn btn-secondary" @click="contactSeller">
                 <i class="fas fa-comment-dots"></i> Message
               </button>
+
               <button
-                class="btn btn-secondary"
+                class="btn"
+                :class="isBookmarked ? 'btn-bookmarked' : 'btn-secondary'"
                 @click.prevent="toggleBookmark"
                 :disabled="isBookmarkLoading"
               >
                 <i :class="isBookmarked ? 'fas fa-bookmark' : 'far fa-bookmark'"></i>
                 {{ isBookmarked ? 'Bookmarked' : 'Bookmark' }}
               </button>
+
               <button
                 class="btn"
                 :class="item.status === 'RESERVED' ? 'btn-reserved' : 'btn-secondary'"
@@ -445,7 +518,17 @@ onMounted(async () => {
             </div>
           </template>
         </div>
+
       </div>
+    </div>
+
+    <!-- Recommended Items Section -->
+    <div class="recommendations-section">
+      <div class="section-header">
+        <h2 class="section-title">More like this</h2>
+        <div class="section-divider"></div>
+      </div>
+      <ItemCollection :items="items" />
     </div>
   </div>
   <div v-else class="loading-container">
@@ -461,9 +544,6 @@ onMounted(async () => {
     @imagesUpdated="handleImagesUpdated"
     @cancel="closeEditModal"
   />
-  <div class="recommended-items-container">
-    <ItemCollection :items=items />
-  </div>
 </template>
 
 <style scoped>
@@ -473,7 +553,7 @@ onMounted(async () => {
   padding: 15px;
   border-radius: 8px;
   margin-bottom: 20px;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -497,7 +577,7 @@ onMounted(async () => {
 .item-view-container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 30px 20px;
+  padding: 30px 20px 60px;
   font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   color: #333;
 }
@@ -507,6 +587,7 @@ onMounted(async () => {
   grid-template-columns: 1fr;
   gap: 40px;
   margin-top: 20px;
+  margin-bottom: 60px;
 }
 
 @media (min-width: 768px) {
@@ -518,8 +599,13 @@ onMounted(async () => {
 .image-gallery {
   background-color: #f8f9fa;
   border-radius: 12px;
-  padding: 12px;
+  padding: 16px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  transition: box-shadow 0.3s ease;
+}
+
+.image-gallery:hover {
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
 }
 
 .image-wrapper {
@@ -557,19 +643,19 @@ onMounted(async () => {
   font-size: 28px;
   font-weight: 700;
   color: #2b6cb0;
-  margin: 0;
+  margin: 6px 0 0;
 }
 
 .item-metadata {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
-  margin-top: -8px;
+  margin-top: 4px;
 }
 
 .item-location,
 .item-category {
-  font-size: 16px;
+  font-size: 15px;
   color: #555;
   display: flex;
   align-items: center;
@@ -589,9 +675,15 @@ onMounted(async () => {
 .description-container {
   background-color: #f9f9f9;
   border-radius: 12px;
-  padding: 20px;
+  padding: 24px;
   border: 1px solid #eaeaea;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+  transition: all 0.2s ease;
+}
+
+.description-container:hover {
+  border-color: #d0d0d0;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.06);
 }
 
 .brief-description {
@@ -613,6 +705,7 @@ onMounted(async () => {
   line-height: 1.7;
   margin: 0;
   color: #444;
+  white-space: pre-line;
 }
 
 /* Button Container and Grid Layout */
@@ -620,7 +713,7 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  margin-top: 8px;
+  margin-top: 12px;
 }
 
 .button-grid {
@@ -662,6 +755,18 @@ onMounted(async () => {
 .btn-bookmarked:hover {
   background-color: #fde68a;
   color: #b45309;
+}
+
+/* Reserved Button */
+.btn-reserved {
+  background-color: #ede9fe;
+  color: #6d28d9;
+  border: 1px solid #c4b5fd;
+}
+
+.btn-reserved:hover {
+  background-color: #ddd6fe;
+  color: #5b21b6;
 }
 
 /* Primary Button - Buy Now */
@@ -736,6 +841,33 @@ onMounted(async () => {
   color: #c53030;
 }
 
+/* Recommendations Section Styling */
+.recommendations-section {
+  margin-top: 60px;
+}
+
+.section-header {
+  margin-bottom: 28px;
+  position: relative;
+}
+
+.section-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0 0 14px 0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.section-divider {
+  width: 60px;
+  height: 4px;
+  background-color: #2b6cb0;
+  margin-bottom: 24px;
+  border-radius: 2px;
+}
+
 /* Loading State */
 .loading-container {
   display: flex;
@@ -764,5 +896,67 @@ onMounted(async () => {
   100% {
     transform: rotate(360deg);
   }
+}
+
+/* Media queries for responsive design */
+@media (max-width: 767px) {
+  .section-title {
+    font-size: 22px;
+  }
+
+  .item-title {
+    font-size: 28px;
+  }
+
+  .item-price {
+    font-size: 24px;
+  }
+}
+/* Status Banners */
+.status-banner {
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.status-banner i {
+  margin-right: 12px;
+  font-size: 20px;
+}
+
+.status-banner.sold {
+  background-color: #ffe5e5;
+  color: #e53e3e;
+  border: 1px solid #feb2b2;
+}
+
+.status-banner.reserved {
+  background-color: #fff9e6;
+  color: #d97706;
+  border: 1px solid #fbd38d;
+}
+
+.status-banner.reserved-by-you {
+  background-color: #e6f7ff;
+  color: #0366d6;
+  border: 1px solid #bae3ff;
+}
+
+/* Disabled button styles */
+.btn-disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  background-color: #a0aec0 !important;
+  box-shadow: none !important;
+}
+
+.btn-disabled:hover {
+  transform: none !important;
+  box-shadow: none !important;
 }
 </style>
