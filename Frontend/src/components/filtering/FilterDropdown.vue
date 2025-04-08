@@ -1,55 +1,64 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { useFilterStore } from "@/stores/filterStore";
 
 const show = ref(false);
+const filterStore = useFilterStore();
 
-const props = defineProps<{ items: { category: { name: string } }[] }>();
-const emit = defineEmits<{
-  (event: "filter", filter: string[]): void;
-}>();
+const categories = computed(() => filterStore.availableCategories);
 
-const selectedCategories = ref<string[]>([]);
-
-const categories = computed(() => {
-  return Array.from(new Set(props.items.map(item => item.category.name)));
+const selectedCategory = computed({
+  get: () => {
+    return filterStore.categoryFilter.length > 0 ? filterStore.categoryFilter[0] : null;
+  },
+  set: (value: string | null) => {
+    filterStore.categoryFilter = value ? [value] : [];
+  }
 });
 
-const filter = (e: Event) => {
+const selectCategory = (e: Event) => {
   const target = e.target as HTMLInputElement;
-  const category = target.value;
-
-  if (target.checked) {
-    selectedCategories.value.push(category);
-  } else {
-    selectedCategories.value = selectedCategories.value.filter(c => c !== category);
-  }
-  emit("filter", [...selectedCategories.value]);
+  selectedCategory.value = target.value;
 };
 
+const clearSelection = () => {
+  filterStore.categoryFilter = [];
+};
 </script>
 
 <template>
   <div class="filter-container">
     <button @click="show = !show" class="filter-button">
-      Filter by Category
+      Filter by Category {{ selectedCategory ? `(${selectedCategory})` : '' }}
     </button>
     <div v-if="show" class="filter-dropdown">
       <h6 class="filter-title">Categories</h6>
       <ul class="filter-list">
         <li v-for="category in categories" :key="category">
           <input
-            @change="filter"
-            type="checkbox"
+            :id="`category_${category}`"
+            @change="selectCategory"
+            type="radio"
+            name="categoryRadio"
             :value="category"
-            class="filter-checkbox"
+            :checked="selectedCategory === category"
+            class="filter-radio"
           />
           <label
-            :for="`filter_option`"
+            :for="`category_${category}`"
             class="filter-label">
             {{ category }}
           </label>
         </li>
       </ul>
+      <div class="filter-actions" v-if="categories.length > 0">
+        <button
+          @click="clearSelection"
+          class="clear-btn"
+          :disabled="!selectedCategory">
+          Clear Selection
+        </button>
+      </div>
     </div>
   </div>
 </template>
@@ -58,6 +67,7 @@ const filter = (e: Event) => {
 .filter-container {
   position: relative;
   width: 100%;
+  margin-bottom: 0.75rem;
 }
 
 .filter-button {
@@ -69,18 +79,36 @@ const filter = (e: Event) => {
   border: none;
   border-radius: 6px;
   cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: background-color 0.2s;
+  margin-bottom: 0;
+}
+
+.filter-button.open {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.filter-button:hover {
+  background-color: #2563eb;
 }
 
 .filter-dropdown {
   position: absolute;
-  top: 110%;
-  right: 0;
+  top: 100%;
+  left: 0;
   z-index: 10;
-  width: 200px;
+  width: 100%;
   padding: 0.75rem;
   background-color: #fff;
-  border-radius: 8px;
+  border-radius: 0 0 8px 8px;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  max-height: 300px;
+  overflow-y: auto;
+  border-top: 1px solid #e5e7eb;
+  margin-top: -1px;
 }
 
 .filter-title {
@@ -102,14 +130,45 @@ const filter = (e: Event) => {
   margin-bottom: 0.5rem;
 }
 
-.filter-checkbox {
+.filter-radio {
   width: 16px;
   height: 16px;
   margin-right: 0.5rem;
+  cursor: pointer;
 }
 
 .filter-label {
   font-size: 0.9rem;
   color: #374151;
+  cursor: pointer;
+  flex-grow: 1;
+}
+
+.filter-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.clear-btn {
+  background-color: #f3f4f6;
+  color: #4b5563;
+  border: none;
+  border-radius: 4px;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.clear-btn:hover:not(:disabled) {
+  background-color: #e5e7eb;
+}
+
+.clear-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 </style>

@@ -18,6 +18,7 @@ export const useFilterStore = defineStore('filter', () => {
   const sortOrder = ref('price_low_high');
   const itemsBought = ref<Item[]>([]);
   const itemsReserved = ref<Item[]>([]);
+  const categoryFilter = ref<string[]>([]);
 
   const filterItemsByBuyerId = (buyerId: string | number) => {
     const buyerIdNumber = typeof buyerId === 'string' ? parseInt(buyerId) : buyerId;
@@ -123,6 +124,13 @@ export const useFilterStore = defineStore('filter', () => {
           });
         }
 
+        // Filter by category
+        if (categoryFilter.value.length > 0) {
+          filtered = filtered.filter(item =>
+            item.category.name === categoryFilter.value[0]
+          );
+        }
+
         // Filter using search text
         if (searchFilter.value !== '') {
           const searchText = searchFilter.value.toLowerCase();
@@ -197,12 +205,25 @@ export const useFilterStore = defineStore('filter', () => {
     return applyFilters(itemStore.items);
   });
 
+  // Get unique categories from all items
+  const availableCategories = computed((): string[] => {
+    const categories = new Set<string>();
+    itemStore.items.forEach(item => {
+      if (item.category && item.category.name) {
+        categories.add(item.category.name);
+      }
+    });
+    return Array.from(categories);
+  });
+
   return {
     searchFilter,
     radioFilter,
     filterAddress,
     minPriceFilter,
     maxPriceFilter,
+    categoryFilter,
+    availableCategories,
     filteredItems,
     itemsBySeller,
     itemsBought,

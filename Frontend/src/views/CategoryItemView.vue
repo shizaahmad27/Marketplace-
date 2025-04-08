@@ -10,6 +10,7 @@ import {useFilterStore} from '@/stores/filterStore';
 import MapButton from '@/components/map/MapButton.vue';
 import SearchForm from '@/components/filtering/SearchForm.vue';
 import DisplayToggle from '@/components/DisplayToggle.vue';
+import Category from '@/components/Category.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -32,12 +33,6 @@ const fetchData = async () => {
   error.value = null;
 
   try {
-    await Promise.all([
-      categoryStore.fetchCategories(),
-      itemStore.fetchItems(),
-      imageStore.fetchImages()
-    ]);
-
     if (categorySlug.value && !categoryStore.getCategoryBySlug(categorySlug.value)) {
       error.value = "Category not found.";
     }
@@ -85,17 +80,15 @@ const goToMapPage = () => {
 
 <template>
   <div class="category-view">
+    <Category />
+    <div class="header-container">
+      <SearchForm />
+    </div>
+
     <!-- Loading state -->
     <div v-if="loading" class="loading-container">
       <div class="loading-spinner"></div>
       <p>Loading category...</p>
-    </div>
-
-    <!-- Error state -->
-    <div v-else-if="error" class="error-container">
-      <h2>{{ error }}</h2>
-      <button @click="fetchData" class="retry-button">Try Again</button>
-      <button @click="goBackToAllCategories" class="back-button">Back to Categories</button>
     </div>
 
     <!-- Content when loaded successfully -->
@@ -104,9 +97,6 @@ const goToMapPage = () => {
         <h1 v-if="category">{{ category.name }}</h1>
         <h1 v-else class="not-found">Category not found</h1>
         <p v-if="category" class="category-description">{{ category.description }}</p>
-        <div class="header-container">
-          <SearchForm />
-        </div>
       </div>
 
       <!-- Two-column layout with filter and items -->
