@@ -29,6 +29,11 @@ const props = defineProps({
   showPagination: {
     type: Boolean,
     default: true
+  },
+
+  display: {
+    type: String,
+    default: 'card'
   }
 })
 
@@ -105,16 +110,6 @@ const goToPage = (page: number) => {
   }
 }
 
-const display = ref('card')
-
-const displayIcon = computed(() => {
-  return display.value === 'card' ? 'fa fa-list' : 'fa fa-th-large';
-});
-
-const editDisplayCards = () => {
-  display.value = display.value === 'card' ? 'list' : 'card';
-};
-
 // Modify the status badge helpers to account for current user reservations
 const getStatusClass = (item: Item) => {
   if (!item.status) return '';
@@ -148,15 +143,12 @@ const getStatusText = (item: Item) => {
 </script>
 
 <template>
-  <button class="style-button display-button" @click="editDisplayCards">
-    <i :class="displayIcon"></i>
-  </button>
   <div v-if="items.length > 0" class="items-grid">
     <div
       v-for="item in paginatedItems"
       :key="item.id"
       :class="[
-        display === 'card' ? 'item-card' : 'item-list-element',
+        props.display === 'card' ? 'item-card' : 'item-list-element',
         showStatusIndicators && (item.status === 'SOLD' || (item.status === 'RESERVED' && !isReservedByCurrentUser(item))) ? 'item-unavailable' : ''
       ]"
       @click="goToItem(item.id)"
@@ -301,7 +293,7 @@ const getStatusText = (item: Item) => {
 
 .items-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 20px;
   margin-top: 20px;
 }

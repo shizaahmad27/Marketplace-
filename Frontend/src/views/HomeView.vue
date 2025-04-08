@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DisplayToggle from '@/components/DisplayToggle.vue';
 import Category from "@/components/Category.vue";
 import {onMounted, computed, ref} from "vue";
 import {useRouter} from "vue-router";
@@ -22,10 +23,14 @@ const categoryStore = useCategoryStore()
 const filterStore = useFilterStore()
 const userStore = useUserStore();
 const searchStore = useSearchStore()
+const displayMode = ref('card');
 
 const recommendedItems = ref<Item[]>([]);
 const viewMode = ref<'all' | 'recommended'>('all');
 
+const updateDisplay = (mode: string) => {
+  displayMode.value = mode;
+};
 
 onMounted(() => {
   Promise.all([
@@ -61,7 +66,6 @@ const switchView = (mode: 'all' | 'recommended') => {
   <div>
     <div class="header-container">
       <SearchForm />
-      <MapButton @click="goToMapPage" />
     </div>
     <div class="layout-table">
       <Category />
@@ -82,12 +86,17 @@ const switchView = (mode: 'all' | 'recommended') => {
         </button>
       </div>
       <div class="item-cell">
+        <div class = "item-views">
+        <DisplayToggle @update:display="updateDisplay" />
+        <MapButton @click="goToMapPage" />
+        </div>
         <div v-if="viewMode === 'recommended' && recommendedItems.length === 0" class="no-recommendations">
           {{ t('messages.noRecommendations') }}
         </div>
         <ItemList
           :items="displayItems"
-          :defaultItemsPerPage="10"
+          :display="displayMode"
+          :defaultItemsPerPage="12"
         />
       </div>
     </div>
@@ -186,6 +195,9 @@ h1 {
   font-weight: 600;
   text-align: center;
 }
+.item-views{
+  display: flex;
+}
 
 @media screen and (max-width: 768px) {
   .layout-table,
@@ -205,5 +217,6 @@ h1 {
     padding: 0.6rem 1rem;
     font-size: 1.1rem; /* Increased from 0.9rem for mobile */
   }
+
 }
 </style>
