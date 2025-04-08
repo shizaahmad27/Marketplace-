@@ -1,6 +1,8 @@
 package no.ntnu.aganBackend.controller.item;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.Map;
@@ -46,18 +48,22 @@ public class ItemController {
   private Logger logger = LoggerFactory.getLogger(ItemController.class);
 
   @Operation(summary = "Retrieve all items", description = "Gets a list of all available items")
+  @ApiResponses(value = {
+          @ApiResponse(responseCode = "200", description = "Successfully retrieved all items")
+  })
   @GetMapping
   public ResponseEntity<Map<String, Object>> getAllItems() {
-    logger.info("Getting all items");
     List<Item> items = itemService.getAllItems();
-    return ResponseEntity.ok(Map.of("items", items)); //, "images", images));
+    return ResponseEntity.ok(Map.of("items", items));
   }
 
   @Operation(summary = "Add a new item", description = "Creates a new item and adds it to the database")
+  @ApiResponses(value = {
+          @ApiResponse(responseCode = "200", description = "Item successfully added"),
+          @ApiResponse(responseCode = "400", description = "Invalid item data provided")
+  })
   @PostMapping("/add")
   public ResponseEntity<Long> addItem(@RequestBody Item item) {
-    logger.info("Adding item: {}", item.getName());
-    logger.info("User: {}", item.getSeller().getId());
     try {
       Long itemId = itemService.addItem(item);
       logger.info("Item added with ID: {}", itemId);
@@ -69,10 +75,12 @@ public class ItemController {
   }
 
   @Operation(summary = "Buy an item", description = "Marks an item as sold and sets the buyer")
+  @ApiResponses(value = {
+          @ApiResponse(responseCode = "200", description = "Item successfully purchased"),
+          @ApiResponse(responseCode = "400", description = "Invalid request or item unavailable")
+  })
   @PostMapping("/buy")
   public ResponseEntity<String> buyItem(@RequestBody Map<String, Object> payload) {
-    logger.info("Buying item: {}", payload.get("itemId"));
-    logger.info("Buyer ID: {}", payload.get("buyerId"));
     Long itemId = Long.valueOf((String) payload.get("itemId"));
     Long buyerId = Long.valueOf((String) payload.get("buyerId"));
     try {
@@ -86,6 +94,11 @@ public class ItemController {
 
 
   @Operation(summary = "Update an existing item", description = "Updates an item with the provided information")
+  @ApiResponses(value = {
+          @ApiResponse(responseCode = "200", description = "Item successfully updated"),
+          @ApiResponse(responseCode = "400", description = "Invalid data or item not found"),
+          @ApiResponse(responseCode = "404", description = "Item not found")
+  })
   @PutMapping("update/{itemId}")
   public ResponseEntity<String> updateItem(@PathVariable("itemId") Long id,
                                            @RequestBody UpdateItemRequestDTO updateRequest) {
@@ -105,8 +118,6 @@ public class ItemController {
         item.setCategory(category);
       }
 
-      // No need to update archivedDate if it isn't part of the DTO
-
       boolean success = itemService.updateItem(item);
       if (success) {
         return ResponseEntity.ok("Item updated successfully");
@@ -119,6 +130,11 @@ public class ItemController {
   }
 
   @Operation(summary = "Get recommendations based on an item", description = "Returns a list of recommended items based on the given item ID")
+  @ApiResponses(value = {
+          @ApiResponse(responseCode = "200", description = "Successfully retrieved recommendations"),
+          @ApiResponse(responseCode = "400", description = "Invalid item ID or error generating recommendations"),
+          @ApiResponse(responseCode = "404", description = "Item not found")
+  })
   @GetMapping("/recommendations/{itemId}")
     public ResponseEntity<List<Map<String, Object>>> getRecommendations(@PathVariable("itemId") Long itemId) {
     logger.info("Getting recommendations for item ID: {}", itemId);
@@ -132,6 +148,11 @@ public class ItemController {
     }
 
   @Operation(summary = "Delete an item", description = "Deletes an item by its ID")
+  @ApiResponses(value = {
+          @ApiResponse(responseCode = "200", description = "Item successfully deleted"),
+          @ApiResponse(responseCode = "400", description = "Failed to delete item"),
+          @ApiResponse(responseCode = "404", description = "Item not found")
+  })
   @DeleteMapping("/{itemId}")
   public ResponseEntity<String> deleteItem(@PathVariable("itemId") Long id) {
     boolean success = itemService.deleteItem(id);
@@ -143,6 +164,11 @@ public class ItemController {
   }
 
   @Operation(summary = "Mark an item as sold", description = "Marks an item as sold by setting a buyer")
+  @ApiResponses(value = {
+          @ApiResponse(responseCode = "200", description = "Item successfully marked as sold"),
+          @ApiResponse(responseCode = "400", description = "Invalid request"),
+          @ApiResponse(responseCode = "404", description = "Item not found")
+  })
   @PostMapping("/{id}/markSold")
   public ResponseEntity<String> markItemAsSold(@PathVariable("id") Long id,
                                                @RequestParam("buyerId") Long buyerId) {
@@ -155,6 +181,9 @@ public class ItemController {
 
 
   @Operation(summary = "Get available items", description = "Returns a list of all available items")
+  @ApiResponses(value = {
+          @ApiResponse(responseCode = "200", description = "Successfully retrieved available items")
+  })
   @GetMapping("/available")
   public ResponseEntity<List<Item>> getAvailableItems() {
     List<Item> items = itemService.getAvailableItems();
@@ -162,6 +191,9 @@ public class ItemController {
   }
 
   @Operation(summary = "Get sold items", description = "Returns a list of all sold items")
+  @ApiResponses(value = {
+          @ApiResponse(responseCode = "200", description = "Successfully retrieved sold items")
+  })
   @GetMapping("/sold")
   public ResponseEntity<List<Item>> getSoldItems() {
     List<Item> items = itemService.getSoldItems();
@@ -169,6 +201,10 @@ public class ItemController {
   }
 
   @Operation(summary = "Get items by status", description = "Returns a list of items with the specified status")
+  @ApiResponses(value = {
+          @ApiResponse(responseCode = "200", description = "Successfully retrieved items"),
+          @ApiResponse(responseCode = "400", description = "Invalid status provided")
+  })
   @GetMapping("/status/{status}")
   public ResponseEntity<List<Item>> getItemsByStatus(@PathVariable("status") String statusStr) {
     try {
@@ -181,6 +217,9 @@ public class ItemController {
   }
 
   @Operation(summary = "Get items by seller ID", description = "Returns a list of items for a given seller")
+  @ApiResponses(value = {
+          @ApiResponse(responseCode = "200", description = "Successfully retrieved items")
+  })
   @GetMapping("/seller/{sellerId}")
   public ResponseEntity<List<Item>> getItemsBySellerId(@PathVariable("sellerId") Long sellerId) {
     List<Item> items = itemService.getItemsBySellerId(sellerId);
@@ -188,6 +227,9 @@ public class ItemController {
   }
 
   @Operation(summary = "Get items by category ID", description = "Returns a list of items for a given category")
+  @ApiResponses(value = {
+          @ApiResponse(responseCode = "200", description = "Successfully retrieved items")
+  })
   @GetMapping("/category/{categoryId}")
   public ResponseEntity<List<Item>> getItemsByCategoryId(
       @PathVariable("categoryId") Long categoryId) {
@@ -196,6 +238,9 @@ public class ItemController {
   }
 
   @Operation(summary = "Get items by location ID", description = "Returns a list of items for a given location")
+  @ApiResponses(value = {
+          @ApiResponse(responseCode = "200", description = "Successfully retrieved items")
+  })
   @GetMapping("/location/{locationId}")
   public ResponseEntity<List<Item>> getItemsByLocationId(
       @PathVariable("locationId") Long locationId) {
@@ -204,13 +249,21 @@ public class ItemController {
   }
 
   @Operation(summary = "Search items by name", description = "Returns a list of items that match the search term")
+  @ApiResponses(value = {
+          @ApiResponse(responseCode = "200", description = "Successfully retrieved items")
+  })
   @GetMapping("/search")
   public ResponseEntity<List<Item>> searchItemsByName(@RequestParam("query") String query) {
     List<Item> items = itemService.searchItemsByName(query);
     return ResponseEntity.ok(items);
   }
 
-  // In your ItemController.java
+
+  @Operation(summary = "Get item by ID", description = "Returns a specific item by its ID")
+  @ApiResponses(value = {
+          @ApiResponse(responseCode = "200", description = "Successfully retrieved the item"),
+          @ApiResponse(responseCode = "404", description = "Item not found")
+  })
   @GetMapping("/{id}")
   public ResponseEntity<Item> getItemById(@PathVariable Long id) {
     Item item = itemService.getItemById(id);
