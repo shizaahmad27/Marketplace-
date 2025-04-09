@@ -32,11 +32,6 @@ import org.springframework.stereotype.Repository;
 public class BookmarkedItemRepository {
 
   /**
-   * Logger for this repository
-   */
-  private static final Logger LOGGER = LoggerFactory.getLogger(BookmarkedItemRepository.class);
-
-  /**
    * JDBC template for database operations.
    * Used to execute SQL queries and update statements for bookmark management.
    */
