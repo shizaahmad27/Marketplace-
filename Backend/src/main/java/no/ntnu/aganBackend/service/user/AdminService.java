@@ -8,7 +8,6 @@ import no.ntnu.aganBackend.persistence.repository.user.UserRepository;
 import no.ntnu.aganBackend.persistence.repository.admin.AdminCategoryRepository;
 import no.ntnu.aganBackend.persistence.repository.admin.AdminItemRepository;
 import no.ntnu.aganBackend.persistence.repository.admin.AdminUserRepository;
-import no.ntnu.aganBackend.service.item.operations.BookmarkedItemService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
@@ -127,18 +126,18 @@ public class AdminService {
   public Boolean deleteCategory(Long userId, Long categoryId) {
     if (verifyAdmin(userId)) return null;
 
-      try {
-          return adminCategoryRepository.deleteCategoryById(categoryId);
-      } catch (IllegalArgumentException e) {
-          LOGGER.error("Invalid parameter: {}", e.getMessage());
-          return false;
-      } catch (DataIntegrityViolationException e) {
-          LOGGER.error("Cannot delete category with ID {} because it has dependent records", categoryId);
-          return false;
-      } catch (DataAccessException e) {
-          LOGGER.error("Database error when deleting category with ID {}: {}", categoryId, e.getMessage());
-          return false;
-      }
+    try {
+        return adminCategoryRepository.deleteCategoryById(categoryId);
+    } catch (IllegalArgumentException e) {
+        LOGGER.error("Invalid parameter: {}", e.getMessage());
+        return false;
+    } catch (DataIntegrityViolationException e) {
+        LOGGER.error("Cannot delete category with ID {} because it has dependent records", categoryId);
+        return false;
+    } catch (DataAccessException e) {
+        LOGGER.error("Database error when deleting category with ID {}: {}", categoryId, e.getMessage());
+        return false;
+    }
   }
 
   /**
@@ -206,11 +205,21 @@ public class AdminService {
    * @param userIdToDelete the ID of the user to delete.
    * @return true if the user was deleted, false otherwise.
    */
-
   public Boolean deleteUser(Long userId, Long userIdToDelete) {
-    if (verifyAdmin(userId)) return null;
-    adminUserRepository.deleteUserById(userIdToDelete);
-    return true;
+      if (verifyAdmin(userId)) return null;
+
+      try {
+          return adminUserRepository.deleteUserById(userIdToDelete);
+      } catch (IllegalArgumentException e) {
+          LOGGER.error("Invalid parameter: {}", e.getMessage());
+          return false;
+      } catch (DataIntegrityViolationException e) {
+          LOGGER.error("Cannot delete user with ID {} because it has dependent records", userIdToDelete);
+          return false;
+      } catch (DataAccessException e) {
+          LOGGER.error("Database error when deleting user with ID {}: {}", userIdToDelete, e.getMessage());
+          return false;
+      }
   }
 
   /**
@@ -219,13 +228,29 @@ public class AdminService {
    * @param userId the ID of the user editing the role.
    * @param userIdToEdit the ID of the user to edit.
    * @param newRole the new role of the user.
-   * @return the edited user.
+   * @return the edited user, or null if editing failed or user lacks permission.
    */
-
   public User editRole(Long userId, Long userIdToEdit, Role newRole) {
-    if (verifyAdmin(userId)) return null;
-    adminUserRepository.editRoleById(userIdToEdit, newRole);
-    return userRepository.findUserById(userIdToEdit);
+      if (verifyAdmin(userId)) return null;
+
+      try {
+          boolean success = adminUserRepository.editRoleById(userIdToEdit, newRole);
+          if (success) {
+              return userRepository.findUserById(userIdToEdit);
+          } else {
+              LOGGER.error("Failed to update role for user with ID {}", userIdToEdit);
+              return null;
+          }
+      } catch (IllegalArgumentException e) {
+          LOGGER.error("Invalid parameter when updating role: {}", e.getMessage());
+          return null;
+      } catch (DataIntegrityViolationException e) {
+          LOGGER.error("Constraint violation when updating role for user with ID {}: {}", userIdToEdit, e.getMessage());
+          return null;
+      } catch (DataAccessException e) {
+          LOGGER.error("Database error when updating role for user with ID {}: {}", userIdToEdit, e.getMessage());
+          return null;
+      }
   }
 
   /**
