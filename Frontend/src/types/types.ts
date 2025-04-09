@@ -30,14 +30,14 @@ export interface Props {
   initialItem: ItemProps;
 }
 export interface User {
-  id: number;
-  firstname: string;
-  lastname: string;
-  username: string;
-  password: string;
-  email: string;
-  role?: Role;
-  profilePictureUrl?: String;
+  id: number
+  firstname: string
+  lastname: string
+  username: string
+  password: string
+  email: string
+  role?: Role
+  profilePictureUrl?: string
 }
 
 export interface ApiResponse {
@@ -59,7 +59,7 @@ export interface Item {
   fullDescription: string;
   price: number;
   archived: boolean;
-  archivedDate?: string; // Using string to represent Timestamp (ISO format recommended)
+  archivedDate?: string;
   status: string;
   category: Category;
   location: Location;
@@ -105,7 +105,7 @@ export interface RecommendedItem {
   id: number;
   userId: number;
   itemId: number;
-  recommendationDate: string; // Using string to represent LocalDateTime (ISO format recommended)
+  recommendationDate: string;
   user: User;
   item: Item;
 }
@@ -114,7 +114,7 @@ export interface UserSearchHistory {
   id: number;
   userId: number;
   searchQuery: string;
-  searchTimestamp: string; // Using string to represent LocalDateTime (ISO format recommended)
+  searchTimestamp: string;
   user: User;
 }
 export interface AuthResponse {
@@ -182,5 +182,19 @@ export interface Rating {
 export interface RatingSummary {
   averageRating: number;
   totalRatings: number;
+}
+
+export interface ValidationRule {
+  message: string;
+  validator: (v: string) => boolean;
+}
+
+export interface InputFieldProps {
+  modelValue: string;
+  fieldId: string;
+  placeholder: string;
+  isPassword: boolean;
+  isValid: boolean;
+  validationRules: Record<string, ValidationRule>;
 }
 
