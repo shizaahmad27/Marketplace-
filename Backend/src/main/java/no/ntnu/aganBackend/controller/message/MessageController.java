@@ -102,7 +102,6 @@ package no.ntnu.aganBackend.controller.message;
           boolean success = messageService.sendMessage(message);
 
           if (success) {
-              // Convert to MessageDTO
               MessageDTO messageDTO = new MessageDTO();
               messageDTO.setId(message.getId());
               messageDTO.setSenderId(sender.getId());
@@ -139,7 +138,6 @@ package no.ntnu.aganBackend.controller.message;
           }
           List<MessageDTO> messages = messageService.getMessagesBetweenAsDTO(
                   currentUser.getEmail(), otherUser.getEmail());
-          // Mark messages as seen
           messageService.markMessagesAsSeen(otherUser.getEmail(), currentUser.getEmail());
 
           return ResponseEntity.ok(messages);
@@ -148,10 +146,7 @@ package no.ntnu.aganBackend.controller.message;
         @Operation(summary = "Get unread messages count")
       @PutMapping("/read/{messageId}")
       public ResponseEntity<Void> markMessageAsRead(@PathVariable Long messageId, Authentication authentication) {
-          System.out.println("Received request to mark message " + messageId + " as read");
-
           if (authentication == null) {
-              System.out.println("Unauthorized request to mark message as read");
               return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
           }
 
@@ -159,17 +154,14 @@ package no.ntnu.aganBackend.controller.message;
           User currentUser = userRepository.findUserByEmail(email);
 
           if (currentUser == null) {
-              System.out.println("User not found: " + email);
               return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
           }
 
           boolean success = messageService.markMessageAsRead(messageId, currentUser.getId());
 
           if (success) {
-              System.out.println("Successfully marked message " + messageId + " as read");
               return ResponseEntity.ok().build();
           } else {
-              System.out.println("Failed to mark message " + messageId + " as read");
               return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
           }
       }

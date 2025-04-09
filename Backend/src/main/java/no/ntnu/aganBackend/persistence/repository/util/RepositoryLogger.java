@@ -1,6 +1,7 @@
 package no.ntnu.aganBackend.persistence.repository.util;
 
 import no.ntnu.aganBackend.model.entity.item.Item;
+import no.ntnu.aganBackend.model.entity.message.Message;
 import no.ntnu.aganBackend.model.entity.user.User;
 import no.ntnu.aganBackend.model.enums.Status;
 import org.slf4j.Logger;
@@ -305,5 +306,161 @@ public static void logSearchError(String searchType, String searchTerm, String e
      */
     public static void logCustomQueryError(String sql, String message) {
         logger.error("Error executing custom query '{}': {}", sql, message);
+    }
+
+    /**
+     * Logs successful message creation
+     *
+     * @param messageId the ID of the created message
+     */
+    public static void logMessageCreation(Long messageId) {
+        logger.info("Message created successfully with ID: {}", messageId);
+    }
+
+    /**
+     * Logs message creation error
+     *
+     * @param errorMessage the error message
+     */
+    public static void logMessageCreationError(String errorMessage) {
+        logger.error("Error creating message: {}", errorMessage);
+    }
+
+    /**
+     * Logs message details for debugging
+     *
+     * @param message the message being processed
+     */
+    public static void logMessageDetails(Message message) {
+        logger.debug("Processing message: sender={}, receiver={}",
+                message.getSender().getId(), message.getReceiver().getId());
+    }
+
+    /**
+     * Logs when an invalid message is detected
+     *
+     * @param message the invalid message object (may be null)
+     */
+    public static void logInvalidMessage(Message message) {
+        logger.error("Invalid message: {}", message);
+    }
+
+    /**
+     * Logs when a message is not found by ID
+     *
+     * @param messageId the ID of the message that wasn't found
+     */
+    public static void logMessageNotFound(Long messageId) {
+        logger.debug("Message not found with ID: {}", messageId);
+    }
+
+    /**
+     * Logs database errors when retrieving a message
+     *
+     * @param messageId the message ID
+     * @param errorMessage the error message
+     */
+    public static void logMessageRetrievalError(Long messageId, String errorMessage) {
+        logger.error("Error retrieving message with ID {}: {}", messageId, errorMessage);
+    }
+
+    /**
+     * Logs errors finding message by ID
+     *
+     * @param messageId the message ID
+     * @param errorMessage the error message
+     */
+    public static void logFindMessageByIdError(Long messageId, String errorMessage) {
+        logger.error("Error finding message by ID {}: {}", messageId, errorMessage);
+    }
+
+    /**
+     * Logs invalid message update attempts
+     *
+     * @param message the message that failed validation
+     */
+    public static void logInvalidMessageUpdate(Message message) {
+        logger.warn("Attempted to save null message or message with null ID");
+    }
+
+    /**
+     * Logs message update errors
+     *
+     * @param messageId the message ID
+     * @param errorMessage the error message
+     */
+    public static void logMessageUpdateError(Long messageId, String errorMessage) {
+        logger.error("Error updating message with ID {}: {}", messageId, errorMessage);
+    }
+
+    /**
+     * Logs successful message update
+     *
+     * @param messageId the message ID
+     */
+    public static void logMessageUpdateSuccess(Long messageId) {
+        logger.debug("Successfully updated message with ID {}", messageId);
+    }
+
+    /**
+     * Logs when searching for messages between users
+     *
+     * @param user1Id the ID of the first user
+     * @param user2Id the ID of the second user
+     */
+    public static void logFindMessagesBetweenUsers(Long user1Id, Long user2Id) {
+        logger.debug("Searching messages between users with IDs {} and {}", user1Id, user2Id);
+    }
+
+    /**
+     * Logs errors when retrieving messages between users
+     *
+     * @param user1Id the ID of the first user
+     * @param user2Id the ID of the second user
+     * @param errorMessage the error message
+     */
+    public static void logFindMessagesBetweenUsersError(Long user1Id, Long user2Id, String errorMessage) {
+        logger.error("Error retrieving messages between users {} and {}: {}", user1Id, user2Id, errorMessage);
+    }
+
+    /**
+     * Logs when searching for unread messages
+     *
+     * @param senderId the ID of the sender
+     * @param receiverId the ID of the receiver
+     */
+    public static void logFindUnreadMessages(Long senderId, Long receiverId) {
+        logger.debug("Searching for unread messages from sender {} to receiver {}", senderId, receiverId);
+    }
+
+    /**
+     * Logs errors when retrieving unread messages
+     *
+     * @param senderId the ID of the sender
+     * @param receiverId the ID of the receiver
+     * @param errorMessage the error message
+     */
+    public static void logFindUnreadMessagesError(Long senderId, Long receiverId, String errorMessage) {
+        logger.error("Error retrieving unread messages from sender {} to receiver {}: {}",
+                    senderId, receiverId, errorMessage);
+    }
+
+    /**
+     * Logs when searching for conversation partners
+     *
+     * @param userId the ID of the user
+     */
+    public static void logFindConversationPartners(Long userId) {
+        logger.debug("Finding conversation partners for user with ID {}", userId);
+    }
+
+    /**
+     * Logs errors when retrieving conversation partners
+     *
+     * @param userId the ID of the user
+     * @param errorMessage the error message
+     */
+    public static void logFindConversationPartnersError(Long userId, String errorMessage) {
+        logger.error("Error finding conversation partners for user {}: {}", userId, errorMessage);
     }
 }

@@ -97,8 +97,7 @@ public class ItemService {
    */
   public List<Item> getAllItems() {
       try {
-          List<Item> items = itemRepository.getAllItems();
-          return items;
+        return itemRepository.getAllItems();
       } catch (DataAccessException e) {
           LOGGER.error("Database error when retrieving all items: {}", e.getMessage(), e);
           return new ArrayList<>();
