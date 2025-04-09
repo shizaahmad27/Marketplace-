@@ -182,11 +182,21 @@ public class AdminService {
    * @param itemId the ID of the item to delete.
    * @return true if the item was deleted, false otherwise.
    */
-
   public Boolean deleteItem(Long userId, Long itemId) {
-    if (verifyAdmin(userId)) return null;
-    adminItemRepository.deleteItemById(itemId);
-    return true;
+      if (verifyAdmin(userId)) return null;
+
+      try {
+          return adminItemRepository.deleteItemById(itemId);
+      } catch (IllegalArgumentException e) {
+          LOGGER.error("Invalid parameter: {}", e.getMessage());
+          return false;
+      } catch (DataIntegrityViolationException e) {
+          LOGGER.error("Cannot delete item with ID {} because it has dependent records", itemId);
+          return false;
+      } catch (DataAccessException e) {
+          LOGGER.error("Database error when deleting item with ID {}: {}", itemId, e.getMessage());
+          return false;
+      }
   }
 
   /**
