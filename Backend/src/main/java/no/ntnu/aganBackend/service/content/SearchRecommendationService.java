@@ -234,13 +234,11 @@ private void enrichSuggestions(List<Map<String, Object>> suggestions) {
 private List<Map<String, Object>> postProcessSuggestions(
     List<Map<String, Object>> suggestions, Long originalItemId) {
 
-    // Remove the original item from suggestions
     suggestions.removeIf(suggestion -> {
         Number id = (Number) suggestion.get("id");
         return id != null && id.longValue() == originalItemId;
     });
 
-    // Limit to 5 suggestions
     if (suggestions.size() > 5) {
         suggestions = suggestions.subList(0, 5);
     }
@@ -284,13 +282,11 @@ private List<Map<String, Object>> recommendBasedOnString(String string) {
      }
 
      try {
-         // Get user search history
          List<UserSearchHistory> searchHistory = retrieveUserSearchHistory(userId);
          if (searchHistory.isEmpty()) {
              return new ArrayList<>();
          }
 
-         // Generate recommendations from search history
          Set<Long> recommendedItemIds = new HashSet<>();
          List<Map<String, Object>> recommendations = new ArrayList<>();
 
@@ -300,10 +296,8 @@ private List<Map<String, Object>> recommendBasedOnString(String string) {
                  continue;
              }
 
-             // Find matching items for this search query
              List<Map<String, Object>> matchingItems = findMatchingItems(searchQuery);
 
-             // Process each matching item
              for (Map<String, Object> item : matchingItems) {
                  processMatchingItem(item, searchQuery, recommendedItemIds, recommendations);
              }

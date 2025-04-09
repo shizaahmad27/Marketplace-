@@ -1,4 +1,3 @@
-// /src/services/bookmark/bookmarkService.ts
 import BaseService from "../baseService";
 import { useUserStore } from "@/stores/userStore";
 

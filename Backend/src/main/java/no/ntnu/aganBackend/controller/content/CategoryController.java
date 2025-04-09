@@ -2,6 +2,8 @@ package no.ntnu.aganBackend.controller.content;
 
 import io.swagger.v3.oas.annotations.Operation;
 import java.util.Map;
+
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import no.ntnu.aganBackend.service.content.CategoryService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
