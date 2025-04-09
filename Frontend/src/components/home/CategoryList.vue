@@ -9,7 +9,6 @@ const router = useRouter()
 const { t } = useI18n();
 
 onMounted(() => {
-  categoryStore.fetchCategories()
 })
 
 const goToCategory = (categorySlug) => {

@@ -14,16 +14,17 @@ import { useFilterStore } from '@/stores/filterStore.ts'
 import { useUserStore } from '@/stores/userStore.ts'
 import { Item } from '@/types/types.ts'
 import { useSearchStore } from '@/stores/searchStore.ts'
+import { useAuthStore } from '@/stores/auth.js'
 
 const itemStore = useItemStore()
 const { t } = useI18n();
 const router = useRouter();
 const imageStore = useImageStore()
-const categoryStore = useCategoryStore()
 const filterStore = useFilterStore()
 const userStore = useUserStore();
 const searchStore = useSearchStore()
 const displayMode = ref('card');
+const authsStore = useAuthStore();
 
 const recommendedItems = ref<Item[]>([]);
 const viewMode = ref<'all' | 'recommended'>('all');
@@ -33,12 +34,11 @@ const updateDisplay = (mode: string) => {
 };
 
 onMounted(() => {
-  Promise.all([
-    userStore.fetchUserData(),
-    itemStore.fetchItems(),
-    imageStore.fetchImages(),
-    categoryStore.fetchCategories()
-  ]).then(() => {loadRecommendedItems()})
+  if(itemStore.items.length === 0){
+    itemStore.fetchItems(1, 10);
+    imageStore.getImagesForItems(itemStore.items);
+  }
+  loadRecommendedItems()
 });
 
 const goToMapPage = () => {
@@ -46,9 +46,9 @@ const goToMapPage = () => {
 };
 
 const loadRecommendedItems = async () => {
-  console.log("getting recommendations for user", userStore.user?.firstname)
-  if(userStore.$id) {
-    recommendedItems.value = await searchStore.getRecommendedItems(userStore?.user?.id || 0);
+  console.log("getting recommendations for user", authsStore.user?.firstname)
+  if(authsStore.user?.id) {
+    recommendedItems.value = await searchStore.getRecommendedItems(authsStore.user.id || 0);
   }
 };
 

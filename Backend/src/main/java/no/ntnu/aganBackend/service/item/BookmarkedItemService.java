@@ -98,7 +98,7 @@ public class BookmarkedItemService {
    * @param userId the ID of the user
    * @return list of bookmarks belonging to the user
    */
-  public List<Bookmark> getBookmarksByUserId(Long userId) {
+  public List<Item> getBookmarksByUserId(Long userId) {
     LOGGER.info("Fetching bookmarks for user with ID {}", userId);
     return bookmarkedItemRepository.findBookmarksByUserId(userId);
   }

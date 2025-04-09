@@ -74,10 +74,21 @@ public class BookmarkedItemRepository {
    * @return the list
    */
 
-  public List<Bookmark> findBookmarksByUserId(Long userId) {
-    String sql = "SELECT * FROM bookmarks WHERE user_id = ?";
-    return template.query(sql, new Object[]{userId}, createBookmarkRowMapper());
-  }
+public List<Item> findBookmarksByUserId(Long userId) {
+    String sql = "SELECT i.* FROM items i " +
+                 "JOIN bookmarks b ON i.id = b.item_id " +
+                 "WHERE b.user_id = ?";
+    return template.query(sql, new Object[]{userId}, (rs, rowNum) -> {
+        Item item = new Item();
+        item.setId(rs.getLong("id"));
+        item.setName(rs.getString("name"));
+        item.setBriefDescription(rs.getString("brief_description"));
+        item.setFullDescription(rs.getString("full_description"));
+        item.setPrice(rs.getDouble("price"));
+        // Set other item properties as needed
+        return item;
+    });
+}
 
   public boolean findByUserIdAndItemId(Long userId, Long itemId) {
     String sql = "SELECT COUNT(*) FROM bookmarks WHERE user_id = ? AND item_id = ?";

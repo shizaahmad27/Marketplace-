@@ -8,87 +8,96 @@ package no.ntnu.aganBackend.persistence.dto.message;
  * Content: Complete representation of a message entity with extra fields needed for display
  */
 public class MessageDTO {
-    private Long id;
-    private Long senderId;
-    private Long receiverId;
-    private String senderName;
-    private String receiverName;
-    private String content;
-    private String timestamp;
-    private boolean read;
-    private Long itemId;
+  private Long id;
+  private Long senderId;
+  private Long receiverId;
+  private String senderName;
+  private String receiverName;
+  private String content;
+  private String timestamp;
+  private boolean read;
+  private Long itemId;
+  private String message;
 
 
-    // Getters and setters
-    public Long getId() {
-        return id;
-    }
+  // Getters and setters
+  public String getMessage() {
+    return message;
+  }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
+  public void setMessage(String message) {
+    this.message = message;
+  }
 
-    public Long getSenderId() {
-        return senderId;
-    }
+  public Long getId() {
+    return id;
+  }
 
-    public void setSenderId(Long senderId) {
-        this.senderId = senderId;
-    }
+  public void setId(Long id) {
+    this.id = id;
+  }
 
-    public Long getReceiverId() {
-        return receiverId;
-    }
+  public Long getSenderId() {
+    return senderId;
+  }
 
-    public void setReceiverId(Long receiverId) {
-        this.receiverId = receiverId;
-    }
+  public void setSenderId(Long senderId) {
+    this.senderId = senderId;
+  }
 
-    public String getSenderName() {
-        return senderName;
-    }
+  public Long getReceiverId() {
+    return receiverId;
+  }
 
-    public void setSenderName(String senderName) {
-        this.senderName = senderName;
-    }
+  public void setReceiverId(Long receiverId) {
+    this.receiverId = receiverId;
+  }
 
-    public String getReceiverName() {
-        return receiverName;
-    }
+  public String getSenderName() {
+    return senderName;
+  }
 
-    public void setReceiverName(String receiverName) {
-        this.receiverName = receiverName;
-    }
+  public void setSenderName(String senderName) {
+    this.senderName = senderName;
+  }
 
-    public String getContent() {
-        return content;
-    }
+  public String getReceiverName() {
+    return receiverName;
+  }
 
-    public void setContent(String content) {
-        this.content = content;
-    }
+  public void setReceiverName(String receiverName) {
+    this.receiverName = receiverName;
+  }
 
-    public String getTimestamp() {
-        return timestamp;
-    }
+  public String getContent() {
+    return content;
+  }
 
-    public void setTimestamp(String timestamp) {
-        this.timestamp = timestamp;
-    }
+  public void setContent(String content) {
+    this.content = content;
+  }
 
-    public boolean isRead() {
-        return read;
-    }
+  public String getTimestamp() {
+    return timestamp;
+  }
 
-    public void setRead(boolean read) {
-        this.read = read;
-    }
+  public void setTimestamp(String timestamp) {
+    this.timestamp = timestamp;
+  }
 
-    public Long getItemId() {
-        return itemId;
-    }
+  public boolean isRead() {
+    return read;
+  }
 
-    public void setItemId(Long itemId) {
-        this.itemId = itemId;
-    }
+  public void setRead(boolean read) {
+    this.read = read;
+  }
+
+  public Long getItemId() {
+    return itemId;
+  }
+
+  public void setItemId(Long itemId) {
+    this.itemId = itemId;
+  }
 }

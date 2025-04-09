@@ -26,7 +26,9 @@
             <span>Sold</span>
           </div>
         </div>
-        <p class="legend-info">Items that are sold or reserved by others appear with reduced opacity.</p>
+        <p class="legend-info">
+          Items that are sold or reserved by others appear with reduced opacity.
+        </p>
       </div>
 
       <!-- First Tab Container: Your Items -->
@@ -75,7 +77,11 @@
           <!-- Active Items Tab -->
           <div v-if="activeItemsTab === 'active'" class="items-container">
             <transition-group name="item-transition" tag="div" class="items-wrapper">
-              <ItemList :items="formattedActiveItems" :showStatusIndicators="true" :showPagination="false" />
+              <ItemList
+                :items="formattedActiveItems"
+                :showStatusIndicators="true"
+                :showPagination="false"
+              />
               <div v-if="formattedActiveItems.length === 0" class="no-items">
                 <p>You don't have any active items.</p>
               </div>
@@ -85,7 +91,11 @@
           <!-- Archived Items Tab -->
           <div v-if="activeItemsTab === 'archived'" class="items-container">
             <transition-group name="item-transition" tag="div" class="items-wrapper">
-              <ItemList :items="formattedArchivedItems" :showStatusIndicators="true" :showPagination="false" />
+              <ItemList
+                :items="formattedArchivedItems"
+                :showStatusIndicators="true"
+                :showPagination="false"
+              />
               <div v-if="formattedArchivedItems.length === 0" class="no-items">
                 <p>You don't have any archived items.</p>
               </div>
@@ -94,7 +104,11 @@
 
           <!-- Bookmarked Items Tab -->
           <div v-if="activeItemsTab === 'bookmarked'" class="items-container">
-            <ItemList :items="formattedBookmarkedItems" :showStatusIndicators="true" :showPagination="false" />
+            <ItemList
+              :items="formattedBookmarkedItems"
+              :showStatusIndicators="true"
+              :showPagination="false"
+            />
             <div v-if="formattedBookmarkedItems.length === 0" class="no-items">
               <p>You haven't bookmarked any items yet.</p>
             </div>
@@ -102,7 +116,11 @@
 
           <!-- Reserved Items Tab -->
           <div v-if="activeItemsTab === 'reserved'" class="items-container">
-            <ItemList :items="formattedReservedItems" :showStatusIndicators="true" :showPagination="false" />
+            <ItemList
+              :items="formattedReservedItems"
+              :showStatusIndicators="true"
+              :showPagination="false"
+            />
             <div v-if="formattedReservedItems.length === 0" class="no-items">
               <p>You haven't reserved any items yet.</p>
             </div>
@@ -138,7 +156,11 @@
         <div class="tab-content">
           <!-- Sold Items Tab -->
           <div v-if="activeTransactionsTab === 'sold'" class="items-container">
-            <ItemList :items="formattedSoldItems" :showStatusIndicators="true" :showPagination="false"  />
+            <ItemList
+              :items="formattedSoldItems"
+              :showStatusIndicators="true"
+              :showPagination="false"
+            />
             <div v-if="formattedSoldItems.length === 0" class="no-items">
               <p>You haven't sold any items yet.</p>
             </div>
@@ -146,7 +168,11 @@
 
           <!-- Bought Items Tab -->
           <div v-if="activeTransactionsTab === 'bought'" class="items-container">
-            <ItemList :items="formattedBoughtItems" :showStatusIndicators="true"  :showPagination="false" />
+            <ItemList
+              :items="formattedBoughtItems"
+              :showStatusIndicators="true"
+              :showPagination="false"
+            />
             <div v-if="formattedBoughtItems.length === 0" class="no-items">
               <p>You haven't bought any items yet.</p>
             </div>
@@ -158,133 +184,42 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { useFilterStore } from '@/stores/filterStore'
-import { useItemStore } from '@/stores/itemStore'
-import ItemList from '@/components/item/ItemList.vue'
-import { Item } from '@/types/types';
-import { bookmarkService } from '@/services/bookmark/bookmarkService'
+import { useProfileItemStore } from '@/stores/profileItemStore.ts'
 import { ArrowLeft } from 'lucide-vue-next';
+import ItemList from '@/components/item/ItemList.vue'
 
-const bookmarkedItems = ref<Item[]>([]);
-const itemStore = useItemStore();
+const bookmarkedItems = computed(() => profileItemStore.bookmarkedItems)
 const router = useRouter()
 const authStore = useAuthStore()
-const filterStore = useFilterStore()
+
 const activeItemsTab = ref('active')
 const activeTransactionsTab = ref('sold')
+const profileItemStore = useProfileItemStore()
 
 const goBack = () => {
   router.push('/user-profile')
 }
 
 onMounted(async () => {
-  await authStore.checkAuth();
+  await authStore.checkAuth()
+
   if (!authStore.token) {
-    await router.push('/login');
-    return;
+    await router.push('/login')
+    return
   }
+})
 
-  if (authStore.user && authStore.user.id) {
-    console.log("Filtering items for seller ID:", authStore.user.id);
-    filterStore.filterItemsBySellerId(authStore.user.id);
-    console.log("Items returned by filterItemsBySellerId:", filterStore.itemsBySeller);
-
-    // Add this to fetch bought items
-    filterStore.filterItemsByBuyerId(authStore.user.id);
-    console.log("Bought items:", filterStore.itemsBought);
-
-    // Add this to fetch reserved items
-    filterStore.filterReservedItemsByBuyerId(authStore.user.id);
-    console.log("Reserved items:", filterStore.itemsReserved);
-
-    await fetchBookmarkedItems();
-  }
-});
-
-const fetchBookmarkedItems = async () => {
-  try {
-    // Get the bookmarks data from service
-    const bookmarks = await bookmarkService.getUserBookmarks();
-    console.log("Raw bookmarks data:", bookmarks);
-
-    // Extract the item IDs from bookmarks
-    const bookmarkedItemIds = bookmarks.map(bookmark =>
-      bookmark.item?.id || bookmark.itemId
-    ).filter(id => id !== undefined);
-
-    // Filter the itemStore to get complete item objects
-    bookmarkedItems.value = itemStore.items.filter((item: Item) =>
-      bookmarkedItemIds.includes(item.id)
-    );
-
-    console.log("Processed bookmarked items:", bookmarkedItems.value);
-  } catch (error) {
-    console.error('Error fetching bookmarked items:', error);
-    bookmarkedItems.value = [];
-  }
-};
-
-const userPostedItems = computed(() => filterStore.itemsBySeller)
-
-const formattedActiveItems = computed(() => {
-  return userPostedItems.value
-    .filter(item => item.archived !== true && item.status.toLowerCase() !== 'sold')
-    .map(item => ({
-      ...item,
-    }));
-});
-
-const formattedArchivedItems = computed(() => {
-  return userPostedItems.value
-    .filter(item => item.archived === true)
-    .map(item => ({
-      ...item,
-      archived: true,
-    }));
-});
-
-const formattedBookmarkedItems = computed(() => {
-  return bookmarkedItems.value.map(item => ({
-    ...item,
-    imageUrl: item.imageUrl || '/placeholder-image.jpg',
-  }));
-});
-
-
-const formattedReservedItems = computed(() => {
-  return filterStore.itemsReserved?.map(item => ({
-    ...item,
-    imageUrl: item.imageUrl || '/placeholder-image.jpg',
-    status: 'RESERVED',
-    reserver: { id: authStore.user?.id },
-    reserved_by: authStore.user?.id,
-    reservedById: authStore.user?.id,
-  })) || [];
-});
-
-const formattedSoldItems = computed(() => {
-  const soldItems = userPostedItems.value.filter(item =>
-    item.status.toLowerCase() === 'sold'
-  );
-
-  return soldItems.map(item => ({
-    ...item,
-    imageUrl: item.imageUrl || '/placeholder-image.jpg',
-  }));
-});
-
-const formattedBoughtItems = computed(() => {
-  return filterStore.itemsBought?.map(item => ({
-    ...item,
-    imageUrl: item.imageUrl || '/placeholder-image.jpg',
-    // Don't override the status here
-  })) || [];
-});
-
-
+// const userPostedItems = computed(() => filterStore.itemsBySeller)
+const userPostedItems = computed(() => profileItemStore.items)
+const formattedActiveItems = computed(() => profileItemStore.activeItems)
+const formattedArchivedItems = computed(() => profileItemStore.archivedItems)
+const formattedBookmarkedItems = computed(() => profileItemStore.bookmarkedItems)
+const formattedReservedItems = computed(() => profileItemStore.reservedItems)
+const formattedSoldItems = computed(() => profileItemStore.soldItems)
+const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
 </script>
 
 <style scoped>
