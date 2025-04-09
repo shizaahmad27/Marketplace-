@@ -171,7 +171,14 @@
     "noRatings": "Ingen vurderinger tilgjengelig",
     "ratingsAndReviews": "Vurderinger og anmeldelser",
     "yourMarketplaceItems": "Dine annonser på markedet",
-    "itemStatusGuide": "Annonse statusguide"
+    "itemStatusGuide": "Annonse statusguide",
+    "reducedOpacity": "Annonser som er solgt eller reservert av andre vises med redusert opasitet.",
+    "noActiveItems": "Ingen aktive annonser tilgjengelig",
+    "noArchivedItems": "Ingen arkiverte annonser tilgjengelig",
+    "noBookmarkedItems": "Ingen favoritter tilgjengelig",
+    "noReservedItems": "Ingen reserverte annonser tilgjengelig",
+    "noBoughtItems": "Du har ikke kjøpt noe enda.",
+    "noSoldItems": "Du har ikke solgt noe enda."
   },
     "auth": {
       "login": {
@@ -244,7 +251,12 @@
     "oldestFirst": "Eldste først",
     "priceLowToHigh": "Pris lav-høy",
     "priceHighToLow": "Pris høy-lav",
-    "nearest": "Nærmeste"
+    "nearest": "Nærmeste",
+    "available": "Tilgjengelig",
+    "reserved": "Reservert",
+    "sold": "Solgt",
+    "soldItems": "Solgte annonser",
+    "boughtItems": "Kjøpte annonser"
   },
   "profile": {
     "title": "Din Profil",
@@ -263,7 +275,10 @@
       "bookmarkedItems": "Favoritter",
       "boughtItems": "Kjøpt",
       "reservedItems": "Reservert",
-      "showAll": "Vis alle"
+      "showAll": "Vis alle",
+      "activeItems": "Aktive",
+      "archivedItems": "Arkiverte",
+      "transactions": "Transaksjoner"
     },
     "emptyStates": {
       "noListedItems": "Ingen annonser enda",

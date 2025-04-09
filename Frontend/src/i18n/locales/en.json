@@ -160,7 +160,14 @@
     "noRatings": "No ratings yet",
     "ratingsAndReviews": "Ratings and Reviews",
     "yourMarketplaceItems": "Your Marketplace Posts",
-    "itemStatusGuide": "Post Status Guide"
+    "itemStatusGuide": "Post Status Guide",
+    "reducedOpacity": "Posts that are sold or reserved by others appear with reduced opacity.",
+    "noActiveItems": "You don't have any active posts.",
+    "noArchivedItems": "You don't have any archived posts.",
+    "noBookmarkedItems": "You don't have any bookmarked posts.",
+    "noReservedItems": "You don't have any reserved posts.",
+    "noBoughtItems": "You haven't bought any items yet.",
+    "noSoldItems": "You haven't sold any items yet."
 
   },
   "auth": {
@@ -249,7 +256,12 @@
     "oldestFirst": "Oldest first",
     "priceLowToHigh": "Price low-high",
     "priceHighToLow": "Price high-low",
-    "nearest": "Nearest"
+    "nearest": "Nearest",
+    "available": "Available",
+    "reserved": "Reserved",
+    "sold": "Sold",
+    "soldItems": "Sold posts",
+    "boughtItems": "Bought posts"
   },
   "profile": {
     "title": "Your Profile",
@@ -268,7 +280,10 @@
       "bookmarkedItems": "Bookmarked",
       "boughtItems": "Bought",
       "reservedItems": "Reserved",
-      "showAll": "Show All"
+      "showAll": "Show All",
+      "activeItems": "Active",
+      "archivedItems": "Archived",
+      "transactions": "Transactions"
     },
     "emptyStates": {
       "noListedItems": "No listed posts yet",

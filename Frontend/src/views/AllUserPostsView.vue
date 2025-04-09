@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useProfileItemStore } from '@/stores/profileItemStore.ts'
-import { ArrowLeft } from 'lucide-vue-next';
+import { ArrowLeft } from 'lucide-vue-next'
 import ItemList from '@/components/item/ItemList.vue'
 import { useI18n } from 'vue-i18n'
 
@@ -45,7 +45,7 @@ const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
       <div class="header-content">
         <h1>{{ t('messages.yourMarketplaceItems') }}</h1>
         <button class="back-button" @click="goBack">
-          <ArrowLeft/> {{ t('buttons.backToProfile') }}
+          <ArrowLeft /> {{ t('buttons.backToProfile') }}
         </button>
       </div>
     </header>
@@ -56,26 +56,25 @@ const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
         <div class="legend-items">
           <div class="legend-item">
             <div class="status-dot available"></div>
-            <span>Available</span>
+            <span>{{ t('filter.available') }}</span>
           </div>
           <div class="legend-item">
             <div class="status-dot reserved"></div>
-            <span>Reserved</span>
+            <span>{{ t('filter.reserved') }}</span>
           </div>
           <div class="legend-item">
             <div class="status-dot sold"></div>
-            <span>Sold</span>
+            <span>{{ t('filter.sold') }}</span>
           </div>
         </div>
         <p class="legend-info">
-          Items that are sold or reserved by others appear with reduced opacity.
+          {{ t('messages.reducedOpacity') }}
         </p>
       </div>
 
       <!-- First Tab Container: Your Items -->
       <div class="tab-section">
-        <h2 class="section-title">Your Items</h2>
-
+        <h2 class="section-title">{{ t('profile.sections.listedItems') }}</h2>
 
         <!-- Tab Navigation -->
         <div class="tabs-container">
@@ -84,7 +83,7 @@ const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
             :class="{ active: activeItemsTab === 'active' }"
             @click="activeItemsTab = 'active'"
           >
-            Active Items
+            {{ t('profile.sections.activeItems') }}
             <span class="count-badge">{{ formattedActiveItems.length }}</span>
           </div>
           <div
@@ -92,7 +91,7 @@ const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
             :class="{ active: activeItemsTab === 'archived' }"
             @click="activeItemsTab = 'archived'"
           >
-            Archived Items
+            {{ t('profile.sections.archivedItems') }}
             <span class="count-badge">{{ formattedArchivedItems.length }}</span>
           </div>
           <div
@@ -100,7 +99,7 @@ const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
             :class="{ active: activeItemsTab === 'bookmarked' }"
             @click="activeItemsTab = 'bookmarked'"
           >
-            Bookmarked Items
+            {{ t('profile.sections.bookmarkedItems') }}
             <span class="count-badge">{{ formattedBookmarkedItems.length }}</span>
           </div>
           <div
@@ -108,7 +107,7 @@ const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
             :class="{ active: activeItemsTab === 'reserved' }"
             @click="activeItemsTab = 'reserved'"
           >
-            Reserved Items
+            {{ t('profile.sections.reservedItems') }}
             <span class="count-badge">{{ formattedReservedItems.length }}</span>
           </div>
         </div>
@@ -124,7 +123,7 @@ const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
                 :showPagination="false"
               />
               <div v-if="formattedActiveItems.length === 0" class="no-items">
-                <p>You don't have any active items.</p>
+                <p>{{ t('messages.noActiveItems') }}</p>
               </div>
             </transition-group>
           </div>
@@ -138,7 +137,7 @@ const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
                 :showPagination="false"
               />
               <div v-if="formattedArchivedItems.length === 0" class="no-items">
-                <p>You don't have any archived items.</p>
+                <p>{{ t('messages.noArchivedItems') }}</p>
               </div>
             </transition-group>
           </div>
@@ -151,7 +150,7 @@ const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
               :showPagination="false"
             />
             <div v-if="formattedBookmarkedItems.length === 0" class="no-items">
-              <p>You haven't bookmarked any items yet.</p>
+              <p>{{ t('messages.noBookmarkedItems') }}</p>
             </div>
           </div>
 
@@ -163,7 +162,7 @@ const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
               :showPagination="false"
             />
             <div v-if="formattedReservedItems.length === 0" class="no-items">
-              <p>You haven't reserved any items yet.</p>
+              <p>{{ t('messages.noReservedItems') }}</p>
             </div>
           </div>
         </div>
@@ -171,7 +170,7 @@ const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
 
       <!-- Second Tab Container: Transactions -->
       <div class="tab-section">
-        <h2 class="section-title">Transactions</h2>
+        <h2 class="section-title">{{ t('profile.sections.transactions') }}</h2>
 
         <!-- Tab Navigation -->
         <div class="tabs-container">
@@ -180,7 +179,7 @@ const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
             :class="{ active: activeTransactionsTab === 'sold' }"
             @click="activeTransactionsTab = 'sold'"
           >
-            Sold Items
+            {{ t('filter.soldItems') }}
             <span class="count-badge">{{ formattedSoldItems.length }}</span>
           </div>
           <div
@@ -188,7 +187,7 @@ const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
             :class="{ active: activeTransactionsTab === 'bought' }"
             @click="activeTransactionsTab = 'bought'"
           >
-            Bought Items
+            {{ t('filter.boughtItems') }}
             <span class="count-badge">{{ formattedBoughtItems.length }}</span>
           </div>
         </div>
@@ -203,7 +202,7 @@ const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
               :showPagination="false"
             />
             <div v-if="formattedSoldItems.length === 0" class="no-items">
-              <p>You haven't sold any items yet.</p>
+              <p>{{ t('messages.noSoldItems')}}</p>
             </div>
           </div>
 
@@ -215,7 +214,7 @@ const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
               :showPagination="false"
             />
             <div v-if="formattedBoughtItems.length === 0" class="no-items">
-              <p>You haven't bought any items yet.</p>
+              <p>{{ t('messages.noBoughtItems')}}</p>
             </div>
           </div>
         </div>
