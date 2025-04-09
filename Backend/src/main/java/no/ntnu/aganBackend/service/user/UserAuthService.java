@@ -11,18 +11,44 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 /**
- * The type User auth service.
+ * <h3>UserAuthService</h3>
+ * <p>Service class responsible for user authentication operations.</p>
+ *
+ * <p>This service provides methods to register users, authenticate logins,
+ * update user profiles, and manage user accounts in the system.</p>
+ *
+ * Responsibility: Manages user authentication, registration, and account operations,
+ * acting as an intermediary between controllers and the user repository.
+ *
+ * @see {@code User} The entity class this service manages
+ * @see {@code UserRepository} The repository this service uses for data access
+ * @see {@code CustomUserDetailsService} The service that loads user details for authentication
  */
 @Service
 public class UserAuthService {
 
+  /**
+   * Logger for logging authentication-related messages and errors.
+   */
   private static final Logger logger = LoggerFactory.getLogger(UserAuthService.class);
 
+  /**
+   * Repository for accessing and managing user data in the database.
+   */
   private final UserRepository userRepository;
+
+  /**
+   * Service that implements UserDetailsService for loading user-specific data.
+   * Used by Spring Security to load user details during authentication.
+   */
   private final CustomUserDetailsService userDetailsService;
+
+  /**
+   * Encoder for hashing and validating passwords to ensure secure storage.
+   */
   private final PasswordEncoder passwordEncoder;
+
 
   /**
    * Instantiates a new User auth service.
@@ -73,7 +99,6 @@ public class UserAuthService {
   private void existsByEmail(String email) {
     if (userRepository.existsByEmail(email)) {
       logger.warn("Attempted registration with an email already in use: {}", email);
-      throw new IllegalArgumentException("The email is already in use");
     }
   }
 

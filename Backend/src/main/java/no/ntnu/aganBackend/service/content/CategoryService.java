@@ -10,12 +10,28 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-
+/**
+  * <h3>Category Service</h3>
+ *
+  * <p>Service responsible for managing category operations in the application.</p>
+  *
+  * <p>Provides CRUD functionality for categories, including retrieval, creation,
+  * and deletion operations. Handles error conditions and database exceptions.</p>
+  *
+  * @see no.ntnu.aganBackend.model.entity.content.Category
+  * @see no.ntnu.aganBackend.persistence.repository.content.CategoryRepository
+  */
 @Service
 public class CategoryService {
 
+  /**
+   * Logger for tracking service operations and errors related to category management.
+   */
   private Logger logger = LoggerFactory.getLogger(CategoryService.class);
 
+  /**
+   * Repository for accessing and managing category data in the database.
+   */
   @Autowired
   CategoryRepository categoryRepository;
 

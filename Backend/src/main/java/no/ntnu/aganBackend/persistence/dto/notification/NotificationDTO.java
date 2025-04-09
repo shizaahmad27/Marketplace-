@@ -10,9 +10,6 @@ import java.util.Map;
  *
  * Responsibility: Encapsulates notification data to be transferred between application layers.
  *
- * @see {@code Notification} The entity class this DTO is mapped from
- * @see {@code NotificationController} The controller that processes this DTO
- * @see {@code NotificationService} The service that handles business logic with this DTO
  */
 @Data
 public class NotificationDTO {

@@ -9,9 +9,6 @@ package no.ntnu.aganBackend.persistence.dto.update;
    *
    * Responsibility: Encapsulates all fields needed to update an existing user profile, with validation constraints.
    *
-   * @see {@code User} The entity class this DTO is mapped to
-   * @see {@code UserController} The controller that processes this DTO
-   * @see {@code UserService} The service that handles business logic with this DTO
    */
   @Data
   public class UpdateProfileRequest {

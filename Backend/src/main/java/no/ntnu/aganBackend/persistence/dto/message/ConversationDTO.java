@@ -8,11 +8,7 @@ import java.util.List;
  * <p>Data Transfer Object that represents a conversation between two users with complete metadata.</p>
  *
  * Responsibility: Encapsulates grouped messages and conversation-level information for display in the client.
- *
- * @see {@code Message} The entity class related to the messages in this conversation
- * @see {@code MessageDTO} The DTO for individual messages contained in this conversation
- * @see {@code MessageController} The controller that processes this DTO
- * @see {@code MessageService} The service that handles business logic with this DTO
+
  */
 @Data
 public class ConversationDTO {

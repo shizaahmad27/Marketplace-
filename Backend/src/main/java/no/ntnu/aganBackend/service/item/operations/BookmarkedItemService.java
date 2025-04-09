@@ -21,26 +21,57 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-
 /**
- * Service for managing bookmarks
+ * <h3>BookmarkedItemService</h3>
+ *
+ * <p>This service provides functionality to create, delete, and retrieve bookmarks.
+ * It handles user interactions with bookmarked items and manages the notification
+ * process when items are bookmarked.</p>
+ *
+ * Responsibility: Handles business logic for bookmark operations
+ *
+ * @see no.ntnu.aganBackend.model.entity.item.Bookmark
+ * @see no.ntnu.aganBackend.model.entity.item.Item
+ * @see no.ntnu.aganBackend.persistence.repository.item.BookmarkedItemRepository
+ * @see no.ntnu.aganBackend.model.entity.user.User
  */
 @Service
 public class BookmarkedItemService {
 
+  /**
+   * Logger for tracking service operations and errors related to bookmark management.
+   */
   private static final Logger LOGGER = LoggerFactory.getLogger(BookmarkedItemService.class);
 
+  /**
+   * Repository for accessing and managing bookmark data in the database.
+   */
   @Autowired
   private BookmarkedItemRepository bookmarkedItemRepository;
+
+  /**
+   * Repository for accessing and managing item data in the database.
+   */
   @Autowired
   private ItemRepository itemRepository;
+
+  /**
+   * Repository for accessing and managing user data in the database.
+   */
   @Autowired
   private UserRepository userRepository;
+
+  /**
+   * Repository for creating and managing notifications when items are bookmarked.
+   */
   @Autowired
   private NotificationRepository notificationRepository;
+
+  /**
+   * JSON mapper for serializing and deserializing notification data.
+   */
   @Autowired
   private ObjectMapper objectMapper;
-
  /**
    * Creates a new bookmark for a user and item.
    * <p>

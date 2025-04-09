@@ -10,10 +10,6 @@ import no.ntnu.aganBackend.model.entity.item.Item;
  *
  * Responsibility: Encapsulates bookmark data to be transferred between application layers.
  *
- * @see {@code Bookmark} The entity class this DTO is mapped from
- * @see {@code Item} The item entity associated with the bookmark
- * @see {@code BookmarkController} The controller that processes this DTO
- * @see {@code BookmarkService} The service that handles business logic with this DTO
  */
 @Data
 public class BookmarkDTO {

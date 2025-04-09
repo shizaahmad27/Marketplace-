@@ -8,10 +8,6 @@ import lombok.Data;
  *
  * Responsibility: Encapsulates basic user data for transfer, particularly in messaging contexts.
  *
- * @see {@code User} The entity class this DTO is mapped from
- * @see {@code UserController} The controller that may use this DTO
- * @see {@code UserService} The service that handles business logic with this DTO
- * @see {@code MessageService} The service that likely uses this DTO for messaging features
  */
 @Data
 public class UserDTO {

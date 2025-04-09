@@ -8,9 +8,6 @@ import lombok.Data;
  *
  * Responsibility: Encapsulates all fields needed to update an existing item, with validation constraints.
  *
- * @see {@code Item} The entity class this DTO is mapped to
- * @see {@code ItemController} The controller that processes this DTO
- * @see {@code ItemService} The service that handles business logic with this DTO
  */
 @Data
 public class UpdateItemRequestDTO {

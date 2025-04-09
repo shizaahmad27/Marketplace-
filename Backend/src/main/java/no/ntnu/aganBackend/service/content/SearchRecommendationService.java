@@ -20,27 +20,52 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
- * <h3>Search hRecommendation Service</h3>
+ * <h3>Search Recommendation Service</h3>
  *
+ * <p>This service tracks user search queries, processes them to identify patterns and interests,
+ * and generates tailored item recommendations based on search history. It also provides
+ * item-to-item recommendations by analyzing item properties and finding similar listings.</p>
  *
-*/
-
-
+ * Responsibility: Manages user search history, generates personalized recommendations,
+ * provides item suggestions, and handles caching of recommendation results for performance.
+ *
+ * @see no.ntnu.aganBackend.model.entity.user.UserSearchHistory
+ * @see no.ntnu.aganBackend.model.entity.item.Item
+ * @see no.ntnu.aganBackend.persistence.repository.user.UserSearchHistoryRepository
+ * @see no.ntnu.aganBackend.persistence.repository.item.ItemRepository
+ */
 @Service
 public class SearchRecommendationService {
 
+  /**
+   * Logger for tracking service operations, recommendations generation, and errors.
+   */
   private static final Logger logger = LoggerFactory.getLogger(SearchRecommendationService.class);
+
+  /**
+   * Maximum number of search history entries to consider when generating recommendations.
+   * Limits the processing to recent and relevant searches.
+   */
   private static final int MAX_SEARCH_HISTORY = 10;
 
+  /**
+   * Repository for accessing and managing user search history data.
+   */
   @Autowired
   private UserSearchHistoryRepository searchHistoryRepository;
 
+  /**
+   * Repository for accessing and querying item data for recommendations.
+   */
   @Autowired
   private ItemRepository itemRepository;
 
+  /**
+   * Cache of generated recommendations by user ID.
+   * Improves performance by avoiding regenerating recommendations on every request.
+   */
   private final Map<Integer, List<Map<String, Object>>> recommendationsCache =
       new ConcurrentHashMap<>();
-
   /**
    * Saves a user's search query.
    *

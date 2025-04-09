@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * <h3>ImageService</h3>
+ * <h3>Image Service</h3>
  * <p>Service class for handling image-related operations. This class provides methods to
  * save, delete, and retrieve images associated with items and users.</p>
  *

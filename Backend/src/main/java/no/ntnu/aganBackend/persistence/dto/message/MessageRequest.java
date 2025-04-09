@@ -8,9 +8,6 @@ package no.ntnu.aganBackend.persistence.dto.message;
      *
      * Responsibility: Encapsulates the minimal data required to send a new message between users.
      *
-     * @see {@code Message} The entity class this DTO is mapped to
-     * @see {@code MessageController} The controller that processes this DTO
-     * @see {@code MessageService} The service that handles business logic with this DTO
      */
     @Data
     public class MessageRequest {

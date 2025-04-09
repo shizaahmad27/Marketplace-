@@ -127,6 +127,7 @@ public Map<String, Object> getSellerRatingSummary(Long sellerId) {
 
   return summary;
 }
+
  /**
  * Gets all ratings for a seller
  * @param sellerId The seller ID

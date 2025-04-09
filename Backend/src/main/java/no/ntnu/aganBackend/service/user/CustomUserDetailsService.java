@@ -12,16 +12,33 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import java.util.Collections;
-
 /**
- * The type Custom user details service.
+ * <h3>Custom User Details Service</h3>
+ * <p>Service responsible for loading user-specific data for Spring Security authentication.</p>
+ *
+ * <p>This service implements Spring Security's UserDetailsService to load user details
+ * from the application's user repository during the authentication process.</p>
+ *
+ * Responsibility: Retrieves user data, converts it to Spring Security's UserDetails format,
+ * and adds appropriate authorities based on the user's role.
+ *
+ * @see User
+ * @see UserRepository
+ * @see UserAuthService
+ * @see org.springframework.security.core.userdetails.UserDetailsService
  */
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
+  /**
+   * Logger for logging authentication-related messages and errors.
+   */
   private static final Logger logger = LoggerFactory.getLogger(UserAuthService.class);
 
+  /**
+   * Repository for accessing and managing user data in the database.
+   * Used to retrieve user information for authentication.
+   */
   private final UserRepository userRepository;
-
   /**
    * Instantiates a new Custom user details service.
    *

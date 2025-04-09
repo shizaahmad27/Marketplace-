@@ -24,25 +24,57 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * <h3>Reserved Item Service</h3>
+ *
+ * <p>This service provides functionality to reserve items for users, cancel reservations,
+ * and manage the notification process when items are reserved.</p>
+ *
+ * Responsibility: Handles business logic related to item reservations
+ *
+ * @see no.ntnu.aganBackend.model.entity.item.Item
+ * @see no.ntnu.aganBackend.persistence.repository.item.ReservedItemRepository
+ * @see no.ntnu.aganBackend.persistence.repository.item.ItemRepository
+ * @see no.ntnu.aganBackend.service.item.ItemService
+ */
 @Service
 public class ReservedItemService {
 
+  /**
+   * Logger for tracking service operations and errors.
+   * Note: Currently using ItemService class for logger name.
+   */
   private static final Logger LOGGER = LoggerFactory.getLogger(ItemService.class);
 
-
+  /**
+   * Repository for accessing and managing item data in the database.
+   */
   @Autowired
   private ItemRepository itemRepository;
 
+  /**
+   * Repository for handling reservation-specific operations on items.
+   */
   @Autowired
   private ReservedItemRepository reservedItemRepository;
 
+  /**
+   * Repository for accessing and managing user data in the database.
+   */
   @Autowired
   private UserRepository userRepository;
+
+  /**
+   * Repository for creating and managing notifications in the system.
+   */
   @Autowired
   private NotificationRepository notificationRepository;
+
+  /**
+   * JSON mapper for serializing and deserializing notification data.
+   */
   @Autowired
   private ObjectMapper objectMapper;
-
   /**
  * Reserves an item for a user.
  * <p>

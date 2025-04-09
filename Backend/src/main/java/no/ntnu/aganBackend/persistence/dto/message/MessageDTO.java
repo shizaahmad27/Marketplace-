@@ -8,9 +8,6 @@ package no.ntnu.aganBackend.persistence.dto.message;
      *
      * Responsibility: Encapsulates complete message data for transfer, including all metadata needed for display.
      *
-     * @see {@code Message} The entity class this DTO is mapped from
-     * @see {@code MessageController} The controller that processes this DTO
-     * @see {@code MessageService} The service that handles business logic with this DTO
      */
     @Data
     public class MessageDTO {

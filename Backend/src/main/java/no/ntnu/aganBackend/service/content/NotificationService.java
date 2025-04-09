@@ -37,6 +37,22 @@ import org.springframework.stereotype.Service;
  * @see ObjectMapper
  */
 
+/**
+ * <h3>Notification Service</h3>
+ *
+ * <p>This service provides functionality to create, retrieve, and update notifications
+ * for users across the system. It handles message notifications, item-related notifications,
+ * and other system events that require user awareness.</p>
+ *
+ * Responsibility: Centralizes notification logic
+ *
+ * @see no.ntnu.aganBackend.model.entity.content.Notification
+ * @see no.ntnu.aganBackend.persistence.repository.content.NotificationRepository
+ * @see no.ntnu.aganBackend.persistence.dto.notification.NotificationDTO
+ * @see no.ntnu.aganBackend.persistence.repository.user.UserRepository
+ * @see no.ntnu.aganBackend.model.entity.user.User
+ */
+
 @Service
 public class NotificationService {
 
