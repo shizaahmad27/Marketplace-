@@ -7,6 +7,9 @@
  */
 import { computed, ref } from "vue";
 import { useFilterStore } from "@/stores/filterStore";
+import { useI18n } from "vue-i18n";
+
+const { t } = useI18n();
 
 // Controls visibility of the dropdown menu
 const show = ref(false);
@@ -51,12 +54,12 @@ const clearSelection = () => {
   <div class="filter-container">
     <!-- Toggle button for showing/hiding the filter dropdown -->
     <button @click="show = !show" class="filter-button">
-      Filter by Category {{ selectedCategory ? `(${selectedCategory})` : '' }}
+      {{ t('filter.filterByCategory') }} {{ selectedCategory ? `(${selectedCategory})` : '' }}
     </button>
 
     <!-- Dropdown menu, only visible when show is true -->
     <div v-if="show" class="filter-dropdown">
-      <h6 class="filter-title">Categories</h6>
+      <h6 class="filter-title">{{ t('admin.categories') }}</h6>
 
       <!-- List of category options -->
       <ul class="filter-list">
@@ -87,7 +90,7 @@ const clearSelection = () => {
           @click="clearSelection"
           class="clear-btn"
           :disabled="!selectedCategory">
-          Clear Selection
+          {{ t('filter.clearSelection') }}
         </button>
       </div>
     </div>

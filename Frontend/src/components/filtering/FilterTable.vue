@@ -14,9 +14,11 @@ import FilterDropdown from '@/components/filtering/FilterDropdown.vue'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useFilterStore } from '@/stores/filterStore'
+import { useI18n } from 'vue-i18n'
 
 const route = useRoute()
 const filterStore = useFilterStore()
+const { t } = useI18n()
 
 /**
  * Computed property to determine if we're on the map page
@@ -69,7 +71,7 @@ const handleSort = (sortValue: string) => {
   <div class="filter-container">
     <div class="filter-section">
       <!-- Section header -->
-      <h3 class="filter-heading">Filter Options</h3>
+      <h3 class="filter-heading">{{t('filter.filterOptions')}}</h3>
 
       <!-- Address filter with location and range selection -->
       <FilterAddress :addressFilter="filterStore.filterAddress" @filter="handleAddressFilter" />
@@ -82,7 +84,7 @@ const handleSort = (sortValue: string) => {
         </div>
         <div class="map-distance">
           <span>Distance</span>
-          <span>{{ filterStore.filterAddress.range }} km</span>
+          <span>{{ filterStore.filterAddress.range }} {{t('filter.km')}}</span>
         </div>
       </div>
 

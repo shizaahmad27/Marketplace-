@@ -5,18 +5,25 @@
  * Dropdown component for selecting item sort order.
  * Provides multiple sorting options and emits events when selection changes.
  */
-import { ref, onMounted, watch } from 'vue'
+import {ref, onMounted, watch, computed} from 'vue'
+import { useI18n } from 'vue-i18n'
 
+const { t } = useI18n()
+
+interface SortOption {
+  value: string;
+  label: string;
+}
 /**
  * Available sorting options with their values and display labels
  */
-const sortOptions = [
-  { value: 'newest', label: 'Newest first' },
-  { value: 'oldest', label: 'Oldest first' },
-  { value: 'nearest', label: 'Nearest' },
-  { value: 'price_high_low', label: 'Price high-low' },
-  { value: 'price_low_high', label: 'Price low-high' },
-]
+const sortOptions = computed((): SortOption[] => [
+  { value: 'newest', label: t('filter.newestFirst') },
+  { value: 'oldest', label: t('filter.oldestFirst') },
+  { value: 'nearest', label: t('filter.nearest') },
+  { value: 'price_high_low', label: t('filter.priceHighToLow') },
+  { value: 'price_low_high', label: t('filter.priceLowToHigh') },
+])
 
 /**
  * Component props
@@ -85,10 +92,10 @@ const selectOption = (sortValue: string) => {
  * Gets the display label for the currently selected sort option
  * @returns The label of the selected option or default text
  */
-const getSelectedLabel = () => {
-  const option = sortOptions.find((opt) => opt.value === selectedSortOption.value)
-  return option ? option.label : 'Price low-high'
-}
+const selectedLabel = computed((): string => {
+  const option = sortOptions.value.find((opt) => opt.value === selectedSortOption.value)
+  return option ? option.label : t('filter.priceLowToHigh')
+})
 </script>
 
 <template>
@@ -98,7 +105,7 @@ const getSelectedLabel = () => {
       <!-- Button to toggle the dropdown visibility -->
       <button @click="toggleDropdown" class="style-button dropdown-button">
         <!-- Display current sort option label -->
-        {{ getSelectedLabel() }}
+        {{ selectedLabel }}
         <!-- Arrow indicator showing dropdown state -->
         <span class="dropdown-arrow">{{ isDropdownOpen ? '▲' : '▼' }}</span>
       </button>

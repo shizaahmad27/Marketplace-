@@ -6,6 +6,9 @@
  * Emits filter events when values change.
  */
 import { ref, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 /**
  * Component props definition
@@ -89,27 +92,27 @@ const clearFilter = () => {
   <!-- Main price filter container -->
   <div class="price-filter">
     <!-- Minimum price input field -->
-    <label for="min-price">Min Price:</label>
+    <label for="min-price">{{t('filter.minPrice')}}:</label>
     <input
       id="min-price"
       type="number"
       v-model.number="minPriceInput"
-      :placeholder="'Min price'"
+      :placeholder="t('filter.minPrice')"
       @input="handleInputChange"
     />
 
     <!-- Maximum price input field -->
-    <label for="max-price">Max Price:</label>
+    <label for="max-price">{{t('filter.maxPrice')}}:</label>
     <input
       id="max-price"
       type="number"
       v-model.number="maxPriceInput"
-      :placeholder="'Max price'"
+      :placeholder="t('filter.maxPrice')"
       @input="handleInputChange"
     />
 
     <!-- Clear button - only shown when at least one filter is active -->
-    <button @click="clearFilter" v-if="minPriceInput || maxPriceInput">Clear Price Filter</button>
+    <button @click="clearFilter" v-if="minPriceInput || maxPriceInput">{{t('filter.clearPriceFilter')}}</button>
   </div>
 </template>
 

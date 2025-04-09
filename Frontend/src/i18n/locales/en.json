@@ -24,18 +24,18 @@
     "category": "Category"
   },
   "pagination":{
-    "itemsPerPage": "Items per page:",
+    "itemsPerPage": "Posts per page:",
     "showing": "Showing",
     "of": "of",
-    "items": "items"
+    "items": "posts"
   },
   "newPost": {
     "title": "Title",
     "briefDescription": "Brief description",
-    "summary": "A short summary of your item",
+    "summary": "A short summary of your post",
     "characters": "characters",
     "fullDescription": "Full description",
-    "details": "Provide detailed information about your item",
+    "details": "Provide detailed information about your post",
     "selectCategory": "Select a category",
     "streetAddress": "Street address",
     "postalCode": "Postal code",
@@ -44,9 +44,25 @@
     "norway": "Norway",
     "coordinates": "Coordinates",
     "processing": "Processing...",
-    "postItem": "Post item",
+    "postItem": "Post",
     "preview": "Preview",
     "geocoding": "Test geocoding"
+  },
+  "editItem": {
+    "editItem": "Edit post",
+    "images": "Images",
+    "loadingCategories": "Loading categories...",
+    "currentCategory": "Current category",
+    "loadingImages": "Loading images...",
+    "noImageAvailable": "No image available",
+    "uploadImages": "Upload images",
+    "setThumbnail": "Set as thumbnail",
+    "deleteImage": "Delete image",
+    "thumbnail": "Thumbnail",
+    "uploadNewImage": "Upload new image",
+    "maxFileSize": "Max file size",
+    "formats": "Formats",
+    "maxImages": "Maximum number of images reached"
   },
   "admin": {
     "title": "Admin Dashboard",
@@ -56,8 +72,8 @@
     "newCategory": "Add new category",
     "deleteCategory": "Delete category",
     "Items": "Items",
-    "selectItem": "Select an item",
-    "deleteItem": "Delete item",
+    "selectItem": "Select a post",
+    "deleteItem": "Delete post",
     "users": "Users",
     "selectUser": "Select a user",
     "deleteUser": "Delete user",
@@ -69,9 +85,10 @@
     "save": "Save",
     "delete": "Delete",
     "map": "Map",
-    "allItems": "All Items",
-    "recommendedItems": "Recommended Items",
-    "uploadImages": "Upload Image(s)"
+    "allItems": "All Posts",
+    "recommendedItems": "Recommended Posts",
+    "uploadImages": "Upload Image(s)",
+    "close": "Close"
   },
   "messages": {
     "title": "Messages",
@@ -94,8 +111,25 @@
     "noConversationsFound": "No conversations found",
     "noMessages": "No messages yet",
     "chooseFromSidebar": "Choose a conversation from the sidebar to start messaging",
-    "noRecommendations": "No recommendations available. Try searching for more items!",
-    "noItems": "No items found in this category."
+    "noRecommendations": "No recommendations available. Try searching for more posts!",
+    "noItems": "No posts found in this category.",
+    "failedToLoadCategories": "Failed to load categories",
+    "maxImages": "Maximum number of images (6) reached",
+    "fileSize": "File is too large. Maximum size is 1 MB.",
+    "invalidFileType": "Invalid file type. Please upload JPG, PNG, or WebP.",
+    "failedToLoad": "Failed to upload image. Please try again.",
+    "titleRequired": "Title is required",
+    "priceRequired": "Price is required",
+    "pricePositive": "Price must be a positive number",
+    "submitError": "Failed to submit the form. Please try again.",
+    "firstNameRequired": "First name is required",
+    "lastNameRequired": "Last name is required",
+    "usernameRequired": "Username is required",
+    "usernameCharacters": "Username must be at least 3 characters long.",
+    "currentPasswordRequired": "Current password is required when changing password.",
+    "passwordNumber": "The password must contain at least one number.",
+    "confirmation": "Confirmation is required.",
+    "passwordMatch": "Passwords do not match."
   },
   "auth": {
     "login": {
@@ -123,7 +157,9 @@
       "login": "Log in",
       "formValidation": "Please fill out all fields correctly!",
       "registrationFailed": "Registration failed. Please try again.",
-      "registrationError": "An error occurred during registration. Please try again."
+      "registrationError": "An error occurred during registration. Please try again.",
+      "8signs": "At least 8 characters",
+      "symbolAndNumber": "Must contain at least 1 symbol or number"
     },
     "validation": {
       "nameRequired": "Name is required",
@@ -148,17 +184,40 @@
     "title": "Notifications",
     "empty": "No notifications",
     "newMessage": "{name} sent you a message",
-    "itemSold": "Your item {item} has been sold",
+    "itemSold": "Your post {item} has been sold",
     "noNotifications": "No notifications",
-    "itemBookmarked": "Your item {item} has been bookmarked",
+    "itemBookmarked": "Your post {item} has been bookmarked",
     "itemBought": "You have bought {item}",
-    "itemReserved": "Your item {item} has been reserved",
+    "itemReserved": "Your post {item} has been reserved",
     "newNotification": "You have a new notification"
   },
   "time": {
     "justNow": "Just now",
     "minutesAgo": "{minutes} min ago",
     "hoursAgo": "{hours} h ago"
+  },
+  "search": {
+    "placeholder": "Search...",
+    "button": "Search"
+  },
+  "filter": {
+    "range": "Range",
+    "km": "km",
+    "filterByCategory": "Filter by Category",
+    "clearSelection": "Clear Selection",
+    "addressPlaceholder": "Enter address",
+    "minPrice": "Min Price",
+    "maxPrice": "Max Price",
+    "clearPriceFilter": "Clear Price Filter",
+    "showAll": "Show All",
+    "forFree": "For Free",
+    "forSale": "For Sale",
+    "filterOptions": "Filter Options",
+    "newestFirst": "Newest first",
+    "oldestFirst": "Oldest first",
+    "priceLowToHigh": "Price low-high",
+    "priceHighToLow": "Price high-low",
+    "nearest": "Nearest"
   },
   "profile": {
     "title": "Your Profile",
@@ -173,17 +232,17 @@
       "reserved": "Reserved"
     },
     "sections": {
-      "listedItems": "Your Listed Items",
-      "bookmarkedItems": "Bookmarked Items",
-      "boughtItems": "Bought Items",
-      "reservedItems": "Reserved Items",
+      "listedItems": "Your Posts",
+      "bookmarkedItems": "Bookmarked",
+      "boughtItems": "Bought",
+      "reservedItems": "Reserved",
       "showAll": "Show All"
     },
     "emptyStates": {
-      "noListedItems": "No listed items yet",
-      "noBookmarkedItems": "No bookmarked items available",
-      "noPurchasedItems": "No purchased items yet",
-      "noReservedItems": "No reserved items yet"
+      "noListedItems": "No listed posts yet",
+      "noBookmarkedItems": "No bookmarked posts available",
+      "noPurchasedItems": "Nothing purchased yet",
+      "noReservedItems": "Nothing reserved yet"
     },
     "search": {
       "placeholder": "Search...",

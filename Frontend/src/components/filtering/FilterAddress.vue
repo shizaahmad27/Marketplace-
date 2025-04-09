@@ -9,6 +9,9 @@
 
 import { ref, watch, onMounted } from 'vue';
 import { useFilterStore } from '@/stores/filterStore';
+import { useI18n } from 'vue-i18n';
+
+const { t } = useI18n();
 
 /**
  * Component Props
@@ -119,7 +122,7 @@ const clearAddress = () => {
         type="text"
         v-model="tempAddress"
         @keyup="handleEnterKey"
-        placeholder="Enter address"
+        :placeholder="t('filter.addressPlaceholder')"
         class="input-field"
       />
       <!-- Clear button - only appears when there's text to clear -->
@@ -133,7 +136,7 @@ const clearAddress = () => {
     </div>
     <!-- Range slider for adjusting the distance filter -->
     <div class="slider-group">
-      <label for="range-slider">Range: {{ range }} km</label>
+      <label for="range-slider">{{t('filter.range')}} {{ range }} {{t('filter.km')}}</label>
       <input
         id="range-slider"
         type="range"

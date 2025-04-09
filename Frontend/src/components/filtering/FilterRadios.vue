@@ -6,6 +6,9 @@
  * Emits filter events when the selection changes.
  */
 import { ref, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 
 /**
  * Component props
@@ -63,7 +66,7 @@ const filter = (e: Event) => {
         :checked="selectedValue === 'all'"
         @change="filter"
       />
-      <span>Show All</span>
+      <span>{{t('filter.showAll')}}</span>
     </label>
 
     <!-- "For Free" option - displays only free items -->
@@ -75,7 +78,7 @@ const filter = (e: Event) => {
         :checked="selectedValue === 'free'"
         @change="filter"
       />
-      <span>For Free</span>
+      <span>{{t('filter.forFree')}}</span>
     </label>
 
     <!-- "For Sale" option - displays only items for sale -->
@@ -87,7 +90,7 @@ const filter = (e: Event) => {
         :checked="selectedValue === 'sale'"
         @change="filter"
       />
-      <span>For Sale</span>
+      <span>{{t('filter.forSale')}}</span>
     </label>
   </div>
 </template>
