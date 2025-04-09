@@ -1,388 +1,322 @@
 package no.ntnu.aganBackend.persistence.repository.item;
 
-import no.ntnu.aganBackend.model.Item;
-import no.ntnu.aganBackend.model.Role;
-import no.ntnu.aganBackend.model.Status;
-import no.ntnu.aganBackend.persistence.repository.ArchivedItemRepository;
-import no.ntnu.aganBackend.persistence.repository.ItemRepository;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.util.ReflectionTestUtils;
-
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@SpringBootTest
-@ActiveProfiles("test")
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import no.ntnu.aganBackend.model.entity.item.Item;
+import no.ntnu.aganBackend.persistence.exceptions.NotFoundException;
+import no.ntnu.aganBackend.persistence.exceptions.RepositoryException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+@ExtendWith(MockitoExtension.class)
 public class ArchivedItemRepositoryTest {
 
-    @Autowired
-    private ArchivedItemRepository archivedItemRepository;
+  @Mock
+  private JdbcTemplate jdbcTemplate;
 
-    @Autowired
-    private ItemRepository itemRepository;
+  @Mock
+  private ItemRepository itemRepository;
 
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
+  @InjectMocks
+  private ArchivedItemRepository archivedItemRepository;
 
-    private long sellerId;
-    private long buyerId;
-    private long categoryId;
-    private long locationId;
-    private long itemId;
+  private Item testItem;
+  private final Long validItemId = 1L;
+  private final Long validSellerId = 2L;
 
-    private final String sellerUsername = "seller_archive_" + UUID.randomUUID().toString().substring(0, 8);
-    private final String buyerUsername = "buyer_archive_" + UUID.randomUUID().toString().substring(0, 8);
-    private final String sellerEmail = "seller_archive_" + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
-    private final String buyerEmail = "buyer_archive_" + UUID.randomUUID().toString().substring(0, 8) + "@example.com";
+  @BeforeEach
+  void setUp() {
+    testItem = new Item();
+    testItem.setId(validItemId);
+  }
 
-    @BeforeEach
-    void setUp() {
-        jdbcTemplate.update("DELETE FROM archived_items");
-        jdbcTemplate.update("DELETE FROM bookmarks");
-        jdbcTemplate.update("DELETE FROM items");
-        jdbcTemplate.update("DELETE FROM users");
-        jdbcTemplate.update("DELETE FROM categories");
-        jdbcTemplate.update("DELETE FROM location");
+  @Test
+  void testArchiveItem_Success() throws RepositoryException {
+    // Arrange
+    when(jdbcTemplate.queryForObject(
+        eq("SELECT COUNT(*) FROM items WHERE id = ? AND archived = FALSE"),
+        eq(Integer.class),
+        eq(validItemId)))
+        .thenReturn(1);
 
-        Random random = new Random();
-        sellerId = 10000 + random.nextInt(10000);
-        buyerId = 20000 + random.nextInt(10000);
-        categoryId = 30000 + random.nextInt(10000);
-        locationId = 40000 + random.nextInt(10000);
-        itemId = 50000 + random.nextInt(10000);
+    when(jdbcTemplate.update(
+        eq("UPDATE items SET archived = TRUE, archived_date = CURRENT_TIMESTAMP WHERE id = ?"),
+        eq(validItemId)))
+        .thenReturn(1);
 
-        jdbcTemplate.update("INSERT INTO users (id, firstname, lastname, username, password, email, role) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                sellerId, "Seller", "User", sellerUsername, "password", sellerEmail, Role.USER.toString());
-        jdbcTemplate.update("INSERT INTO users (id, firstname, lastname, username, password, email, role) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                buyerId, "Buyer", "User", buyerUsername, "password", buyerEmail, Role.USER.toString());
-        jdbcTemplate.update("INSERT INTO categories (id, name, description) VALUES (?, ?, ?)",
-                categoryId, "Test Category", "Test Category Description");
-        jdbcTemplate.update("INSERT INTO location (id, longitude, latitude) VALUES (?, ?, ?)",
-                locationId, 10.123456, 60.123456);
-        jdbcTemplate.update("INSERT INTO items (id, name, brief_description, full_description, price, status, category_id, location_id, seller_id) " +
-                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                itemId, "Test Item", "Brief description", "Full description", 100.0, Status.AVAILABLE.toString(), categoryId, locationId, sellerId);
-    }
+    // Act
+    boolean result = archivedItemRepository.archiveItem(validItemId);
 
-    @Nested
-    @DisplayName("archiveItem Tests")
-    class ArchiveItemTests {
-        @Test
-        @DisplayName("Positive: archives an item successfully")
-        void positive() {
-            assertTrue(archivedItemRepository.archiveItem(itemId));
-            assertNull(itemRepository.getItemById(itemId), "Item should be removed from items table");
-            List<Item> archivedItems = archivedItemRepository.getArchivedItemsBySellerId(sellerId);
-            assertEquals(1, archivedItems.size(), "Item should be in archived items");
-            assertEquals(itemId, archivedItems.getFirst().getId(), "Archived item should have same ID");
-        }
+    // Assert
+    assertTrue(result);
+    verify(jdbcTemplate).queryForObject(
+        eq("SELECT COUNT(*) FROM items WHERE id = ? AND archived = FALSE"),
+        eq(Integer.class),
+        eq(validItemId));
+    verify(jdbcTemplate).update(
+        eq("UPDATE items SET archived = TRUE, archived_date = CURRENT_TIMESTAMP WHERE id = ?"),
+        eq(validItemId));
+  }
 
-        @Test
-        @DisplayName("Negative: non-existent item returns false")
-        void negative_nonExistent() {
-            assertFalse(archivedItemRepository.archiveItem(999L));
-        }
+  @Test
+  void testArchiveItem_NullId() {
+    // Act & Assert
+    assertThrows(IllegalArgumentException.class, () -> archivedItemRepository.archiveItem(null));
+  }
 
-        @Test
-        @DisplayName("Negative: exception during operation returns false")
-        void negative_exception() {
-            JdbcTemplate mockTemplate = Mockito.mock(JdbcTemplate.class);
-            JdbcTemplate original = (JdbcTemplate) ReflectionTestUtils.getField(archivedItemRepository, "template");
+  @Test
+  void testArchiveItem_ItemNotFound() {
+    // Arrange
+    when(jdbcTemplate.queryForObject(
+        eq("SELECT COUNT(*) FROM items WHERE id = ? AND archived = FALSE"),
+        eq(Integer.class),
+        eq(validItemId)))
+        .thenReturn(0);
 
-            try {
-                ReflectionTestUtils.setField(archivedItemRepository, "template", mockTemplate);
-                when(mockTemplate.queryForObject(anyString(), eq(Integer.class), anyLong()))
-                    .thenReturn(1); // Item exists
-                when(mockTemplate.update(anyString(), anyLong()))
-                    .thenThrow(new RuntimeException("Database error"));
+    // Act & Assert
+    RepositoryException exception = assertThrows(RepositoryException.class,
+        () -> archivedItemRepository.archiveItem(validItemId));
+    assertEquals("Error archiving item: Item with ID 1 not found or already archived",
+        exception.getMessage());
+  }
 
-                assertFalse(archivedItemRepository.archiveItem(itemId));
-            } finally {
-                ReflectionTestUtils.setField(archivedItemRepository, "template", original);
-            }
-        }
-    }
+  @Test
+  void testArchiveItem_UpdateFailed() throws RepositoryException {
+    // Arrange
+    when(jdbcTemplate.queryForObject(
+        eq("SELECT COUNT(*) FROM items WHERE id = ? AND archived = FALSE"),
+        eq(Integer.class),
+        eq(validItemId)))
+        .thenReturn(1);
 
-    @Nested
-    @DisplayName("unarchiveItem Tests")
-    class UnarchiveItemTests {
-        @Test
-        @DisplayName("Positive: unarchives an item successfully")
-        void positive() {
-            archivedItemRepository.archiveItem(itemId);
+    when(jdbcTemplate.update(
+        eq("UPDATE items SET archived = TRUE, archived_date = CURRENT_TIMESTAMP WHERE id = ?"),
+        eq(validItemId)))
+        .thenReturn(0);
 
-            assertTrue(archivedItemRepository.unarchiveItem(itemId));
-            assertNotNull(itemRepository.getItemById(itemId), "Item should be back in items table");
-            List<Item> archivedItems = archivedItemRepository.getArchivedItemsBySellerId(sellerId);
-            assertTrue(archivedItems.isEmpty(), "No items should be archived");
-        }
+    // Act
+    boolean result = archivedItemRepository.archiveItem(validItemId);
 
-        @Test
-        @DisplayName("Negative: non-existent archived item returns false")
-        void negative_nonExistent() {
-            assertFalse(archivedItemRepository.unarchiveItem(999L));
-        }
+    // Assert
+    assertFalse(result);
+  }
 
-        @Test
-        @DisplayName("Negative: exception during operation returns false")
-        void negative_exception() {
-            archivedItemRepository.archiveItem(itemId);
+  @Test
+  void testArchiveItem_DataAccessException() {
+    // Arrange
+    when(jdbcTemplate.queryForObject(
+        eq("SELECT COUNT(*) FROM items WHERE id = ? AND archived = FALSE"),
+        eq(Integer.class),
+        eq(validItemId)))
+        .thenReturn(1);
 
-            JdbcTemplate mockTemplate = Mockito.mock(JdbcTemplate.class);
-            JdbcTemplate original = (JdbcTemplate) ReflectionTestUtils.getField(archivedItemRepository, "template");
+    when(jdbcTemplate.update(anyString(), anyLong()))
+        .thenThrow(new DataAccessException("Database error") {
+        });
 
-            try {
-                ReflectionTestUtils.setField(archivedItemRepository, "template", mockTemplate);
-                when(mockTemplate.queryForObject(anyString(), eq(Integer.class), anyLong()))
-                    .thenReturn(1); // Item exists
-                when(mockTemplate.update(anyString(), anyLong()))
-                    .thenThrow(new RuntimeException("Database error"));
+    // Act & Assert
+    assertThrows(RepositoryException.class, () -> archivedItemRepository.archiveItem(validItemId));
+  }
 
-                assertFalse(archivedItemRepository.unarchiveItem(itemId));
-            } finally {
-                ReflectionTestUtils.setField(archivedItemRepository, "template", original);
-            }
-        }
-    }
+  @Test
+  void testUnarchiveItem_Success() throws RepositoryException {
+    // Arrange
+    when(jdbcTemplate.queryForObject(
+        eq("SELECT COUNT(*) FROM items WHERE id = ? AND archived = TRUE"),
+        eq(Integer.class),
+        eq(validItemId)))
+        .thenReturn(1);
 
-    @Nested
-    @DisplayName("getArchivedItemsBySellerId Tests")
-    class GetArchivedItemsBySellerIdTests {
-        @Test
-        @DisplayName("Positive: returns archived items for seller")
-        void positive() {
-            // Archive an item
-            archivedItemRepository.archiveItem(itemId);
+    when(jdbcTemplate.update(
+        eq("UPDATE items SET archived = FALSE, archived_date = NULL WHERE id = ?"),
+        eq(validItemId)))
+        .thenReturn(1);
 
-            List<Item> archivedItems = archivedItemRepository.getArchivedItemsBySellerId(sellerId);
-            assertEquals(1, archivedItems.size());
-            assertEquals(itemId, archivedItems.getFirst().getId());
-        }
+    // Act
+    boolean result = archivedItemRepository.unarchiveItem(validItemId);
 
-        @Test
-        @DisplayName("Positive: returns empty list when no archived items")
-        void positive_noItems() {
-            List<Item> archivedItems = archivedItemRepository.getArchivedItemsBySellerId(sellerId);
-            assertTrue(archivedItems.isEmpty());
-        }
+    // Assert
+    assertTrue(result);
+    verify(jdbcTemplate).queryForObject(
+        eq("SELECT COUNT(*) FROM items WHERE id = ? AND archived = TRUE"),
+        eq(Integer.class),
+        eq(validItemId));
+    verify(jdbcTemplate).update(
+        eq("UPDATE items SET archived = FALSE, archived_date = NULL WHERE id = ?"),
+        eq(validItemId));
+  }
 
-        @Test
-        @DisplayName("Negative: exception returns empty list")
-        void negative_exception() {
-            JdbcTemplate mockTemplate = Mockito.mock(JdbcTemplate.class);
-            JdbcTemplate original = (JdbcTemplate) ReflectionTestUtils.getField(archivedItemRepository, "template");
+  @Test
+  void testUnarchiveItem_NullId() {
+    // Act & Assert
+    assertThrows(IllegalArgumentException.class, () -> archivedItemRepository.unarchiveItem(null));
+  }
 
-            try {
-                ReflectionTestUtils.setField(archivedItemRepository, "template", mockTemplate);
-                when(mockTemplate.queryForList(anyString(), anyLong()))
-                    .thenThrow(new RuntimeException("Database error"));
+  @Test
+  void testUnarchiveItem_ItemNotFound() {
+    // Arrange
+    when(jdbcTemplate.queryForObject(
+        eq("SELECT COUNT(*) FROM items WHERE id = ? AND archived = TRUE"),
+        eq(Integer.class),
+        eq(validItemId)))
+        .thenReturn(0);
 
-                List<Item> items = archivedItemRepository.getArchivedItemsBySellerId(sellerId);
-                assertTrue(items.isEmpty());
-            } finally {
-                ReflectionTestUtils.setField(archivedItemRepository, "template", original);
-            }
-        }
-    }
+    // Act & Assert
+    assertThrows(NotFoundException.class, () -> archivedItemRepository.unarchiveItem(validItemId));
+  }
 
-    @Nested
-    @DisplayName("getArchivedItemById Tests")
-    class GetArchivedItemByIdTests {
-        @Test
-        @DisplayName("Positive: returns archived item by ID")
-        void positive() {
-            // Archive an item
-            archivedItemRepository.archiveItem(itemId);
+  @Test
+  void testUnarchiveItem_UpdateFailed() throws RepositoryException {
+    // Arrange
+    when(jdbcTemplate.queryForObject(
+        eq("SELECT COUNT(*) FROM items WHERE id = ? AND archived = TRUE"),
+        eq(Integer.class),
+        eq(validItemId)))
+        .thenReturn(1);
 
-            Item item = archivedItemRepository.getArchivedItemById(itemId);
-            assertNotNull(item);
-            assertEquals(itemId, item.getId());
-            assertEquals("Test Item", item.getName());
-        }
+    when(jdbcTemplate.update(
+        eq("UPDATE items SET archived = FALSE, archived_date = NULL WHERE id = ?"),
+        eq(validItemId)))
+        .thenReturn(0);
 
-        @Test
-        @DisplayName("Negative: returns null for non-existent ID")
-        void negative_nonExistent() {
-            assertNull(archivedItemRepository.getArchivedItemById(999L));
-        }
+    // Act
+    boolean result = archivedItemRepository.unarchiveItem(validItemId);
 
-        @Test
-        @DisplayName("Negative: exception returns null")
-        void negative_exception() {
-            // First archive the item
-            archivedItemRepository.archiveItem(itemId);
+    // Assert
+    assertFalse(result);
+  }
 
-            JdbcTemplate mockTemplate = Mockito.mock(JdbcTemplate.class);
-            JdbcTemplate original = (JdbcTemplate) ReflectionTestUtils.getField(archivedItemRepository, "template");
+  @Test
+  void testUnarchiveItem_DataAccessException() {
+    // Arrange
+    when(jdbcTemplate.queryForObject(
+        eq("SELECT COUNT(*) FROM items WHERE id = ? AND archived = TRUE"),
+        eq(Integer.class),
+        eq(validItemId)))
+        .thenReturn(1);
 
-            try {
-                ReflectionTestUtils.setField(archivedItemRepository, "template", mockTemplate);
-                when(mockTemplate.queryForList(anyString(), anyLong()))
-                    .thenThrow(new RuntimeException("Database error"));
+    when(jdbcTemplate.update(anyString(), anyLong()))
+        .thenThrow(new DataAccessException("Database error") {
+        });
 
-                assertNull(archivedItemRepository.getArchivedItemById(itemId));
-            } finally {
-                ReflectionTestUtils.setField(archivedItemRepository, "template", original);
-            }
-        }
-    }
+    // Act & Assert
+    assertThrows(RepositoryException.class,
+        () -> archivedItemRepository.unarchiveItem(validItemId));
+  }
 
-    @Nested
-    @DisplayName("Helper Methods Tests")
-    class HelperMethodsTests {
-        @Test
-        @DisplayName("itemExists: returns true when item exists")
-        void itemExists_positive() {
-            boolean result = Boolean.TRUE.equals(ReflectionTestUtils.invokeMethod(
-                    archivedItemRepository,
-                    "itemExists",
-                    "items",
-                    itemId
-            ));
-            assertTrue(result);
-        }
+  @Test
+  void testGetArchivedItemsBySellerId_Success() throws RepositoryException {
+    // Arrange
+    List<Item> expectedItems = new ArrayList<>();
+    expectedItems.add(testItem);
 
-        @Test
-        @DisplayName("itemExists: returns false when item doesn't exist")
-        void itemExists_negative() {
-            boolean result = Boolean.TRUE.equals(ReflectionTestUtils.invokeMethod(
-                    archivedItemRepository,
-                    "itemExists",
-                    "items",
-                    999L
-            ));
-            assertFalse(result);
-        }
+    when(itemRepository.getItemsByQuery(anyString(), eq(validSellerId)))
+        .thenReturn(expectedItems);
 
-        @Test
-        @DisplayName("itemExists: handles exceptions properly")
-        void itemExists_exception() {
-            JdbcTemplate mockTemplate = Mockito.mock(JdbcTemplate.class);
-            JdbcTemplate original = (JdbcTemplate) ReflectionTestUtils.getField(archivedItemRepository, "template");
+    // Act
+    List<Item> result = archivedItemRepository.getArchivedItemsBySellerId(validSellerId);
 
-            try {
-                ReflectionTestUtils.setField(archivedItemRepository, "template", mockTemplate);
-                when(mockTemplate.queryForObject(anyString(), eq(Integer.class), anyLong()))
-                    .thenThrow(new RuntimeException("Database error"));
+    // Assert
+    assertEquals(expectedItems, result);
+    verify(itemRepository).getItemsByQuery(contains("WHERE i.seller_id = ? AND i.archived = TRUE"),
+        eq(validSellerId));
+  }
 
-                boolean result = Boolean.TRUE.equals(ReflectionTestUtils.invokeMethod(
-                        archivedItemRepository,
-                        "itemExists",
-                        "items",
-                        itemId
-                ));
-                assertFalse(result);
-            } finally {
-                ReflectionTestUtils.setField(archivedItemRepository, "template", original);
-            }
-        }
+  @Test
+  void testGetArchivedItemsBySellerId_NullId() {
+    // Act & Assert
+    assertThrows(IllegalArgumentException.class,
+        () -> archivedItemRepository.getArchivedItemsBySellerId(null));
+  }
 
-        @Test
-        @DisplayName("moveItem: successfully moves item between tables")
-        void moveItem_positive() {
-            Boolean itemExistsResult = ReflectionTestUtils.invokeMethod(
-                    archivedItemRepository,
-                    "itemExists",
-                    "items",
-                    itemId
-            );
-            assertNotNull(itemExistsResult);
-            assertTrue(itemExistsResult, "Item should exist in items table before moving");
+  @Test
+  void testGetArchivedItemsBySellerId_EmptyResult() throws RepositoryException {
+    // Arrange
+    when(itemRepository.getItemsByQuery(anyString(), eq(validSellerId)))
+        .thenReturn(Collections.emptyList());
 
-            ReflectionTestUtils.invokeMethod(
-                archivedItemRepository,
-                "moveItem",
-                "items",
-                "archived_items",
-                itemId
-            );
+    // Act
+    List<Item> result = archivedItemRepository.getArchivedItemsBySellerId(validSellerId);
 
-            Boolean itemStillExistsResult = ReflectionTestUtils.invokeMethod(
-                    archivedItemRepository,
-                    "itemExists",
-                    "items",
-                    itemId
-            );
-            assertNotNull(itemStillExistsResult);
-            assertFalse(itemStillExistsResult, "Item should no longer exist in items table");
+    // Assert
+    assertTrue(result.isEmpty());
+  }
 
-            Boolean archivedItemExistsResult = ReflectionTestUtils.invokeMethod(
-                    archivedItemRepository,
-                    "itemExists",
-                    "archived_items",
-                    itemId
-            );
-            assertNotNull(archivedItemExistsResult);
-            assertTrue(archivedItemExistsResult, "Item should exist in archived_items table");
-        }
-        @Test
-        @DisplayName("mapResultsToItems: correctly maps results to items")
-        void mapResultsToItems_positive() {
-            archivedItemRepository.archiveItem(itemId);
+  @Test
+  void testGetArchivedItemsBySellerId_DataAccessException() {
+    // Arrange
+    when(itemRepository.getItemsByQuery(anyString(), eq(validSellerId)))
+        .thenThrow(new DataAccessException("Database error") {
+        });
 
-            List<Map<String, Object>> results = jdbcTemplate.queryForList(
-                "SELECT a.*, c.name as category_name, c.description as category_description, " +
-                "l.longitude, l.latitude, " +
-                "s.firstname as seller_firstname, s.lastname as seller_lastname, " +
-                "s.username as seller_username, s.email as seller_email, s.role as seller_role, " +
-                "b.id as buyer_id, b.firstname as buyer_firstname, b.lastname as buyer_lastname, " +
-                "b.username as buyer_username, b.email as buyer_email, b.role as buyer_role " +
-                "FROM archived_items a " +
-                "LEFT JOIN categories c ON a.category_id = c.id " +
-                "LEFT JOIN location l ON a.location_id = l.id " +
-                "LEFT JOIN users s ON a.seller_id = s.id " +
-                "LEFT JOIN users b ON a.buyer_id = b.id " +
-                "WHERE a.id = ?",
-                itemId
-            );
+    // Act & Assert
+    assertThrows(RepositoryException.class,
+        () -> archivedItemRepository.getArchivedItemsBySellerId(validSellerId));
+  }
 
-            @SuppressWarnings("unchecked")
-            List<Item> items = ReflectionTestUtils.invokeMethod(
-                archivedItemRepository,
-                "mapResultsToItems",
-                results
-            );
+  @Test
+  void testGetArchivedItemById_Success() throws RepositoryException {
+    // Arrange
+    List<Item> expectedItems = new ArrayList<>();
+    expectedItems.add(testItem);
 
-            assertNotNull(items);
-            assertEquals(1, items.size());
-            assertEquals(itemId, items.getFirst().getId());
-            assertEquals("Test Item", items.getFirst().getName());
-        }
+    when(itemRepository.getItemsByQuery(anyString(), eq(validItemId)))
+        .thenReturn(expectedItems);
 
-        @Test
-        @DisplayName("mapResultsToItems: handles empty results")
-        void mapResultsToItems_empty() {
-            List<Map<String, Object>> results = jdbcTemplate.queryForList(
-                "SELECT a.*, c.name as category_name, c.description as category_description " +
-                "FROM archived_items a " +
-                "LEFT JOIN categories c ON a.category_id = c.id " +
-                "WHERE a.id = ?",
-                999L
-            );
+    // Act
+    Item result = archivedItemRepository.getArchivedItemById(validItemId);
 
-            @SuppressWarnings("unchecked")
-            List<Item> items = ReflectionTestUtils.invokeMethod(
-                archivedItemRepository,
-                "mapResultsToItems",
-                results
-            );
+    // Assert
+    assertEquals(testItem, result);
+    verify(itemRepository).getItemsByQuery(contains("WHERE i.id = ? AND i.archived = TRUE"),
+        eq(validItemId));
+  }
 
-            assertNotNull(items);
-            assertTrue(items.isEmpty());
-        }
-    }
+  @Test
+  void testGetArchivedItemById_NullId() {
+    // Act & Assert
+    assertThrows(IllegalArgumentException.class,
+        () -> archivedItemRepository.getArchivedItemById(null));
+  }
+
+  @Test
+  void testGetArchivedItemById_ItemNotFound() {
+    // Arrange
+    when(itemRepository.getItemsByQuery(anyString(), eq(validItemId)))
+        .thenReturn(Collections.emptyList());
+
+    // Act & Assert
+    assertThrows(NotFoundException.class,
+        () -> archivedItemRepository.getArchivedItemById(validItemId));
+  }
+
+  @Test
+  void testGetArchivedItemById_DataAccessException() {
+    // Arrange
+    when(itemRepository.getItemsByQuery(anyString(), eq(validItemId)))
+        .thenThrow(new DataAccessException("Database error") {
+        });
+
+    // Act & Assert
+    assertThrows(RepositoryException.class,
+        () -> archivedItemRepository.getArchivedItemById(validItemId));
+  }
 }
