@@ -58,7 +58,10 @@
       <label for="category">{{ t('listings.category') }}*</label>
       <select id="category" v-model="selectedCategory" class="dropdown">
         <option value="null" disabled selected>{{ t('newPost.selectCategory') }}</option>
-        <option v-for="category in categories" :key="category.id" :value="category.id">
+        <option v-for="category in categories"
+                :key="category.id"
+                :value="category.id"
+                data-cy="category-option">
           {{ category.name }}
         </option>
       </select>
