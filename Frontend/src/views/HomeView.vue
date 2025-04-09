@@ -34,11 +34,13 @@ const updateDisplay = (mode: string) => {
 };
 
 onMounted(() => {
+  filterStore.resetFilters();
+
   if(itemStore.items.length === 0){
     itemStore.fetchItems(1, 10);
     imageStore.getImagesForItems(itemStore.items);
   }
-  loadRecommendedItems()
+  loadRecommendedItems();
 });
 
 const goToMapPage = () => {
@@ -54,7 +56,7 @@ const loadRecommendedItems = async () => {
 
 const displayItems = computed(() => {
   if (viewMode.value === 'all') {
-    return itemStore.items;
+    return filterStore.hasActiveSearch ? filterStore.applyFilters(itemStore.items) : itemStore.items;
   } else {
     return filterStore.applyFilters(recommendedItems.value);
   }

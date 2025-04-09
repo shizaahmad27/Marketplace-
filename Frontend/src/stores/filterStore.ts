@@ -30,6 +30,34 @@ export const useFilterStore = defineStore('filter', () => {
   const locationFilterActive = ref(false);
 
   /**
+   * Resets all filters to their default state
+   */
+  const resetFilters = () => {
+    searchFilter.value = '';
+    radioFilter.value = '';
+    categoryFilter.value = [];
+    minPriceFilter.value = null;
+    maxPriceFilter.value = null;
+    locationFilterActive.value = false;
+    filterAddress.value = { address: '', range: 1 };
+    geocodedCoordinates.value = null;
+  };
+
+  /**
+   * Computed property to check if any filter is active
+   * @returns boolean True if any filter is active
+   */
+  const hasActiveSearch = computed((): boolean => {
+    return searchFilter.value !== '' ||
+      radioFilter.value !== '' ||
+      categoryFilter.value.length > 0 ||
+      minPriceFilter.value !== null ||
+      maxPriceFilter.value !== null ||
+      (locationFilterActive.value &&
+        (filterAddress.value.address !== '' || geocodedCoordinates.value !== null));
+  });
+
+  /**
    * Filters items by buyer ID
    * @param buyerId - ID of the buyer
    */
@@ -90,13 +118,13 @@ export const useFilterStore = defineStore('filter', () => {
    * @param sellerId - ID of the seller
    */
   const filterItemsBySellerId = (sellerId: string | number) => {
-   const sellerIdNumber = typeof sellerId === 'string' ? parseInt(sellerId) : sellerId;
-   console.log('Filtering items by seller ID:', sellerIdNumber);
-   itemsBySeller.value = itemStore.items.filter(item => {
-     console.log('Checking item:', item);
-     return item.seller && item.seller.id === sellerIdNumber;
-   });
-   console.log('Filtered items result:', itemsBySeller.value);
+    const sellerIdNumber = typeof sellerId === 'string' ? parseInt(sellerId) : sellerId;
+    console.log('Filtering items by seller ID:', sellerIdNumber);
+    itemsBySeller.value = itemStore.items.filter(item => {
+      console.log('Checking item:', item);
+      return item.seller && item.seller.id === sellerIdNumber;
+    });
+    console.log('Filtered items result:', itemsBySeller.value);
   };
 
   /**
@@ -136,35 +164,35 @@ export const useFilterStore = defineStore('filter', () => {
       !item.archived && item.status.toLowerCase() !== 'reserved');
 
 
-        // Filter using radio filter logic (free or sale)
-        switch (radioFilter.value) {
-          case 'free':
-            filtered = filtered.filter((item) => item.price === 0);
-            break;
-          case 'sale':
-            filtered = filtered.filter((item) => item.price > 0);
-            break;
+    // Filter using radio filter logic (free or sale)
+    switch (radioFilter.value) {
+      case 'free':
+        filtered = filtered.filter((item) => item.price === 0);
+        break;
+      case 'sale':
+        filtered = filtered.filter((item) => item.price > 0);
+        break;
+    }
+
+    // Filter by address/location
+    if (locationFilterActive.value && geocodedCoordinates.value) {
+      const filterRange = filterAddress.value.range;
+
+      filtered = filtered.filter(item => {
+        // Text-based address match if address is provided
+        if (filterAddress.value.address.trim() !== '') {
+          const filterAddr = filterAddress.value.address.toLowerCase();
+          if (item.location.address.toLowerCase().includes(filterAddr) ||
+            (item.location.city && item.location.city.toLowerCase().includes(filterAddr))) {
+            return true;
+          }
         }
 
-        // Filter by address/location
-        if (locationFilterActive.value && geocodedCoordinates.value) {
-          const filterRange = filterAddress.value.range;
-
-          filtered = filtered.filter(item => {
-            // Text-based address match if address is provided
-            if (filterAddress.value.address.trim() !== '') {
-              const filterAddr = filterAddress.value.address.toLowerCase();
-              if (item.location.address.toLowerCase().includes(filterAddr) ||
-                (item.location.city && item.location.city.toLowerCase().includes(filterAddr))) {
-                return true;
-              }
-            }
-
-            // Distance-based filtering using coordinates
-            const distance = calculateDistanceToReferenceLocation(item);
-            return distance <= filterRange;
-          });
-        }
+        // Distance-based filtering using coordinates
+        const distance = calculateDistanceToReferenceLocation(item);
+        return distance <= filterRange;
+      });
+    }
 
     // Filter by category
     if (categoryFilter.value.length > 0) {
@@ -292,6 +320,8 @@ export const useFilterStore = defineStore('filter', () => {
     locationFilterActive,
     setLocationFilter,
     setAddress,
-    setRange
+    setRange,
+    hasActiveSearch,
+    resetFilters,
   };
 });
