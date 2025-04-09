@@ -1,21 +1,15 @@
-import { defineConfig } from 'cypress';
+// cypress.config.js
+import { defineConfig } from 'cypress'
 
 export default defineConfig({
   e2e: {
-    specPattern: 'cypress/e2e/**/*.{cy,spec}.{js,jsx,ts,tsx}',
-    baseUrl: 'http://localhost:5173', // Adjust based on your Vite dev server port
+    baseUrl: 'http://localhost:5173', // Your Vue dev server URL
     viewportWidth: 1280,
     viewportHeight: 720,
+    supportFile: 'cypress/support/e2e.js',
     chromeWebSecurity: false,
-    setupNodeEvents(on, config) {
-      // implement node event listeners here
-    },
+    env: {
+      apiUrl: 'http://localhost:8080' // Your backend API URL
+    }
   },
-
-  component: {
-    devServer: {
-      framework: 'vue',
-      bundler: 'vite',
-    },
-  },
-});
+})

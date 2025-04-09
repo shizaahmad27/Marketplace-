@@ -228,7 +228,8 @@
     "itemBookmarked": "Your post {item} has been bookmarked",
     "itemBought": "You have bought {item}",
     "itemReserved": "Your post {item} has been reserved",
-    "newNotification": "You have a new notification"
+    "newNotification": "You have a new notification",
+    "newRating": "{item} received a {rating}-star rating"
   },
   "time": {
     "justNow": "Just now",
