@@ -2,8 +2,6 @@ import { defineStore } from 'pinia'
 import { ref, onMounted } from 'vue'
 import type { Category } from "@/types/types"
 import { categoryService } from "@/services/category/categoryService"
-import { Item } from "@/types/types"
-import { itemService } from "@/services/item/itemService"
 
 /**
  * Store to manage categories.
@@ -27,23 +25,25 @@ export const useCategoryStore = defineStore('category', () => {
   /**
    * Fetches the categories from the backend and adds slugs to them.
    * Updates the categories store with fetched categories.
-   * @returns Void A promise that resolves when categories are fetched.
+   * @returns Promise<Category[]> A promise that resolves with the fetched categories.
    * @throws Error If fetching categories fails.
    */
-  const fetchCategories = async (): Promise<void> => {
+  const fetchCategories = async (): Promise<Category[]> => {
     try {
       const fetchedCategories = await categoryService.getCategories()
 
       // Add slug property to each category
       categories.value = fetchedCategories.map((category: Category) => ({
         ...category,
-        slug: category.slug || generateSlug(category.name),
+        slug: category.slug ?? generateSlug(category.name),
+        icon: category.icon ?? null,
       }))
 
-      console.log("Categories with slugs:", categories.value)
+      console.log("Categories with slugs:", categories.value);
+      return categories.value;
     } catch (error) {
-      console.error("Failed to fetch categories:", error)
-      throw error // Re-throw to handle in component
+      console.error("Failed to fetch categories:", error);
+      throw error;
     }
   }
 
@@ -65,9 +65,10 @@ export const useCategoryStore = defineStore('category', () => {
   /**
    * Send the newly added category to the backend, and adds to store.
    * @param newCategory - The new category to be added, excluding the 'id' field.
+   * @returns Promise<Category> A promise that resolves with the added category.
    * @throws Error If a category with the same name already exists, or if adding the category fails.
    */
-  const addCategory = async (newCategory: Omit<Category, 'id'>): Promise<Category> => {
+  const addCategory = async (newCategory: Omit<Category, 'id'>): Promise<number> => {
     loading.value = true
     error.value = null
 
@@ -84,7 +85,8 @@ export const useCategoryStore = defineStore('category', () => {
       // Generate slug if not present
       const categoryWithSlug = {
         ...newCategory,
-        slug: newCategory.slug || generateSlug(newCategory.name),
+        slug: newCategory.slug ?? generateSlug(newCategory.name),
+        icon: newCategory.icon ?? null,
       }
 
       // Save to backend
@@ -94,7 +96,7 @@ export const useCategoryStore = defineStore('category', () => {
       categories.value.push(savedCategory)
 
       console.log("Category added:", savedCategory)
-      return savedCategory
+      return savedCategory.id
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Unknown error occurred'
       console.error("Failed to add category:", err)
@@ -108,7 +110,7 @@ export const useCategoryStore = defineStore('category', () => {
   /**
    * Deletes a category by its ID.
    * @param categoryId - The ID of the category to be deleted.
-   * @returns Void A promise that resolves when the category is deleted.
+   * @returns Promise<void> A promise that resolves when the category is deleted.
    * @throws Error If deleting the category fails.
    */
   const deleteCategory = async (categoryId: number): Promise<void> => {
@@ -138,6 +140,8 @@ export const useCategoryStore = defineStore('category', () => {
 
   return {
     categories,
+    loading,
+    error,
     fetchCategories,
     getCategoryBySlug,
     addCategory,

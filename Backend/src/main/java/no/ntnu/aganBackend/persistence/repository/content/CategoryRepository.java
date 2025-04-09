@@ -4,13 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import no.ntnu.aganBackend.model.entity.content.Category;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.dao.DataAccessException;
 import no.ntnu.aganBackend.persistence.repository.util.RepositoryLogger;
+
 
 /**
    * <h3>Category Repository</h3>
@@ -130,32 +129,18 @@ import no.ntnu.aganBackend.persistence.repository.util.RepositoryLogger;
    * @throws DataAccessException if a database error occurs
    */
   public boolean deleteCategoryById(Long idToDelete) {
-      if (idToDelete == null) {
-          RepositoryLogger.logInvalidParameter("category ID cannot be null");
-          throw new IllegalArgumentException("Category ID cannot be null");
-      }
+    final Long replacementCategoryId = 11L;
 
-      final Long replacementCategoryId = 11L;
+    String updateItemsSql = "UPDATE items SET category_id = ? WHERE category_id = ?";
+    int updatedItems = template.update(updateItemsSql, replacementCategoryId, idToDelete);
 
-      try {
-          String updateItemsSql = "UPDATE items SET category_id = ? WHERE category_id = ?";
-          int updatedItems = template.update(updateItemsSql, replacementCategoryId, idToDelete);
-          RepositoryLogger.logOperation("items moved", String.format("from category %d to %d: %d items",
-                          idToDelete, replacementCategoryId, updatedItems));
+    String deleteCategorySql = "DELETE FROM categories WHERE id = ?";
+    int rowsAffected = template.update(deleteCategorySql, idToDelete);
 
-          String deleteCategorySql = "DELETE FROM categories WHERE id = ?";
-          int rowsAffected = template.update(deleteCategorySql, idToDelete);
-
-          if (rowsAffected > 0) {
-              RepositoryLogger.logEntityDeletion("category", idToDelete);
-              return true;
-          } else {
-              RepositoryLogger.logEntityNotFound("category", idToDelete);
-              return false;
-          }
-      } catch (DataAccessException e) {
-          RepositoryLogger.logOperationError("delete category", idToDelete, e.getMessage());
-          throw e;
-      }
+    if (rowsAffected > 0) {
+      return true;
+    } else {
+      return false;
+    }
   }
 }

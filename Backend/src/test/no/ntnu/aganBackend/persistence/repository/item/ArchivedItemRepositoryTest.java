@@ -1,4 +1,4 @@
-package no.ntnu.aganBackend.repository;
+package no.ntnu.aganBackend.persistence.repository.item;
 
 import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.model.Role;
@@ -16,7 +16,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;

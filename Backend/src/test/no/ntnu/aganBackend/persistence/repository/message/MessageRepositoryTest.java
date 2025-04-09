@@ -1,4 +1,4 @@
-package no.ntnu.aganBackend.repository;
+package no.ntnu.aganBackend.persistence.repository.message;
 
 import no.ntnu.aganBackend.model.Message;
 import no.ntnu.aganBackend.model.Role;

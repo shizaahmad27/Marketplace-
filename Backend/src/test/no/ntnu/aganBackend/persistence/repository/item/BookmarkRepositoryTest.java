@@ -1,6 +1,4 @@
-package no.ntnu.aganBackend.repository;
-
-import static org.junit.jupiter.api.Assertions.*;
+package no.ntnu.aganBackend.persistence.repository.item;
 
 import no.ntnu.aganBackend.model.Bookmark;
 import no.ntnu.aganBackend.model.Item;
@@ -14,9 +12,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
-import java.util.Random;
 
 import java.util.List;
+import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @ActiveProfiles("test")

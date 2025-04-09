@@ -19,7 +19,7 @@ import no.ntnu.aganBackend.persistence.repository.util.RepositoryLogger;
 
 /**
  * <h3>AdminCategory Repository</h3>
- *
+ * <p>
  * A repository class for managing category actions that admin users have access to.
  *
  * @see no.ntnu.aganBackend.model.entity.content.Category
@@ -27,8 +27,6 @@ import no.ntnu.aganBackend.persistence.repository.util.RepositoryLogger;
  * @see org.springframework.stereotype.Repository
  * @see org.springframework.jdbc.core.JdbcTemplate
  * @see org.springframework.jdbc.core.RowMapper
- *
- *
  */
 @Repository
 public class AdminCategoryRepository {
@@ -46,7 +44,7 @@ public class AdminCategoryRepository {
    *
    * @param id The ID of the category to be deleted.
    * @return True if the category was deleted, false otherwise.
-   * @throws IllegalArgumentException if id is null
+   * @throws IllegalArgumentException        if id is null
    * @throws DataIntegrityViolationException if category has dependent records
    */
   public Boolean deleteCategoryById(Long id) {
@@ -78,11 +76,10 @@ public class AdminCategoryRepository {
    * @param id      the ID of the category to be found.
    * @param newName the new name to be set.
    * @return true if the operation was successful, and false otherwise.
-   * @throws IllegalArgumentException if id or newName is null
+   * @throws IllegalArgumentException        if id or newName is null
    * @throws DataIntegrityViolationException if update violates constraints
-   * @throws DataAccessException for other database errors
+   * @throws DataAccessException             for other database errors
    */
-
   public Boolean editNameById(Long id, String newName) {
     if (id == null) {
       RepositoryLogger.logInvalidParameter("category ID cannot be null");
@@ -103,9 +100,9 @@ public class AdminCategoryRepository {
    * @param id             the ID of the category to be found.
    * @param newDescription the new description to be set.
    * @return true if the operation was successful, and false otherwise.
-   * @throws IllegalArgumentException if id is null
+   * @throws IllegalArgumentException        if id is null
    * @throws DataIntegrityViolationException if update violates constraints
-   * @throws DataAccessException for other database errors
+   * @throws DataAccessException             for other database errors
    */
   public Boolean editDescriptionById(Long id, String newDescription) {
       if (id == null) {
@@ -135,16 +132,16 @@ public class AdminCategoryRepository {
       }
   }
 
-/**
- * Adds a new category to the database.
- *
- * @param category the Category to be saved.
- * @return the ID of the new category, or null if the operation failed.
- * @throws IllegalArgumentException if category or required fields are null
- * @throws DataIntegrityViolationException if insert violates constraints
- * @throws DataAccessException for other database errors
- */
-public Long saveCategory(Category category) {
+  /**
+   * Adds a new category to the database.
+   *
+   * @param category the Category to be saved.
+   * @return the ID of the new category, or null if the operation failed.
+   * @throws IllegalArgumentException        if category or required fields are null
+   * @throws DataIntegrityViolationException if insert violates constraints
+   * @throws DataAccessException             for other database errors
+   */
+  public Long saveCategory(Category category) {
     if (category == null) {
         RepositoryLogger.logInvalidParameter("category cannot be null");
         throw new IllegalArgumentException("Category cannot be null");
@@ -176,5 +173,6 @@ public Long saveCategory(Category category) {
         throw e;
     }
 }
+
 }
 

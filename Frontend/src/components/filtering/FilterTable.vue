@@ -1,56 +1,82 @@
 <script setup lang="ts">
+/**
+ * FilterTable.vue
+ *
+ * Main filter container component that assembles all filtering options.
+ * Manages filter state and communicates with the global filter store.
+ */
 import FilterRadios from '@/components/filtering/FilterRadios.vue'
 import FilterAddress from '@/components/filtering/FilterAddress.vue'
 import PriceFilter from '@/components/filtering/FilterPrice.vue'
 import SortingFilter from '@/components/filtering/SortingFilter.vue'
 import MapComponent from '@/components/map/MapComponent.vue'
 import FilterDropdown from '@/components/filtering/FilterDropdown.vue'
-
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useFilterStore } from '@/stores/filterStore'
+import { useI18n } from 'vue-i18n'
 
 const route = useRoute()
 const filterStore = useFilterStore()
+const { t } = useI18n()
 
+/**
+ * Computed property to determine if we're on the map page
+ * Used to conditionally render map-specific components
+ */
 const isMapPage = computed(() => {
   return route.name === 'map' || route.path.includes('/map')
 })
 
+/**
+ * Handler for radio button filter changes (all/free/sale)
+ * Updates the filter store with the selected option
+ * @param filter The selected radio filter value
+ */
 const handleRadioFilter = (filter: string) => {
   filterStore.radioFilter = filter
 }
 
+/**
+ * Handler for address filter changes
+ * Updates the filter store with address and range values
+ * @param filter Object containing address string and range number
+ */
 const handleAddressFilter = (filter: { address: string; range: number }) => {
   filterStore.filterAddress = filter
 }
 
+/**
+ * Handler for price filter changes
+ * Updates minimum and maximum price filters in the store
+ * @param filter Object containing minPrice and maxPrice values
+ */
 const handlePriceFilter = (filter: { minPrice: number | null; maxPrice: number | null }) => {
   filterStore.minPriceFilter = filter.minPrice
   filterStore.maxPriceFilter = filter.maxPrice
 }
 
+/**
+ * Handler for sorting option changes
+ * Updates the sort order in the filter store
+ * @param sortValue The selected sort order value
+ */
 const handleSort = (sortValue: string) => {
   filterStore.sortOrder = sortValue
 }
-
-const displayItems = computed(() => {
-  const filteredItems = computed(() => filterStore.filteredItems)
-
-  return filteredItems.value.map((item) => ({
-    id: item.id,
-    title: item.name,
-    price: item.price,
-  }))
-})
 </script>
 
 <template>
+  <!-- Main container for all filter components -->
   <div class="filter-container">
     <div class="filter-section">
-      <h3 class="filter-heading">Filter Options</h3>
+      <!-- Section header -->
+      <h3 class="filter-heading">{{t('filter.filterOptions')}}</h3>
+
+      <!-- Address filter with location and range selection -->
       <FilterAddress :addressFilter="filterStore.filterAddress" @filter="handleAddressFilter" />
 
+      <!-- Map preview section - only shown when not on the map page -->
       <div class="filter-map-container" v-if="!isMapPage">
         <h4>Area in map</h4>
         <div class="mini-map-wrapper">
@@ -58,22 +84,26 @@ const displayItems = computed(() => {
         </div>
         <div class="map-distance">
           <span>Distance</span>
-          <span>{{ filterStore.filterAddress.range }} km</span>
+          <span>{{ filterStore.filterAddress.range }} {{t('filter.km')}}</span>
         </div>
       </div>
 
+      <!-- Category dropdown - only shown on the map page -->
       <div v-if="isMapPage">
         <FilterDropdown />
       </div>
 
+      <!-- Radio filter for item type (all/free/sale) -->
       <FilterRadios :selectedFilter="filterStore.radioFilter" @filter="handleRadioFilter" />
 
+      <!-- Price range filter -->
       <PriceFilter
         :minPrice="filterStore.minPriceFilter"
         :maxPrice="filterStore.maxPriceFilter"
         @filter="handlePriceFilter"
       />
 
+      <!-- Sort options at the bottom of filter section -->
       <div class="filter-header">
         <SortingFilter :selectedSort="filterStore.sortOrder" @sort="handleSort" />
       </div>

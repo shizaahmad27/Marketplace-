@@ -1,4 +1,4 @@
-package no.ntnu.aganBackend.service;
+package no.ntnu.aganBackend.service.item.message;
 
 import no.ntnu.aganBackend.model.Message;
 import no.ntnu.aganBackend.model.User;

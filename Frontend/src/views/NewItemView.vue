@@ -193,7 +193,7 @@ onMounted(() => {
   }
 })
 
-const checkImageSize = (file) => {
+const checkImageSize = (file: File) => {
   const maxSizeInMB = 5;
   const maxSizeInBytes = maxSizeInMB * 1024 * 1024; // Convert MB to bytes
 

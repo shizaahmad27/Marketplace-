@@ -1,4 +1,4 @@
-package no.ntnu.aganBackend.service;
+package no.ntnu.aganBackend.service.item.operations;
 
 import no.ntnu.aganBackend.model.Item;
 import no.ntnu.aganBackend.persistence.repository.ArchivedItemRepository;

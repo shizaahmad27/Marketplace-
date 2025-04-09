@@ -47,20 +47,33 @@ class CategoryService extends BaseService {
    * @returns Promise<Category> Newly created category with ID
    * @throws Error If category creation fails
    */
-  async addCategory(category: Omit<Category, 'id'>): Promise<Category> {
+  async addCategory(category: {
+    name: string
+    description?: string
+    slug: string
+    icon: string | null
+  }): Promise<Category> {
     try {
       // Generate slug if not provided
       if (!category.slug) {
         category.slug = this.generateSlug(category.name);
       }
 
-      // Use the post method from BaseService
-      const newCategory = await this.post('add', category);
+      const categoryData = {
+        ...category,
+        icon: category.icon ?? null,
+      }
 
-      return newCategory as Category;
+      console.log('Adding category with data:', categoryData)
+
+      // Use the post method from BaseService
+      const newCategory = await this.post('add', category)
+      console.log('Category added:', newCategory)
+
+      return newCategory as Category
     } catch (error) {
-      console.error('Failed to add category', error);
-      throw error; // Re-throw so it can be handled by the caller
+      console.error('Failed to add category', error)
+      throw error
     }
   }
 
@@ -72,9 +85,9 @@ class CategoryService extends BaseService {
    */
   private generateSlug(name: string): string {
     return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/(^-|-$)/g, '');
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '')
   }
 }
 
