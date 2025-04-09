@@ -4,7 +4,14 @@ import { itemService } from '@/services/item/itemService'
 import { useUserStore } from '@/stores/userStore'
 import { bookmarkService } from '@/services/bookmark/bookmarkService.ts'
 
+/**
+ * Store for managing user profile items across different categories
+ * @returns Object Pinia store with state and actions for profile item management
+ */
 export const useProfileItemStore = defineStore('profileItems', {
+  /**
+   * State for profile items management
+   */
   state: () => ({
     items: [] as Item[],
     bookmarkedItems: [] as Item[],
@@ -16,6 +23,11 @@ export const useProfileItemStore = defineStore('profileItems', {
   }),
 
   actions: {
+    /**
+     * Fetches all profile items for a specific user and categorizes them
+     * @param userId - ID of the user whose items to fetch
+     * @returns Item[] Array of all user's items
+     */
     async fetchProfileItemsByUserId(userId: number) {
       try {
         const result = await itemService.fetchProfileItemsByUserId(userId)
@@ -41,6 +53,10 @@ export const useProfileItemStore = defineStore('profileItems', {
       }
     },
 
+    /**
+     * Fetches bookmarked items for a specific user
+     * @param userId - ID of the user whose bookmarks to fetch
+     */
     async getUserBookmarks(userId: number) {
       try {
         const bookmarkedItems = await bookmarkService.getBookmarksByUserId(userId)
@@ -55,6 +71,10 @@ export const useProfileItemStore = defineStore('profileItems', {
       }
     },
 
+    /**
+     * Filters archived items for a specific user from the items array
+     * @param userId - ID of the user whose archived items to filter
+     */
     getUserArchivedItems(userId: number) {
       console.log('Getting archived items for user ID:', userId)
 
@@ -79,6 +99,10 @@ export const useProfileItemStore = defineStore('profileItems', {
       console.log('Fetched archived items:', this.archivedItems)
     },
 
+    /**
+     * Filters reserved items for a specific user from the items array
+     * @param userId - ID of the user whose reserved items to filter
+     */
     getUserReservedItems(userId: number) {
       console.log('Getting reserved items for user ID:', userId)
 
@@ -95,6 +119,10 @@ export const useProfileItemStore = defineStore('profileItems', {
       console.log('Fetched reserved items:', this.reservedItems)
     },
 
+    /**
+     * Filters active (available) items listed by a specific user from the items array
+     * @param userId - ID of the user whose active items to filter
+     */
     getUserActiveItems(userId: number) {
       console.log('Getting active listed items for user ID:', userId)
 
@@ -112,6 +140,10 @@ export const useProfileItemStore = defineStore('profileItems', {
       console.log('Fetched active items:', this.activeItems)
     },
 
+    /**
+     * Filters items purchased by a specific user from the items array
+     * @param userId - ID of the user whose purchased items to filter
+     */
     getUserBoughtItems(userId: number) {
       console.log('Getting bought items for user ID:', userId)
 
@@ -129,6 +161,10 @@ export const useProfileItemStore = defineStore('profileItems', {
       console.log('Fetched bought items:', this.boughtItems)
     },
 
+    /**
+     * Filters items sold by a specific user from the items array
+     * @param userId - ID of the user whose sold items to filter
+     */
     getUserSoldItems(userId: number) {
       console.log('Getting sold items for user ID:', userId)
 

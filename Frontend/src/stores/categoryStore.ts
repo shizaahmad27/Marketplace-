@@ -3,57 +3,79 @@ import { ref, onMounted } from 'vue'
 import type { Category } from "@/types/types"
 import { categoryService } from "@/services/category/categoryService"
 
+/**
+ * Store to manage categories.
+ * This store handles fetching, adding, deleting categories, and generating slugs for categories.
+ */
 export const useCategoryStore = defineStore('category', () => {
-const categories = ref<Category[]>([])
-const loading = ref<boolean>(false)
-const error = ref<string | null>(null)
+  // Types for reactive state variables
+  const categories = ref<Category[]>([])
+  const loading = ref<boolean>(false)
+  const error = ref<string | null>(null)
 
-// Generate slug from category name
-const generateSlug = (name: string): string => {
-  return name.toLowerCase().replace(/\s+/g, '-');
-}
+  /**
+   * Generates a URL-friendly slug from a category name.
+   * @param name - The name of the category.
+   * @returns Slug - The generated slug corresponding to the category name.
+   */
+  const generateSlug = (name: string): string => {
+    return name.toLowerCase().replace(/\s+/g, '-')
+  }
 
-// In your stores, add proper error handling
-const fetchCategories = async (): Promise<void> => {
-  try {
-    const fetchedCategories = await categoryService.getCategories();
+  /**
+   * Fetches the categories from the backend and adds slugs to them.
+   * Updates the categories store with fetched categories.
+   * @returns Void A promise that resolves when categories are fetched.
+   * @throws Error If fetching categories fails.
+   */
+  const fetchCategories = async (): Promise<void> => {
+    try {
+      const fetchedCategories = await categoryService.getCategories()
 
-  // Add slug property to each category
-    categories.value = fetchedCategories.map((category: Category) => ({
-      ...category,
-      slug: category.slug ?? generateSlug(category.name),
-      icon: category.icon ?? null,
-    }))
+      // Add slug property to each category
+      categories.value = fetchedCategories.map((category: Category) => ({
+        ...category,
+        slug: category.slug ?? generateSlug(category.name),
+        icon: category.icon ?? null,
+      }))
 
-  console.log("Categories with slugs:", categories.value);
-  } catch (error) {
-  console.error("Failed to fetch categories:", error);
-  throw error;
-}
-}
+      console.log("Categories with slugs:", categories.value);
+    } catch (error) {
+    console.error("Failed to fetch categories:", error);
+    throw error;
+  }
+  /**
+   * Retrieves a category by its slug.
+   * @param slug - The slug of the category to fetch.
+   * @returns Void Fetches the categories corresponding to the slug, or undefined if not found.
+   */
+  const getCategoryBySlug = (slug: string): Category | undefined => {
+    console.log("Looking for slug:", slug)
+    console.log("Available slugs:", categories.value.map(c => c.slug))
 
-const getCategoryBySlug = (slug: string): Category | undefined => {
-  console.log("Looking for slug:", slug);
-  console.log("Available slugs:", categories.value.map(c => c.slug));
+    // Handle "undefined" string case
+    if (slug === "undefined") return undefined
 
-// Handle "undefined" string case
-  if (slug === "undefined") return undefined;
+    return categories.value.find(cat => cat.slug === slug)
+  }
 
-  return categories.value.find(cat => cat.slug === slug);
-}
-
+  /**
+   * Send the newly added category to the backend, and adds to store.
+   * @param newCategory - The new category to be added, excluding the 'id' field.
+   * @throws Error If a category with the same name already exists, or if adding the category fails.
+   */
   const addCategory = async (newCategory: Omit<Category, 'id'>): Promise<Category> => {
-    loading.value = true;
-    error.value = null;
+    loading.value = true
+    error.value = null
 
     try {
       // Check if category with same name already exists
       const existingCategory = categories.value.find(
-          cat => cat.name.toLowerCase() === newCategory.name.toLowerCase()
-      );
+        (cat) => cat.name.toLowerCase() === newCategory.name.toLowerCase()
+      )
 
       if (existingCategory) {
-        throw new Error(`Category "${newCategory.name}" already exists`);
+        throw new Error(`Category "${newCategory.name}" already exists`)
       }
 
       // Generate slug if not present
@@ -64,44 +86,50 @@ const getCategoryBySlug = (slug: string): Category | undefined => {
       }
 
       // Save to backend
-      const savedCategory = await categoryService.addCategory(categoryWithSlug);
+      const savedCategory = await categoryService.addCategory(categoryWithSlug)
 
       // Update the categories list in the store
-      categories.value.push(savedCategory);
+      categories.value.push(savedCategory)
 
-      console.log("Category added:", savedCategory);
-      return savedCategory;
+      console.log("Category added:", savedCategory)
+      return savedCategory
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Unknown error occurred';
-      console.error("Failed to add category:", err);
-      error.value = `Failed to add category: ${errorMessage}`;
-      throw err;
+      const errorMessage = err instanceof Error ? err.message : 'Unknown error occurred'
+      console.error("Failed to add category:", err)
+      error.value = `Failed to add category: ${errorMessage}`
+      throw err
     } finally {
-      loading.value = false;
+      loading.value = false
     }
   }
 
+  /**
+   * Deletes a category by its ID.
+   * @param categoryId - The ID of the category to be deleted.
+   * @returns Void A promise that resolves when the category is deleted.
+   * @throws Error If deleting the category fails.
+   */
   const deleteCategory = async (categoryId: number): Promise<void> => {
-    loading.value = true;
-    error.value = null;
+    loading.value = true
+    error.value = null
 
     try {
       // Call the delete method from the service
-      await categoryService.deleteCategory(categoryId);
+      await categoryService.deleteCategory(categoryId)
 
       // Remove from local store
-      categories.value = categories.value.filter(cat => cat.id !== categoryId);
+      categories.value = categories.value.filter((cat) => cat.id !== categoryId)
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Unknown error occurred';
-      console.error("Failed to delete category:", err);
-      error.value = `Failed to delete category: ${errorMessage}`;
-      throw err;
+      const errorMessage = err instanceof Error ? err.message : 'Unknown error occurred'
+      console.error("Failed to delete category:", err)
+      error.value = `Failed to delete category: ${errorMessage}`
+      throw err
     } finally {
-      loading.value = false;
+      loading.value = false
     }
-
   }
 
+  // Lifecycle hook to fetch categories when the store is mounted.
   onMounted(() => {
     fetchCategories()
   })
@@ -115,4 +143,4 @@ const getCategoryBySlug = (slug: string): Category | undefined => {
     addCategory,
     deleteCategory,
   }
-})
+}})

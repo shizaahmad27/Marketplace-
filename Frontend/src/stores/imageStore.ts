@@ -2,19 +2,38 @@ import { defineStore } from 'pinia'
 import type { Image, Item } from '@/types/types'
 import { imageService } from '@/services/image/imageService.ts'
 
+/**
+ * Pinia store to manage images for items.
+ * This store handles the loading, caching, and management of images associated with items.
+ * It provides actions to fetch images, set primary images, delete images, and manage loading states.
+ */
 export const useImageStore = defineStore('images', {
   state: () => ({
     images: [] as Image[],
-    itemImagesCollection: new Map<number, Image[]>(), // Map of itemId to all images for that item
-    loadingItems: new Set<number>(), // Track which items we're currently loading images for
-    failedItemRequests: new Set<number>(), // NEW: Track items with no images to prevent repeated requests
+    itemImagesCollection: new Map<number, Image[]>(),
+    loadingItems: new Set<number>(),
+    failedItemRequests: new Set<number>(),
   }),
 
   actions: {
+    /**
+     * Fetches all images for the application and stores them in the `images` state.
+     * This action calls the `imageService.getImage()` function and stores the result.
+     */
     async fetchImages() {
-      this.images = await imageService.getImage()
+      try {
+        this.images = await imageService.getImage()
+      } catch (error) {
+        console.error('Error fetching images:', error)
+      }
     },
 
+    /**
+     * Retrieves an image by the item ID, either from the cache or by making a request.
+     * Caches images to avoid unnecessary future requests.
+     * @param itemId - The ID of the item whose image we are fetching.
+     * @returns Image The image for the item, or null if it has no image.
+     */
     getImageByItemId(itemId: number) {
       // First try to find it in our existing array (for backward compatibility)
       const existingImage = this.images.find((image) => image.item?.id === itemId)
@@ -33,31 +52,36 @@ export const useImageStore = defineStore('images', {
 
         // Fetch primary image and add it to our cache
         imageService
-          .getPrimaryImageForItem(itemId)
-          .then((image) => {
-            if (image) {
-              const exists = this.images.some((img) => img.id === image.id)
-              if (!exists) {
-                this.images.push(image)
-              }
-            } else {
-              // Mark this item as having no images to prevent future requests
-              this.failedItemRequests.add(itemId)
+        .getPrimaryImageForItem(itemId)
+        .then((image) => {
+          if (image) {
+            const exists = this.images.some((img) => img.id === image.id)
+            if (!exists) {
+              this.images.push(image)
             }
-            this.loadingItems.delete(itemId)
-          })
-          .catch((error) => {
-            console.error('Error fetching primary image:', error)
+          } else {
             // Mark this item as having no images to prevent future requests
             this.failedItemRequests.add(itemId)
-            this.loadingItems.delete(itemId)
-          })
+          }
+          this.loadingItems.delete(itemId)
+        })
+        .catch((error) => {
+          console.error('Error fetching primary image:', error)
+          // Mark this item as having no images to prevent future requests
+          this.failedItemRequests.add(itemId)
+          this.loadingItems.delete(itemId)
+        })
       }
 
       // Return what we have for now (which might be undefined)
       return existingImage
     },
 
+    /**
+     * Fetches all images for a list of items.
+     * This action makes requests to the `imageService` to retrieve images for each item.
+     * @param items - The list of items for which we need to fetch images.
+     */
     async getImagesForItems(items: Item[]): Promise<void> {
       for (const item of items) {
         const images = await this.getAllImagesForItem(item.id)
@@ -72,7 +96,12 @@ export const useImageStore = defineStore('images', {
       }
     },
 
-    // Get all images for a specific item
+    /**
+     * Retrieves all images for a specific item.
+     * First checks the cache, then fetches the images from the server if they aren't cached.
+     * @param itemId - The ID of the item to fetch images for.
+     * @returns Image[] A list of images associated with the item.
+     */
     async getAllImagesForItem(itemId: number): Promise<Image[]> {
       // Return cached images if we have them
       if (this.itemImagesCollection.has(itemId)) {
@@ -119,20 +148,29 @@ export const useImageStore = defineStore('images', {
       return []
     },
 
-    // When an image is successfully added to an item, remove it from the failed requests set
+    /**
+     * Clears the failed request state for a given item ID, allowing future requests to be retried.
+     * @param itemId - The ID of the item for which to clear the failed request.
+     */
     clearFailedRequest(itemId: number) {
       this.failedItemRequests.delete(itemId)
     },
 
-    // Reset the failed requests tracking (e.g., after a certain time period)
+    /**
+     * Resets the failed requests tracking, typically after a certain time period or operation.
+     */
     resetFailedRequests() {
       this.failedItemRequests.clear()
     },
 
-    // Rest of the methods remain the same...
-    // Set an image as the primary one for an item
+    /**
+     * Sets an image as the primary image for a specific item.
+     * Updates the state of the images and the item’s image collection.
+     * @param imageId - The ID of the image to set as primary.
+     * @param itemId - The ID of the item whose image we want to set as primary.
+     * @returns boolean Whether the operation succeeded.
+     */
     async setImageAsPrimary(imageId: number, itemId: number): Promise<boolean> {
-      // When an image is successfully set as primary, make sure to clear any failed request state
       this.clearFailedRequest(itemId)
 
       try {
@@ -168,7 +206,12 @@ export const useImageStore = defineStore('images', {
       }
     },
 
-    // Delete an image
+    /**
+     * Deletes an image from both the main image collection and the item-specific collection.
+     * @param imageId - The ID of the image to delete.
+     * @param itemId - The ID of the item associated with the image.
+     * @returns boolean Whether the operation succeeded.
+     */
     async deleteImage(imageId: number, itemId: number): Promise<boolean> {
       try {
         const success = await imageService.deleteImage(imageId)
@@ -197,7 +240,12 @@ export const useImageStore = defineStore('images', {
       }
     },
 
-    // Updated to accept FormData
+    /**
+     * Adds a new image to the application. The image is added to the main collection and
+     * to any specific item’s image collection.
+     * @param formData - The image data to be uploaded.
+     * @returns Image The newly added image or null if the operation fails.
+     */
     async addImage(formData: FormData) {
       console.log('store addImage with FormData:', formData)
       try {
@@ -227,6 +275,11 @@ export const useImageStore = defineStore('images', {
       }
     },
 
+    /**
+     * Updates the user's profile picture.
+     * @param formData - The form data containing the new profile picture.
+     * @returns any The response from the image service, typically the new profile picture data.
+     */
     async updateProfilePicture(formData: FormData) {
       try {
         const response = await imageService.updateProfilePicture(formData)
@@ -243,7 +296,12 @@ export const useImageStore = defineStore('images', {
         throw error
       }
     },
-    // Clear cached images for a specific item and reload from server
+
+    /**
+     * Clears cached images for a specific item and reloads them from the server.
+     * @param itemId - The ID of the item whose images we want to refresh.
+     * @returns Image[] A list of images after refreshing.
+     */
     async refreshItemImages(itemId: number) {
       // Remove the item from any cached collections
       if (this.itemImagesCollection instanceof Map) {
@@ -261,8 +319,8 @@ export const useImageStore = defineStore('images', {
 
           // Also update any existing images in the main images array
           const existingImageIds = this.images
-            .filter((img) => img.item?.id === itemId)
-            .map((img) => img.id)
+          .filter((img) => img.item?.id === itemId)
+          .map((img) => img.id)
 
           // Remove old images for this item
           this.images = this.images.filter((img) => img.item?.id !== itemId)

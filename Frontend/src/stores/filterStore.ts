@@ -1,12 +1,19 @@
-import {defineStore} from "pinia";
+import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { useItemStore } from './itemStore';
 import type { Item } from '@/types/types';
 import { itemService } from '@/services/item/itemService';
 
+/**
+ * Store to manage filtering and sorting of items.
+ * This store handles various filtering criteria such as price, category, location, etc.,
+ * and applies sorting based on different parameters.
+ * @returns Object Pinia store with state, computed properties, and actions for filtering
+ */
 export const useFilterStore = defineStore('filter', () => {
-  const searchFilter = ref('');
-  const radioFilter = ref('');
+  // Reactive state for filters
+  const searchFilter = ref<string>('');
+  const radioFilter = ref<string>('');
   const filterAddress = ref<{ address: string; range: number }>({
     address: '',
     range: 1,
@@ -15,25 +22,34 @@ export const useFilterStore = defineStore('filter', () => {
   const maxPriceFilter = ref<number | null>(null);
   const itemsBySeller = ref<Item[]>([]);
   const itemStore = useItemStore();
-  const sortOrder = ref('price_low_high');
+  const sortOrder = ref<string>('price_low_high');
   const itemsBought = ref<Item[]>([]);
   const itemsReserved = ref<Item[]>([]);
   const categoryFilter = ref<string[]>([]);
+  const geocodedCoordinates = ref<{ latitude: string; longitude: string } | null>(null);
   const locationFilterActive = ref(false);
 
-  const filterItemsByBuyerId = (buyerId: string | number) => {
+  /**
+   * Filters items by buyer ID
+   * @param buyerId - ID of the buyer
+   */
+  const filterItemsByBuyerId = (buyerId: string | number): void => {
     const buyerIdNumber = typeof buyerId === 'string' ? parseInt(buyerId) : buyerId;
     console.log('Filtering items by buyer ID:', buyerIdNumber);
     itemsBought.value = itemStore.items.filter(item => {
       console.log('Checking item for buyer:', item);
       return item.status.toLowerCase() === 'sold' &&
-             item.buyer &&
-             item.buyer.id === buyerIdNumber;
+        item.buyer &&
+        item.buyer.id === buyerIdNumber;
     });
     console.log('Filtered bought items result:', itemsBought.value);
   };
 
-  const filterReservedItemsByBuyerId = (buyerId: string | number) => {
+  /**
+   * Filters reserved items by buyer ID
+   * @param buyerId - ID of the buyer
+   */
+  const filterReservedItemsByBuyerId = (buyerId: string | number): void => {
     const buyerIdNumber = typeof buyerId === 'string' ? parseInt(buyerId) : buyerId;
     console.log('Filtering items by buyer ID:', buyerIdNumber);
     itemsReserved.value = itemStore.items.filter(item => {
@@ -42,14 +58,14 @@ export const useFilterStore = defineStore('filter', () => {
         item.buyer &&
         item.buyer.id === buyerIdNumber;
     });
-    console.log('Filtered bought items result:', itemsBought.value);
+    console.log('Filtered reserved items result:', itemsReserved.value);
   };
 
-  // Store geocoded coordinates for distance calculations
-  const geocodedCoordinates = ref<{latitude: string, longitude: string} | null>(null);
-
-  // Method to set geocoded coordinates
-  const setGeocodedCoordinates = (coords: {latitude: string, longitude: string}) => {
+  /**
+   * Sets geocoded coordinates for distance calculations
+   * @param coords - Coordinates object
+   */
+  const setGeocodedCoordinates = (coords: { latitude: string; longitude: string }): void => {
     geocodedCoordinates.value = coords;
   };
 
@@ -69,6 +85,10 @@ export const useFilterStore = defineStore('filter', () => {
     filterAddress.value.range = range;
   };
 
+  /**
+   * Filters items by seller ID
+   * @param sellerId - ID of the seller
+   */
   const filterItemsBySellerId = (sellerId: string | number) => {
    const sellerIdNumber = typeof sellerId === 'string' ? parseInt(sellerId) : sellerId;
    console.log('Filtering items by seller ID:', sellerIdNumber);
@@ -79,7 +99,11 @@ export const useFilterStore = defineStore('filter', () => {
    console.log('Filtered items result:', itemsBySeller.value);
   };
 
-  // Calculate distance between item and reference location
+  /**
+   * Calculates distance between an item and the reference location
+   * @param item - Item to calculate distance for
+   * @returns number Distance in kilometers or Infinity if calculation fails
+   */
   const calculateDistanceToReferenceLocation = (item: Item): number => {
     if (!geocodedCoordinates.value) return Infinity;
 
@@ -102,9 +126,14 @@ export const useFilterStore = defineStore('filter', () => {
     }
   };
 
-  // Computed property that applies filtering logic
+  /**
+   * Applies all the filters and returns the filtered items
+   * @param items - The list of items to be filtered
+   * @returns Item[] Filtered and sorted items
+   */
   const applyFilters = (items: Item[]): Item[] => {
-    let filtered = items.filter(item => item.status.toLowerCase() !== 'sold' && !item.archived && item.status.toLowerCase() !== 'reserved');
+    let filtered = items.filter(item => item.status.toLowerCase() !== 'sold' &&
+      !item.archived && item.status.toLowerCase() !== 'reserved');
 
 
         // Filter using radio filter logic (free or sale)
@@ -137,50 +166,55 @@ export const useFilterStore = defineStore('filter', () => {
           });
         }
 
-        // Filter by category
-        if (categoryFilter.value.length > 0) {
-          filtered = filtered.filter(item =>
-            item.category.name === categoryFilter.value[0]
-          );
-        }
+    // Filter by category
+    if (categoryFilter.value.length > 0) {
+      filtered = filtered.filter(item =>
+        item.category.name === categoryFilter.value[0]
+      );
+    }
 
-        // Filter using search text
-        if (searchFilter.value !== '') {
-          const searchText = searchFilter.value.toLowerCase();
-          filtered = filtered.filter(item => {
-            const fieldsToSearch = [
-              item.name,
-              item.briefDescription,
-              item.fullDescription,
-              item.status,
-              item.category.name,
-              item.category.description,
-              item.location.address,
-              item.location.city,
-              item.location.country,
-              item.seller.firstname,
-              item.seller.lastname,
-              item.seller.username,
-              item.id.toString(),
-              item.price.toString()
-            ];
-            return fieldsToSearch.some(field =>
-              field && field.toLowerCase().includes(searchText)
-            );
-          });
-        }
+    // Filter using search text
+    if (searchFilter.value !== '') {
+      const searchText = searchFilter.value.toLowerCase();
+      filtered = filtered.filter(item => {
+        const fieldsToSearch = [
+          item.name,
+          item.briefDescription,
+          item.fullDescription,
+          item.status,
+          item.category.name,
+          item.category.description,
+          item.location.address,
+          item.location.city,
+          item.location.country,
+          item.seller.firstname,
+          item.seller.lastname,
+          item.seller.username,
+          item.id.toString(),
+          item.price.toString()
+        ];
+        return fieldsToSearch.some(field =>
+          field && field.toLowerCase().includes(searchText)
+        );
+      });
+    }
 
-        // Filter by price range if set
-        if (minPriceFilter.value !== null) {
-          filtered = filtered.filter((item) => item.price >= minPriceFilter.value!);
-        }
-        if (maxPriceFilter.value !== null) {
-          filtered = filtered.filter((item) => item.price <= maxPriceFilter.value!);
-        }
+    // Filter by price range if set
+    if (minPriceFilter.value !== null) {
+      filtered = filtered.filter(item => item.price >= minPriceFilter.value!);
+    }
+    if (maxPriceFilter.value !== null) {
+      filtered = filtered.filter(item => item.price <= maxPriceFilter.value!);
+    }
 
     return applySorting(filtered);
   };
 
+  /**
+   * Applies sorting to the list of items based on the selected sort order
+   * @param items - The list of items to be sorted
+   * @returns Item[] Sorted items
+   */
   const applySorting = (items: Item[]): Item[] => {
     let sorted = [...items];
 
@@ -214,11 +248,18 @@ export const useFilterStore = defineStore('filter', () => {
     return sorted;
   };
 
+  /**
+   * Computed property that returns the filtered list of items
+   * @returns Item[] Filtered and sorted items from the item store
+   */
   const filteredItems = computed((): Item[] => {
     return applyFilters(itemStore.items);
   });
 
-  // Get unique categories from all items
+  /**
+   * Get unique categories from all items
+   * @returns string[] Array of unique category names
+   */
   const availableCategories = computed((): string[] => {
     const categories = new Set<string>();
     itemStore.items.forEach(item => {
