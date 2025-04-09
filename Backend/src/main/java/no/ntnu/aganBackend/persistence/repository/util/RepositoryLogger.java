@@ -463,4 +463,57 @@ public static void logSearchError(String searchType, String searchTerm, String e
     public static void logFindConversationPartnersError(Long userId, String errorMessage) {
         logger.error("Error finding conversation partners for user {}: {}", userId, errorMessage);
     }
+
+    /**
+     * Logs when a parameter is invalid (null or otherwise)
+     *
+     * @param message description of the invalid parameter
+     */
+    public static void logInvalidParameter(String message) {
+        logger.error("Invalid parameter: {}", message);
+    }
+
+    /**
+     * Logs when an entity is not found
+     *
+     * @param entityType the type of entity (user, item, category, etc.)
+     * @param id the ID that wasn't found
+     */
+    public static void logEntityNotFound(String entityType, Long id) {
+        logger.warn("No {} found with id: {}", entityType, id);
+    }
+
+    /**
+     * Logs successful entity deletion
+     *
+     * @param entityType the type of entity (user, item, category, etc.)
+     * @param id the ID of the deleted entity
+     */
+    public static void logEntityDeletion(String entityType, Long id) {
+        logger.info("{} with id {} deleted successfully", entityType, id);
+    }
+
+    /**
+     * Logs operation errors
+     *
+     * @param operation the operation that failed (update, delete, etc.)
+     * @param id the ID of the affected entity
+     * @param errorMessage the error message
+     */
+    public static void logOperationError(String operation, Long id, String errorMessage) {
+        logger.error("Could not {} with id {}: {}", operation, id, errorMessage);
+    }
+
+    /**
+     * Logs entity update
+     *
+     * @param entityType the type of entity
+     * @param id the ID of the entity
+     * @param field the field that was updated
+     * @param value the new value
+     */
+    public static void logEntityUpdate(String entityType, Long id, String field, String value) {
+        logger.info("{} with id {} updated: {} = {}", entityType, id, field, value);
+    }
+
 }

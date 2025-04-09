@@ -93,8 +93,7 @@ public class MessageRepository {
    * @throws IllegalArgumentException if the message is invalid
    */
   public Long addMessage(Message message) {
-      RepositoryLogger.logInvalidMessage(message);
-
+      if (nullChecks(message)) return null;
       RepositoryLogger.logMessageDetails(message);
       KeyHolder keyHolder = new GeneratedKeyHolder();
 
@@ -135,6 +134,30 @@ public class MessageRepository {
           throw e;
       }
   }
+
+    /**
+     * Check if the message is null or if the sender and receiver are null
+     * @param message message to check
+     * @return true if its null
+     */
+
+    private static boolean nullChecks(Message message) {
+        if (message == null) {
+            RepositoryLogger.logInvalidParameter("Message cannot be null");
+            return true;
+        }
+
+        if (message.getSender() == null || message.getSender().getId() == null) {
+            RepositoryLogger.logInvalidParameter("Message sender cannot be null");
+            return true;
+        }
+
+        if (message.getReceiver() == null || message.getReceiver().getId() == null) {
+            RepositoryLogger.logInvalidParameter("Message receiver cannot be null");
+            return true;
+        }
+        return false;
+    }
 
     /**
      * Gets a message by its ID.
@@ -180,7 +203,7 @@ public class MessageRepository {
      * @return true if successful, false otherwise
      */
     public boolean save(Message message) {
-        RepositoryLogger.logInvalidMessageUpdate(message);
+        if (nullChecks(message)) return null;
 
         try {
             String sql = "UPDATE messages SET sender_id = ?, receiver_id = ?, message = ?, timestamp = ?, seen = ?, item_id = ? WHERE id = ?";
@@ -217,8 +240,6 @@ public class MessageRepository {
      * @throws DataAccessException if there's a database error
      */
     public List<Message> findMessagesBetweenUsers(Long user1Id, Long user2Id) {
-        RepositoryLogger.logFindMessagesBetweenUsers(user1Id, user2Id);
-
         try {
             String sql = "SELECT * FROM messages " +
                     "WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?) " +
@@ -241,8 +262,6 @@ public class MessageRepository {
      * @throws DataAccessException if there's a database error
      */
     public List<Message> findUnreadMessagesFromSenderToReceiver(Long senderId, Long receiverId) {
-        RepositoryLogger.logFindUnreadMessages(senderId, receiverId);
-
         try {
             String sql = "SELECT * FROM messages " +
                     "WHERE sender_id = ? AND receiver_id = ? AND seen = FALSE " +
@@ -264,8 +283,6 @@ public class MessageRepository {
      * @throws DataAccessException if there's a database error
      */
     public List<Object[]> findDistinctConversationPartners(Long userId) {
-        RepositoryLogger.logFindConversationPartners(userId);
-
         try {
             String sql = "SELECT DISTINCT " +
                     "CASE " +

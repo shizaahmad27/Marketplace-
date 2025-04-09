@@ -11,17 +11,64 @@ import no.ntnu.aganBackend.persistence.repository.admin.AdminUserRepository;
 import no.ntnu.aganBackend.service.item.operations.BookmarkedItemService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
+  /**
+   * <h3>Admin Service</h3>
+   *
+   * <p>This service handles operations that require administrator privileges.
+   * Responsibility: Provides administrative functionality for managing categories, items, and users.</p>
+   *
+   * @see no.ntnu.aganBackend.persistence.repository.admin.AdminUserRepository
+   * @see no.ntnu.aganBackend.persistence.repository.admin.AdminItemRepository
+   * @see no.ntnu.aganBackend.persistence.repository.admin.AdminCategoryRepository
+   * @see no.ntnu.aganBackend.model.entity.content.Category
+   * @see no.ntnu.aganBackend.model.entity.user.User
+   * @see no.ntnu.aganBackend.model.enums.Role
+   */
 @Service
 public class AdminService {
+  /**
+   * Repository for administrative user operations.
+   */
   private final AdminUserRepository adminUserRepository;
-  private final AdminItemRepository adminItemRepository;
-  private final AdminCategoryRepository adminCategoryRepository;
-  private final UserRepository userRepository;
-  private final CategoryRepository categoryRepository;
-  private static final Logger LOGGER = LoggerFactory.getLogger(BookmarkedItemService.class);
 
+  /**
+   * Repository for administrative item operations.
+   */
+  private final AdminItemRepository adminItemRepository;
+
+  /**
+   * Repository for administrative category operations.
+   */
+  private final AdminCategoryRepository adminCategoryRepository;
+
+  /**
+   * Repository for general user operations.
+   */
+  private final UserRepository userRepository;
+
+  /**
+   * Repository for general category operations.
+   */
+  private final CategoryRepository categoryRepository;
+
+  /**
+   * Logger for recording service operations and errors.
+   */
+  private static final Logger LOGGER = LoggerFactory.getLogger(AdminService.class);
+
+  /**
+   * Constructs an AdminService with the required repositories.
+   *
+   * @param adminUserRepository repository for administrative user operations
+   * @param adminItemRepository repository for administrative item operations
+   * @param adminCategoryRepository repository for administrative category operations
+   * @param userRepository repository for general user operations
+   * @param categoryRepository repository for general category operations
+   */
 
   public AdminService(AdminUserRepository adminUserRepository,
                       AdminItemRepository adminItemRepository,
@@ -34,31 +81,41 @@ public class AdminService {
     this.categoryRepository = categoryRepository;
   }
 
-  /**
+ /**
    * Creates a new category.
    * @param userId the ID of the user creating the category.
    * @param name the name of the category.
    * @param description the description of the category.
-   * @return the created category.
+   * @return the created category or null if creation failed.
    */
   public Category createCategory(Long userId, String name, String description) {
-    LOGGER.info("Adding category with name {} and description {}", name, description);
+      if (verifyAdmin(userId)) return null;
 
-    // Check if user is admin
-    if (!verifyUserIsAdmin(userId)) {
-      LOGGER.error("User is not admin");
-      return null;
-    }
+      try {
+          Category category = new Category();
+          category.setName(name);
+          category.setDescription(description);
 
-    // Add category
-    Category category = new Category();
-
-    category.setName(name);
-    category.setDescription(description);
-    category.setId(adminCategoryRepository.saveCategory(category));
-
-    return category;
+          Long categoryId = adminCategoryRepository.saveCategory(category);
+          if (categoryId != null) {
+              category.setId(categoryId);
+              return category;
+          } else {
+              LOGGER.error("Failed to save category with name {}", name);
+              return null;
+          }
+      } catch (IllegalArgumentException e) {
+          LOGGER.error("Invalid parameter when creating category: {}", e.getMessage());
+          return null;
+      } catch (DataIntegrityViolationException e) {
+          LOGGER.error("Constraint violation when creating category {}: {}", name, e.getMessage());
+          return null;
+      } catch (DataAccessException e) {
+          LOGGER.error("Database error when creating category {}: {}", name, e.getMessage());
+          return null;
+      }
   }
+
 
   /**
    * Deletes a category.
@@ -67,19 +124,21 @@ public class AdminService {
    * @param categoryId the ID of the category to delete.
    * @return true if the category was deleted, false otherwise.
    */
-
   public Boolean deleteCategory(Long userId, Long categoryId) {
-    LOGGER.info("Deleting category with id {}", categoryId);
+    if (verifyAdmin(userId)) return null;
 
-    // Check if user is admin
-    if (!verifyUserIsAdmin(userId)) {
-      LOGGER.error("User is not admin");
-      return false;
-    }
-
-    // Delete category
-    adminCategoryRepository.deleteCategoryById(categoryId);
-    return true;
+      try {
+          return adminCategoryRepository.deleteCategoryById(categoryId);
+      } catch (IllegalArgumentException e) {
+          LOGGER.error("Invalid parameter: {}", e.getMessage());
+          return false;
+      } catch (DataIntegrityViolationException e) {
+          LOGGER.error("Cannot delete category with ID {} because it has dependent records", categoryId);
+          return false;
+      } catch (DataAccessException e) {
+          LOGGER.error("Database error when deleting category with ID {}: {}", categoryId, e.getMessage());
+          return false;
+      }
   }
 
   /**
@@ -89,22 +148,31 @@ public class AdminService {
    * @param categoryId the ID of the category to edit.
    * @param name the new name of the category.
    * @param description the new description of the category.
-   * @return the edited category.
+   * @return the edited category or null if editing failed.
    */
   public Category editCategory(Long userId, Long categoryId, String name, String description) {
-    LOGGER.info("Editing category with id {}", categoryId);
+      if (verifyAdmin(userId)) return null;
 
-    // Check if user is admin
-    if (!verifyUserIsAdmin(userId)) {
-      LOGGER.error("User is not admin");
-      return null;
-    }
+      try {
+          boolean nameUpdated = adminCategoryRepository.editNameById(categoryId, name);
+          boolean descriptionUpdated = adminCategoryRepository.editDescriptionById(categoryId, description);
 
-    // Edit category
-    adminCategoryRepository.editNameById(categoryId, name);
-    adminCategoryRepository.editDescriptionById(categoryId, description);
-
-    return categoryRepository.findCategoryById(categoryId);
+          if (nameUpdated || descriptionUpdated) {
+              return categoryRepository.findCategoryById(categoryId);
+          } else {
+              LOGGER.error("Category with ID {} not found", categoryId);
+              return null;
+          }
+      } catch (IllegalArgumentException e) {
+          LOGGER.error("Invalid parameter when editing category {}: {}", categoryId, e.getMessage());
+          return null;
+      } catch (DataIntegrityViolationException e) {
+          LOGGER.error("Constraint violation when editing category {}: {}", categoryId, e.getMessage());
+          return null;
+      } catch (DataAccessException e) {
+          LOGGER.error("Database error when editing category {}: {}", categoryId, e.getMessage());
+          return null;
+      }
   }
 
   /**
@@ -116,14 +184,7 @@ public class AdminService {
    */
 
   public Boolean deleteItem(Long userId, Long itemId) {
-    LOGGER.info("Deleting item with id {}", itemId);
-    // Check if user is admin
-    if (!verifyUserIsAdmin(userId)) {
-      LOGGER.error("User is not admin");
-      return false;
-    }
-
-    // Delete item
+    if (verifyAdmin(userId)) return null;
     adminItemRepository.deleteItemById(itemId);
     return true;
   }
@@ -137,14 +198,7 @@ public class AdminService {
    */
 
   public Boolean deleteUser(Long userId, Long userIdToDelete) {
-    LOGGER.info("Deleting user with id {}", userIdToDelete);
-    // Check if user is admin
-    if (!verifyUserIsAdmin(userId)) {
-      LOGGER.info("User is not admin");
-      return false;
-    }
-
-    // Delete user
+    if (verifyAdmin(userId)) return null;
     adminUserRepository.deleteUserById(userIdToDelete);
     return true;
   }
@@ -159,15 +213,7 @@ public class AdminService {
    */
 
   public User editRole(Long userId, Long userIdToEdit, Role newRole) {
-    LOGGER.info("Editing role for user with id {}", userIdToEdit);
-
-    // Check if user is admin
-    if (!verifyUserIsAdmin(userId)) {
-      LOGGER.info("User is not admin");
-      return null;
-    }
-
-    // Edit role
+    if (verifyAdmin(userId)) return null;
     adminUserRepository.editRoleById(userIdToEdit, newRole);
     return userRepository.findUserById(userIdToEdit);
   }
@@ -179,9 +225,22 @@ public class AdminService {
    * @return true if the user is an admin, false otherwise.
    */
 
-
   private Boolean verifyUserIsAdmin(Long userId) {
     return userRepository.findUserById(userId).getRole() == Role.ADMIN;
+  }
+
+  /**
+   * Verifies that a user is an admin and logs an error if not.
+   * @param userId the ID of the user to verify.
+   * @return true if the user is not an admin, false otherwise.
+   */
+
+  private boolean verifyAdmin(Long userId) {
+    if (!verifyUserIsAdmin(userId)) {
+      LOGGER.error("User is not admin");
+      return true;
+    }
+    return false;
   }
 
 
