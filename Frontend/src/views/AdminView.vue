@@ -1,221 +1,232 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
-import { useCategoryStore } from '@/stores/categoryStore';
-import { useItemStore } from '@/stores/itemStore';
-import { useUserStore } from '@/stores/userStore';
-import type { Category, User } from "@/types/types";
-import { useI18n } from 'vue-i18n';
+import { computed, onMounted, ref } from 'vue'
+import { useCategoryStore } from '@/stores/categoryStore'
+import { useItemStore } from '@/stores/itemStore'
+import { useUserStore } from '@/stores/userStore'
+import type { Category, User } from '@/types/types'
+import { useI18n } from 'vue-i18n'
+import IconPicker from '@/components/icons/IconPicker.vue'
 
-const categoryStore = useCategoryStore();
-const itemStore = useItemStore();
-const userStore = useUserStore();
-const { t } = useI18n();
+const categoryStore = useCategoryStore()
+const itemStore = useItemStore()
+const userStore = useUserStore()
+const { t } = useI18n()
 
 // Category fields
-const categoryName = ref('');
-const categoryDescription = ref('');
+const categoryName = ref('')
+const categoryDescription = ref('')
+const categoryIcon = ref('')
 
-const selectedCategory = ref<number | null>(null);
-const selectedItem = ref<number | null>(null);
-const selectedUser = ref<number | null>(null);
+const selectedCategory = ref<number | null>(null)
+const selectedItem = ref<number | null>(null)
+const selectedUser = ref<number | null>(null)
 
 // Error message handling
-const categoryError = ref('');
-const userError = ref('');
+const categoryError = ref('')
+const userError = ref('')
 
 // Computed properties
-const categories = computed(() => categoryStore.categories);
-const items = computed(() => itemStore.items);
-const currentUser = computed(() => userStore.user);
+const categories = computed(() => categoryStore.categories)
+const items = computed(() => itemStore.items)
+const currentUser = computed(() => userStore.user)
 
-// Add a new ref for users list
-const users = ref<User[]>([]);
+// Add a computed property to get the selected category
+const selectedCategoryDetails = computed(() => {
+  if (!selectedCategory.value) return null
+  return categories.value.find(cat => cat.id === selectedCategory.value)
+})
+
+// Add a ref for users list
+const users = ref<User[]>([])
 
 onMounted(async () => {
   if (!currentUser.value) {
-    await userStore.fetchUserData();
+    await userStore.fetchUserData()
   }
 
   // Load categories if not already loaded
   if (categories.value.length === 0) {
-    await categoryStore.fetchCategories();
+    await categoryStore.fetchCategories()
   }
 
   // Load items if not already loaded
   if (items.value.length === 0) {
-    await itemStore.fetchItems();
+    await itemStore.fetchItems()
   }
 
   // Fetch users for admin
   try {
-    // You'll need to implement this method in your userStore
-    // This is assuming you'll create a fetchAllUsers method
-    const fetchedUsers = await userStore.fetchAllUsers();
-    users.value = fetchedUsers;
+    users.value = await userStore.fetchAllUsers()
   } catch (error) {
-    console.error("Error fetching users:", error);
-    userError.value = "Failed to load users";
+    console.error('Error fetching users:', error)
+    userError.value = 'Failed to load users'
   }
 })
 
+const handleIconSelected = (icon: string) => {
+  categoryIcon.value = icon
+  console.log('Selected icon:', icon)
+}
+
 const postCategory = async () => {
-  if (
-    !categoryName.value ||
-    !categoryDescription.value
-  ){
+  if (!categoryName.value || !categoryDescription.value) {
     alert('Please fill out all required fields!')
     return
   }
 
-  const newCategory: Omit<Category, "id"> = {
+  const newCategory: Omit<Category, 'id'> = {
     name: categoryName.value,
     description: categoryDescription.value,
+    icon: categoryIcon.value,
   }
 
   // Create the category using the categoryStore
   const categoryId = await categoryStore.addCategory(newCategory)
-  console.log("Created category:", categoryId)
+  console.log('Created category:', categoryId)
 
   alert('Category posted successfully!')
 
   // Reset form fields
   categoryName.value = ''
   categoryDescription.value = ''
+  categoryIcon.value = ''
 }
 
 const deleteCategory = async () => {
   // Validate that a category is selected
   if (!selectedCategory.value) {
-    categoryError.value = 'Please select a category to delete';
-    return;
+    categoryError.value = 'Please select a category to delete'
+    return
   }
 
   // Find the category from the list to display its name in the confirmation
-  const categoryToDelete = categories.value.find(cat => cat.id === selectedCategory.value);
+  const categoryToDelete = categories.value.find((cat) => cat.id === selectedCategory.value)
   if (!categoryToDelete) {
-    categoryError.value = 'Category not found';
-    return;
+    categoryError.value = 'Category not found'
+    return
   }
 
   // Ask for confirmation before deleting
   if (!confirm(`Are you sure you want to delete the category "${categoryToDelete.name}"?`)) {
     // User canceled the deletion
-    return;
+    return
   }
 
   try {
     // Delete the category using the store method
-    await categoryStore.deleteCategory(selectedCategory.value);
+    await categoryStore.deleteCategory(selectedCategory.value)
 
     // Reset selected category
-    selectedCategory.value = null;
+    selectedCategory.value = null
 
     // Show success message
-    alert('Category deleted successfully!');
+    alert('Category deleted successfully!')
 
     // Clear any previous error messages
-    categoryError.value = '';
+    categoryError.value = ''
   } catch (error) {
-    console.error("Error deleting category:", error);
-    categoryError.value = error instanceof Error ? error.message : 'Failed to delete category';
+    console.error('Error deleting category:', error)
+    categoryError.value = error instanceof Error ? error.message : 'Failed to delete category'
   }
 }
 
 const deleteItem = async () => {
   // Validate that an item is selected
   if (!selectedItem.value) {
-    alert('Please select an item to delete');
-    return;
+    alert('Please select an item to delete')
+    return
   }
 
   // Ask for confirmation before deleting
   if (!confirm(`Are you sure you want to delete this item?`)) {
     // User canceled the deletion
-    return;
+    return
   }
 
   try {
     // Delete the item using the store method
-    await itemStore.deleteItem(selectedItem.value);
+    await itemStore.deleteItem(selectedItem.value)
 
     // Reset selected item
-    selectedItem.value = null;
+    selectedItem.value = null
 
     // Show success message
-    alert('Item deleted successfully!');
+    alert('Item deleted successfully!')
   } catch (error) {
-    console.error("Error deleting item:", error);
-    alert('Failed to delete item');
+    console.error('Error deleting item:', error)
+    alert('Failed to delete item')
   }
-};
+}
 
 // Implement user management methods
 const banUser = async () => {
   if (!selectedUser.value) {
-    userError.value = 'Please select a user to delete';
-    return;
+    userError.value = 'Please select a user to delete'
+    return
   }
 
-  const userToDelete = users.value.find(u => u.id === selectedUser.value);
+  const userToDelete = users.value.find((u) => u.id === selectedUser.value)
   if (!userToDelete) {
-    userError.value = 'User not found';
-    return;
+    userError.value = 'User not found'
+    return
   }
 
-  if (!confirm(`Are you sure you want to delete ${userToDelete.username} ? This action cannot be undone.`)) {
-    return;
+  if (
+    !confirm(
+      `Are you sure you want to delete ${userToDelete.username} ? This action cannot be undone.`,
+    )
+  ) {
+    return
   }
 
   try {
     // Call the method to delete the user
-    await userStore.deleteUser(selectedUser.value);
-    console.log("User deleted:", selectedUser.value);
+    await userStore.deleteUser(selectedUser.value)
+    console.log('User deleted:', selectedUser.value)
 
     // Refresh the users list
-    const updatedUsers = await userStore.fetchAllUsers();
-    users.value = updatedUsers;
+    users.value = await userStore.fetchAllUsers()
 
-    selectedUser.value = null;
-    alert('User deleted successfully!');
-    userError.value = '';
+    selectedUser.value = null
+    alert('User deleted successfully!')
+    userError.value = ''
   } catch (error) {
-    console.error("Error deleting user:", error);
-    userError.value = error instanceof Error ? error.message : 'Failed to delete user';
+    console.error('Error deleting user:', error)
+    userError.value = error instanceof Error ? error.message : 'Failed to delete user'
   }
-};
+}
 
 const makeUserAdmin = async () => {
   if (!selectedUser.value) {
-    userError.value = 'Please select a user to make admin';
-    return;
+    userError.value = 'Please select a user to make admin'
+    return
   }
 
-  const userToPromote = users.value.find(u => u.id === selectedUser.value);
+  const userToPromote = users.value.find((u) => u.id === selectedUser.value)
   if (!userToPromote) {
-    userError.value = 'User not found';
-    return;
+    userError.value = 'User not found'
+    return
   }
 
   if (!confirm(`Are you sure you want to make ${userToPromote.email} an admin?`)) {
-    return;
+    return
   }
 
   try {
     // Call a method to promote the user - you need to implement this in userStore
-    await userStore.makeUserAdmin(selectedUser.value);
+    await userStore.makeUserAdmin(selectedUser.value)
 
     // Refresh the users list
-    const updatedUsers = await userStore.fetchAllUsers();
-    users.value = updatedUsers;
+    users.value = await userStore.fetchAllUsers()
 
-    selectedUser.value = null;
-    alert('User promoted to admin successfully!');
-    userError.value = '';
+    selectedUser.value = null
+    alert('User promoted to admin successfully!')
+    userError.value = ''
   } catch (error) {
-    console.error("Error promoting user:", error);
-    userError.value = error instanceof Error ? error.message : 'Failed to make user admin';
+    console.error('Error promoting user:', error)
+    userError.value = error instanceof Error ? error.message : 'Failed to make user admin'
   }
-};
+}
 </script>
 
 <template>
@@ -244,6 +255,15 @@ const makeUserAdmin = async () => {
             :placeholder="t('admin.categoryDescription')"
           />
         </div>
+        <!-- IconPicker and Icon Display Section -->
+        <div class="icon-selection-container">
+          <div class="icon-picker-wrapper">
+            <IconPicker @selected="handleIconSelected" />
+          </div>
+          <div class="icon-display-box" v-if="categoryIcon">
+            <span class="material-icons">{{ categoryIcon }}</span>
+          </div>
+        </div>
 
         <!-- Error Message -->
         <div v-if="categoryError" class="error-message">
@@ -256,14 +276,28 @@ const makeUserAdmin = async () => {
             {{ t('admin.newCategory') }}
           </button>
         </div>
-        <!-- Category Select Dropdown -->
-        <div class="select">
-          <select id="category" v-model="selectedCategory" class="dropdown">
-            <option value="null" disabled>{{ t('newPost.selectCategory') }}</option>
-            <option v-for="category in categories.filter(c => c.id !== 11)" :key="category.id" :value="category.id">
-              {{ category.name }}
-            </option>
-          </select>
+
+        <!-- Category Select Dropdown with Icon Display -->
+        <div class="category-select-container">
+          <div class="select">
+            <select id="category" v-model="selectedCategory" class="dropdown">
+              <option :value="null" disabled>{{ t('newPost.selectCategory') }}</option>
+              <option
+                v-for="category in categories.filter((c) => c.id !== 11)"
+                :key="category.id"
+                :value="category.id"
+              >
+                {{ category.name }}
+              </option>
+            </select>
+          </div>
+
+          <!-- Display selected category with icon -->
+          <div v-if="selectedCategoryDetails && selectedCategoryDetails.icon" class="selected-category-display">
+            <span class="material-icons">{{ selectedCategoryDetails.icon }}</span>
+            <span>{{ selectedCategoryDetails.name }}</span>
+          </div>
+
           <button @click="deleteCategory" class="button delete-button">
             {{ t('admin.deleteCategory') }}
           </button>
@@ -277,7 +311,7 @@ const makeUserAdmin = async () => {
         <!-- Item Select Dropdown -->
         <div class="select">
           <select id="item" v-model="selectedItem" class="dropdown">
-            <option value="null" disabled>{{ t('admin.selectItem') }}</option>
+            <option :value="null" disabled>{{ t('admin.selectItem') }}</option>
             <option v-for="item in items" :key="item.id" :value="item.id">
               {{ item.name }}
             </option>
@@ -289,15 +323,16 @@ const makeUserAdmin = async () => {
         </div>
       </div>
     </section>
+
     <section>
       <h2>{{ t('admin.users') }}</h2>
       <div class="form-container">
         <!-- User Select Dropdown -->
         <div class="select">
           <select id="user" v-model="selectedUser" class="dropdown">
-            <option value="null" disabled>{{ t('admin.selectUser') }}</option>
+            <option :value="null" disabled>{{ t('admin.selectUser') }}</option>
             <option v-for="userItem in users" :key="userItem.id" :value="userItem.id">
-              {{ userItem.email}}
+              {{ userItem.email }}
             </option>
           </select>
 
@@ -321,6 +356,8 @@ const makeUserAdmin = async () => {
 </template>
 
 <style scoped>
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+
 * {
   margin: 0;
   padding: 0;
@@ -337,7 +374,6 @@ const makeUserAdmin = async () => {
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
 }
 
-/* Heading Styles */
 h1 {
   text-align: center;
   color: #2c3e50;
@@ -348,7 +384,7 @@ h1 {
 }
 
 h1::after {
-  content: "";
+  content: '';
   position: absolute;
   bottom: -10px;
   left: 50%;
@@ -376,12 +412,9 @@ section {
   margin-bottom: 30px;
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-section:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .form-container {
@@ -390,10 +423,67 @@ section:hover {
   gap: 20px;
 }
 
-.select, .input-container, .button-container {
+.select,
+.input-container,
+.button-container {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+/* New styles for icon selection */
+.icon-selection-container {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.icon-picker-wrapper {
+  flex: 1;
+}
+
+.icon-display-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 15px;
+  background-color: #e8f4fe;
+  border-radius: 8px;
+  border: 1px solid #a0cdf5;
+  min-width: 100px;
+  height: 100px;
+}
+
+.icon-display-box .material-icons {
+  font-size: 48px;
+  color: #3498db;
+}
+
+/* Style for category selection with icon */
+.category-select-container {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.selected-category-display {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 15px;
+  background-color: #e8f4fe;
+  border-radius: 6px;
+  border: 1px solid #a0cdf5;
+}
+
+.selected-category-display .material-icons {
+  font-size: 24px;
+  color: #3498db;
+}
+
+.selected-category-display span:not(.material-icons) {
+  font-weight: 500;
+  color: #2c3e50;
 }
 
 .input-label {
@@ -419,7 +509,7 @@ section:hover {
   box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
 }
 
-.dropdown option[value=""] {
+.dropdown option[value=''] {
   color: #a0aec0;
 }
 
@@ -493,7 +583,6 @@ section:hover {
   flex: 1;
 }
 
-/* Delete Button */
 .delete-button {
   background-color: #fff;
   color: #e53e3e;
@@ -511,7 +600,6 @@ section:hover {
   transform: translateY(0);
 }
 
-/* Admin Button */
 .make-admin-button {
   background-color: #fff;
   color: #3498db;
@@ -529,7 +617,6 @@ section:hover {
   transform: translateY(0);
 }
 
-/* Responsive adjustments */
 @media (max-width: 768px) {
   .admin-container {
     max-width: 95%;
@@ -539,5 +626,16 @@ section:hover {
   .button-row {
     flex-direction: column;
   }
+
+  .icon-selection-container {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .icon-display-box {
+    height: auto;
+    padding: 12px;
+  }
 }
+
 </style>
