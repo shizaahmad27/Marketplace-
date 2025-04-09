@@ -1,11 +1,29 @@
+/**
+ * @fileoverview Service for managing user messages, conversations, and related operations.
+ */
+
 import BaseService from '../baseService'
 import type { Conversation, Message, User } from '@/types/types'
 
+/**
+ * Service class for handling messaging functionality between users.
+ * @extends BaseService
+ */
 class MessageService extends BaseService {
+  /**
+   * Creates a new MessageService instance.
+   * Initializes the base service with 'messages' endpoint.
+   */
   constructor() {
     super('messages')
   }
 
+  /**
+   * Retrieves all conversations for the current user.
+   *
+   * @returns Promise<Conversation[]> A promise that resolves to an array of conversation objects
+   * @throws Error If the conversations could not be loaded
+   */
   async getConversations(): Promise<Conversation[]> {
     try {
       const response = await this.get('conversations')
@@ -26,6 +44,17 @@ class MessageService extends BaseService {
     }
   }
 
+  /**
+   * Retrieves messages between the current user and another user regarding a specific item.
+   * Supports pagination.
+   *
+   * @param userId - The ID of the other user in the conversation
+   * @param itemId - The ID of the item being discussed
+   * @param page - The page number to retrieve
+   * @param limit - The number of messages per page
+   * @returns Promise<Object> A promise that resolves to an object containing messages and pagination info
+   * @throws Error If the messages could not be loaded
+   */
   async getMessages(
     userId: number,
     itemId: number,
@@ -65,6 +94,12 @@ class MessageService extends BaseService {
     }
   }
 
+  /**
+   * Retrieves a simplified list of all conversations.
+   *
+   * @returns Promise<any> A promise that resolves to a list of conversations
+   * @throws Error If the conversations list could not be loaded
+   */
   async getConversationsList() {
     try {
       const response = await this.get('conversations/list')
@@ -75,6 +110,13 @@ class MessageService extends BaseService {
     }
   }
 
+  /**
+   * Retrieves a conversation with a specific user.
+   *
+   * @param otherUserId - The ID of the user to get the conversation with
+   * @returns Promise<Message[]> A promise that resolves to an array of message objects
+   * @throws Error If the conversation could not be loaded
+   */
   async getConversation(otherUserId: number): Promise<Message[]> {
     try {
       const response = await this.get(`conversation?userId=${otherUserId}`)
@@ -84,6 +126,15 @@ class MessageService extends BaseService {
     }
   }
 
+  /**
+   * Sends a message to another user.
+   *
+   * @param receiverId - The ID of the message recipient
+   * @param content - The message content
+   * @param itemId - Optional ID of the item related to the message
+   * @returns Promise<Message> A promise that resolves to the sent message object
+   * @throws Error If the message could not be sent
+   */
   async sendMessage(receiverId: number, content: string, itemId?: number): Promise<Message> {
     console.log(`MessageService: sending to ${receiverId}, content: ${content}, itemId: ${itemId}`)
 
@@ -102,6 +153,13 @@ class MessageService extends BaseService {
     }
   }
 
+  /**
+   * Marks a specific message as read.
+   *
+   * @param messageId - The ID of the message to mark as read
+   * @returns Promise<void> A promise that resolves when the message is marked as read
+   * @throws Error If the message could not be marked as read
+   */
   async markAsRead(messageId: number): Promise<void> {
     try {
       console.log(`Attempting to mark message ${messageId} as read via API`)
@@ -115,7 +173,13 @@ class MessageService extends BaseService {
     }
   }
 
-  // New methods to handle user and item APIs
+  /**
+   * Retrieves user information by ID.
+   *
+   * @param userId - The ID of the user to retrieve
+   * @returns Promise<User> A promise that resolves to the user object
+   * @throws Error If the user data could not be loaded
+   */
   async getUserById(userId: number): Promise<User> {
     try {
       const response = await this.get(`users/${userId}`)
