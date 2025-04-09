@@ -6,7 +6,6 @@ import no.ntnu.aganBackend.model.enums.Role;
 import no.ntnu.aganBackend.model.entity.user.User;
 import no.ntnu.aganBackend.persistence.exceptions.RepositoryException;
 import no.ntnu.aganBackend.persistence.exceptions.UserNotFoundException;
-import no.ntnu.aganBackend.persistence.repository.content.image.ProfileImageRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
