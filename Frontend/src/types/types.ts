@@ -2,7 +2,8 @@ export interface Category {
   id: number;
   name: string;
   description?: string;
-  slug?: string; // Add this property
+  slug?: string;
+  icon?: string;
 }
 
 export interface Location {
