@@ -1,22 +1,47 @@
+/**
+ * @fileoverview Service for managing user notifications, including API interactions and browser notifications.
+ */
+
 import BaseService from '../baseService'
 
-// Define a local interface instead of importing it
+/**
+ * Interface representing a notification object.
+ *
+ * @interface Notification
+ */
 interface Notification {
-  id: number
-  read: boolean
-  type: string
-  content: string
+  /** Unique identifier for the notification */
+  id: number;
+  /** Whether the notification has been read */
+  read: boolean;
+  /** The type of notification */
+  type: string;
+  /** The content/message of the notification */
+  content: string;
+  /** Timestamp when the notification was created */
+  createdAt?: string;
   // Add other properties as needed
-  createdAt?: string
 }
 
+/**
+ * Service class for handling notification operations.
+ * Manages both server-side notifications and browser notifications.
+ * @extends BaseService
+ */
 class NotificationService extends BaseService {
+  /**
+   * Creates a new NotificationService instance.
+   * Initializes the base service with 'notifications' endpoint.
+   */
   constructor() {
     super('notifications')
   }
 
   /**
-   * Fetch all notifications for the current user
+   * Fetches all notifications for the current user.
+   *
+   * @returns Promise<Notification[]> A promise that resolves to an array of notification objects
+   * @throws Error If the notifications could not be loaded
    */
   async getNotifications(): Promise<Notification[]> {
     try {
@@ -29,7 +54,11 @@ class NotificationService extends BaseService {
   }
 
   /**
-   * Mark a notification as read
+   * Marks a specific notification as read.
+   *
+   * @param notificationId - The ID of the notification to mark as read
+   * @returns Promise<void> A promise that resolves when the notification is marked as read
+   * @throws Error If the notification could not be marked as read
    */
   async markAsRead(notificationId: number): Promise<void> {
     try {
@@ -41,7 +70,10 @@ class NotificationService extends BaseService {
   }
 
   /**
-   * Mark all notifications as read
+   * Marks all notifications for the current user as read.
+   *
+   * @returns Promise<void> A promise that resolves when all notifications are marked as read
+   * @throws Error If the notifications could not be marked as read
    */
   async markAllAsRead(): Promise<void> {
     try {
@@ -53,7 +85,12 @@ class NotificationService extends BaseService {
   }
 
   /**
-   * Send a notification when a message is sent
+   * Sends a notification when a message is sent.
+   * This creates a server-side notification.
+   *
+   * @param recipientId - The ID of the notification recipient
+   * @param senderName - The name of the message sender
+   * @returns Promise<void> A promise that resolves when the notification is sent
    */
   async sendMessageNotification(recipientId: number, senderName: string): Promise<void> {
     try {
@@ -72,7 +109,8 @@ class NotificationService extends BaseService {
   }
 
   /**
-   * Request permission for browser notifications
+   * Requests permission for displaying browser notifications.
+   * Should be called in response to a user action (like a button click).
    */
   requestBrowserPermission(): void {
     if (window.Notification && window.Notification.permission !== 'granted') {
@@ -81,7 +119,10 @@ class NotificationService extends BaseService {
   }
 
   /**
-   * Show a browser notification
+   * Shows a browser notification if permissions are granted and the window isn't focused.
+   *
+   * @param title - The title of the notification
+   * @param message - The body text of the notification
    */
   showBrowserNotification(title: string, message: string): void {
     if (

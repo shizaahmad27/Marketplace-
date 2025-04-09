@@ -2,11 +2,25 @@ import BaseService from "../baseService";
 import { useUserStore } from "@/stores/userStore";
 import type { Item } from "@/types/types";
 
+/**
+ * Service for managing item bookmarks
+ * Provides functionality to bookmark, unbookmark, and check bookmark status
+ * @extends BaseService
+ */
 class BookmarkService extends BaseService {
+  /**
+   * Creates a new BookmarkService instance
+   * Uses 'bookmarks' as the base endpoint
+   */
   constructor() {
     super('bookmarks');
   }
 
+  /**
+   * Bookmarks an item for the current user
+   * @param itemId - ID of the item to bookmark
+   * @returns Promise<boolean> True if successful, false otherwise
+   */
   async bookmarkItem(itemId: number): Promise<boolean> {
     try {
       const userStore = useUserStore();
@@ -30,6 +44,11 @@ class BookmarkService extends BaseService {
     }
   }
 
+  /**
+   * Removes a bookmark for an item
+   * @param itemId - ID of the item to unbookmark
+   * @returns Promise<boolean> True if successful, false otherwise
+   */
   async unbookmarkItem(itemId: number): Promise<boolean> {
     try {
       // Get user's bookmarks
@@ -60,6 +79,11 @@ class BookmarkService extends BaseService {
     }
   }
 
+  /**
+   * Gets all bookmarked items for a specific user
+   * @param userId - ID of the user whose bookmarks to fetch
+   * @returns Promise<Item[]> Array of bookmarked items
+   */
   async getBookmarksByUserId(userId: number): Promise<Item[]> {
     try {
       // Use the endpoint for user bookmarks
@@ -71,6 +95,10 @@ class BookmarkService extends BaseService {
     }
   }
 
+  /**
+   * Gets all bookmarks for the current authenticated user
+   * @returns Promise<any[]> Array of bookmark objects
+   */
   async getUserBookmarks(): Promise<any[]> {
     try {
       // Use the endpoint for current user's bookmarks
@@ -82,6 +110,11 @@ class BookmarkService extends BaseService {
     }
   }
 
+  /**
+   * Checks if an item is bookmarked by the current user
+   * @param itemId - ID of the item to check
+   * @returns Promise<boolean> True if item is bookmarked, false otherwise
+   */
   async checkBookmarkStatus(itemId: number): Promise<boolean> {
     try {
       const userStore = useUserStore();

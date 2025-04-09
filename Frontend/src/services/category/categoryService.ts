@@ -1,27 +1,52 @@
 import BaseService from "../baseService";
 import type { Category } from "@/types/types";
 
+/**
+ * Service for managing product categories
+ * Provides functionality to fetch, add, and delete categories
+ * @extends BaseService
+ */
 class CategoryService extends BaseService {
+  /**
+   * Creates a new CategoryService instance
+   * Uses 'categories' as the base endpoint
+   */
   constructor() {
-    super('categories')
-  }
-  async getCategories(): Promise<any> {
-    console.log('Fetching categories')
-    const response = await this.get('all')
-    console.log('Fetched categories:', response.categories)
-    return response.categories
+    super('categories');
   }
 
+  /**
+   * Fetches all available categories
+   * @returns Promise<any> List of categories
+   */
+  async getCategories(): Promise<any> {
+    console.log('Fetching categories');
+    const response = await this.get("all");
+    console.log('Fetched categories:', response.categories);
+    return response.categories;
+  }
+
+  /**
+   * Deletes a category by ID
+   * @param id - ID of the category to delete
+   * @throws Error If deletion fails
+   */
   async deleteCategory(id: number): Promise<void> {
     try {
-      const response = await this.delete(`delete/${id}`)
-      console.log('Category deleted:', response)
+      const response = await this.delete(`delete/${id}`);
+      console.log('Category deleted:', response);
     } catch (error) {
-      console.error('Failed to delete category', error)
-      throw error
+      console.error('Failed to delete category', error);
+      throw error;
     }
   }
 
+  /**
+   * Adds a new category
+   * @param category - Category data without ID
+   * @returns Promise<Category> Newly created category with ID
+   * @throws Error If category creation fails
+   */
   async addCategory(category: {
     name: string
     description?: string
@@ -31,7 +56,7 @@ class CategoryService extends BaseService {
     try {
       // Generate slug if not provided
       if (!category.slug) {
-        category.slug = this.generateSlug(category.name)
+        category.slug = this.generateSlug(category.name);
       }
 
       const categoryData = {
@@ -51,6 +76,13 @@ class CategoryService extends BaseService {
       throw error
     }
   }
+
+  /**
+   * Generates a URL-friendly slug from a category name
+   * @param name - Category name to convert to slug
+   * @returns string URL-friendly slug
+   * @private
+   */
   private generateSlug(name: string): string {
     return name
       .toLowerCase()

@@ -141,7 +141,7 @@ const onRegisterUser = (): void => {
 
         <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
 
-        <button class="login" :disabled="isLoggingIn" type="submit">{{ t('auth.login.loginButton') }}</button>
+        <button data-cy='login' class="login" :disabled="isLoggingIn" type="submit">{{ t('auth.login.loginButton') }}</button>
 
         <div class="signup-container">
           <p>{{ t('auth.login.noAccount') }}</p>
