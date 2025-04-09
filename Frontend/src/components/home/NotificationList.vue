@@ -5,7 +5,7 @@ import { defineEmits, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { type Notification, notificationService } from '@/services/notification/notificationService'
-import { Bell, Mail, Bookmark, ShoppingCart, CalendarCheck } from 'lucide-vue-next';
+import { Bell, Mail, Bookmark, ShoppingCart, CalendarCheck, Star } from 'lucide-vue-next';
 
 const emit = defineEmits(['close'])
 const router = useRouter()
@@ -36,6 +36,8 @@ const getIconClass = (notification: Notification) => {
       return CalendarCheck
     case 'bought':
       return ShoppingCart
+    case 'rating':
+      return Star
     default:
       return Bell
   }
@@ -95,7 +97,8 @@ const handleNotificationClick = async (notification: Notification) => {
       notification.type === 'sold' ||
       notification.type === 'reserved' ||
       notification.type === 'bookmark' ||
-      notification.type === 'bought'
+      notification.type === 'bought' ||
+      notification.type === 'rating'
     ) {
       console.log('Navigating to sold item:', parsedData.itemId)
       router.push({
@@ -125,6 +128,9 @@ const getNotificationMessage = (notification: Notification) => {
       return t('notifications.itemBookmarked', { item: parsedData.name })
     case 'bought':
       return t('notifications.itemBought', { item: parsedData.name })
+    case 'rating':
+      return t('notifications.newRating', { item: parsedData.name, rating: parsedData.rating })
+
     default:
       return t('notifications.newNotification')
   }
