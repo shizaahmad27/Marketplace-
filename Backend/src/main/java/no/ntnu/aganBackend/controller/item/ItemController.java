@@ -37,8 +37,7 @@ public class ItemController {
 
   @Autowired
   private ItemService itemService;
-  @Autowired
-  private ImageService imageService;
+
   @Autowired
   private CategoryService categoryService;
 
