@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import no.ntnu.aganBackend.model.entity.item.Item;
 import no.ntnu.aganBackend.model.entity.content.Notification;
-import no.ntnu.aganBackend.persistence.exceptions.ItemNotFoundException;
+import no.ntnu.aganBackend.persistence.exceptions.NotFoundException;
 import no.ntnu.aganBackend.persistence.repository.content.NotificationRepository;
 import no.ntnu.aganBackend.persistence.repository.item.ItemRepository;
 import no.ntnu.aganBackend.persistence.repository.item.ReservedItemRepository;
@@ -49,7 +49,7 @@ public class ReservedItemService {
    * @param userId the ID of the user reserving the item
    * @return true if the item was successfully reserved, false otherwise
    */
-  public boolean reserveItem(Long itemId, Long userId) throws ItemNotFoundException {
+  public boolean reserveItem(Long itemId, Long userId) throws NotFoundException {
 
     Item item = itemRepository.getItemById(itemId);
     try {

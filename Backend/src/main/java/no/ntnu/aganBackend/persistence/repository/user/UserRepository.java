@@ -1,38 +1,51 @@
 package no.ntnu.aganBackend.persistence.repository.user;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.NoSuchElementException;
 import no.ntnu.aganBackend.model.enums.Role;
 import no.ntnu.aganBackend.model.entity.user.User;
+import no.ntnu.aganBackend.persistence.exceptions.RepositoryException;
+import no.ntnu.aganBackend.persistence.exceptions.UserNotFoundException;
 import no.ntnu.aganBackend.persistence.repository.content.image.ProfileImageRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
+import no.ntnu.aganBackend.persistence.repository.util.RepositoryLogger;
 
 /**
  * <h3>User Repository</h3>
  *
- * A repository class for managing User entities in the database.
+ * <p> This {@code User Repository} class is responsible for managing user data in the database.
+ *  It provides methods to create, read, update, and delete user records. </p>
+ *
+ *  Responsibility: Manage user data in the database.
  *
  * @see User
  * @see Role
+ * @see ProfileImageRepository
+ * @see JdbcTemplate
+ * @see RowMapper
  */
+
 @Repository
 public class UserRepository {
-  private static final Logger logger = LoggerFactory.getLogger(UserRepository.class);
+
+    /**
+     * JdbcTemplate for executing SQL queries.
+     */
   @Autowired
   private JdbcTemplate template;
-  @Autowired
-  private ProfileImageRepository profileImageRepository;
 
-  private RowMapper<User> userRowMapper = (rs, rowNum) -> new User(
+  /**
+   * UserRowMapper for mapping SQL result sets to User entity objects.
+   * Handles column access and type conversions from the database result.
+   */
+
+  private final RowMapper<User> userRowMapper = (rs, rowNum) -> new User(
       rs.getLong("id"),
       rs.getString("firstname"),
       rs.getString("lastname"),
@@ -40,7 +53,6 @@ public class UserRepository {
       rs.getString("password"),
       rs.getString("email"),
       Role.valueOf(rs.getString("role")),
-      // Add these fields to map the profile picture data
       rs.getBytes("profile_data"),
       rs.getString("profile_data_type")
   );
@@ -53,24 +65,26 @@ public class UserRepository {
    * @param profileDataType  the MIME type of the profile picture
    * @return true if the update was successful, false otherwise
    */
-  public Boolean updateProfilePictureData(Long userId, byte[] profileData, String profileDataType) {
-    String sql = "UPDATE users SET profile_data = ?, profile_data_type = ? WHERE id = ?";
-    try {
-      int rowsAffected = template.update(sql, profileData, profileDataType, userId);
-      if (rowsAffected > 0) {
-        logger.info("Profile picture data for user with id {} updated!", userId);
-        return true;
-      } else {
-        logger.warn("No user found with id {} to update profile picture data", userId);
-        return false;
+
+  public Boolean updateProfilePictureData(Long userId, byte[] profileData, String profileDataType) throws RepositoryException {
+      if (userId == null || profileData == null) {
+          RepositoryLogger.logProfilePictureUpdateError(userId, "userId or profileData is null");
+          return false;
       }
-    } catch (Exception e) {
-      logger.error("Could not update profile picture data for user with id {}: {}", userId, e.getMessage());
-      return false;
-    }
+
+      String sql = "UPDATE users SET profile_data = ?, profile_data_type = ? WHERE id = ?";
+      try {
+          int rowsAffected = template.update(sql, profileData, profileDataType, userId);
+          RepositoryLogger.logProfilePictureUpdate(userId, rowsAffected);
+          return rowsAffected > 0;
+      } catch (DataAccessException e) {
+          RepositoryLogger.logProfilePictureUpdateError(userId, "Database error: " + e.getMessage());
+          throw new RepositoryException("Error updating profile picture in database");
+      } catch (Exception e) {
+          RepositoryLogger.logProfilePictureUpdateError(userId, "Unexpected error: " + e.getMessage());
+          throw new RepositoryException("Unexpected error updating profile picture");
+      }
   }
-
-
 
 
   /**
@@ -80,32 +94,34 @@ public class UserRepository {
    * @return the generated ID of the saved user, or null if the operation failed.
    */
 
-  public Long saveUser(User user) {
-    String sql =
-        "INSERT INTO users (firstname, lastname, username, email, password, role) VALUES (?, ?, ?, ?, ?, ?)";
-    KeyHolder keyHolder = new GeneratedKeyHolder();
+  public Long registerUser(User user) throws RepositoryException {
+      String sql = "INSERT INTO users (firstname, lastname, username, email, password, role) VALUES (?, ?, ?, ?, ?, ?)";
+      KeyHolder keyHolder = new GeneratedKeyHolder();
 
-    try {
-      template.update(connection -> {
-        PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
-        ps.setString(1, user.getFirstname());
-        ps.setString(2, user.getLastname());
-        ps.setString(3, user.getUsername());
-        ps.setString(4, user.getEmail());
-        ps.setString(5, user.getPassword());
-        ps.setString(6, user.getRole().toString());
-        return ps;
-      }, keyHolder);
+      try {
+          template.update(connection -> {
+              PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+              ps.setString(1, user.getFirstname());
+              ps.setString(2, user.getLastname());
+              ps.setString(3, user.getUsername());
+              ps.setString(4, user.getEmail());
+              ps.setString(5, user.getPassword());
+              ps.setString(6, user.getRole().toString());
+              return ps;
+          }, keyHolder);
 
-      Number key = keyHolder.getKey();
-      logger.info("User with email {} is saved with ID {}!", user.getEmail(), key.longValue());
-      return key.longValue();
-    } catch (Exception e) {
-      logger.error("Error saving user: {}", user.getEmail(), e);
-      return null;
-    }
+          Number key = keyHolder.getKey();
+          Long userId = key.longValue();
+          RepositoryLogger.logUserCreation(user.getEmail(), userId);
+          return userId;
+      } catch (DataAccessException e) {
+          RepositoryLogger.logUserCreationError(user.getEmail(), "Database error: " + e.getMessage());
+          throw new RepositoryException("Error saving user to database");
+      } catch (Exception e) {
+          RepositoryLogger.logUserCreationError(user.getEmail(), "Unexpected error: " + e.getMessage());
+          throw new RepositoryException("Unexpected error saving user");
+      }
   }
-
 
   /**
    * Finds a user in the database matching the given ID.
@@ -113,110 +129,13 @@ public class UserRepository {
    * @param id the ID of the User to be found.
    * @return the User entity, or null if not found.
    */
-  public User findUserById(Long id) {
+  public User findUserById(Long id) throws UserNotFoundException {
     String sql = "SELECT * FROM users WHERE id = ?; ";
     try {
-//      logger.info("User with id {} is being retrieved!", id);
       return template.queryForObject(sql, new Object[]{id}, userRowMapper);
-    } catch (Exception e) {
-      logger.error("Could not find user with id: {}", id);
-      return null;
-    }
-  }
-public Boolean updateProfilePicture(Long userId, Long imageId) {
-    String sql = "UPDATE users SET profile_picture_id = ? WHERE id = ?";
-    try {
-        int rowsAffected = template.update(sql, imageId, userId);
-        if (rowsAffected > 0) {
-            logger.info("Profile picture for user with id {} updated to {}!", userId, imageId);
-            return true;
-        } else {
-            logger.warn("No user found with id {} to update profile picture", userId);
-            return false;
-        }
-    } catch (Exception e) {
-        logger.error("Could not update profile picture for user with id {}: {}", userId, e.getMessage());
-        return false;
-    }
-}
-
-  /**
-   * Finds a user in the database matching the given username.
-   *
-   * @param userId      the ID of the User to be found.
-   * @param newUsername the new username to be set.
-   * @return true if the operation was successful, and false otherwise.
-   */
-
-  public Boolean editUsernameById(Long userId, String newUsername) {
-    String sql = "UPDATE users SET username = ? WHERE id = ?; ";
-    try {
-      template.update(sql, newUsername, userId);
-      logger.info("Username for user with id {} is updated to {}!", userId, newUsername);
-      return true;
-    } catch (Exception e) {
-      logger.error("Could not update username for user with id: {}", userId);
-      return false;
-    }
-  }
-
-  /**
-   * Edits password of a User with a given ID.
-   *
-   * @param userId      the ID of the User to be found.
-   * @param newPassword the new password to be set.
-   * @return true if the operation was successful, and false otherwise.
-   */
-
-  public Boolean editPasswordById(Long userId, String newPassword) {
-    String sql = "UPDATE users SET password = ? WHERE id = ?; ";
-    try {
-      template.update(sql, newPassword, userId);
-      logger.info("Password for user with id {} is updated!", userId);
-      return true;
-    } catch (Exception e) {
-      logger.error("Could not update password for user with id: {}", userId);
-      return false;
-    }
-  }
-
-  /**
-   * Edits email of a User with a given ID.
-   *
-   * @param userId   the ID of the User to be found.
-   * @param newEmail the new email to be set.
-   * @return true if the operation was successful, and false otherwise.
-   */
-
-  public Boolean editEmailByID(Long userId, String newEmail) {
-    String sql = "UPDATE users SET email = ? WHERE id = ?; ";
-    try {
-      template.update(sql, newEmail, userId);
-      logger.info("Email for user with id {} is updated to {}!", userId, newEmail);
-      return true;
-    } catch (Exception e) {
-      logger.error("Could not update email for user with id: {}", userId);
-      return false;
-    }
-  }
-
-  /**
-   * Edits firstname of a User with a given ID.
-   *
-   * @param userId       the ID of the User to be found.
-   * @param newFirstname the new firstname to be set.
-   * @return true if the operation was successful, and false otherwise.
-   */
-
-  public Boolean editFirstnameByID(Long userId, String newFirstname) {
-    String sql = "UPDATE users SET firstname = ? WHERE id = ?; ";
-    try {
-      template.update(sql, newFirstname, userId);
-      logger.info("Firstname for user with id {} is updated to {}!", userId, newFirstname);
-      return true;
-    } catch (Exception e) {
-      logger.error("Could not update firstname for user with id: {}", userId);
-      return false;
+    } catch (UserNotFoundException e) {
+      RepositoryLogger.logUserNotFound(id, e.getMessage());
+      throw new UserNotFoundException("User with id " + id + " not found.");
     }
   }
 
@@ -228,35 +147,14 @@ public Boolean updateProfilePicture(Long userId, Long imageId) {
  * @return true if the operation was successful, and false otherwise.
    */
 
-  public Boolean editRoleByID(Long userId, Role newRole) {
+  public Boolean editRoleByID(Long userId, Role newRole) throws UserNotFoundException {
     String sql = "UPDATE users SET role = ? WHERE id = ?; ";
     try {
       template.update(sql, newRole.toString(), userId);
-      logger.info("Role for user with id {} is updated to {}!", userId, newRole);
       return true;
-    } catch (Exception e) {
-      logger.error("Could not update role for user with id: {}", userId);
-      return false;
-    }
-  }
-
-  /**
-   * Edits lastname of a User with a given ID.
-   *
-   * @param userId      the ID of the User to be found.
-   * @param newLastName the new lastname to be set.
-   * @return true if the operation was successful, and false otherwise.
-   */
-
-  public Boolean editLastNameByID(Long userId, String newLastName) {
-    String sql = "UPDATE users SET lastname = ? WHERE id = ?; ";
-    try {
-      template.update(sql, newLastName, userId);
-      logger.info("Lastname for user with id {} is updated to {}!", userId, newLastName);
-      return true;
-    } catch (Exception e) {
-      logger.error("Could not update lastname for user with id: {}", userId);
-      return false;
+    } catch (UserNotFoundException e) {
+      RepositoryLogger.logUserNotFound(userId, e.getMessage());
+      throw new UserNotFoundException("User with id " + userId + " not found.");
     }
   }
 
@@ -266,17 +164,14 @@ public Boolean updateProfilePicture(Long userId, Long imageId) {
    * @param email the email of the user to be found.
    * @return the User entity, or null if none is found.
    */
-  public User findUserByEmail(String email) {
+  public User findUserByEmail(String email) throws UserNotFoundException {
     String sql = "SELECT * FROM users WHERE email = ?; ";
     try {
-
       return template.queryForObject(sql, new Object[]{email}, userRowMapper);
-    } catch (NoSuchElementException ne) {
-      logger.error("User with email {} does not exist", email);
-    } catch (Exception e) {
-      logger.error("Could not find user with email: {}", email);
-    }
-    return null;
+    } catch (UserNotFoundException e) {
+      RepositoryLogger.logUserNotFoundByEmail(email, e.getMessage());
+      throw new UserNotFoundException("User with email " + email + " not found.");
+  }
   }
 
   /**
@@ -289,34 +184,34 @@ public Boolean updateProfilePicture(Long userId, Long imageId) {
     return !(findUserByEmail(email) == null);
   }
 
-  /**
-   * Translates a list of maps to a User entity.
-   *
-   * @param list the list of maps containing user data
-   * @return User the user described in the list
-   */
 
   /**
    * Retrieves all users from the database.
    *
    * @return List of all users
+   * @throws UserNotFoundException if a database error occurs
    */
-  public List<User> findAllUsers() {
-    String sql = "SELECT * FROM users;";
-    try {
-
-      return template.query(sql, userRowMapper);
-    } catch (Exception e) {
-      logger.error("Error retrieving all users: {}", e.getMessage());
-      return new ArrayList<>();
-    }
+  public List<User> findAllUsers() throws UserNotFoundException {
+      String sql = "SELECT * FROM users;";
+      try {
+        return template.query(sql, userRowMapper);
+      } catch (UserNotFoundException e) {
+        RepositoryLogger.logUserQueryError(e.getMessage());
+        throw new UserNotFoundException("Unexpected error retrieving users");
+      }
   }
 
-  public Boolean updateUser(User user) {
-      logger.info("Updating user: ID={}, firstname={}, lastname={}, username={}",
-          user.getId(), user.getFirstname(), user.getLastname(), user.getUsername());
+  /**
+   * Updates the user in the database.
+   * @param user the User entity to be updated.
+   * @return true if the update was successful, false otherwise.
+   * @throws UserNotFoundException if the user is not found in the database.
+   */
 
-      String sql = "UPDATE users SET firstname = ?, lastname = ?, username = ?, password = ? WHERE id = ?";
+public Boolean updateUser(User user) throws RepositoryException {
+  RepositoryLogger.checkIfUserIsNull(user);
+
+  String sql = "UPDATE users SET firstname = ?, lastname = ?, username = ?, password = ? WHERE id = ?";
       try {
           int updatedRows = template.update(
               sql,
@@ -326,32 +221,47 @@ public Boolean updateProfilePicture(Long userId, Long imageId) {
               user.getPassword(),
               user.getId()
           );
-          logger.info("User with id {} updated, rows affected: {}", user.getId(), updatedRows);
-          return updatedRows > 0;
+
+          if (updatedRows == 0) {
+              RepositoryLogger.logUserNotFound(user.getId(), "No user found to update");
+              throw new UserNotFoundException("User with id " + user.getId() + " not found");
+          }
+
+          return true;
+      } catch (DataAccessException e) {
+        RepositoryLogger.logUserUpdateDatabaseError(user.getId(), e.getMessage());
+          throw new RepositoryException("Error updating user in database");
       } catch (Exception e) {
-          logger.error("Failed to update user with id {}: {}", user.getId(), e.getMessage(), e);
-          return false;
+        RepositoryLogger.logUserUpdateUnexpectedError(user.getId(), e.getMessage());
+          throw new RepositoryException("Unexpected error updating user");
       }
   }
-
-  public Boolean deleteUser(Long userId) {
+/**
+ * Deletes a user from the database.
+ *
+ * @param userId the ID of the user to be deleted.
+ * @return true if the deletion was successful, false otherwise.
+ * @throws RepositoryException if a database error occurs
+ */
+public Boolean deleteUser(Long userId) throws RepositoryException {
+  RepositoryLogger.checkIfUserIdIsNull(userId);
 
     String sql = "DELETE FROM users WHERE id = ?";
     try {
-      int rowsAffected = template.update(sql, userId);
-      if (rowsAffected > 0) {
-        logger.info("User with id {} deleted successfully!", userId);
-        return true;
-      } else {
-        logger.warn("No user found with id {} to delete", userId);
-        return false;
-      }
+        int rowsAffected = template.update(sql, userId);
+        if (rowsAffected > 0) {
+            return true;
+        } else {
+            RepositoryLogger.logUserDeletionNotFound(userId);
+            return false;
+        }
+    } catch (DataAccessException e) {
+        RepositoryLogger.logUserDeletionDatabaseError(userId, e.getMessage());
+        throw new RepositoryException("Error deleting user from database");
     } catch (Exception e) {
-      logger.error("Could not delete user with id {}: {}", userId, e.getMessage());
-      return false;
+        RepositoryLogger.logUserDeletionError(userId, e.getMessage());
+        throw new RepositoryException("Unexpected error deleting user");
     }
-  }
-
-
+}
 }
 

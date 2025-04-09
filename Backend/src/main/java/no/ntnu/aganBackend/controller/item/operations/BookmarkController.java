@@ -4,7 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import no.ntnu.aganBackend.model.entity.item.Bookmark;
-import no.ntnu.aganBackend.persistence.exceptions.ItemNotFoundException;
+import no.ntnu.aganBackend.persistence.exceptions.NotFoundException;
 import no.ntnu.aganBackend.service.item.operations.BookmarkedItemService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,7 +31,7 @@ public class BookmarkController {
   @Operation(summary = "Create a new bookmark", description = "Creates a bookmark for the specified item")
   @PostMapping("/bookmarkItem")
   public ResponseEntity<?> toggleBookmark(@RequestBody Map<String, Long> payload)
-          throws JsonProcessingException, ItemNotFoundException {
+          throws JsonProcessingException, NotFoundException {
       Long userId = payload.get("userId");
       Long itemId = payload.get("itemId");
 

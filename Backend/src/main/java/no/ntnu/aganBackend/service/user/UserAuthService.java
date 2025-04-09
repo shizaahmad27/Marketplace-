@@ -2,6 +2,7 @@ package no.ntnu.aganBackend.service.user;
 
 import no.ntnu.aganBackend.model.enums.Role;
 import no.ntnu.aganBackend.model.entity.user.User;
+import no.ntnu.aganBackend.persistence.exceptions.RepositoryException;
 import no.ntnu.aganBackend.persistence.repository.user.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,7 +21,7 @@ public class UserAuthService {
   private static final Logger logger = LoggerFactory.getLogger(UserAuthService.class);
 
   private final UserRepository userRepository;
-  private CustomUserDetailsService userDetailsService;
+  private final CustomUserDetailsService userDetailsService;
   private final PasswordEncoder passwordEncoder;
 
   /**
@@ -50,25 +51,17 @@ public class UserAuthService {
   public void registerUser(String firstname, String lastname, String username, String password,
                            String email) {
 
-    if (firstname == null || lastname == null || username == null ||
-            password == null || email == null) {
-      throw new IllegalArgumentException("All user fields are required");
-    }
-
     existsByEmail(email);
 
     String hashedPassword = passwordEncoder.encode(password);
-
     User user = new User(null, firstname, lastname, username, hashedPassword, email, Role.USER, null, null);
 
-    Long generatedId = userRepository.saveUser(user);
-
-    if (generatedId == null) {
-      logger.error("User registration failed for email: {}", email);
-      throw new IllegalStateException("User registration failed");
-    } else {
+    try {
+      Long generatedId = userRepository.registerUser(user);
       user.setId(generatedId);
       logger.info("User registered successfully with id: {} for email: {}", generatedId, email);
+    } catch (RepositoryException e) {
+      logger.error("User registration failed for email {}: {}", email, e.getMessage());
     }
   }
 
@@ -114,12 +107,14 @@ public class UserAuthService {
    * @return true if update was successful, false otherwise
    */
   public boolean updateUser(User user) {
-      logger.info("Service: Updating user with ID: {}", user.getId());
-      if (user.getFirstname() == null || user.getLastname() == null || user.getUsername() == null) {
-          throw new IllegalArgumentException("Firstname, lastname and username cannot be null");
-      }
+    try{
       return userRepository.updateUser(user);
+    } catch (RepositoryException e) {
+      logger.error("User not found: {}", e.getMessage());
+    }
+    return false;
   }
+
   /**
    * Delete user.
    *
@@ -127,11 +122,11 @@ public class UserAuthService {
    * @return true if delete was successful, false otherwise
    */
   public boolean deleteUser(Long userId) {
-      logger.info("Service: Deleting user with ID: {}", userId);
-      if (userId == null) {
-          throw new IllegalArgumentException("User ID cannot be null");
+     try {
+          return userRepository.deleteUser(userId);
+      } catch (RepositoryException e) {
+          logger.error("Error deleting user with ID {}: {}", userId, e.getMessage());
+          return false;
       }
-      return userRepository.deleteUser(userId);
-
   }
 }

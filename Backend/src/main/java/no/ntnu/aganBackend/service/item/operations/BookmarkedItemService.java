@@ -9,7 +9,7 @@ import no.ntnu.aganBackend.model.entity.item.Bookmark;
 import no.ntnu.aganBackend.model.entity.item.Item;
 import no.ntnu.aganBackend.model.entity.content.Notification;
 import no.ntnu.aganBackend.model.entity.user.User;
-import no.ntnu.aganBackend.persistence.exceptions.ItemNotFoundException;
+import no.ntnu.aganBackend.persistence.exceptions.NotFoundException;
 import no.ntnu.aganBackend.persistence.repository.item.BookmarkedItemRepository;
 import no.ntnu.aganBackend.persistence.repository.item.ItemRepository;
 import no.ntnu.aganBackend.persistence.repository.content.NotificationRepository;
@@ -47,7 +47,7 @@ public class BookmarkedItemService {
    * @param itemId the ID of the item
    * @return the created bookmark's ID
    */
-  public Long createBookmark(Long userId, Long itemId) throws JsonProcessingException, ItemNotFoundException {
+  public Long createBookmark(Long userId, Long itemId) throws JsonProcessingException, NotFoundException {
     LOGGER.info("Creating bookmark for user ID {} and item ID {}", userId, itemId);
 
     Bookmark bookmark = new Bookmark();

@@ -1,9 +1,8 @@
 package no.ntnu.aganBackend.controller.item.operations;
 
 import io.swagger.v3.oas.annotations.Operation;
-import no.ntnu.aganBackend.persistence.exceptions.ItemNotFoundException;
+import no.ntnu.aganBackend.persistence.exceptions.NotFoundException;
 import no.ntnu.aganBackend.service.item.operations.ReservedItemService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,7 +20,7 @@ public class ReservedItemController {
   @Operation(summary = "Reserve an item", description = "Reserves an item for a user")
   @PostMapping("/{id}")
   public ResponseEntity<String> reserveItem(@PathVariable("id") Long id,
-                                            @RequestParam("userId") Long userId) throws ItemNotFoundException {
+                                            @RequestParam("userId") Long userId) throws NotFoundException {
     boolean success = reservedItemService.reserveItem(id, userId);
     if (success) {
       return ResponseEntity.ok("Item reserved successfully");

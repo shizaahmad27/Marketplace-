@@ -1,6 +1,6 @@
 package no.ntnu.aganBackend.persistence.repository.item;
 
-import no.ntnu.aganBackend.persistence.exceptions.ItemNotFoundException;
+import no.ntnu.aganBackend.persistence.exceptions.NotFoundException;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.RowMapper;
@@ -48,6 +48,10 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class ItemRepository {
+
+    /**
+     * Logger for logging messages
+     */
   private static final Logger logger = LoggerFactory.getLogger(ItemRepository.class);
 
   /**
@@ -200,9 +204,9 @@ private int[] deleteRelatedRecords(Long itemId) {
  *
  * @param item the item with fields to update
  * @return true if the update was successful
- * @throws ItemNotFoundException if the item does not exist
+ * @throws NotFoundException if the item does not exist
  */
-public boolean updateItem(Item item) throws ItemNotFoundException {
+public boolean updateItem(Item item) throws NotFoundException {
     try {
         Map<String, Object> existingItemData = getExistingItemData(item.getId());
         Object[] mergedData = mergeItemData(item, existingItemData);
@@ -217,7 +221,7 @@ public boolean updateItem(Item item) throws ItemNotFoundException {
         RepositoryLogger.logItemUpdate(item.getId(), rowsAffected);
         return rowsAffected > 0;
     } catch (EmptyResultDataAccessException e) {
-        throw new ItemNotFoundException("Item with ID " + item.getId() + " not found");
+        throw new NotFoundException("Item with ID " + item.getId() + " not found");
     } catch (DataAccessException e) {
         RepositoryLogger.logItemUpdateError(item.getId(), e.getMessage());
         return false;
@@ -379,10 +383,10 @@ public boolean markItemAsSold(Long itemId, Long buyerId) {
    *
    * @param id the ID of the Item to be found
    * @return the Item entity
-   * @throws ItemNotFoundException if no item with the given ID exists
+   * @throws NotFoundException if no item with the given ID exists
    * @throws DataAccessException if a database error occurs
    */
-  public Item getItemById(long id) throws ItemNotFoundException {
+  public Item getItemById(long id) throws NotFoundException {
       String sql = "SELECT * FROM items WHERE id = ?";
       try {
           Item item = template.queryForObject(sql, itemRowMapper, id);
@@ -390,7 +394,7 @@ public boolean markItemAsSold(Long itemId, Long buyerId) {
       } catch (EmptyResultDataAccessException e) {
           String errorMessage = "No item found with id: " + id;
           logger.warn(errorMessage);
-          throw new ItemNotFoundException(errorMessage);
+          throw new NotFoundException(errorMessage);
       } catch (DataAccessException e) {
           logger.error("Database error when retrieving item with ID {}: {}", id, e.getMessage());
           throw e;

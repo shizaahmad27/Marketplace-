@@ -1,6 +1,7 @@
 package no.ntnu.aganBackend.persistence.repository.util;
 
 import no.ntnu.aganBackend.model.entity.item.Item;
+import no.ntnu.aganBackend.model.entity.user.User;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -94,4 +95,152 @@ public class RepositoryLogger {
             item.getName(), item.getBriefDescription(), item.getPrice(),
             item.getCategory().getId(), item.getSeller().getId());
   }
+
+  /**
+   * Logs profile picture update operation results
+   *
+   * @param userId the user ID
+   * @param rowsAffected number of rows affected by the operation
+   */
+  public static void logProfilePictureUpdate(Long userId, int rowsAffected) {
+      if (rowsAffected > 0) {
+          logger.info("Profile picture data for user with id {} updated successfully", userId);
+      } else {
+          logger.warn("No user found with id {} to update profile picture data", userId);
+      }
+  }
+
+  /**
+   * Logs profile picture update errors
+   *
+   * @param userId the user ID
+   * @param errorMessage the error message
+   */
+  public static void logProfilePictureUpdateError(Long userId, String errorMessage) {
+      logger.error("Could not update profile picture data for user with id {}: {}", userId, errorMessage);
+  }
+
+  /**
+   * Logs successful user creation
+   *
+   * @param email the email of the created user
+   * @param userId the generated ID of the user
+   */
+  public static void logUserCreation(String email, Long userId) {
+      logger.info("User with email {} is saved with ID {}!", email, userId);
+  }
+
+  /**
+   * Logs user creation errors
+   *
+   * @param email the email of the user that failed to be created
+   * @param errorMessage the error message
+   */
+  public static void logUserCreationError(String email, String errorMessage) {
+      logger.error("Error saving user: {}: {}", email, errorMessage);
+  }
+
+    /**
+     * Logs user not found errors
+     *
+     * @param id the ID of the user that was not found
+     * @param message the error message
+     */
+
+    public static void logUserNotFound(Long id, String message) {
+        logger.error("Could not find user with id: {}", id);
+
+    }
+
+    /**
+     * Logs user update operation results
+     *
+     * @param user the user
+     * */
+
+    public static void checkIfUserIsNull(User user) {
+        if (user == null || user.getId() == null) {
+            logger.error("User or user ID is null");
+        }
+    }
+
+/**
+ * Logs user update errors related to database issues
+ *
+ * @param userId the user ID
+ * @param errorMessage the error message
+ */
+public static void logUserUpdateDatabaseError(Long userId, String errorMessage) {
+    logger.error("Database error updating user with id {}: {}", userId, errorMessage);
+}
+
+/**
+ * Logs unexpected user update errors
+ *
+ * @param userId the user ID
+ * @param errorMessage the error message
+ */
+public static void logUserUpdateUnexpectedError(Long userId, String errorMessage) {
+    logger.error("Unexpected error updating user with id {}: {}", userId, errorMessage);
+}
+
+/**
+ * Checks if user ID is null
+ *
+ * @param userId the user ID to check
+ * @throws IllegalArgumentException if the user ID is null
+ */
+public static void checkIfUserIdIsNull(Long userId) {
+    if (userId == null) {
+        logger.error("User ID is null");
+        throw new IllegalArgumentException("User ID cannot be null");
+    }
+}
+/**
+ * Logs when user to delete is not found
+ *
+ * @param userId the ID of the user that wasn't found
+ */
+public static void logUserDeletionNotFound(Long userId) {
+    logger.warn("No user found with id {} to delete", userId);
+}
+
+    /**
+     * Logs user deletion database errors
+     * @param userId
+     * @param errorMessage
+     */
+
+    public static void logUserDeletionDatabaseError(Long userId, String errorMessage) {
+    logger.error("Database error deleting user with id {}: {}", userId, errorMessage);
+}
+
+/**
+ * Logs user deletion errors
+ *
+ * @param userId the ID of the user that failed to be deleted
+ * @param errorMessage the error message
+ */
+public static void logUserDeletionError(Long userId, String errorMessage) {
+    logger.error("Could not delete user with id {}: {}", userId, errorMessage);
+}
+
+/**
+ * Logs when user is not found by email
+ *
+ * @param email the email that wasn't found
+ * @param errorMessage additional error details
+ */
+public static void logUserNotFoundByEmail(String email, String errorMessage) {
+    logger.warn("No user found with email: {}", email);
+}
+
+/**
+ * Logs general user query errors
+ *
+ * @param errorMessage the error message
+ */
+public static void logUserQueryError(String errorMessage) {
+    logger.error("Error querying users: {}", errorMessage);
+}
 }

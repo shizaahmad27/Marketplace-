@@ -12,7 +12,7 @@ import no.ntnu.aganBackend.model.entity.item.Location;
 import no.ntnu.aganBackend.model.entity.content.Notification;
 import no.ntnu.aganBackend.model.enums.Status;
 import no.ntnu.aganBackend.model.entity.user.User;
-import no.ntnu.aganBackend.persistence.exceptions.ItemNotFoundException;
+import no.ntnu.aganBackend.persistence.exceptions.NotFoundException;
 import no.ntnu.aganBackend.persistence.repository.content.CategoryRepository;
 import no.ntnu.aganBackend.persistence.repository.item.ItemRepository;
 import no.ntnu.aganBackend.persistence.repository.item.LocationRepository;
@@ -126,9 +126,9 @@ public class ItemService {
    * @param itemId the ID of the item to be purchased
    * @param buyerId the ID of the user buying the item
    * @return true if the purchase was successful, false otherwise
-   * @throws ItemNotFoundException if the item with the given ID is not found
+   * @throws NotFoundException if the item with the given ID is not found
    */
-  public Boolean buyItem(Long itemId, Long buyerId) throws ItemNotFoundException {
+  public Boolean buyItem(Long itemId, Long buyerId) throws NotFoundException {
       try {
           Item item = itemRepository.getItemById(itemId);
 
@@ -204,12 +204,12 @@ public class ItemService {
    *
    * @param item the item with updated information
    * @return true if item was successfully updated, false otherwise
-   * @throws ItemNotFoundException if the item does not exist in the database
+   * @throws NotFoundException if the item does not exist in the database
    */
   public boolean updateItem(Item item) {
       try {
         return itemRepository.updateItem(item);
-      } catch (ItemNotFoundException e) {
+      } catch (NotFoundException e) {
           LOGGER.warn("Item with ID {} not found for update", item.getId());
           return false;
       } catch (DataAccessException e) {
@@ -227,7 +227,7 @@ public class ItemService {
   public Item getItemById(long id) {
       try {
         return itemRepository.getItemById(id);
-      } catch (ItemNotFoundException e) {
+      } catch (NotFoundException e) {
           LOGGER.info("Item with ID {} not found: {}", id, e.getMessage());
           return null;
       } catch (DataAccessException e) {

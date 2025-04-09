@@ -3,9 +3,9 @@ package no.ntnu.aganBackend.service.content;
 import java.io.IOException;
 import java.util.List;
 import no.ntnu.aganBackend.model.entity.content.Image;
+import no.ntnu.aganBackend.persistence.exceptions.RepositoryException;
 import no.ntnu.aganBackend.persistence.repository.content.image.ImageRepository;
 import no.ntnu.aganBackend.persistence.repository.item.ItemRepository;
-import no.ntnu.aganBackend.persistence.repository.content.image.ProfileImageRepository;
 import no.ntnu.aganBackend.persistence.repository.user.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,23 +14,46 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * The type Item image service.
+ * <h3>ImageService</h3>
+ * <p>Service class for handling image-related operations. This class provides methods to
+ * save, delete, and retrieve images associated with items and users.</p>
+ *
+ * @see Image
+ * @see ImageRepository
+ * @see ItemRepository
+ * @see UserRepository
+
  */
+
 @Service
 public class ImageService {
+
+  /**
+   * Logger for logging messages
+   */
+
   private static final Logger logger = LoggerFactory.getLogger(ImageService.class);
+
+  /**
+   * Image repository for accessing image data
+   */
 
   @Autowired
   private ImageRepository imageRepository;
 
+  /**
+   * Item repository for accessing item data
+   */
+
   @Autowired
   private ItemRepository itemRepository;
 
-  @Autowired
-  private UserRepository userRepository;
+  /**
+   * User repository for user-related operations
+   */
 
   @Autowired
-  private ProfileImageRepository profileImageRepository;
+  private UserRepository userRepository;
 
   /**
    * Gets all images.
@@ -127,76 +150,37 @@ public class ImageService {
   }
 
   /**
-   * Save image without specifying primary status (defaults to false)
+   * Updates a user´s profile picture
    *
-   * @param file the item image
-   * @param itemId the item id
-   * @return the saved image or null if saving failed
-   */
-  public Image saveImage(MultipartFile file, Long itemId) throws IOException {
-    // If this is the first image for the item, make it primary by default
-    List<Image> existingImages = getAllImagesByItemId(itemId);
-    boolean shouldBePrimary = existingImages.isEmpty();
-
-    return saveImage(file, itemId, shouldBePrimary);
-  }
-
-  /**
-   * Save profile image boolean.
+   * @param image   the profile image file
+   * @param userId  the ID of the user
+   * @return true if the profile picture was updated successfully, false otherwise
    *
-   * @param image   the image
-   * @param userId the user id
-   * @return the boolean
    */
-  public boolean addUserProfilePicture(MultipartFile image, Long userId) throws Exception {
-    if (image.isEmpty()) {
-      logger.error("Failed to add profile picture: image is empty");
-      return false;
-    }
 
+  public boolean updateUserProfilePicture(MultipartFile image, Long userId) {
     try {
       byte[] imageData = image.getBytes();
       String contentType = image.getContentType();
 
-      // Use the UserRepository to update the user's profile picture
+      logger.info("Updating profile picture for user ID: {}, content type: {}, size: {} bytes",
+              userId, contentType, imageData.length);
+
       return userRepository.updateProfilePictureData(userId, imageData, contentType);
+    } catch (IOException e) {
+      logger.error("Failed to read profile picture data: {}", e.getMessage());
+      return false;
+    } catch (RepositoryException e) {
+      logger.error("Repository error when updating profile picture: {}", e.getMessage());
+      return false;
     } catch (Exception e) {
-      logger.error("Failed to process profile picture: {}", e.getMessage());
-      throw e;
-    }
-  }
-
-  public Image findImageById(Long imageId) {
-    logger.info("Finding image with ID: " + imageId);
-    return imageRepository.findById(imageId);
-  }
-
-  /**
-   * Save images boolean.
-   *
-   * @param itemImages the item images
-   * @return the boolean
-   */
-  public Boolean saveImages(List<MultipartFile> itemImages, Long itemId) {
-    logger.info("Saving multiple images");
-    try {
-      boolean isFirstImage = getAllImagesByItemId(itemId).isEmpty();
-
-      for (int i = 0; i < itemImages.size(); i++) {
-        MultipartFile itemImage = itemImages.get(i);
-        // Make the first image in the list primary if there are no existing images
-        boolean isPrimary = isFirstImage && i == 0;
-
-        if (saveImage(itemImage, itemId, isPrimary) == null) {
-          return false;
-        }
-      }
-      return true;
-    } catch (Exception e) {
-      logger.error("Error saving images", e);
+      logger.error("Unexpected error when updating profile picture: {}", e.getMessage());
       return false;
     }
   }
+
+
+
 
   /**
    * Delete image boolean.
