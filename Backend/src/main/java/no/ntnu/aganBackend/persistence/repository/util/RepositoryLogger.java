@@ -503,6 +503,16 @@ public static void logSearchError(String searchType, String searchTerm, String e
     public static void logOperationError(String operation, Long id, String errorMessage) {
         logger.error("Could not {} with id {}: {}", operation, id, errorMessage);
     }
+    /**
+     * Logs creation of a new entity.
+     *
+     * @param entityType the type of entity created
+     * @param id the ID of the created entity
+     * @param name the name or identifier of the created entity
+     */
+    public static void logEntityCreation(String entityType, Long id, String name) {
+        logger.info("Created {} with ID {} and name '{}'", entityType, id, name);
+    }
 
     /**
      * Logs entity update

@@ -203,7 +203,7 @@ public class MessageRepository {
      * @return true if successful, false otherwise
      */
     public boolean save(Message message) {
-        if (nullChecks(message)) return null;
+        if (nullChecks(message)) return false;
 
         try {
             String sql = "UPDATE messages SET sender_id = ?, receiver_id = ?, message = ?, timestamp = ?, seen = ?, item_id = ? WHERE id = ?";
