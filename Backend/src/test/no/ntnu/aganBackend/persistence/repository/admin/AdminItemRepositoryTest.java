@@ -1,19 +1,9 @@
-package no.ntnu.aganBackend.repository;
+package no.ntnu.aganBackend.persistence.repository.admin;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import no.ntnu.aganBackend.model.Category;
-import no.ntnu.aganBackend.model.Item;
-import no.ntnu.aganBackend.model.Location;
-import no.ntnu.aganBackend.model.Role;
-import no.ntnu.aganBackend.model.Status;
-import no.ntnu.aganBackend.model.User;
 import no.ntnu.aganBackend.persistence.repository.CategoryRepository;
 import no.ntnu.aganBackend.persistence.repository.ItemRepository;
 import no.ntnu.aganBackend.persistence.repository.LocationRepository;
 import no.ntnu.aganBackend.persistence.repository.UserRepository;
-import no.ntnu.aganBackend.persistence.repository.admin.AdminItemRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -23,6 +13,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The type Admin item repository test.
