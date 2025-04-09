@@ -2,9 +2,11 @@ package no.ntnu.aganBackend.controller.message;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.Map;
 import no.ntnu.aganBackend.model.entity.message.Message;
 import no.ntnu.aganBackend.model.entity.user.User;
 import no.ntnu.aganBackend.persistence.dto.message.ConversationDTO;
+import no.ntnu.aganBackend.persistence.dto.message.ConversationMetadataDTO;
 import no.ntnu.aganBackend.persistence.dto.message.MessageDTO;
 import no.ntnu.aganBackend.persistence.dto.message.MessageRequest;
 import no.ntnu.aganBackend.persistence.dto.message.UserDTO;
@@ -142,6 +144,53 @@ public class MessageController {
 
         return ResponseEntity.ok(messages);
     }
+    public ResponseEntity<Map<String, Object>> getPaginatedMessages(
+        @RequestParam("userId") Long otherUserId,
+        @RequestParam("itemId") Long itemId,
+        @RequestParam(defaultValue = "1") int page,
+        @RequestParam(defaultValue = "5") int limit,
+        Authentication authentication) {
+
+        if (authentication == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(null);
+        }
+
+        String email = authentication.getName();
+        User currentUser = userRepository.findUserByEmail(email);
+        User otherUser = userRepository.findUserById(otherUserId);
+
+        if (currentUser == null || otherUser == null) {
+            return ResponseEntity.badRequest().body(null);
+        }
+
+        // Get paginated messages
+        Map<String, Object> result = messageService.getPaginatedMessages(
+            currentUser.getId(), otherUserId, itemId, page, limit);
+
+        return ResponseEntity.ok(result);
+    }
+
+    @Operation(summary = "Get conversation metadata without full message history")
+    @GetMapping("/conversations/list")
+    public ResponseEntity<List<ConversationMetadataDTO>> getUserConversationsMetadata(
+        Authentication authentication) {
+        if (authentication == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(null);
+        }
+
+        String email = authentication.getName();
+        User currentUser = userRepository.findUserByEmail(email);
+
+        if (currentUser == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(null);
+        }
+
+        List<ConversationMetadataDTO> conversationsMetadata =
+            messageService.getConversationsMetadataForUser(currentUser.getId());
+        return ResponseEntity.ok(conversationsMetadata);
+    }
+
+
 
     @Operation(summary = "Get unread messages count")
     @PutMapping("/read/{messageId}")
