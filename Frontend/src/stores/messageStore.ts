@@ -5,9 +5,14 @@ import socketService from '@/services/message/socketService.ts'
 import { notificationService } from '@/services/notification/notificationService'
 import type { Conversation, Message } from '@/types/types'
 import { useAuthStore } from './auth'
-
-
+/**
+ * Message store for managing user conversations and messages
+ * @returns Object Pinia store with state, getters, and actions for message management
+ */
 export const useMessageStore = defineStore('message', {
+  /**
+   * State for message management
+   */
   state: () => ({
     conversations: [] as Conversation[],
     selectedConversationKey: null as string | null,
@@ -20,7 +25,12 @@ export const useMessageStore = defineStore('message', {
     currentPage: 1,
     hasMoreMessages: false,
   }),
+
   getters: {
+    /**
+     * Gets the currently selected conversation
+     * @returns Conversation The selected conversation or null if none selected
+     */
     selectedConversation: (state) => {
       if (!state.selectedConversationKey) return null
       return state.conversations.find(
@@ -28,6 +38,10 @@ export const useMessageStore = defineStore('message', {
       )
     },
 
+    /**
+     * Groups messages by date for the selected conversation
+     * @returns Message[] Messages grouped by date (YYYY-MM-DD)
+     */
     groupedMessages: (state) => {
       const conversation = state.conversations.find(
         (c) => `${c.userId}-${c.itemId}` === state.selectedConversationKey,
@@ -50,7 +64,7 @@ export const useMessageStore = defineStore('message', {
         groups[dateKey].push(message)
       })
 
-      // Sort date keys so oldest day is first
+      // Sort date keys so latest day is first
       const sortedKeys = Object.keys(groups).sort(
         (a, b) => new Date(a).getTime() - new Date(b).getTime(),
       )
@@ -63,6 +77,11 @@ export const useMessageStore = defineStore('message', {
       return result
     },
 
+    /**
+     * Filters conversations based on search query
+     * Text to search for in usernames or message contents
+     *  Filtered list of conversations
+     */
     filteredConversations: (state) => (searchQuery: string) => {
       if (!searchQuery.trim()) {
         return state.conversations
@@ -76,6 +95,10 @@ export const useMessageStore = defineStore('message', {
       )
     },
 
+    /**
+     * Determines if data should be refreshed based on cache expiration
+     * @returns boolean Whether data should be refreshed
+     */
     shouldRefreshData: (state) => {
       if (!state.lastFetchTime) return true
 
@@ -84,7 +107,10 @@ export const useMessageStore = defineStore('message', {
       return diff > state.cacheExpirationTime
     },
 
-    // Check if a user is typing in the current conversation
+    /**
+     * Checks if a user is typing in the current conversation
+     * @returns boolean Whether a user is typing in the selected conversation
+     */
     isUserTypingInConversation: (state) => {
       if (!state.selectedConversationKey) return false
 
@@ -105,47 +131,57 @@ export const useMessageStore = defineStore('message', {
   },
 
   actions: {
-async loadMessagesForConversation(userId: number, itemId: number, page = 1) {
-  this.isLoading = true
+    /**
+     * Loads messages for a specific conversation with pagination
+     * @param userId - ID of the conversation user
+     * @param itemId - ID of the item associated with the conversation
+     * @param page - Page number to load
+     * @returns Void
+     */
+    async loadMessagesForConversation(userId: number, itemId: number, page = 1) {
+      this.isLoading = true
 
-  try {
-    const response = await messageService.getMessages(
-      userId,
-      itemId,
-      page,
-      this.messagesPerPage,
-    )
+      try {
+        const response = await messageService.getMessages(
+          userId,
+          itemId,
+          page,
+          this.messagesPerPage,
+        )
 
-    const conversation = this.findConversation(userId, itemId)
-    if (!conversation) return
+        const conversation = this.findConversation(userId, itemId)
+        if (!conversation) return
 
-    // Get current user ID for isSentByMe comparison
-    const authStore = useAuthStore()
-    const currentUserId = authStore.user?.id
+        // Get current user ID for isSentByMe comparison
+        const authStore = useAuthStore()
+        const currentUserId = authStore.user?.id
 
-    // Process messages to set isSentByMe flag
-    const processedMessages = response.messages.map(msg => ({
-      ...msg,
-      isSentByMe: Number(msg.senderId) === Number(currentUserId)
-    }))
+        // Process messages to set isSentByMe flag
+        const processedMessages = response.messages.map(msg => ({
+          ...msg,
+          isSentByMe: Number(msg.senderId) === Number(currentUserId)
+        }))
 
-    if (page === 1) {
-      // First page - replace messages
-      conversation.messages = processedMessages
-    } else {
-      // Additional pages - prepend older messages
-      conversation.messages = [...processedMessages, ...conversation.messages]
-    }
+        if (page === 1) {
+          // First page - replace messages
+          conversation.messages = processedMessages
+        } else {
+          // Additional pages - prepend older messages
+          conversation.messages = [...processedMessages, ...conversation.messages]
+        }
 
-    this.hasMoreMessages = response.totalPages > page
-    this.currentPage = page
-  } catch (error) {
-    console.error('Error loading paginated messages:', error)
-  } finally {
-    this.isLoading = false
-  }
-},
+        this.hasMoreMessages = response.totalPages > page
+        this.currentPage = page
+      } catch (error) {
+        console.error('Error loading paginated messages:', error)
+      } finally {
+        this.isLoading = false
+      }
+    },
 
+    /**
+     * Loads the next page of messages for the selected conversation
+     */
     loadMoreMessages() {
       if (!this.hasMoreMessages || this.isLoading) return
 
@@ -159,6 +195,9 @@ async loadMessagesForConversation(userId: number, itemId: number, page = 1) {
       )
     },
 
+    /**
+     * Fetches all conversations for the current user
+     */
     async fetchConversations(forceRefresh = false) {
       // If data is fresh enough and not forced refresh, use cache
       if (!forceRefresh && !this.shouldRefreshData && this.conversations.length > 0) {
@@ -208,6 +247,12 @@ async loadMessagesForConversation(userId: number, itemId: number, page = 1) {
       }
     },
 
+    /**
+     * Selects a conversation and loads its messages
+     * @param userId - ID of the conversation user
+     * @param itemId - ID of the item associated with the conversation
+     * @returns Conversation The selected conversation
+     */
     selectConversation(userId: number, itemId: number) {
       this.selectedConversationKey = `${userId}-${itemId}`
       this.currentPage = 1 // Reset pagination when selecting a conversation
@@ -227,6 +272,13 @@ async loadMessagesForConversation(userId: number, itemId: number, page = 1) {
       return conversation
     },
 
+    /**
+     * Sends a message to another user
+     * @param receiverId - ID of the message recipient
+     * @param content - Message content
+     * @param itemId - ID of the item associated with the conversation
+     * @returns Message The sent message or null if content is empty
+     */
     async sendMessage(receiverId: number, content: string, itemId: number) {
       if (!content.trim()) return null
 
@@ -316,6 +368,10 @@ async loadMessagesForConversation(userId: number, itemId: number, page = 1) {
       }
     },
 
+    /**
+     * Marks all messages in a conversation as read
+     * @param conversation - The conversation to mark as read
+     */
     async markConversationAsRead(conversation: Conversation) {
       if (!conversation) return
 
@@ -351,8 +407,10 @@ async loadMessagesForConversation(userId: number, itemId: number, page = 1) {
       conversation.unreadCount = 0
     },
 
-    // Add a message from a socket or push notification
-    // Add a message from a socket or push notification
+    /**
+     * Adds a message received from WebSocket or push notification to the store
+     * @param message - The message to add
+     */
     addMessage(message: Message) {
       // Ensure it has the isSentByMe property
       const authStore = useAuthStore()
@@ -415,7 +473,12 @@ async loadMessagesForConversation(userId: number, itemId: number, page = 1) {
         }
       }
     },
-    // For real-time updates or synchronization
+
+    /**
+     * Updates a message's properties
+     * @param messageId - ID of the message to update
+     * @param updates - Properties to update
+     */
     updateMessage(messageId: number, updates: Partial<Message>) {
       this.conversations.forEach((conversation) => {
         const messageIndex = conversation.messages.findIndex((m) => m.id === messageId)
@@ -428,12 +491,22 @@ async loadMessagesForConversation(userId: number, itemId: number, page = 1) {
       })
     },
 
-    // Helper to find a conversation
+    /**
+     * Finds a conversation by user ID and item ID
+     * @param userId - ID of the conversation user
+     * @param itemId - ID of the item associated with the conversation
+     * @returns Conversation The matching conversation or undefined if not found
+     */
     findConversation(userId: number, itemId: number) {
       return this.conversations.find((c) => c.userId === userId && c.itemId === itemId)
     },
 
-    // Set typing status
+    /**
+     * Sets the typing status for a user in a conversation
+     * @param userId - ID of the user typing
+     * @param itemId - ID of the item associated with the conversation
+     * @param isTyping - Whether the user is typing
+     */
     setTypingStatus(userId: number, itemId: number, isTyping: boolean) {
       const key = `${userId}-${itemId}`
 
@@ -455,7 +528,9 @@ async loadMessagesForConversation(userId: number, itemId: number, page = 1) {
       }
     },
 
-    // Clear store data (for logout)
+    /**
+     * Clears all store data (used during logout)
+     */
     clearStore() {
       this.conversations = []
       this.selectedConversationKey = null

@@ -5,16 +5,37 @@ import type { User } from '@/types/types';
 import { Role } from '@/types/types';
 import userService from '@/services/user/userService';
 
+/**
+ * Store for managing user authentication, profile data, and admin functions
+ * @returns Object Pinia store with state and actions for user management
+ */
 export const useUserStore = defineStore('user', () => {
   // Reactive state
+  /**
+   * Current authenticated user
+   */
   const user = ref<User | null>(null);
+
+  /**
+   * Authentication token
+   */
   const token = ref<string | null>(localStorage.getItem('token'));
+
+  /**
+   * Error message for authentication operations
+   */
   const errorMessage = ref('');
 
-  // Add a new state for all users (for admin functionality)
+  /**
+   * Collection of all users (for admin functionality)
+   */
   const allUsers = ref<User[]>([]);
 
   // Actions
+  /**
+   * Registers a new user
+   * @param userData - User registration data
+   */
   async function register(userData: any) {
     try {
       console.log('Attempting registration with:', userData);
@@ -28,6 +49,10 @@ export const useUserStore = defineStore('user', () => {
     }
   }
 
+  /**
+   * Authenticates a user with email and password
+   * @param credentials - User login credentials
+   */
   async function login(credentials: { email: string; password: string }) {
     try {
       console.log('Attempting login with:', credentials);
@@ -55,6 +80,9 @@ export const useUserStore = defineStore('user', () => {
     }
   }
 
+  /**
+   * Fetches the current user's profile data
+   */
   async function fetchUserData() {
     try {
       console.log('Fetching user profile data...');
@@ -67,6 +95,9 @@ export const useUserStore = defineStore('user', () => {
     }
   }
 
+  /**
+   * Logs out the current user
+   */
   async function logout() {
     try {
       console.log('Attempting logout...');
@@ -82,21 +113,37 @@ export const useUserStore = defineStore('user', () => {
     }
   }
 
+  /**
+   * Sets the current user
+   * @param newUser - User data to set
+   */
   function setUser(newUser: User) {
     console.log('Setting user in store:', newUser);
     user.value = newUser;
   }
 
+  /**
+   * Sets the authentication token
+   * @param newToken - Token to set
+   */
   function setToken(newToken: string) {
     console.log('Setting token in store:', newToken);
     token.value = newToken;
     localStorage.setItem('token', newToken);
   }
 
+  /**
+   * Checks if the current user has admin role
+   * @returns boolean True if user is an admin
+   */
   function isAdmin(): boolean {
     return user.value?.role === Role.ADMIN;
   }
 
+  /**
+   * Deletes a user account
+   * @param userId - ID of the user to delete
+   */
   async function deleteUser(userId: number) {
     try {
       console.log('Attempting to delete user...');
@@ -115,7 +162,11 @@ export const useUserStore = defineStore('user', () => {
 
   // New admin functions
 
-  // Fetch all users - for admin view
+  /**
+   * Fetches all users (admin function)
+   * @returns User[] Array of all users
+   * @throws Error If fetching fails
+   */
   async function fetchAllUsers(): Promise<User[]> {
     try {
       console.log('Fetching all users...');
@@ -130,8 +181,11 @@ export const useUserStore = defineStore('user', () => {
     }
   }
 
-
-  // Make a user an admin
+  /**
+   * Promotes a user to admin role (admin function)
+   * @param userId - ID of the user to promote
+   * @throws Error If promotion fails
+   */
   async function makeUserAdmin(userId: number): Promise<void> {
     try {
       console.log('Making user admin with ID:', userId);

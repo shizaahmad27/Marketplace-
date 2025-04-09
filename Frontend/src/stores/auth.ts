@@ -1,8 +1,20 @@
+/**
+ * Defines the Pinia store for managing categories.
+ * Includes functionality for fetching, adding, deleting, and retrieving categories by slug.
+ */
+
 import { defineStore } from "pinia";
 import userService from "@/services/user/userService";
 import type { User, AuthResponse } from "@/types/types";
 
+/**
+ * Authentication store for managing user state, login, registration,
+ * token handling, and profile fetching using Pinia.
+ */
 export const useAuthStore = defineStore("auth", {
+  /**
+   * The state of the auth store.
+   */
   state: () => ({
     user: null as User | null,
     token: localStorage.getItem("token") || "",
@@ -13,6 +25,13 @@ export const useAuthStore = defineStore("auth", {
   }),
 
   actions: {
+    /**
+     * Registers a new user.
+     *
+     * @param userData - The payload required to register a user
+     * @returns AuthResponse A promise resolving to the authentication response
+     * @throws Error Will throw an error if registration fails
+     */
     async register(userData: any): Promise<AuthResponse> {
       this.authLoading = true;
       try {
@@ -29,12 +48,19 @@ export const useAuthStore = defineStore("auth", {
       }
     },
 
+    /**
+     * Logs in a user with given credentials and fetches the user profile.
+     *
+     * @param credentials - An object containing email and password
+     * @returns AuthResponse A promise resolving to the authentication response
+     * @throws Error Will throw if login fails or the token is not received
+     */
     async login(credentials: { email: string; password: string }): Promise<AuthResponse> {
       this.authLoading = true;
       try {
         console.log("Attempting login with credentials:", credentials);
         const response = await userService.login(credentials);
-        // Expecting token in the response
+
         if (response && response.token) {
           this.token = response.token;
           this.isAuthenticated = true;
@@ -63,26 +89,34 @@ export const useAuthStore = defineStore("auth", {
       }
     },
 
-    async logout() {
+    /**
+     * Logs out the current user by clearing state and local storage.
+     */
+    async logout(): Promise<void> {
       try {
-      console.log("Logging out user...");
-      this.user = null;
-      this.token = "";
-      this.isAuthenticated = false;
+        console.log("Logging out user...");
+        this.user = null;
+        this.token = "";
+        this.isAuthenticated = false;
 
-      localStorage.removeItem("token");
+        localStorage.removeItem("token");
 
-      console.log("Redirecting to login page...");
-      console.log("Logout successful");
-    } catch (error) {
-      console.error('Error during logout:', error);
-    }
-  },
+        console.log("Redirecting to login page...");
+        console.log("Logout successful");
+      } catch (error) {
+        console.error("Error during logout:", error);
+      }
+    },
 
-    async checkAuth() {
+    /**
+     * Checks authentication state based on token in localStorage.
+     * If token exists, tries to fetch user profile.
+     */
+    async checkAuth(): Promise<void> {
       this.authChecked = true;
       const token = localStorage.getItem("token");
       console.log("Token in checkAuth:", token);
+
       if (token) {
         this.token = token;
         this.isAuthenticated = true;
@@ -93,7 +127,11 @@ export const useAuthStore = defineStore("auth", {
       }
     },
 
-    async fetchUserProfile() {
+    /**
+     * Fetches the authenticated user's profile using the current token.
+     * Sets user data or logs out if the request fails.
+     */
+    async fetchUserProfile(): Promise<void> {
       if (!this.token) {
         console.warn("No token available, can't fetch profile");
         this.user = null;
@@ -112,7 +150,12 @@ export const useAuthStore = defineStore("auth", {
         this.logout();
       }
     },
-   async updateUser(userData: any) {
+
+    /**
+     * Updates the current user data in the state.
+     * @param userData - The new user data to set
+     */
+    async updateUser(userData: any): Promise<void> {
       this.user = userData;
     }
   },
