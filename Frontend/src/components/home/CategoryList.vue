@@ -1,6 +1,6 @@
 <script setup>
 /**
- * Category.vue
+ * CategoryList.vue
  * Component to display a list of categories.
  * Each category is represented as a button.
  * When clicked, it navigates to the respective category page.
