@@ -148,9 +148,9 @@
     "submitRating": "Submit Rating",
     "moreLikeThis": "More like this",
     "loadingItem": "Loading post...",
-    "deleteItemConfirmation": "Are you sure you want to delete this item?",
+    "deleteItemConfirmation": "Are you sure you want to delete this post?",
     "deleteItemSuccess": "Post deleted successfully",
-    "failedUpdateItem": "Failed to update item",
+    "failedUpdateItem": "Failed to update post",
     "archiveItemSuccess": "Post archived successfully",
     "successRating": "Thank you for your rating!",
     "errorRating": "There was an error submitting your rating. Please try again.",
@@ -166,8 +166,8 @@
     "noArchivedItems": "You don't have any archived posts.",
     "noBookmarkedItems": "You don't have any bookmarked posts.",
     "noReservedItems": "You don't have any reserved posts.",
-    "noBoughtItems": "You haven't bought any items yet.",
-    "noSoldItems": "You haven't sold any items yet."
+    "noBoughtItems": "You haven't bought anything yet.",
+    "noSoldItems": "You haven't sold anything yet."
 
   },
   "auth": {

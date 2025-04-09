@@ -33,7 +33,7 @@ const currentUser = computed(() => userStore.user)
 // Add a computed property to get the selected category
 const selectedCategoryDetails = computed(() => {
   if (!selectedCategory.value) return null
-  return categories.value.find(cat => cat.id === selectedCategory.value)
+  return categories.value.find((cat: Category) => cat.id === selectedCategory.value)
 })
 
 // Add a ref for users list
@@ -100,7 +100,7 @@ const deleteCategory = async () => {
   }
 
   // Find the category from the list to display its name in the confirmation
-  const categoryToDelete = categories.value.find((cat) => cat.id === selectedCategory.value)
+  const categoryToDelete = categories.value.find((cat: Category) => cat.id === selectedCategory.value)
   if (!categoryToDelete) {
     categoryError.value = 'Category not found'
     return
@@ -165,7 +165,7 @@ const banUser = async () => {
     return
   }
 
-  const userToDelete = users.value.find((u) => u.id === selectedUser.value)
+  const userToDelete = users.value.find((u: User) => u.id === selectedUser.value)
   if (!userToDelete) {
     userError.value = 'User not found'
     return
@@ -202,7 +202,7 @@ const makeUserAdmin = async () => {
     return
   }
 
-  const userToPromote = users.value.find((u) => u.id === selectedUser.value)
+  const userToPromote = users.value.find((u: User) => u.id === selectedUser.value)
   if (!userToPromote) {
     userError.value = 'User not found'
     return
@@ -283,7 +283,7 @@ const makeUserAdmin = async () => {
             <select id="category" v-model="selectedCategory" class="dropdown">
               <option :value="null" disabled>{{ t('newPost.selectCategory') }}</option>
               <option
-                v-for="category in categories.filter((c) => c.id !== 11)"
+                v-for="category in categories.filter((c: Category) => c.id !== 11)"
                 :key="category.id"
                 :value="category.id"
               >
@@ -637,5 +637,4 @@ section {
     padding: 12px;
   }
 }
-
 </style>

@@ -507,13 +507,17 @@ const contactSeller = async () => {
 }
 
 const imageDetails = computed(() => {
-  if (!item.value) return { itemId: undefined, imageUrl: '/images/placeholder/placeholder-image.svg' }
+  if (!item.value) return{
+    itemId: undefined,
+    imageUrl: '/images/placeholder/placeholder-image.svg' }
 
-  const image = imageStore.getImageByItemId(item.value.id) as any
-  const imageUrl = image ? `data:${image.fileType};base64,${image.data}` : '/images/placeholder/placeholder-image.svg';
+  const image = imageStore.getImageByItemId(itemId.value) as any
+  const imageUrl = image
+    ? `data:${image.fileType};base64,${image.data}`
+    : '/images/placeholder/placeholder-image.svg';
 
   return {
-    itemId: item.value.id,
+    itemId: itemId.value,
     imageUrl: imageUrl,
   }
 })
@@ -575,7 +579,9 @@ onMounted(async () => {
     // Check bookmark status if authenticated
     if (authStore.isAuthenticated && itemId.value) {
       try {
-        isBookmarked.value = itemStore.bookmarkedItems.find((item) => item?.id == itemId.value) !== undefined
+        isBookmarked.value = itemStore.bookmarkedItems.find(
+          (bookmarkedItem: any) => bookmarkedItem && bookmarkedItem.id == itemId.value)
+          !== undefined
       } catch (error) {
         console.error('Error checking bookmark status:', error)
       }

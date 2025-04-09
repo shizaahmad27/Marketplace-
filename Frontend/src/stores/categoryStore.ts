@@ -25,10 +25,10 @@ export const useCategoryStore = defineStore('category', () => {
   /**
    * Fetches the categories from the backend and adds slugs to them.
    * Updates the categories store with fetched categories.
-   * @returns Void A promise that resolves when categories are fetched.
+   * @returns Promise<Category[]> A promise that resolves with the fetched categories.
    * @throws Error If fetching categories fails.
    */
-  const fetchCategories = async (): Promise<void> => {
+  const fetchCategories = async (): Promise<Category[]> => {
     try {
       const fetchedCategories = await categoryService.getCategories()
 
@@ -40,10 +40,13 @@ export const useCategoryStore = defineStore('category', () => {
       }))
 
       console.log("Categories with slugs:", categories.value);
+      return categories.value;
     } catch (error) {
-    console.error("Failed to fetch categories:", error);
-    throw error;
+      console.error("Failed to fetch categories:", error);
+      throw error;
+    }
   }
+
   /**
    * Retrieves a category by its slug.
    * @param slug - The slug of the category to fetch.
@@ -62,9 +65,10 @@ export const useCategoryStore = defineStore('category', () => {
   /**
    * Send the newly added category to the backend, and adds to store.
    * @param newCategory - The new category to be added, excluding the 'id' field.
+   * @returns Promise<Category> A promise that resolves with the added category.
    * @throws Error If a category with the same name already exists, or if adding the category fails.
    */
-  const addCategory = async (newCategory: Omit<Category, 'id'>): Promise<Category> => {
+  const addCategory = async (newCategory: Omit<Category, 'id'>): Promise<number> => {
     loading.value = true
     error.value = null
 
@@ -92,7 +96,7 @@ export const useCategoryStore = defineStore('category', () => {
       categories.value.push(savedCategory)
 
       console.log("Category added:", savedCategory)
-      return savedCategory
+      return savedCategory.id
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Unknown error occurred'
       console.error("Failed to add category:", err)
@@ -106,7 +110,7 @@ export const useCategoryStore = defineStore('category', () => {
   /**
    * Deletes a category by its ID.
    * @param categoryId - The ID of the category to be deleted.
-   * @returns Void A promise that resolves when the category is deleted.
+   * @returns Promise<void> A promise that resolves when the category is deleted.
    * @throws Error If deleting the category fails.
    */
   const deleteCategory = async (categoryId: number): Promise<void> => {
@@ -143,4 +147,4 @@ export const useCategoryStore = defineStore('category', () => {
     addCategory,
     deleteCategory,
   }
-}})
+})
