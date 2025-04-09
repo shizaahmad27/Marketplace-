@@ -7,7 +7,6 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useImageStore } from '@/stores/imageStore'
 import { Item } from '@/types/types'
-import ItemList from '@/components/ItemList.vue'
 import ItemList from '@/components/item/ItemList.vue'
 
 interface Props {
