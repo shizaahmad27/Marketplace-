@@ -2,6 +2,7 @@ package no.ntnu.aganBackend.persistence.repository.util;
 
 import no.ntnu.aganBackend.model.entity.item.Item;
 import no.ntnu.aganBackend.model.entity.user.User;
+import no.ntnu.aganBackend.model.enums.Status;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -243,4 +244,66 @@ public static void logUserNotFoundByEmail(String email, String errorMessage) {
 public static void logUserQueryError(String errorMessage) {
     logger.error("Error querying users: {}", errorMessage);
 }
+
+
+
+/**
+ * Logs errors retrieving items by status
+ *
+ * @param status the item status
+ * @param errorMessage the error message
+ */
+public static void logItemsByStatusError(Status status, String errorMessage) {
+    logger.error("Error retrieving items with status {}: {}", status, errorMessage);
+}
+
+/**
+ * Logs when an item is not found by ID
+ *
+ * @param itemId the ID of the item that wasn't found
+ */
+public static void logItemNotFound(Long itemId) {
+    logger.warn("No item found with id: {}", itemId);
+}
+
+/**
+ * Logs database errors when retrieving an item
+ *
+ * @param itemId the item ID
+ * @param errorMessage the error message
+ */
+public static void logItemRetrievalError(Long itemId, String errorMessage) {
+    logger.error("Database error when retrieving item with ID {}: {}", itemId, errorMessage);
+}
+
+/**
+ * Logs search results
+ *
+ * @param count the number of items found
+ * @param searchType the type of search (name, description, category)
+ * @param searchTerm the search term used
+ */
+public static void logSearchResults(int count, String searchType, String searchTerm) {
+    logger.info("Found {} items matching {} term: {}", count, searchType, searchTerm);
+}
+
+/**
+ * Logs search errors
+ *
+ * @param searchType the type of search (name, description, category)
+ * @param searchTerm the search term used
+ * @param errorMessage the error message
+ */
+public static void logSearchError(String searchType, String searchTerm, String errorMessage) {
+    logger.error("Error searching for items with {} term '{}': {}", searchType, searchTerm, errorMessage);
+}
+
+    /**
+     * Logs custom query errors
+     * @param sql the SQL query that caused the error
+     * @param message  the error message
+     */
+    public static void logCustomQueryError(String sql, String message) {
+        logger.error("Error executing custom query '{}': {}", sql, message);
+    }
 }

@@ -19,8 +19,6 @@ import no.ntnu.aganBackend.model.entity.user.User;
 import no.ntnu.aganBackend.persistence.repository.content.CategoryRepository;
 import no.ntnu.aganBackend.persistence.repository.user.UserRepository;
 import no.ntnu.aganBackend.persistence.repository.util.RepositoryLogger;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -48,11 +46,6 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class ItemRepository {
-
-    /**
-     * Logger for logging messages
-     */
-  private static final Logger logger = LoggerFactory.getLogger(ItemRepository.class);
 
   /**
    * JdbcTemplate for executing SQL queries
@@ -143,8 +136,13 @@ public class ItemRepository {
    */
 
   public List<Item> getAllItems() {
-    String sql = "SELECT * FROM items";
-    return template.query(sql, itemRowMapper);
+    try {
+      String sql = "SELECT * FROM items";
+      return template.query(sql, itemRowMapper);
+    } catch (DataAccessException e) {
+      RepositoryLogger.logItemRetrievalError( 0L , e.getMessage());
+      return new ArrayList<>();
+    }
   }
 
 
@@ -368,12 +366,9 @@ public boolean markItemAsSold(Long itemId, Long buyerId) {
   public List<Item> getItemsByStatus(Status status) {
       try {
           String sql = "SELECT * FROM items WHERE status = ?";
-          List<Item> items = template.query(sql, itemRowMapper, status.toString());
-
-          logger.debug("Found {} items with status: {}", items.size(), status);
-          return items;
+        return template.query(sql, itemRowMapper, status.toString());
       } catch (DataAccessException e) {
-          logger.error("Error retrieving items with status {}: {}", status, e.getMessage());
+        RepositoryLogger.logItemsByStatusError(status, e.getMessage());
           return new ArrayList<>();
       }
   }
@@ -389,14 +384,12 @@ public boolean markItemAsSold(Long itemId, Long buyerId) {
   public Item getItemById(long id) throws NotFoundException {
       String sql = "SELECT * FROM items WHERE id = ?";
       try {
-          Item item = template.queryForObject(sql, itemRowMapper, id);
-          return item;
+        return template.queryForObject(sql, itemRowMapper, id);
       } catch (EmptyResultDataAccessException e) {
-          String errorMessage = "No item found with id: " + id;
-          logger.warn(errorMessage);
-          throw new NotFoundException(errorMessage);
+          RepositoryLogger.logItemNotFound(id);
+        throw new NotFoundException("No item found with id: " + id);
       } catch (DataAccessException e) {
-          logger.error("Database error when retrieving item with ID {}: {}", id, e.getMessage());
+         RepositoryLogger.logItemRetrievalError(id, e.getMessage());
           throw e;
       }
   }
@@ -408,6 +401,7 @@ public boolean markItemAsSold(Long itemId, Long buyerId) {
  * @param searchTerm the search term
  * @return the list of matching items as maps
  */
+
 public List<Map<String, Object>> findItemsByDescriptionMatch(String searchTerm) {
     String sql = "SELECT * FROM items WHERE (full_description LIKE ? OR brief_description LIKE ?) " +
             "AND (archived = FALSE AND status = 'AVAILABLE')";
@@ -455,12 +449,11 @@ private List<Map<String, Object>> executeSearchQuery(String sql, String searchTy
         String searchTerm, Object... params) {
     try {
         List<Map<String, Object>> results = template.queryForList(sql, params);
-        logger.info("Found {} items matching {} term: {}", results.size(), searchType, searchTerm);
+      RepositoryLogger.logSearchResults(results.size(), searchType, searchTerm);
         return results;
     } catch (DataAccessException e) {
-        logger.error("Error searching for items with {} term '{}': {}",
-                searchType, searchTerm, e.getMessage());
-        return new ArrayList<>();
+      RepositoryLogger.logSearchError(searchType, searchTerm, e.getMessage());
+      return new ArrayList<>();
     }
 }
 
@@ -475,6 +468,11 @@ private List<Map<String, Object>> executeSearchQuery(String sql, String searchTy
      *
      */
     public List<Item> getItemsByQuery(String sql, Object... params) {
+      try {
         return template.query(sql, itemRowMapper, params);
+      } catch (DataAccessException e) {
+        RepositoryLogger.logCustomQueryError(sql, e.getMessage());
+        return new ArrayList<>();
+      }
     }
   }
