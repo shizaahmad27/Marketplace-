@@ -82,7 +82,8 @@
     "itemBookmarked": "{navn} la til din vare \"{item}\" som favoritt",
     "itemBought": "Du har kjøpt {item}",
     "itemReserved": "{navn} reserverte din vare \"{item}\"",
-    "newNotification": "Du har en ny varsling"
+    "newNotification": "Du har en ny varsling",
+    "newRating": "{item} fikk en {rating}-sjerne vurdering"
   },
   "messages": {
     "title": "Meldinger",
