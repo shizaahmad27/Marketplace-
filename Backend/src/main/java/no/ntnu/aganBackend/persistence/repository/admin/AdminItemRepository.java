@@ -1,9 +1,6 @@
 package no.ntnu.aganBackend.persistence.repository.admin;
 
-import no.ntnu.aganBackend.persistence.repository.user.UserRepository;
 import no.ntnu.aganBackend.persistence.repository.util.RepositoryLogger;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;

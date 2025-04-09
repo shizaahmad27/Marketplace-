@@ -96,7 +96,6 @@ public class ImageRepository {
       Number key = keyHolder.getKey();
       logger.info("Saved image with id: {}", key.longValue());
 
-      // If this is set as primary, make sure all other images for this item are not primary
       if (image.isPrimary()) {
         clearOtherPrimaryFlags(key.longValue(), image.getItem().getId());
       }
@@ -110,11 +109,9 @@ public class ImageRepository {
 
   public boolean setImageAsPrimary(Long imageId, Long itemId) {
     try {
-      // First, clear primary flag on all images for this item
       String clearSql = "UPDATE images SET is_primary = false WHERE item_id = ?";
       template.update(clearSql, itemId);
 
-      // Then set the primary flag on the specified image
       String setPrimarySql = "UPDATE images SET is_primary = true WHERE id = ? AND item_id = ?";
       int updatedRows = template.update(setPrimarySql, imageId, itemId);
 

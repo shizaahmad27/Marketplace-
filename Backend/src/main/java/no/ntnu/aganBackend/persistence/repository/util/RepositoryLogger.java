@@ -525,5 +525,13 @@ public static void logSearchError(String searchType, String searchTerm, String e
     public static void logEntityUpdate(String entityType, Long id, String field, String value) {
         logger.info("{} with id {} updated: {} = {}", entityType, id, field, value);
     }
-
+/**
+     * Logs general repository operations
+     *
+     * @param operationType the type of operation being performed
+     * @param details additional details about the operation
+     */
+    public static void logOperation(String operationType, String details) {
+        logger.info("Operation '{}': {}", operationType, details);
+    }
 }

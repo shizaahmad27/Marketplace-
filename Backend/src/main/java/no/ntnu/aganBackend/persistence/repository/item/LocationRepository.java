@@ -25,7 +25,6 @@ public class LocationRepository {
   public Location findLocationById(Long id) {
     String sql = "SELECT * FROM location WHERE id = ?";
     try {
-//      logger.info("Location with id {} is retrieved!", id);
       return template.query(sql, new Object[]{id}, rs -> {
         if (rs.next()) {
           return new Location(

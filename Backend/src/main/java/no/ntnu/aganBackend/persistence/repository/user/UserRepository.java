@@ -26,7 +26,6 @@ import no.ntnu.aganBackend.persistence.repository.util.RepositoryLogger;
  *
  * @see User
  * @see Role
- * @see ProfileImageRepository
  * @see JdbcTemplate
  * @see RowMapper
  */
