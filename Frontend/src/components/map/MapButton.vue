@@ -1,18 +1,26 @@
 <script setup lang="ts">
+/**
+ * MapButton.vue
+ * A reusable button with a map icon that emits a click event
+ */
 import { useI18n } from "vue-i18n";
 import { Map } from 'lucide-vue-next';
 
 const { t } = useI18n();
 const emit = defineEmits(['click']);
 
+// Handler function that emits the click event to parent components
 const handleClick = () => {
   emit('click');
 };
 </script>
 
 <template>
+  <!-- Button with map icon that triggers handleClick when clicked -->
   <button class="style-button map-button" @click="handleClick">
+    <!-- Map icon from Lucide -->
     <Map/>
+    <!-- Button text that uses translation from i18n -->
     <span class="button-text">{{t('buttons.map')}}</span>
   </button>
 </template>
@@ -24,13 +32,7 @@ const handleClick = () => {
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
   background: #448152;
   color: white;
-  border: none;
   padding: 0.75rem 1.25rem;
-  border-radius: 4px;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   gap: 8px;
 }
 
@@ -43,9 +45,5 @@ const handleClick = () => {
 
 .button-text {
   font-size: 0.95rem;
-}
-
-.map-button i {
-  font-size: 1.1rem;
 }
 </style>

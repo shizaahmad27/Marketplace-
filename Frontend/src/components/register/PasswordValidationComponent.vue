@@ -1,36 +1,50 @@
+<script setup lang="ts">
+/**
+ * PasswordValidationComponent.vue
+ * Displays password criteria and their validation status
+ */
+
+import { computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
+interface Props {
+  isVisible: boolean
+  minLengthValid: boolean
+  hasSymbolOrNumberValid: boolean
+}
+
+const props = defineProps<Props>()
+const emit = defineEmits<(event: 'update:isPasswordCriteriaMet', value: boolean) => void>()
+
+// Computed property to determine if all password criteria are met
+const isPasswordCriteriaMet = computed(() => {
+  return props.minLengthValid && props.hasSymbolOrNumberValid
+})
+
+/** Watch for changes in the password criteria status
+ Emits an event when the overall validation status changes */
+watch(
+  () => isPasswordCriteriaMet.value,
+  (newValue) => {
+    emit('update:isPasswordCriteriaMet', newValue)
+  },
+)
+</script>
+
 <template>
+  <!-- Main container, only shown when isVisible prop is true -->
   <div class="password-validation" v-show="isVisible">
-    <p :class="{ 'valid': minLengthValid }">Minst 8 tegn</p>
-    <p :class="{ 'valid': hasSymbolOrNumberValid, 'invalid': !hasSymbolOrNumberValid }">
-      Må inneholde minst 1 symbol eller tall
+    <!-- Minimum length validation status - green when valid -->
+    <p :class="{ valid: minLengthValid }">{{ t('auth.register.8signs') }}</p>
+
+    <!-- Symbol/number validation status - green when valid, red when invalid -->
+    <p :class="{ valid: hasSymbolOrNumberValid, invalid: !hasSymbolOrNumberValid }">
+      {{ t('auth.register.symbolAndNumber') }}
     </p>
   </div>
 </template>
-
-<script setup lang="ts">
-import { computed, watch} from 'vue';
-
-interface Props {
-  isVisible: boolean;
-  minLengthValid: boolean;
-  hasSymbolOrNumberValid: boolean;
-}
-
-const props = defineProps<Props>();
-
-const emit = defineEmits<{
-  (event: 'update:isPasswordCriteriaMet', value: boolean): void;
-}>();
-
-const isPasswordCriteriaMet = computed(() => {
-  return props.minLengthValid && props.hasSymbolOrNumberValid;
-})
-
-watch(() => isPasswordCriteriaMet.value, (newValue) => {
-  emit('update:isPasswordCriteriaMet', newValue);
-});
-
-</script>
 
 <style scoped>
 .valid {

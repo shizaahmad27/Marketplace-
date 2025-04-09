@@ -107,7 +107,14 @@ const handleMapClick = (e: L.LeafletMouseEvent) => {
   // Store the coordinates for filtering
   storeCoordinates(lat, lng)
 
-  console.log(`Circle moved to: ${lat}, ${lng}`)
+  // Clear any address in the filter
+  filterStore.setAddress('')
+
+  // Apply the location filter
+  filterStore.setLocationFilter(true)
+
+  console.log(`Circle moved to: ${lat}, ${lng} with range ${range}km. Location filter applied.`)
+
 }
 
 /**
@@ -359,6 +366,8 @@ const updateMapForAddress = async (address: string, range: number) => {
     createCircle([lat, lng], range)
     storeCoordinates(lat, lng)
 
+    filterStore.setLocationFilter(true)
+
     // Animate map to new location with appropriate zoom level
     const zoomLevel = calculateZoomLevel(range)
     if (map.value) {
@@ -388,6 +397,8 @@ const updateCircleWithoutAddress = (range: number) => {
   // Create circle and store coordinates for filtering
   createCircle(center, range)
   storeCoordinates(center.lat, center.lng)
+
+  filterStore.setLocationFilter(true)
 
   // Update map zoom based on range
   const zoomLevel = calculateZoomLevel(range)

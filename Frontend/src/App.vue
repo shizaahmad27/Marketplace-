@@ -21,7 +21,7 @@ onMounted(async () => {
   // await itemStore.fetchUserBookmarks();
 
   if (!itemsRestored || itemStore.items.length === 0) {
-    await itemStore.fetchItems();
+    await itemStore.fetchItems(1,20);
   } else {
     console.log('Items restored from localStorage');
   }

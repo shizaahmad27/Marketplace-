@@ -1,72 +1,120 @@
-<template>
-  <div class="price-filter">
-    <label for="min-price">Min Price:</label>
-    <input
-      id="min-price"
-      type="number"
-      v-model.number="minPriceInput"
-      :placeholder="'Min price'"
-      @input="handleInputChange"
-    />
-
-    <label for="max-price">Max Price:</label>
-    <input
-      id="max-price"
-      type="number"
-      v-model.number="maxPriceInput"
-      :placeholder="'Max price'"
-      @input="handleInputChange"
-    />
-
-    <button @click="clearFilter" v-if="minPriceInput || maxPriceInput">Clear Price Filter</button>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue';
+/**
+ * FilterPrice.vue
+ *
+ * Price range filter component that lets users set min and max price values.
+ * Emits filter events when values change.
+ */
+import { ref, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 
+const { t } = useI18n()
+
+/**
+ * Component props definition
+ * Accepts optional minimum and maximum price values
+ */
 const props = defineProps<{
-  minPrice?: number | null;
-  maxPrice?: number | null;
-}>();
+  minPrice?: number | null
+  maxPrice?: number | null
+}>()
 
-const minPriceInput = ref<number | null>(null);
-const maxPriceInput = ref<number | null>(null);
+/**
+ * Reactive references for the input values
+ * These store the current state of the price filter inputs
+ */
+const minPriceInput = ref<number | null>(null)
+const maxPriceInput = ref<number | null>(null)
 
+/**
+ * Initialize component with provided props on mount
+ * Sets initial values from props with null fallback
+ */
 onMounted(() => {
-  minPriceInput.value = props.minPrice ?? null;
-  maxPriceInput.value = props.maxPrice ?? null;
-});
+  minPriceInput.value = props.minPrice ?? null
+  maxPriceInput.value = props.maxPrice ?? null
+})
 
-const emit = defineEmits<{
-  (event: 'filter', filter: { minPrice: number | null; maxPrice: number | null }): void;
-}>();
+/**
+ * Define emitted events
+ * 'filter' event sends the current min and max price values to parent component
+ */
+const emit = defineEmits<
+  (
+    event: 'filter',
+    filter: {
+      minPrice: number | null
+      maxPrice: number | null
+    },
+  ) => void
+>()
 
+/**
+ * Handles input changes for both price fields
+ * Validates inputs and converts empty values to null
+ * Triggers filter application after validation
+ */
 const handleInputChange = () => {
   if (minPriceInput.value === null || minPriceInput.value.toString() === '') {
-    minPriceInput.value = null;
+    minPriceInput.value = null
   }
 
   if (maxPriceInput.value === null || maxPriceInput.value.toString() === '') {
-    maxPriceInput.value = null;
+    maxPriceInput.value = null
   }
 
-  applyFilter();
-};
+  applyFilter()
+}
 
+/**
+ * Emits the filter event with current price values
+ * Called after any changes to trigger filtering in parent components
+ */
 const applyFilter = () => {
   emit('filter', {
     minPrice: minPriceInput.value,
     maxPrice: maxPriceInput.value,
-  });
-};
+  })
+}
 
+/**
+ * Resets both price inputs to null and applies the cleared filter
+ * Used when user clicks the clear button
+ */
 const clearFilter = () => {
-  minPriceInput.value = null;
-  maxPriceInput.value = null;
-  applyFilter();
-};
+  minPriceInput.value = null
+  maxPriceInput.value = null
+  applyFilter()
+}
 </script>
+
+<template>
+  <!-- Main price filter container -->
+  <div class="price-filter">
+    <!-- Minimum price input field -->
+    <label for="min-price">{{t('filter.minPrice')}}:</label>
+    <input
+      id="min-price"
+      type="number"
+      v-model.number="minPriceInput"
+      :placeholder="t('filter.minPrice')"
+      @input="handleInputChange"
+    />
+
+    <!-- Maximum price input field -->
+    <label for="max-price">{{t('filter.maxPrice')}}:</label>
+    <input
+      id="max-price"
+      type="number"
+      v-model.number="maxPriceInput"
+      :placeholder="t('filter.maxPrice')"
+      @input="handleInputChange"
+    />
+
+    <!-- Clear button - only shown when at least one filter is active -->
+    <button @click="clearFilter" v-if="minPriceInput || maxPriceInput">{{t('filter.clearPriceFilter')}}</button>
+  </div>
+</template>
 
 <style scoped>
 .price-filter {
@@ -105,5 +153,4 @@ const clearFilter = () => {
   background-color: #fed7d7;
   color: #c53030;
 }
-
 </style>
