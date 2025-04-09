@@ -1,194 +1,45 @@
-<template>
-  <div v-if="isModalVisible">
-    <!-- Backdrop -->
-    <div class="modal-backdrop" @click="cancelForm"></div>
-
-    <!-- Modal container -->
-    <div class="modal-container">
-      <div class="modal-content">
-        <form @submit.prevent="submitForm">
-          <div class="edit-item-container">
-            <header>
-              <h2>Edit Item</h2>
-            </header>
-
-            <h3>Title</h3>
-            <InputComponent
-                field-id="title-field"
-                placeholder="Title"
-                v-model="item.name"
-                :isPassword="false"
-                :isValid="isTitleValid"
-                :validationRules="titleValidationRules"
-            />
-
-            <h3>Brief Description</h3>
-            <textarea
-                id="brief-description-field"
-                v-model="item.briefDescription"
-                placeholder="Brief summary of your item"
-                rows="2"
-                maxlength="150"
-                class="description-input"
-            ></textarea>
-            <small class="char-count">{{ item.briefDescription.length }}/150 characters</small>
-
-            <h3>Full Description</h3>
-            <textarea
-                id="full-description-field"
-                v-model="item.fullDescription"
-                placeholder="Detailed description of your item"
-                rows="4"
-                maxlength="500"
-                class="description-input"
-            ></textarea>
-            <small class="char-count">{{ item.fullDescription.length }}/500 characters</small>
-
-            <h3>Price</h3>
-            <InputComponent
-                field-id="price-field"
-                placeholder="Price"
-                v-model="priceString"
-                :isPassword="false"
-                :isValid="isPriceValid"
-                :validationRules="priceValidationRules"
-            />
-
-            <h3>Category</h3>
-            <div v-if="isLoadingCategories">Loading categories...</div>
-            <div v-else>
-              <div v-if="currentCategoryName" class="current-category">
-                <strong> Current category: </strong>
-                {{ currentCategoryName }}
-              </div>
-              <select v-model="item.categoryId" class="category-select">
-                <option disabled :value="0">Select a category</option>
-                <option v-for="category in categoriesList" :key="category.id" :value="category.id">
-                  {{ category.name }}
-                </option>
-              </select>
-            </div>
-
-            <!-- Item Images Section -->
-            <div class="images-section">
-              <h3>Images</h3>
-              <p class="image-count">{{ itemImages.length }}/6 images</p>
-
-              <div v-if="isLoadingImages" class="loading-images">
-                <div class="spinner"></div>
-                <p>Loading images...</p>
-              </div>
-
-              <div v-else-if="itemImages.length === 0" class="no-images">
-                <p>No images available,</p>
-                <p>upload images.</p>
-              </div>
-
-              <div v-else class="image-gallery" :class="imageGalleryClass">
-                <div
-                    v-for="image in itemImages"
-                    :key="image.id"
-                    class="image-container"
-                    :class="{ 'primary-image': image.primary }"
-                >
-                  <img
-                      :src="getImageUrl(image)"
-                      :alt="'Image of ' + item.name"
-                      class="item-thumbnail"
-                  />
-
-                  <div class="image-actions">
-                    <button
-                        type="button"
-                        @click="setAsPrimary(image.id)"
-                        class="primary-btn"
-                        :disabled="image.primary"
-                        title="Set as thumbnail"
-                    >
-                      <View class="primary-icon"/>
-                    </button>
-
-                    <button
-                        type="button"
-                        @click="deleteImage(image.id)"
-                        class="delete-btn"
-                        title="Delete image"
-                    >
-                        <Trash class="trash-icon"/>
-                    </button>
-                  </div>
-
-                  <div v-if="image.primary" class="primary-badge">Thumbnail</div>
-                </div>
-              </div>
-
-              <div class="upload-section">
-                <input
-                    type="file"
-                    id="image-upload"
-                    @change="handleImageUpload"
-                    accept="image/jpeg, image/png, image/webp"
-                    style="display: none"
-                    ref="fileInput"
-                    :disabled="itemImages.length >= 6"
-                />
-                <button
-                    type="button"
-                    @click="triggerFileInput"
-                    class="upload-btn"
-                    :disabled="itemImages.length >= 6"
-                    :class="{ 'disabled': itemImages.length >= 6 }"
-                >
-                  <ImagePlus class="upload-image-icon"/> Upload New Image
-                </button>
-                <p class="upload-info">Max file size: 1MB. Formats: JPG, PNG, WebP</p>
-                <p v-if="itemImages.length >= 6" class="max-images-warning">
-                  Maximum number of images reached
-                </p>
-              </div>
-            </div>
-
-            <div v-if="errorMessage" class="error-message">
-              {{ errorMessage }}
-            </div>
-
-            <footer>
-              <button type="submit" :disabled="!canSubmit">Save</button>
-              <button type="button" @click="cancelForm" class="cancel">Close</button>
-            </footer>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-</template>
-
 <script setup lang="ts">
+/**
+ * EditItemComponent.vue
+ * Component for editing an item.
+ * Allows users to update item details, upload images, and manage categories.
+ */
+
 import { ref, computed, reactive, onMounted, watch } from 'vue';
 import InputComponent from "@/components/input/InputComponent.vue";
 import {categoryService} from '@/services/category/categoryService';
 import { useImageStore } from '@/stores/imageStore';
 import { ItemProps, Props, Category } from '@/types/types';
 import { View, Trash, ImagePlus } from 'lucide-vue-next';
+import { useI18n } from 'vue-i18n';
 
+const { t } = useI18n();
 const props = defineProps<Props>();
 
+// Define events that this component can emit to parent
 const emit = defineEmits<{
+  // Event when form is submitted with item data
   (event: "handleSubmit", payload: ItemProps): void;
+  // Event when images are updated with details about changes
   (event: "imagesUpdated", payload: {
     tempImages: any[];
     deletedIds: number[];
     newPrimaryId: number | undefined;
   }): void;
+  // Event when form is cancelled
   (event: "cancel"): void;
 }>();
 
+// Store price as string to maintain formatting in input
 const priceString = ref(String(props.initialItem.price || ''));
+// Access the image store for managing images
 const imageStore = useImageStore();
+// Reference to file input element for image uploads
 const fileInput = ref<HTMLInputElement | null>(null);
+// Control modal visibility
 const isModalVisible = ref<boolean>(true);
 
-// Create a deep copy of initialItem to prevent direct mutation
+// Create a deep copy of initialItem to prevent direct mutation of props
 const initialItemCopy = JSON.parse(JSON.stringify(props.initialItem));
 
 // Reactive item data initialized from copy of props
@@ -201,7 +52,7 @@ const item = reactive({
   categoryId: Number(initialItemCopy.categoryId) || 0
 });
 
-// Local state
+// Local state for UI management
 const errorMessage = ref<string>(props.errorMessage || '');
 const categoriesList = ref<Category[]>([]);
 const isLoadingCategories = ref(true);
@@ -217,27 +68,27 @@ const imageGalleryClass = computed(() => {
   return 'many-images'; // 5-6 images
 });
 
-// Add this computed property to find the current category name
+// Find the current category name based on categoryId
 const currentCategoryName = computed(() => {
   if (!item.categoryId || item.categoryId === 0) return null;
   const category = categoriesList.value.find(cat => cat.id === item.categoryId);
   return category ? category.name : null;
 });
 
-// Fetch categories and images on component mount
+// Lifecycle hook: Load data when component mounts
 onMounted(async () => {
   await fetchCategories();
   await fetchItemImages();
 });
 
-// Function to fetch categories
+// Function to fetch categories from backend
 async function fetchCategories() {
   try {
     isLoadingCategories.value = true;
-    // Direct call to get categories
+    // Call category service to get data
     const result = await categoryService.getCategories();
 
-    // Direct assignment to categoriesList
+    // Handle different response formats
     if (Array.isArray(result)) {
       categoriesList.value = result;
     } else if (result && Array.isArray(result.data)) {
@@ -252,20 +103,21 @@ async function fetchCategories() {
     isLoadingCategories.value = false;
   } catch (error) {
     console.error('Error fetching categories:', error);
-    errorMessage.value = 'Failed to load categories';
+    errorMessage.value = t('messages.failedToLoadCategories');
     isLoadingCategories.value = false;
   }
 }
 
-// Function to fetch item images
+// Function to fetch item images from backend
 async function fetchItemImages() {
-  if (!item.id) return;
+  if (!item.id) return; // Don't fetch if no item ID
 
   try {
     isLoadingImages.value = true;
+    // Use image store to get all images for this item
     const images = await imageStore.getAllImagesForItem(item.id);
     itemImages.value = images;
-    // Store a copy of the original images
+    // Store original images for comparison later
     originalImages.value = JSON.parse(JSON.stringify(images));
     isLoadingImages.value = false;
   } catch (error) {
@@ -274,8 +126,9 @@ async function fetchItemImages() {
   }
 }
 
-// Function to get image URL from image data
+// Convert image data to URL for display
 function getImageUrl(image: any): string {
+  // If image data is base64
   if (image.data && image.fileType) {
     return `data:${image.fileType};base64,${image.data}`;
   }
@@ -289,10 +142,10 @@ function getImageUrl(image: any): string {
   return '/placeholder-image.jpg';
 }
 
-// Image upload handling
+// Trigger file input click for image upload
 function triggerFileInput() {
   if (itemImages.value.length >= 6) {
-    errorMessage.value = 'Maximum number of images (6) reached';
+    errorMessage.value = t('messages.maxImages');
     return;
   }
 
@@ -301,6 +154,7 @@ function triggerFileInput() {
   }
 }
 
+// Handle image upload from file input
 async function handleImageUpload(event: Event) {
   const input = event.target as HTMLInputElement;
   if (!input.files || input.files.length === 0) return;
@@ -309,32 +163,32 @@ async function handleImageUpload(event: Event) {
 
   // Check if maximum images reached
   if (itemImages.value.length >= 6) {
-    errorMessage.value = 'Maximum number of images (6) reached';
+    errorMessage.value = t('messages.maxImages');
     return;
   }
 
-  // Validate file
+  // Validate file size
   if (file.size > 5 * 1024 * 1024) {
-    errorMessage.value = 'File is too large. Maximum size is 5MB.';
+    errorMessage.value = t('messages.fileSize');
     return;
   }
 
+  // Validate file type
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-    errorMessage.value = 'Invalid file type. Please upload JPG, PNG, or WebP.';
+    errorMessage.value = t('messages.invalidFileType');
     return;
   }
 
   try {
-    // Create a local temporary image object with a unique ID
-    const tempId = -Date.now(); // Use negative number to identify as temporary
-
-    // Create a URL for the file
+    // Create temporary image ID (negative to identify as temporary)
+    const tempId = -Date.now();
+    // Create a URL for the file preview
     const imageUrl = URL.createObjectURL(file);
 
-    // Add to the local images array
+    // Add to local images array
     itemImages.value.push({
       id: tempId,
-      file: file, // Store the file reference for later upload
+      file: file, // Store file reference for later upload
       url: imageUrl,
       primary: itemImages.value.length === 0, // First image is primary
       isTemp: true
@@ -342,16 +196,16 @@ async function handleImageUpload(event: Event) {
 
   } catch (error) {
     console.error('Error uploading image:', error);
-    errorMessage.value = 'Failed to upload image. Please try again.';
+    errorMessage.value = t('messages.failedToLoad');
   } finally {
-    // Reset file input
+    // Reset file input for next upload
     if (fileInput.value) {
       fileInput.value.value = '';
     }
   }
 }
 
-// Set image as primary
+// Mark an image as the primary/thumbnail image
 async function setAsPrimary(imageId: number) {
   itemImages.value = itemImages.value.map(img => ({
     ...img,
@@ -359,18 +213,18 @@ async function setAsPrimary(imageId: number) {
   }));
 }
 
-// Delete image directly without confirmation
+// Delete an image from the list
 async function deleteImage(imageId: number) {
   itemImages.value = itemImages.value.filter(img => img.id !== imageId);
 
-  // If we deleted the primary image, make another one primary
+  // If primary image was deleted, make another one primary
   const hasPrimary = itemImages.value.some(img => img.primary);
   if (!hasPrimary && itemImages.value.length > 0) {
     itemImages.value[0].primary = true;
   }
 }
 
-// Validation computed properties with proper type handling
+// Form validation computed properties
 const isTitleValid = computed(() => {
   return typeof item.name === 'string' && item.name.trim().length > 0;
 });
@@ -388,41 +242,42 @@ const isPriceValid = computed(() => {
   return !isNaN(priceValue) && priceValue > 0;
 });
 
-// Validation rules with proper type handling
+// Validation rules for input components
 const titleValidationRules = {
   required: {
     validator: (value: any) => typeof value === 'string' && value.trim() !== '',
-    message: 'Title is required.',
+    message: t('messages.titleRequired'),
   }
 };
 
 const priceValidationRules = {
   required: {
     validator: (value: any) => value !== null && value !== undefined && String(value).length > 0,
-    message: 'Price is required.',
+    message: t('messages.priceRequired'),
   },
   isNumber: {
     validator: (value: any) => {
       const num = parseFloat(String(value));
       return !isNaN(num) && num > 0;
     },
-    message: 'Price must be a positive number.',
+    message: t('messages.pricePositive'),
   }
 };
 
+// Determine if form can be submitted based on validation
 const canSubmit = computed(() => {
   return isTitleValid.value &&
-      isBriefDescriptionValid.value &&
-      isFullDescriptionValid.value &&
-      isPriceValid.value &&
-      item.categoryId > 0;
+    isBriefDescriptionValid.value &&
+    isFullDescriptionValid.value &&
+    isPriceValid.value &&
+    item.categoryId > 0;
 });
 
-// When form is submitted, process all image changes
+// Form submission handler
 const submitForm = async (): Promise<void> => {
   if (canSubmit.value) {
     try {
-      // First upload the item data itself
+      // Prepare item data for submission
       const updatedItem: ItemProps = {
         id: item.id,
         name: item.name,
@@ -432,49 +287,217 @@ const submitForm = async (): Promise<void> => {
         categoryId: item.categoryId
       };
 
-      // Send the item update to the parent
+      // Emit event with updated item data
       emit('handleSubmit', updatedItem);
 
-      // After the item is updated, process images in the parent component
-      // This way image processing happens after the modal is closed
-
-      // Pass the image changes to the parent component
+      // Prepare image changes for parent component
       const imageChanges = {
         tempImages: itemImages.value.filter(img => img.isTemp),
         deletedIds: originalImages.value
-        .filter(original => !itemImages.value.some(img => img.id === original.id))
-        .map(img => img.id),
+          .filter(original => !itemImages.value.some(img => img.id === original.id))
+          .map(img => img.id),
         newPrimaryId: itemImages.value.find(img => img.primary)?.id
       };
 
+      // Emit image updates
       emit('imagesUpdated', imageChanges);
       isModalVisible.value = false;
     } catch (error) {
       console.error('Error in form submission:', error);
-      errorMessage.value = 'Failed to submit the form. Please try again.';
+      errorMessage.value = t('messages.submitError');
     }
   }
 };
+
+// Watch for changes in price string and update reactive item
 watch(priceString, (newValue) => {
   item.price = newValue;
 });
 
+// Watch for changes in item price and update string representation
 watch(() => item.price, (newValue) => {
   priceString.value = String(newValue);
 });
 
-// Close form and revert any image changes if cancel is clicked
+// Cancel form and revert changes
 const cancelForm = (): void => {
-  // Revert any image changes
+  // If images were changed, refresh from server
   if (JSON.stringify(itemImages.value) !== JSON.stringify(originalImages.value)) {
-    // We need to refresh the images from the server
     imageStore.refreshItemImages(item.id);
   }
 
+  // Emit cancel event to parent
   emit('cancel');
-  isModalVisible.value = false; // Close the modal when cancelling
+  isModalVisible.value = false;
 };
 </script>
+
+<template>
+  <div v-if="isModalVisible">
+    <!-- Backdrop -->
+    <div class="modal-backdrop" @click="cancelForm"></div>
+
+    <!-- Modal container -->
+    <div class="modal-container">
+      <div class="modal-content">
+        <form @submit.prevent="submitForm">
+          <div class="edit-item-container">
+            <header>
+              <h2>{{ t('editItem.editItem') }}</h2>
+            </header>
+
+            <h3>{{ t('newPost.title') }}</h3>
+            <InputComponent
+              field-id="title-field"
+              :placeholder="t('newPost.title')"
+              v-model="item.name"
+              :isPassword="false"
+              :isValid="isTitleValid"
+              :validationRules="titleValidationRules"
+            />
+
+            <h3>{{ t('newPost.briefDescription') }}</h3>
+            <textarea
+              id="brief-description-field"
+              v-model="item.briefDescription"
+              :placeholder="t('newPost.summary')"
+              rows="2"
+              maxlength="150"
+              class="description-input"
+            ></textarea>
+            <small class="char-count">{{ item.briefDescription.length }}/150
+              {{ t('newPost.characters') }}</small>
+
+            <h3>{{ t('newPost.fullDescription') }}</h3>
+            <textarea
+              id="full-description-field"
+              v-model="item.fullDescription"
+              :placeholder="t('newPost.details')"
+              rows="4"
+              maxlength="500"
+              class="description-input"
+            ></textarea>
+            <small class="char-count">{{ item.fullDescription.length }}/500
+              {{ t('newPost.characters') }}</small>
+
+            <h3>{{ t('listings.price') }}</h3>
+            <InputComponent
+              field-id="price-field"
+              :placeholder="t('listings.price')"
+              v-model="priceString"
+              :isPassword="false"
+              :isValid="isPriceValid"
+              :validationRules="priceValidationRules"
+            />
+
+            <h3>{{ t('listings.category') }}</h3>
+            <div v-if="isLoadingCategories">{{ t('editItem.loadingCategories') }}</div>
+            <div v-else>
+              <div v-if="currentCategoryName" class="current-category">
+                <strong> {{ t('editItem.currentCategory') }}: </strong>
+                {{ currentCategoryName }}
+              </div>
+              <select v-model="item.categoryId" class="category-select">
+                <option disabled :value="0">{{ t('newPost.selectCategory') }}</option>
+                <option v-for="category in categoriesList" :key="category.id" :value="category.id">
+                  {{ category.name }}
+                </option>
+              </select>
+            </div>
+
+            <!-- Item Images Section -->
+            <div class="images-section">
+              <h3>{{ t('editItem.images') }}</h3>
+              <p class="image-count">{{ itemImages.length }}/6 {{ t('editItem.images') }}</p>
+
+              <div v-if="isLoadingImages" class="loading-images">
+                <div class="spinner"></div>
+                <p>{{ t('editItem.loadingImages') }}</p>
+              </div>
+
+              <div v-else-if="itemImages.length === 0" class="no-images">
+                <p>{{ t('editItem.noImageAvailable') }},</p>
+                <p>{{ t('editItem.uploadImages') }}.</p>
+              </div>
+
+              <div v-else class="image-gallery" :class="imageGalleryClass">
+                <div
+                  v-for="image in itemImages"
+                  :key="image.id"
+                  class="image-container"
+                  :class="{ 'primary-image': image.primary }"
+                >
+                  <img
+                    :src="getImageUrl(image)"
+                    :alt="'Image of ' + item.name"
+                    class="item-thumbnail"
+                  />
+
+                  <div class="image-actions">
+                    <button
+                      type="button"
+                      @click="setAsPrimary(image.id)"
+                      class="primary-btn"
+                      :disabled="image.primary"
+                      :title="t('editItem.setThumbnail')"
+                    >
+                      <View class="primary-icon"/>
+                    </button>
+
+                    <button
+                      type="button"
+                      @click="deleteImage(image.id)"
+                      class="delete-btn"
+                      :title="t('editItem.deleteImage')"
+                    >
+                      <Trash class="trash-icon"/>
+                    </button>
+                  </div>
+
+                  <div v-if="image.primary" class="primary-badge">{{ t('editItem.thumbnail') }}</div>
+                </div>
+              </div>
+
+              <div class="upload-section">
+                <input
+                  type="file"
+                  id="image-upload"
+                  @change="handleImageUpload"
+                  accept="image/jpeg, image/png, image/webp"
+                  style="display: none"
+                  ref="fileInput"
+                  :disabled="itemImages.length >= 6"
+                />
+                <button
+                  type="button"
+                  @click="triggerFileInput"
+                  class="upload-btn"
+                  :disabled="itemImages.length >= 6"
+                  :class="{ 'disabled': itemImages.length >= 6 }"
+                >
+                  <ImagePlus class="upload-image-icon"/>{{ t('editItem.uploadNewImage') }}
+                </button>
+                <p class="upload-info">{{ t('editItem.maxFileSize') }}: 1MB. {{ t('editItem.formats') }}: JPG, PNG, WebP</p>
+                <p v-if="itemImages.length >= 6" class="max-images-warning">
+                  {{ t('editItem.maxImages') }}
+                </p>
+              </div>
+            </div>
+
+            <div v-if="errorMessage" class="error-message">
+              {{ errorMessage }}
+            </div>
+
+            <footer>
+              <button type="submit" :disabled="!canSubmit">{{ t('buttons.save') }}</button>
+              <button type="button" @click="cancelForm" class="cancel">{{ t('buttons.close') }}</button>
+            </footer>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</template>
 
 <style scoped>
 .modal-container {
@@ -620,7 +643,6 @@ button[type="submit"]:disabled {
   margin-bottom: 10px;
 }
 
-/* Dynamic grid layouts based on number of images */
 .image-gallery {
   display: grid;
   gap: 15px;
@@ -628,18 +650,15 @@ button[type="submit"]:disabled {
   width: 100%;
 }
 
-/* For 1-3 images */
 .image-gallery.few-images {
   grid-template-columns: repeat(3, 1fr);
 }
 
-/* For exactly 4 images */
 .image-gallery.four-images {
   grid-template-columns: repeat(2, 1fr);
   grid-template-rows: repeat(2, 1fr);
 }
 
-/* For 5-6 images */
 .image-gallery.many-images {
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(2, 1fr);

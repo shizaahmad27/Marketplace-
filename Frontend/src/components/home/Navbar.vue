@@ -1,4 +1,10 @@
 <script setup lang="ts">
+/**
+ * Navbar.vue
+ * Navigation bar component for the application.
+ * Includes links to home, new item, messages, user profile, login,
+ * notification dropdown and language selector.
+ */
 import {useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import NotificationList from './NotificationList.vue';
@@ -24,6 +30,7 @@ const notifications = ref<CustomNotification[]>([]);
 const authStore = useAuthStore();
 
 
+// Fetches notifications from the notification service
 const fetchNotifications = async () => {
   try {
     // notifications.value = await notificationService.getNotifications();
@@ -31,53 +38,63 @@ const fetchNotifications = async () => {
     console.error('Error fetching notifications:', error);
   }
 };
+
+// Toggles the mobile menu open/closed state
 const toggleMenu = () => {
   isMenuOpen.value = !isMenuOpen.value;
 };
 
+// Navigates to the home page and closes the mobile menu
 const goToHomePage = () => {
   router.push({ name: 'home' });
   isMenuOpen.value = false;
 };
 
+// Computed properties to determine the current active route
 const isHomeRoute = computed(() => route.name === 'home');
-
 const isNewItemRoute = computed(() => route.name === 'new-item');
 const isMessageRoute = computed(() => route.name === 'message');
 const isUserProfileRoute = computed(() => route.name === 'user-profile');
 const isLoginRoute = computed(() => route.name === 'login');
 
+// Navigates to the message page and closes the mobile menu
 const goToMessagePage = () => {
   router.push({ name: 'message' });
   isMenuOpen.value = false;
 };
 
+// Navigates to the new item creation page and closes the mobile menu
 const goToNewItemPage = () => {
   router.push({ name: 'new-item' });
   isMenuOpen.value = false;
 };
 
+// Navigates to the user profile page and closes the mobile menu
 const goToUserProfilePage = () => {
   router.push({ name: 'user-profile' });
   isMenuOpen.value = false;
 };
 
+// Navigates to the login page and closes the mobile menu
 const goToLoginPage = () => {
   router.push({ name: 'login' });
   isMenuOpen.value = false;
 };
 
-// Poll for notifications
+// Sets up notification polling when component is mounted
+// and cleans up the interval when component is unmounted
 onMounted(() => {
   fetchNotifications();
   const interval = setInterval(fetchNotifications, 60000);
   onBeforeUnmount(() => clearInterval(interval));
 });
 
+// Computes the count of unread notifications
 const unreadCount = computed(() => {
   return notifications.value.filter(n => n.unread).length;
 });
 
+// Toggles the notification panel visibility and fetches notifications when opened
 const toggleNotifications = () => {
   showNotifications.value = !showNotifications.value;
   if (showNotifications.value) {
@@ -114,9 +131,9 @@ const toggleNotifications = () => {
           <span v-if="unreadCount > 0" class="notification-badge">{{ unreadCount }}</span>
         </button>
         <NotificationList
-            v-if="showNotifications"
-            @close="showNotifications = false"
-            class="notification-dropdown"
+          v-if="showNotifications"
+          @close="showNotifications = false"
+          class="notification-dropdown"
         />
       </div>
       <button

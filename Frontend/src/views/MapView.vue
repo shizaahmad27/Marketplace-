@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * MapView.vue
+ * Component to display a map view with a filter table and search functionality.
+ */
 import { useRouter } from "vue-router";
 import MapComponent from "@/components/map/MapComponent.vue";
 import FilterTable from "@/components/filtering/FilterTable.vue";
@@ -8,16 +12,19 @@ import { useFilterStore } from '@/stores/filterStore';
 const router = useRouter();
 const filterStore = useFilterStore();
 
+// Navigate to previous page
 const goBack = () => {
   router.go(-1);
 };
 
+// Update search filter in the store when search is performed
 const handleSearch = (searchText: string) => {
   filterStore.searchFilter = searchText;
 };
 </script>
 
 <template>
+  <!-- Template structure with header, filter panel and map component -->
   <div class="header">
     <SearchForm @search="handleSearch"/>
     <button class="style-button back-arrow-btn" @click="goBack">←</button>
