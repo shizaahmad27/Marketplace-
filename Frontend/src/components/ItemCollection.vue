@@ -1,20 +1,23 @@
 <script setup lang="ts">
+/**
+ * ItemCollection.vue
+ * Component to display a collection of items in a grid format.
+ */
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { useImageStore } from '@/stores/imageStore' // Adjust the path if needed
+import { useImageStore } from '@/stores/imageStore'
 import { Item } from '@/types/types'
-import ItemList from '@/components/ItemList.vue' // Adjust the path if needed
+import ItemList from '@/components/ItemList.vue'
 
 interface Props {
   items: Item[]
 }
 
 const props = defineProps<Props>()
-
-// Store and router
 const imageStore = useImageStore()
 const router = useRouter()
 
+// Transform item data to include properly formatted image URLs
 const displayImages = computed(() => {
   return props.items.map((item) => {
     const image = imageStore.getImageByItemId(item.id) as any
@@ -28,15 +31,15 @@ const displayImages = computed(() => {
   })
 })
 
-// Methods
+// Helper to find image data for a specific item by ID
 function getImage(itemId: number) {
   return displayImages.value.find((image) => image.itemId === itemId)
 }
 
+// Navigation handler to go to detailed item view
 const goToItem = (id: number) => {
   router.push(`/item/${id}`)
 }
-
 </script>
 
 <template>

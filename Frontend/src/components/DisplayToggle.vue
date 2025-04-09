@@ -1,7 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+/**
+ * DisplayToggle.vue
+ * Component to toggle between card and list display modes.
+ */
+import { computed, ref } from 'vue';
 import { List, LayoutGrid } from 'lucide-vue-next';
 
+// Define component props with default display mode
 const props = defineProps({
   initialDisplay: {
     type: String,
@@ -9,14 +14,18 @@ const props = defineProps({
   }
 });
 
+// Set up event emitter for two-way binding
 const emit = defineEmits(['update:display']);
 
+// Track current display state
 const display = ref(props.initialDisplay);
 
+// Select icon based on current display mode
 const displayIcon = computed(() => {
   return display.value === 'card' ? List : LayoutGrid;
 });
 
+// Switch between card/list modes and notify parent
 const toggleDisplay = () => {
   display.value = display.value === 'card' ? 'list' : 'card';
   emit('update:display', display.value);

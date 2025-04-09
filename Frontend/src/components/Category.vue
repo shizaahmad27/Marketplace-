@@ -1,4 +1,10 @@
 <script setup>
+/**
+ * Category.vue
+ * Component to display a list of categories.
+ * Each category is represented as a button.
+ * When clicked, it navigates to the respective category page.
+ */
 import { onMounted } from 'vue'
 import { useCategoryStore } from '@/stores/categoryStore'
 import { useRouter } from 'vue-router'
@@ -8,10 +14,19 @@ const categoryStore = useCategoryStore()
 const router = useRouter()
 const { t } = useI18n();
 
+/**
+ * Fetch category data when component mounts
+ * This ensures we have the latest category data from the store
+ * before rendering the component
+ */
 onMounted(() => {
   categoryStore.fetchCategories()
 })
 
+/**
+ * Navigate to the selected category page
+ * @param {string} categorySlug - URL-friendly identifier for the category
+ */
 const goToCategory = (categorySlug) => {
   router.push(`/category/${categorySlug}`)
 }
