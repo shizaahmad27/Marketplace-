@@ -1,38 +1,29 @@
 package no.ntnu.aganBackend.persistence.dto.message;
 
-/**
- * Purpose: Simple request object for creating a new message
- * Direction: Client → Server
- * Usage: Used when the frontend wants to send a new message
- * Content: Only the minimal required information (receiverId and message content)
- */
-public class MessageRequest {
-    private Long receiverId;  // Changed from recipientId
-    private String message;
-    private Long itemId;
+    import lombok.Data;
 
-    // Getters and setters
-    public Long getReceiverId() {
-        return receiverId;
-    }
+    /**
+     * <h3>MessageRequest</h3>
+     * <p>Data Transfer Object that carries message creation information from client to server.</p>
+     *
+     * Responsibility: Encapsulates the minimal data required to send a new message between users.
+     *
+     */
+    @Data
+    public class MessageRequest {
+        /**
+         * The ID of the user who will receive the message.
+         */
+        private Long receiverId;  // Changed from recipientId
 
-    public void setReceiverId(Long receiverId) {
-        this.receiverId = receiverId;
-    }
+        /**
+         * The content of the message.
+         */
+        private String message;
 
-    public String getMessage() {
-        return message;
+        /**
+         * The ID of the item associated with this message, if any.
+         * This allows messages to reference specific items in the system.
+         */
+        private Long itemId;
     }
-
-    public void setMessage(String message) {
-        this.message = message;
-    }
-
-    public Long getItemId() {
-        return itemId;
-    }
-
-    public void setItemId(Long itemId) {
-        this.itemId = itemId;
-    }
-}

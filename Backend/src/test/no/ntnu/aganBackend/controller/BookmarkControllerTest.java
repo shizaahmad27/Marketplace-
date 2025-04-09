@@ -1,8 +1,8 @@
 //package no.ntnu.aganBackend.controller;
 //
-//import no.ntnu.aganBackend.model.Bookmark;
-//import no.ntnu.aganBackend.model.Item;
-//import no.ntnu.aganBackend.model.User;
+//import no.ntnu.aganBackend.model.entity.item.Bookmark;
+//import no.ntnu.aganBackend.model.entity.item.Item;
+//import no.ntnu.aganBackend.model.entity.user.User;
 //import no.ntnu.aganBackend.service.BookmarkService;
 //import org.junit.jupiter.api.BeforeEach;
 //import org.junit.jupiter.api.DisplayName;
