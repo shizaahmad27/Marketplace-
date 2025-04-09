@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Service for managing WebSocket connections, real-time messaging, and notifications.
+ */
+
 // src/services/socketService.ts
 import SockJS from 'sockjs-client'
 import Stomp from 'stompjs'
@@ -9,7 +13,16 @@ let stompClient: any = null
 let connected = false
 let subscriptions: any[] = []
 
+/**
+ * Service for handling real-time communication via WebSockets.
+ * Manages connections, subscriptions, and message sending through STOMP protocol.
+ */
 const socketService = {
+  /**
+   * Initializes the WebSocket connection if not already connected.
+   *
+   * @returns Promise<void> A promise that resolves when initialization is complete
+   */
   async initialize() {
     if (!connected) {
       console.log('Initializing WebSocket connection...')
@@ -17,6 +30,12 @@ const socketService = {
     }
   },
 
+  /**
+   * Establishes a connection to the WebSocket server.
+   * Includes authentication with JWT token if available.
+   *
+   * @returns Promise<boolean> A promise that resolves to true if connected successfully, false otherwise
+   */
   connect() {
     return new Promise((resolve, reject) => {
       try {
@@ -68,6 +87,10 @@ const socketService = {
     })
   },
 
+  /**
+   * Sets up subscriptions to all required channels for the current user.
+   * Includes both user-specific queues and topic channels.
+   */
   subscribeToChannels() {
     const messageStore = useMessageStore()
     const authStore = useAuthStore()
@@ -117,7 +140,14 @@ const socketService = {
     }
   },
 
-  // Helper method to subscribe to user-specific destinations
+  /**
+   * Subscribes to a user-specific destination queue.
+   *
+   * @param email - The email of the current user
+   * @param destination - The destination name to subscribe to
+   * @param callback - The callback function to handle incoming messages
+   * @returns Object The subscription object if successful, null otherwise
+   */
   subscribeToUserQueue(email: string, destination: string, callback: (data: any) => void) {
     try {
       // Subscribe to user destination
@@ -141,7 +171,11 @@ const socketService = {
     }
   },
 
-  // Topic-based subscription method
+  /**
+   * Subscribes to public topic channels for fallback communication.
+   *
+   * @param currentUserId - The ID of the current user
+   */
   subscribeToTopicChannels(currentUserId: number) {
     const messageStore = useMessageStore()
 
@@ -201,6 +235,14 @@ const socketService = {
     }
   },
 
+  /**
+   * Sends a message to another user via WebSocket.
+   *
+   * @param receiverId - The ID of the recipient
+   * @param content - The message content
+   * @param itemId - The ID of the item related to the message
+   * @returns boolean True if the message was sent successfully, false otherwise
+   */
   sendMessage(receiverId: number, content: string, itemId: number) {
     if (!this.isConnected()) {
       console.error('Cannot send message: WebSocket not connected')
@@ -227,6 +269,14 @@ const socketService = {
     }
   },
 
+  /**
+   * Sends typing status updates to another user.
+   *
+   * @param receiverId - The ID of the recipient
+   * @param itemId - The ID of the item related to the conversation
+   * @param isTyping - Whether the user is currently typing
+   * @returns boolean True if the status was sent successfully, false otherwise
+   */
   sendTypingStatus(receiverId: number, itemId: number, isTyping: boolean) {
     if (!this.isConnected()) {
       console.warn('Cannot send typing status: WebSocket not connected')
@@ -250,6 +300,12 @@ const socketService = {
     }
   },
 
+  /**
+   * Marks a message as read and sends a read receipt.
+   *
+   * @param messageId - The ID of the message to mark as read
+   * @returns boolean True if the read receipt was sent successfully, false otherwise
+   */
   markMessageAsRead(messageId: number) {
     if (!this.isConnected()) {
       console.warn('Cannot mark as read: WebSocket not connected')
@@ -271,6 +327,9 @@ const socketService = {
     }
   },
 
+  /**
+   * Disconnects from the WebSocket server and cleans up subscriptions.
+   */
   disconnect() {
     if (stompClient && connected) {
       // Unsubscribe from all channels
@@ -284,6 +343,11 @@ const socketService = {
     }
   },
 
+  /**
+   * Checks if the WebSocket connection is currently established.
+   *
+   * @returns boolean True if connected, false otherwise
+   */
   isConnected() {
     return connected
   },

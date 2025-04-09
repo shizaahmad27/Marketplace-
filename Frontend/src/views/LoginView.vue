@@ -24,7 +24,7 @@
 
         <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
 
-        <button class="login" :disabled="isLoggingIn" type="submit">{{ t('auth.login.loginButton') }}</button>
+        <button data-cy='login' class="login" :disabled="isLoggingIn" type="submit">{{ t('auth.login.loginButton') }}</button>
 
         <p class="forgot-password-link" @click="onForgotPassword">{{ t('auth.login.forgotPassword') }}</p>
 
