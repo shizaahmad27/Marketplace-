@@ -201,6 +201,39 @@ const handleCardNumberInput = (event: Event | string) => {
 const handleExpiryDateInput = (event: Event | string) => {
   formatExpiryDate(event)
 }
+
+// New function to handle CVV input to allow only numbers
+const handleCvvInput = (event: Event | string) => {
+  if (typeof event === 'string') {
+    return
+  }
+
+  if (cvv.value) {
+    // Remove any non-digit characters
+    cvv.value = cvv.value.replace(/\D/g, '')
+    // Limit to 3 digits
+    cvv.value = cvv.value.substring(0, 3)
+  }
+}
+
+// New function to prevent non-numeric key presses
+const onlyNumberInput = (event: KeyboardEvent) => {
+  // Allow: backspace, delete, tab, escape, enter
+  if ([46, 8, 9, 27, 13].indexOf(event.keyCode) !== -1 ||
+    (event.keyCode === 65 && event.ctrlKey) ||
+    (event.keyCode === 67 && event.ctrlKey) ||
+    (event.keyCode === 86 && event.ctrlKey) ||
+    (event.keyCode === 88 && event.ctrlKey) ||
+    // Allow: home, end, left, right, down, up
+    (event.keyCode >= 35 && event.keyCode <= 40)) {
+    return
+  }
+  // Ensure that it is a number and stop the keypress if not
+  if ((event.shiftKey || (event.keyCode < 48 || event.keyCode > 57)) &&
+    (event.keyCode < 96 || event.keyCode > 105)) {
+    event.preventDefault()
+  }
+}
 </script>
 
 <template>
@@ -272,6 +305,9 @@ const handleExpiryDateInput = (event: Event | string) => {
             :is-valid="cvvValid"
             :validation-rules="cvvRules"
             @update:is-valid="cvvValid = $event"
+            @update:modelValue="handleCvvInput($event)"
+            @keydown="onlyNumberInput"
+            inputmode="numeric"
           />
         </div>
       </div>
