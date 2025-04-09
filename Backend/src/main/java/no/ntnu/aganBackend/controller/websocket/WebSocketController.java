@@ -1,5 +1,9 @@
 package no.ntnu.aganBackend.controller.websocket;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import no.ntnu.aganBackend.model.entity.message.Message;
 import no.ntnu.aganBackend.model.entity.user.User;
 import no.ntnu.aganBackend.model.websocket.ChatMessage;
@@ -21,10 +25,11 @@ import java.security.Principal;
 import java.sql.Timestamp;
 import java.util.Optional;
 
+@Tag(name = "WebSocket", description = "WebSocket endpoints for real-time messaging")
 @Controller
 public class WebSocketController {
 
-  private static final Logger logger = LoggerFactory.getLogger(WebSocketController.class);
+  private static final Logger LOGGER = LoggerFactory.getLogger(WebSocketController.class);
 
   @Autowired
   private SimpMessagingTemplate messagingTemplate;
@@ -38,29 +43,28 @@ public class WebSocketController {
   @Autowired
   private MessageRepository messageRepository;
 
-  /**
-   * Handle chat messages sent from clients
-   */
+  @Operation(summary = "Handle chat messages", description = "Processes and delivers chat messages between users")
+  @ApiResponses(value = {
+      @ApiResponse(responseCode = "200", description = "Message processed and delivered successfully"),
+      @ApiResponse(responseCode = "400", description = "Invalid message format"),
+      @ApiResponse(responseCode = "404", description = "Receiver or sender not found")
+  })
   @MessageMapping("/send")
   public void handleChatMessage(@Payload ChatMessage chatMessage, Principal principal) {
-    logger.info("Received message: {}", chatMessage.getContent());
+    LOGGER.info("Received message: {}", chatMessage.getContent());
 
-    // Find sender from principal
     User sender = userRepository.findUserByEmail(principal.getName());
-
     if (sender == null) {
-      logger.error("Sender not found for email: {}", principal.getName());
+      LOGGER.error("Sender not found for email: {}", principal.getName());
       return;
     }
 
-    // Find receiver
     User receiver = userRepository.findUserById(chatMessage.getReceiverId());
     if (receiver == null) {
-      logger.error("Receiver not found for ID: {}", chatMessage.getReceiverId());
+      LOGGER.error("Receiver not found for ID: {}", chatMessage.getReceiverId());
       return;
     }
 
-    // Create and save the message
     Message message = new Message();
     message.setSender(sender);
     message.setReceiver(receiver);
@@ -72,7 +76,6 @@ public class WebSocketController {
     boolean success = messageService.sendMessage(message);
 
     if (success) {
-      // Create DTO for WebSocket response
       MessageDTO messageDTO = new MessageDTO();
       messageDTO.setId(message.getId());
       messageDTO.setSenderId(sender.getId());
@@ -84,121 +87,111 @@ public class WebSocketController {
       messageDTO.setRead(message.isSeen());
       messageDTO.setItemId(message.getItemId());
 
-      // Log the destination we're sending to
-      logger.info("Sending message to user destination: /user/{}/queue/messages", receiver.getEmail());
-
-      // Send to the receiver
+      LOGGER.info("Sending message to user destination: /user/{}/queue/messages", receiver.getEmail());
       messagingTemplate.convertAndSendToUser(
           receiver.getEmail(),
           "/queue/messages",
           messageDTO
       );
 
-      // Also send via topic as fallback
-      logger.info("Sending message to topic destination: /topic/messages");
+      LOGGER.info("Sending message to topic destination: /topic/messages");
       messagingTemplate.convertAndSend("/topic/messages", messageDTO);
 
-      // Send back to sender for confirmation
-      logger.info("Sending confirmation to sender: /user/{}/queue/messages", sender.getEmail());
+      LOGGER.info("Sending confirmation to sender: /user/{}/queue/messages", sender.getEmail());
       messagingTemplate.convertAndSendToUser(
           sender.getEmail(),
           "/queue/messages",
           messageDTO
       );
 
-      logger.info("Message sent from {} to {}", sender.getEmail(), receiver.getEmail());
+      LOGGER.info("Message sent from {} to {}", sender.getEmail(), receiver.getEmail());
     } else {
-      logger.error("Failed to save message from {} to {}", sender.getEmail(), receiver.getEmail());
+      LOGGER.error("Failed to save message from {} to {}", sender.getEmail(), receiver.getEmail());
     }
   }
 
-  /**
-   * Handle typing status
-   */
+  @Operation(summary = "Handle typing status", description = "Processes typing status notifications between users")
+  @ApiResponses(value = {
+      @ApiResponse(responseCode = "200", description = "Typing status processed and delivered successfully"),
+      @ApiResponse(responseCode = "400", description = "Invalid typing status format"),
+      @ApiResponse(responseCode = "404", description = "Receiver or sender not found")
+  })
   @MessageMapping("/chat.typing")
   public void handleTypingStatus(@Payload TypingStatus typingStatus, Principal principal) {
     User sender = userRepository.findUserByEmail(principal.getName());
 
     if (sender == null) {
-      logger.error("User not found for email: {}", principal.getName());
+      LOGGER.error("User not found for email: {}", principal.getName());
       return;
     }
 
-    // Verify sender ID matches authenticated user
     if (!sender.getId().equals(typingStatus.getSenderId())) {
-      logger.error("User ID mismatch: {} vs {}", sender.getId(), typingStatus.getSenderId());
+      LOGGER.error("User ID mismatch: {} vs {}", sender.getId(), typingStatus.getSenderId());
       return;
     }
 
-    // Find receiver
     User receiver = userRepository.findUserById(typingStatus.getReceiverId());
     if (receiver == null) {
-      logger.error("Receiver not found for ID: {}", typingStatus.getReceiverId());
+      LOGGER.error("Receiver not found for ID: {}", typingStatus.getReceiverId());
       return;
     }
 
-    // Set sender name for frontend convenience
     typingStatus.setSenderId(sender.getId());
 
-    // Send typing status to receiver via user destination
-    logger.info("Sending typing status to: /user/{}/queue/typing", receiver.getEmail());
+    LOGGER.info("Sending typing status to: /user/{}/queue/typing", receiver.getEmail());
     messagingTemplate.convertAndSendToUser(
         receiver.getEmail(),
         "/queue/typing",
         typingStatus
     );
 
-    // Also send via topic as fallback
-    logger.info("Sending typing status to topic: /topic/typing");
+    LOGGER.info("Sending typing status to topic: /topic/typing");
     messagingTemplate.convertAndSend("/topic/typing", typingStatus);
   }
 
-  /**
-   * Handle read receipts
-   */
+  @Operation(summary = "Handle read receipts", description = "Processes read receipt notifications between users")
+  @ApiResponses(value = {
+      @ApiResponse(responseCode = "200", description = "Read receipt processed and delivered successfully"),
+      @ApiResponse(responseCode = "400", description = "Invalid read receipt format"),
+      @ApiResponse(responseCode = "404", description = "Message or user not found")
+  })
   @MessageMapping("/chat.read")
   public void handleReadReceipt(@Payload ReadReceipt readReceipt, Principal principal) {
     User reader = userRepository.findUserByEmail(principal.getName());
 
     if (reader == null) {
-      logger.error("User not found for email: {}", principal.getName());
+      LOGGER.error("User not found for email: {}", principal.getName());
       return;
     }
 
-    // Verify reader ID matches authenticated user
     if (!reader.getId().equals(readReceipt.getReaderId())) {
-      logger.error("User ID mismatch for read receipt");
+      LOGGER.error("User ID mismatch for read receipt");
       return;
     }
 
-    // Mark message as read
     Optional<Message> messageOpt = messageRepository.findById(readReceipt.getMessageId());
     if (messageOpt.isPresent()) {
       Message message = messageOpt.get();
 
-      // Only the receiver can mark a message as read
       if (!message.getReceiver().getId().equals(reader.getId())) {
-        logger.error("User {} is not the receiver of message {}", reader.getId(), message.getId());
+        LOGGER.error("User {} is not the receiver of message {}", reader.getId(), message.getId());
         return;
       }
 
-      // Update read status
       message.setSeen(true);
       messageRepository.save(message);
 
-      // Notify the original sender via user destination
-      logger.info("Sending read receipt to: /user/{}/queue/read-receipts", message.getSender().getEmail());
+      LOGGER.info("Sending read receipt to: /user/{}/queue/read-receipts", message.getSender().getEmail());
       messagingTemplate.convertAndSendToUser(
           message.getSender().getEmail(),
           "/queue/read-receipts",
           readReceipt
       );
 
-      // Also send via topic as fallback
-      logger.info("Sending read receipt to topic: /topic/read-receipts");
+      LOGGER.info("Sending read receipt to topic: /topic/read-receipts");
       messagingTemplate.convertAndSend("/topic/read-receipts", readReceipt);
     } else {
-      logger.error("Message not found for ID: {}", readReceipt.getMessageId());
+      LOGGER.error("Message not found for ID: {}", readReceipt.getMessageId());
     }
   }
 }
