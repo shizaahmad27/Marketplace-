@@ -92,7 +92,8 @@
     "close": "Close",
     "edit": "Edit",
     "archive": "Archive",
-    "unarchive": "Unarchive"
+    "unarchive": "Unarchive",
+    "backToProfile": "Back to Profile"
   },
   "messages": {
     "title": "Messages",
@@ -153,7 +154,13 @@
     "archiveItemSuccess": "Post archived successfully",
     "successRating": "Thank you for your rating!",
     "errorRating": "There was an error submitting your rating. Please try again.",
-    "unarchiveItemSuccess": "Post unarchived successfully"
+    "unarchiveItemSuccess": "Post unarchived successfully",
+    "loadingRatings": "Loading ratings...",
+    "ratings": "ratings",
+    "noRatings": "No ratings yet",
+    "ratingsAndReviews": "Ratings and Reviews",
+    "yourMarketplaceItems": "Your Marketplace Posts",
+    "itemStatusGuide": "Post Status Guide"
 
   },
   "auth": {
@@ -171,8 +178,8 @@
     },
     "register": {
       "title": "Create account",
-      "firstname": "Firstname",
-      "lastname": "Lastname",
+      "firstname": "First name",
+      "lastname": "Last name",
       "username": "Username",
       "email": "Email",
       "password": "Password",

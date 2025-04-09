@@ -78,16 +78,16 @@
             </div>
             <div class="items-section ratings-section">
               <div class="section-header">
-                <h2>{{ t('profile.sections.ratings') || 'Ratings & Reviews' }}</h2>
+                <h2>{{ t('messages.ratingsAndReviews') }}</h2>
               </div>
 
               <div v-if="loadingRatings" class="loading-ratings">
-                <span class="material-icons loading-icon">sync</span> Loading ratings...
+                <span class="material-icons loading-icon">sync</span> {{t('messages.loadingRatings')}}
               </div>
 
               <div v-else-if="userRatings.length === 0" class="no-items-message">
                 <span class="material-icons">star_border</span>
-                <p>{{ t('profile.emptyStates.noRatings') || 'No ratings yet' }}</p>
+                <p>{{ t('messages.noRatings') }}</p>
               </div>
 
               <div v-else class="ratings-container">
@@ -99,7 +99,7 @@
                       :showCount="false"
                       :selectable="false"
                     />
-                    <div class="rating-count">{{ ratingSummary.totalRatings }} ratings</div>
+                    <div class="rating-count">{{ ratingSummary.totalRatings }} {{t('messages.ratings')}}</div>
                   </div>
                 </div>
 

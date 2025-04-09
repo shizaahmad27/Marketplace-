@@ -92,7 +92,8 @@
     "close": "Lukk",
     "edit": "Rediger",
     "archive": "Arkiver",
-    "unarchive": "Fjern arkivering"
+    "unarchive": "Fjern arkivering",
+    "backToProfile": "Tilbake til profil"
   },
   "notifications": {
     "title": "Varsler",
@@ -164,7 +165,13 @@
     "archiveItemSuccess": "Annonse arkivert",
     "successRating": "Takk for din vurdering!",
     "errorRating": "Det oppstod en feil under sending av vurderingen. Vennligst prøv igjen.",
-    "unarchiveItemSuccess": "Annonse fjernet fra arkiv"
+    "unarchiveItemSuccess": "Annonse fjernet fra arkiv",
+    "loadingRatings": "Laster vurderinger...",
+    "ratings": "vurderinger",
+    "noRatings": "Ingen vurderinger tilgjengelig",
+    "ratingsAndReviews": "Vurderinger og anmeldelser",
+    "yourMarketplaceItems": "Dine annonser på markedet",
+    "itemStatusGuide": "Annonse statusguide"
   },
     "auth": {
       "login": {

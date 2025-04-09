@@ -183,14 +183,14 @@ const cancelForm = (): void => {
           <div class="edit-profile-container">
             <!-- Form header -->
             <header>
-              <h2>{{ t('editProfile') }}</h2>
+              <h2>{{ t('profile.editProfile') }}</h2>
             </header>
 
             <!-- First name field -->
-            <h3>{{ t('firstname') }}</h3>
+            <h3>{{ t('auth.register.firstname') }}</h3>
             <InputComponent
               field-id="first-name-field"
-              :placeholder="t('firstname')"
+              :placeholder="t('auth.register.firstname')"
               v-model="profile.firstname"
               :isPassword="false"
               :isValid="isFirstnameValid"
@@ -198,10 +198,10 @@ const cancelForm = (): void => {
             />
 
             <!-- Last name field -->
-            <h3>{{ t('lastname') }}</h3>
+            <h3>{{ t('auth.register.lastname') }}</h3>
             <InputComponent
               field-id="last-name-field"
-              :placeholder="t('lastname')"
+              :placeholder="t('auth.register.lastname')"
               v-model="profile.lastname"
               :isPassword="false"
               :isValid="isLastnameValid"
@@ -209,10 +209,10 @@ const cancelForm = (): void => {
             />
 
             <!-- Username field -->
-            <h3>{{ t('username') }}</h3>
+            <h3>{{ t('auth.register.username') }}</h3>
             <InputComponent
               field-id="username-field"
-              :placeholder="t('username')"
+              :placeholder="t('auth.register.username')"
               v-model="profile.username"
               :isPassword="false"
               :isValid="isUsernameValid"
@@ -220,33 +220,33 @@ const cancelForm = (): void => {
             />
 
             <!-- Current password field -->
-            <h3>{{ t('currentPassword') }}</h3>
+            <h3>{{ t('profile.currentPassword') }}</h3>
             <InputComponent
               field-id="current-password-field"
               v-model="currentPassword"
-              :placeholder="t('currentPassword')"
+              :placeholder="t('profile.currentPassword')"
               :isPassword="true"
               :isValid="currentPasswordIsValid"
               :validationRules="oldPasswordValidationRules"
             />
 
             <!-- New password field -->
-            <h3>{{ t('newPassword') }}</h3>
+            <h3>{{ t('profile.newPassword') }}</h3>
             <InputComponent
               field-id="new-password-field"
               v-model="newPassword"
-              :placeholder="t('newPassword')"
+              :placeholder="t('profile.newPassword')"
               :isPassword="true"
               :isValid="newPasswordIsValid"
               :validationRules="passwordValidationRules"
             />
 
             <!-- Confirm new password field -->
-            <h3>{{ t('confirmNewPassword') }}</h3>
+            <h3>{{ t('profile.confirmNewPassword') }}</h3>
             <InputComponent
               field-id="confirm-password-field"
               v-model="confirmPassword"
-              :placeholder="t('confirmNewPassword')"
+              :placeholder="t('profile.confirmNewPassword')"
               :isPassword="true"
               :isValid="confirmPasswordIsValid"
               :validationRules="confirmPasswordValidationRules"
