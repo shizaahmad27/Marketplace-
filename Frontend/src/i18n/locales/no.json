@@ -5,7 +5,8 @@
     "search": "Søk",
     "home": "Hjem",
     "about": "Om oss",
-    "contact": "Kontakt oss"
+    "contact": "Kontakt oss",
+    "sellerInfo": "Selgerinformasjon"
   },
   "navbar": {
     "home": "Hjem",
@@ -88,7 +89,10 @@
     "allItems": "Alle annonser",
     "recommendedItems": "Anbefalte annonser",
     "uploadImages": "Last opp bilde(r)",
-    "close": "Lukk"
+    "close": "Lukk",
+    "edit": "Rediger",
+    "archive": "Arkiver",
+    "unarchive": "Fjern arkivering"
   },
   "notifications": {
     "title": "Varsler",
@@ -140,7 +144,27 @@
     "currentPasswordRequired": "Nåværende passord er påkrevd når du endrer passord.",
     "passwordNumber": "Passordet må inneholde minst ett tall.",
     "confirmation": "Bekreftelse er påkrevd.",
-    "passwordMatch": "Passordene stemmer ikke overens."
+    "passwordMatch": "Passordene stemmer ikke overens.",
+    "boughtItem": "Du har kjøpt denne",
+    "soldToAnother": "Denne har blitt solgt til en annen bruker",
+    "reservedByOther": "Denne er for øyeblikket reservert av en annen bruker",
+    "youReserved": "Du har reservert denne",
+    "someoneBought": "har kjøpt denne fra deg",
+    "noDescription": "Ingen beskrivelse tilgjengelig",
+    "yourRatings": "Dine vurderinger",
+    "rateSeller": "Vurder denne selgeren",
+    "contactSeller": "Kontakt selgeren",
+    "shareExperience": "Del din erfaring med denne selgeren...",
+    "submitRating": "Send vurdering",
+    "moreLikeThis": "Mer som dette",
+    "loadingItem": "Laster annonse...",
+    "deleteItemConfirmation": "Er du sikker på at du vil slette denne annonsen?",
+    "deleteItemSuccess": "Annonse slettet",
+    "failedUpdateItem": "Kunne ikke oppdatere annonsen",
+    "archiveItemSuccess": "Annonse arkivert",
+    "successRating": "Takk for din vurdering!",
+    "errorRating": "Det oppstod en feil under sending av vurderingen. Vennligst prøv igjen.",
+    "unarchiveItemSuccess": "Annonse fjernet fra arkiv"
   },
     "auth": {
       "login": {

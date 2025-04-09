@@ -14,15 +14,17 @@ import ItemCollection from '@/components/item/ItemCollection.vue'
 import ItemImageGallery from '@/components/item/ItemImageGallery.vue'
 import { ratingService } from '@/services/rating/ratingService';
 import RatingStars from '@/components/rating/RatingStars.vue';
+import {useI18n} from 'vue-i18n'
 import { CircleCheck, ShoppingBag, Clock, MapPin, Pencil, Archive, ArchiveRestore, Trash, ShoppingCart, Bookmark, BookmarkCheck, CalendarCheck, CalendarX, MessageSquareMore } from 'lucide-vue-next';
 
+const { t } = useI18n()
 const router = useRouter()
 const authStore = useAuthStore()
 const userStore = useUserStore()
 const route = useRoute()
 const itemStore = useItemStore()
 const imageStore = useImageStore()
-const ratingStore = useRatingStore() // Initialize rating store
+const ratingStore = useRatingStore()
 
 const showEditModal = ref<boolean>(false)
 const currentItem = ref<Item | null>(null)
@@ -146,11 +148,10 @@ const submitRating = async () => {
       }
     }
 
-    // Show success message
-    alert('Thank you for your rating!');
+    alert(t('messages.successRating'));
   } catch (error) {
     console.error('Error submitting rating:', error);
-    alert('There was an error submitting your rating. Please try again.');
+    alert(t('messages.errorRating'));
   }
 };
 
@@ -333,8 +334,7 @@ const archiveItem = async () => {
   try {
     console.log('Archiving item:', itemId.value)
     await archivedItemService.archiveItem(itemId.value)
-    alert('Item archived successfully')
-    // Optionally redirect or refresh
+    alert(t('messages.archiveItemSuccess'))
   } catch (error) {
     console.error('Error archiving item:', error)
   }
@@ -378,12 +378,12 @@ const convertToItemProps = (item: Item): ItemProps => {
 }
 
 const deleteItem = async () => {
-  if (!confirm('Are you sure you want to delete this item?')) return
+  if (!confirm(t('messages.deleteItemConfirmation'))) return
 
   try {
     await itemStore.deleteItem(itemId.value)
-    alert('Item deleted successfully')
-    router.push('/user/posts')
+    alert(t('messages.deleteItemSuccess'))
+    await router.push('/user/posts')
   } catch (error) {
     console.error('Error deleting item:', error)
   }
@@ -420,7 +420,7 @@ const handleItemUpdate = async (updatedItem: ItemProps) => {
     // Close edit modal after successful update
     closeEditModal();
   } catch (error: unknown) {
-    const errorMsg = error instanceof Error ? error.message : 'Failed to update item';
+    const errorMsg = error instanceof Error ? error.message : t('messages.failedUpdateItem');
     console.error('Error updating item:', error);
     errorMessage.value = errorMsg;
     // Keep modal open to show the error
@@ -607,22 +607,22 @@ onMounted(async () => {
 
         <div v-if="item.status === 'SOLD' && isUserBuyer" class="status-banner reserved-by-you">
           <CircleCheck/>
-          <span>You have bought this item</span>
+          <span>{{ t('messages.boughtItem') }}</span>
         </div>
 
         <div v-else-if="item.status === 'SOLD'" class="status-banner reserved">
           <ShoppingBag/>
-          <span>This item has been sold to another user</span>
+          <span>{{ t('messages.soldToAnother') }}</span>
         </div>
 
         <div v-else-if="item.status === 'RESERVED' && isCurrentUserOwner  " class="status-banner reserved">
           <Clock/>
-          <span>This item is currently reserved by another user</span>
+          <span>{{ t('messages.reservedByOther') }}</span>
         </div>
 
         <div v-else-if="item.status === 'RESERVED'  && !isCurrentUserOwner " class="status-banner reserved-by-you">
           <CalendarCheck/>
-          <span>You have reserved this item</span>
+          <span>{{ t('messages.youReserved') }}</span>
         </div>
 
         <!-- Item Details -->
@@ -634,52 +634,51 @@ onMounted(async () => {
           <p class="item-location">
             <MapPin class="location-icon"/> {{ formattedAddress }}
           </p>
-          <p class="item-category"><span class="label">Category:</span> {{ displayItem?.category.name }}</p>
+          <p class="item-category"><span class="label">{{ t('listings.category') }}:</span> {{ displayItem?.category.name }}</p>
         </div>
 
         <!-- Transaction Status Indicators -->
         <div v-if="isSoldItem && !isCurrentUserOwner" class="transaction-status sold">
             <CircleCheck/>
-          <span>{{ buyerName }} has bought this item from you</span>
+          <span>{{ buyerName }} {{ t('messages.someoneBought') }}</span>
         </div>
 
         <div v-if="isBoughtItem && isCurrentUserOwner" class="transaction-status bought">
           <ShoppingBag/>
-          <span>You have bought this item</span>
+          <span>{{ t('messages.boughtItem') }}</span>
         </div>
 
         <div class="description-container">
-          <p class="brief-description">{{ displayItem?.briefDescription || 'No description available' }}</p>
+          <p class="brief-description">{{ displayItem?.briefDescription || t('messages.noDescription') }}</p>
           <div class="description-divider"></div>
-          <p class="full-description">{{ displayItem?.fullDescription || 'No description available' }}</p>
+          <p class="full-description">{{ displayItem?.fullDescription || t('messages.noDescription') }}</p>
         </div>
 
         <!-- Action Buttons -->
-        <!-- Update the action buttons section of ItemView.vue -->
         <div v-if="showActionButtons" class="button-container">
           <template v-if="isCurrentUserOwner">
             <!-- Owner actions - unchanged -->
             <div class="button-grid">
               <button class="btn btn-edit" @click="editItem">
-                <Pencil/> Edit
+                <Pencil/> {{ t('buttons.edit') }}
               </button>
               <button
                 v-if="isCurrentUserOwner && !item.archived"
                 class="btn btn-archive"
                 @click="archiveItem"
               >
-                <Archive/> Archive
+                <Archive/> {{ t('buttons.archive') }}
               </button>
 
               <button
-                v-if="isCurrentUserOwner && item.archived"
+                v-else-if="isCurrentUserOwner && item.archived"
                 class="btn btn-archive"
                 @click="unarchiveItem"
               >
-                <ArchiveRestore/> Unarchive
+                <ArchiveRestore/> {{ t('buttons.unarchive') }}
               </button>
               <button class="btn btn-delete" @click="deleteItem">
-                <Trash/> Delete
+                <Trash/> {{ t('buttons.delete') }}
               </button>
             </div>
           </template>
@@ -726,12 +725,11 @@ onMounted(async () => {
             </div>
           </template>
         </div>
-
       </div>
     </div>
     <div class="seller-section">
       <div class="section-header">
-        <h2 class="section-title">Seller Information</h2>
+        <h2 class="section-title">{{ t('general.sellerInfo')}}</h2>
         <div class="section-divider"></div>
       </div>
 
@@ -762,7 +760,7 @@ onMounted(async () => {
 
           <!-- User's Rating Display (if they've rated) -->
           <div v-if="hasAlreadyRated && userRating" class="user-rating">
-            <h4 class="user-rating-title">Your Rating</h4>
+            <h4 class="user-rating-title">{{ t('messages.yourRating') }}</h4>
             <div class="user-rating-content">
               <RatingStars
                 :rating="userRating.score || 0"
@@ -784,7 +782,7 @@ onMounted(async () => {
               class="btn btn-secondary rate-btn"
               @click="showRatingModal = true"
             >
-              <i class="fas fa-star"></i> Rate This Seller
+              <i class="fas fa-star"></i> {{ t('messages.rateSeller') }}
             </button>
           </div>
 
@@ -793,7 +791,7 @@ onMounted(async () => {
             class="btn btn-secondary contact-btn"
             @click="contactSeller"
           >
-            <MessageSquareMore/> Contact Seller
+            <MessageSquareMore/> {{ t('messages.contactSeller') }}
           </button>
         </div>
       </div>
@@ -819,7 +817,7 @@ onMounted(async () => {
               <textarea
                 v-model="newRating.comment"
                 rows="4"
-                placeholder="Share your experience with this seller..."
+                :placeholder="t('messages.shareExperience')"
               ></textarea>
             </div>
 
@@ -832,7 +830,7 @@ onMounted(async () => {
                 @click="submitRating"
                 :disabled="!newRating.score"
               >
-                Submit Rating
+                {{ t('messages.submitRating') }}
               </button>
             </div>
           </div>
@@ -843,7 +841,7 @@ onMounted(async () => {
     <!-- Recommended Items Section -->
     <div class="recommendations-section">
       <div class="section-header">
-        <h2 class="section-title">More like this</h2>
+        <h2 class="section-title">{{ t('messages.moreLikeThis') }}</h2>
         <div class="section-divider"></div>
       </div>
       <ItemCollection :items="items" :showPagination="false" />
@@ -851,7 +849,7 @@ onMounted(async () => {
   </div>
   <div v-else class="loading-container">
     <div class="loading-spinner"></div>
-    <p>Loading item...</p>
+    <p>{{ t('messages.loadingItem') }}</p>
   </div>
 
   <EditItemComponent
@@ -924,7 +922,6 @@ onMounted(async () => {
   background-color: #dceeff;
 }
 
-/* Modal styling */
 .rating-modal {
   background: white;
   border-radius: 12px;
@@ -963,7 +960,6 @@ onMounted(async () => {
   margin-top: 8px;
 }
 
-/* Seller Section Styles */
 .seller-section {
   margin-top: 40px;
   margin-bottom: 40px;

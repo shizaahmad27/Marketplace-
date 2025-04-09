@@ -5,7 +5,8 @@
     "search": "Search",
     "home": "Home",
     "about": "About",
-    "contact": "Contact Us"
+    "contact": "Contact Us",
+    "sellerInfo": "Seller Information"
   },
   "navbar": {
     "home": "Home",
@@ -88,7 +89,10 @@
     "allItems": "All Posts",
     "recommendedItems": "Recommended Posts",
     "uploadImages": "Upload Image(s)",
-    "close": "Close"
+    "close": "Close",
+    "edit": "Edit",
+    "archive": "Archive",
+    "unarchive": "Unarchive"
   },
   "messages": {
     "title": "Messages",
@@ -129,7 +133,28 @@
     "currentPasswordRequired": "Current password is required when changing password.",
     "passwordNumber": "The password must contain at least one number.",
     "confirmation": "Confirmation is required.",
-    "passwordMatch": "Passwords do not match."
+    "passwordMatch": "Passwords do not match.",
+    "boughtItem": "You have bought this",
+    "soldToAnother": "This has been sold to another user",
+    "reservedByOther": "This is currently reserved by another user",
+    "youReserved": "You have reserved this",
+    "someoneBought": "has bought this from you",
+    "noDescription": "No description available",
+    "yourRatings": "Your ratings",
+    "rateSeller": "Rate This Seller",
+    "contactSeller": "Contact Seller",
+    "shareExperience": "Share your experience with this seller...",
+    "submitRating": "Submit Rating",
+    "moreLikeThis": "More like this",
+    "loadingItem": "Loading post...",
+    "deleteItemConfirmation": "Are you sure you want to delete this item?",
+    "deleteItemSuccess": "Post deleted successfully",
+    "failedUpdateItem": "Failed to update item",
+    "archiveItemSuccess": "Post archived successfully",
+    "successRating": "Thank you for your rating!",
+    "errorRating": "There was an error submitting your rating. Please try again.",
+    "unarchiveItemSuccess": "Post unarchived successfully"
+
   },
   "auth": {
     "login": {
