@@ -40,13 +40,10 @@ public class RatingController {
   public ResponseEntity<Rating> submitRating(@RequestBody Rating rating) {
     try {
       LOGGER.info("Submitting rating from buyer ID: {} to seller ID: {}",
-          rating.getBuyerId(), rating.getSellerId());
+          rating.getBuyer(), rating.getSeller());
       Rating savedRating = ratingService.submitRating(rating);
       LOGGER.info("Rating submitted successfully with ID: {}", savedRating.getId());
       return ResponseEntity.ok(savedRating);
-    } catch (AccessDeniedException e) {
-      LOGGER.warn("Access denied for rating submission: {}", e.getMessage());
-      return ResponseEntity.status(HttpStatus.FORBIDDEN).body(null);
     } catch (Exception e) {
       LOGGER.error("Error submitting rating: {}", e.getMessage(), e);
       return ResponseEntity.badRequest().body(null);
