@@ -1,4 +1,10 @@
 <script setup lang="ts">
+/**
+ * Navbar.vue
+ * Navigation bar component for the application.
+ * Includes links to home, new item, messages, user profile, login,
+ * notification dropdown and language selector.
+ */
 import {useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import NotificationList from './NotificationList.vue';
@@ -41,7 +47,6 @@ const goToHomePage = () => {
 };
 
 const isHomeRoute = computed(() => route.name === 'home');
-
 const isNewItemRoute = computed(() => route.name === 'new-item');
 const isMessageRoute = computed(() => route.name === 'message');
 const isUserProfileRoute = computed(() => route.name === 'user-profile');
