@@ -2,7 +2,7 @@
 import { onMounted } from 'vue'
 import { useCategoryStore } from '@/stores/categoryStore'
 import { useRouter } from 'vue-router'
-import {useI18n} from "vue-i18n";
+import { useI18n } from "vue-i18n";
 
 const categoryStore = useCategoryStore()
 const router = useRouter()
@@ -26,13 +26,16 @@ const goToCategory = (categorySlug) => {
         @click="goToCategory(category.slug)"
         class="style-button category-button"
       >
-        {{ t (category.name) }}
+        <span v-if="category.icon" class="material-icons category-icon">{{ category.icon }}</span>
+        {{ t(category.name) }}
       </button>
     </div>
   </div>
 </template>
 
 <style scoped>
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+
 .category-list {
   text-align: center;
   margin-top: 20px;
@@ -49,6 +52,10 @@ const goToCategory = (categorySlug) => {
   color: white;
   background-color: #3498db;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
 }
 
 .category-button:hover {
