@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import DisplayToggle from '@/components/DisplayToggle.vue';
-import Category from "@/components/Category.vue";
+import DisplayToggle from '@/components/item/DisplayToggle.vue';
+import Category from "@/components/home/CategoryList.vue";
 import {onMounted, computed, ref} from "vue";
 import {useRouter} from "vue-router";
 import {useI18n} from "vue-i18n";
 import {useItemStore} from "@/stores/itemStore";
-import ItemList from "@/components/ItemList.vue";
+import ItemList from "@/components/item/ItemList.vue";
 import MapButton from "@/components/map/MapButton.vue";
 import { useImageStore } from '@/stores/imageStore.ts'
 import { useCategoryStore } from '@/stores/categoryStore.ts'
@@ -14,16 +14,17 @@ import { useFilterStore } from '@/stores/filterStore.ts'
 import { useUserStore } from '@/stores/userStore.ts'
 import { Item } from '@/types/types.ts'
 import { useSearchStore } from '@/stores/searchStore.ts'
+import { useAuthStore } from '@/stores/auth.js'
 
 const itemStore = useItemStore()
 const { t } = useI18n();
 const router = useRouter();
 const imageStore = useImageStore()
-const categoryStore = useCategoryStore()
 const filterStore = useFilterStore()
 const userStore = useUserStore();
 const searchStore = useSearchStore()
 const displayMode = ref('card');
+const authsStore = useAuthStore();
 
 const recommendedItems = ref<Item[]>([]);
 const viewMode = ref<'all' | 'recommended'>('all');
@@ -33,12 +34,11 @@ const updateDisplay = (mode: string) => {
 };
 
 onMounted(() => {
-  Promise.all([
-    userStore.fetchUserData(),
-    itemStore.fetchItems(),
-    imageStore.fetchImages(),
-    categoryStore.fetchCategories()
-  ]).then(() => {loadRecommendedItems()})
+  if(itemStore.items.length === 0){
+    itemStore.fetchItems(1, 10);
+    imageStore.getImagesForItems(itemStore.items);
+  }
+  loadRecommendedItems()
 });
 
 const goToMapPage = () => {
@@ -46,14 +46,18 @@ const goToMapPage = () => {
 };
 
 const loadRecommendedItems = async () => {
-  console.log("getting recommendations for user", userStore.user?.firstname)
-  if(userStore.$id) {
-    recommendedItems.value = await searchStore.getRecommendedItems(userStore?.user?.id || 0);
+  console.log("getting recommendations for user", authsStore.user?.firstname)
+  if(authsStore.user?.id) {
+    recommendedItems.value = await searchStore.getRecommendedItems(authsStore.user.id || 0);
   }
 };
 
 const displayItems = computed(() => {
-  return viewMode.value === 'all' ? filterStore.filteredItems : filterStore.applyFilters(recommendedItems.value);
+  if (viewMode.value === 'all') {
+    return itemStore.items;
+  } else {
+    return filterStore.applyFilters(recommendedItems.value);
+  }
 });
 
 const switchView = (mode: 'all' | 'recommended') => {
@@ -64,11 +68,9 @@ const switchView = (mode: 'all' | 'recommended') => {
 
 <template>
   <div>
-    <div class="header-container">
-      <SearchForm class="flex-grow"/>
-    </div>
+    <Category />
+    <SearchForm class="flex-grow"/>
     <div class="layout-table">
-      <Category />
       <div class="view-toggle-container">
         <button
           class="view-button"
@@ -108,7 +110,7 @@ const switchView = (mode: 'all' | 'recommended') => {
   display: flex;
   align-items: center;
   gap: 1rem;
-  justify-content: space-between;
+  justify-content: center;
   margin-bottom: 1.5rem;
   margin-top: 7%;
   width: 100%;

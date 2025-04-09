@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { RouterView, useRouter } from 'vue-router'
-import Navbar from "@/components/Navbar.vue";
-import LanguageSelector from './components/LanguageSelector.vue'
+import Navbar from "@/components/home/Navbar.vue";
+import LanguageSelector from './components/home/LanguageSelector.vue'
 import { useItemStore } from "@/stores/itemStore.ts";
 import { useImageStore } from "@/stores/imageStore.ts";
 import { useCategoryStore } from "@/stores/categoryStore.ts";
@@ -17,8 +17,8 @@ const router = useRouter();
 
 onMounted(async () => {
   const itemsRestored = itemStore.restoreItems();
-
-  await itemStore.fetchUserBookmarks();
+  await categoryStore.fetchCategories();
+  // await itemStore.fetchUserBookmarks();
 
   if (!itemsRestored || itemStore.items.length === 0) {
     await itemStore.fetchItems();

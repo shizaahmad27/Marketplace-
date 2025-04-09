@@ -10,7 +10,7 @@ import {archivedItemService} from '@/services/item/archivedItemService'
 import EditItemComponent from '@/components/userProfile/EditItemComponent.vue'
 import {itemService} from '@/services/item/itemService'
 import {Item, ItemProps, Rating} from '@/types/types'
-import ItemCollection from '@/components/ItemCollection.vue'
+import ItemCollection from '@/components/item/ItemCollection.vue'
 import ItemImageGallery from '@/components/item/ItemImageGallery.vue'
 import { ratingService } from '@/services/rating/ratingService';
 import RatingStars from '@/components/rating/RatingStars.vue';
@@ -507,10 +507,10 @@ const contactSeller = async () => {
 }
 
 const imageDetails = computed(() => {
-  if (!item.value) return { itemId: undefined, imageUrl: '/placeholder-image.jpg' }
+  if (!item.value) return { itemId: undefined, imageUrl: '/images/placeholder/placeholder-image.svg' }
 
   const image = imageStore.getImageByItemId(item.value.id) as any
-  const imageUrl = image ? `data:${image.fileType};base64,${image.data}` : '/placeholder-image.jpg'
+  const imageUrl = image ? `data:${image.fileType};base64,${image.data}` : '/images/placeholder/placeholder-image.svg';
 
   return {
     itemId: item.value.id,
@@ -566,10 +566,6 @@ onMounted(async () => {
     const recommendations = await getRecommendations()
     items.value = recommendations || []
 
-    if (itemStore.items.length === 0) {
-      await itemStore.fetchItems()
-    }
-
     // First, fetch seller ratings and summary
     // This ensures the rating data is loaded before we check if user can rate
     if (item.value && item.value.seller) {
@@ -579,7 +575,7 @@ onMounted(async () => {
     // Check bookmark status if authenticated
     if (authStore.isAuthenticated && itemId.value) {
       try {
-        isBookmarked.value = await itemStore.isItemBookmarked(itemId.value)
+        isBookmarked.value = itemStore.bookmarkedItems.find((item) => item?.id == itemId.value) !== undefined
       } catch (error) {
         console.error('Error checking bookmark status:', error)
       }

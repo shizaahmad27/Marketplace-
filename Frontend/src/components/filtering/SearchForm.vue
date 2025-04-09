@@ -3,10 +3,11 @@ import { useFilterStore } from '@/stores/filterStore';
 import { useSearchStore } from '@/stores/searchStore.ts'
 import { useUserStore } from '@/stores/userStore.ts';
 import { useI18n } from 'vue-i18n';
+import { useAuthStore } from '@/stores/auth.ts'
 
 const filterStore = useFilterStore();
 const searchStore = useSearchStore();
-const userStore = useUserStore();
+const authStore = useAuthStore();
 const { t } = useI18n();
 
 const emit = defineEmits(['search']);
@@ -21,7 +22,7 @@ const type = (e: Event) => {
 
 const search = (e: Event) => {
   e.preventDefault();
-  searchStore.searchItems(filterStore.searchFilter, userStore?.user?.id || 0);
+  searchStore.searchItems(filterStore.searchFilter, authStore?.user?.id || 0);
 }
 
 const handleKeyDown = (e: KeyboardEvent) => {

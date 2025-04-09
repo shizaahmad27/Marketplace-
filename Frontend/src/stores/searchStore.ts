@@ -1,5 +1,5 @@
 import type { Item } from '@/types/types.ts'
-      import { searchService } from '@/services/searchService.ts'
+      import { searchService } from '@/services/search/searchService.ts'
       import { defineStore } from 'pinia'
 
       export const useSearchStore = defineStore('search', {
