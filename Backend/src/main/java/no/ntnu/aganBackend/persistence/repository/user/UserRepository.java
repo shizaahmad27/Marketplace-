@@ -2,6 +2,8 @@ package no.ntnu.aganBackend.persistence.repository.user;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.util.List;
+import java.util.NoSuchElementException;
+
 import no.ntnu.aganBackend.model.enums.Role;
 import no.ntnu.aganBackend.model.entity.user.User;
 import no.ntnu.aganBackend.persistence.exceptions.RepositoryException;
@@ -14,6 +16,7 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 import no.ntnu.aganBackend.persistence.repository.util.RepositoryLogger;
+
 
 /**
  * <h3>User Repository</h3>
@@ -37,6 +40,7 @@ public class UserRepository {
      */
   @Autowired
   private JdbcTemplate template;
+
 
   /**
    * UserRowMapper for mapping SQL result sets to User entity objects.
@@ -162,15 +166,15 @@ public class UserRepository {
    * @param email the email of the user to be found.
    * @return the User entity, or null if none is found.
    */
-  public User findUserByEmail(String email) throws UserNotFoundException {
-    String sql = "SELECT * FROM users WHERE email = ?; ";
-    try {
-      return template.queryForObject(sql, new Object[]{email}, userRowMapper);
-    } catch (UserNotFoundException e) {
-      RepositoryLogger.logUserNotFoundByEmail(email, e.getMessage());
-      throw new UserNotFoundException("User with email " + email + " not found.");
+ public User findUserByEmail(String email) {
+      List<User> users = template.query(
+          "SELECT * FROM users WHERE email = ?",
+          userRowMapper,
+          email
+      );
+      return users.isEmpty() ? null : users.get(0);
   }
-  }
+
 
   /**
    * Checks if a User with a given email exists in the database.
