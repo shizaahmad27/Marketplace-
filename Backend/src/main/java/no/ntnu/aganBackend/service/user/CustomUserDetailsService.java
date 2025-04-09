@@ -1,7 +1,10 @@
 package no.ntnu.aganBackend.service.user;
 
 import no.ntnu.aganBackend.model.entity.user.User;
+import no.ntnu.aganBackend.persistence.exceptions.UserNotFoundException;
 import no.ntnu.aganBackend.persistence.repository.user.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -15,6 +18,7 @@ import java.util.Collections;
  */
 @Service
 public class CustomUserDetailsService implements UserDetailsService {
+  private static final Logger logger = LoggerFactory.getLogger(UserAuthService.class);
 
   private final UserRepository userRepository;
 
@@ -37,16 +41,19 @@ public class CustomUserDetailsService implements UserDetailsService {
 
   @Override
   public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-    User user = userRepository.findUserByEmail(email);
-    if (user == null) {
-      throw new UsernameNotFoundException("User not found with email: " + email);
-    }
-    GrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + user.getRole().toString());
+    try {
+      User user = userRepository.findUserByEmail(email);
+      GrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + user.getRole().toString());
 
-    return new org.springframework.security.core.userdetails.User(
-            user.getEmail(),
-            user.getPassword(),
-            Collections.singletonList(authority)
-    );
+      return new org.springframework.security.core.userdetails.User(
+              user.getEmail(),
+              user.getPassword(),
+              Collections.singletonList(authority)
+      );
+    } catch (UserNotFoundException e) {
+      logger.error("User not found: " + email, e);
+    }
+    return null;
   }
+
 }

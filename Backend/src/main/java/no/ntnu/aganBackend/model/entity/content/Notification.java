@@ -19,7 +19,7 @@ public class Notification {
     private Long id;
 
     @Column(nullable = false)
-    private String type; // message, bookmark, reserve, system
+    private String type;
 
     @Column(nullable = false)
     private LocalDateTime time;
@@ -31,9 +31,9 @@ public class Notification {
     private boolean unread;
 
     @Column(columnDefinition = "TEXT")
-    private String data; // JSON string with additional data
+    private String data;
 
     @ManyToOne
     @JoinColumn(name = "user_id", nullable = false)
-    private User user; // User who receives the notification
+    private User user;
 }

@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
+ * <h3>Repository Logger</h3>
  * Utility class for repository operation logging.
  * Centralizes logging logic for repository operations.
  */
