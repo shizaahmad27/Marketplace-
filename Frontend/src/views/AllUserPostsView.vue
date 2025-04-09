@@ -1,17 +1,58 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { useProfileItemStore } from '@/stores/profileItemStore.ts'
+import { ArrowLeft } from 'lucide-vue-next';
+import ItemList from '@/components/item/ItemList.vue'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+const bookmarkedItems = computed(() => profileItemStore.bookmarkedItems)
+const router = useRouter()
+const authStore = useAuthStore()
+
+const activeItemsTab = ref('active')
+const activeTransactionsTab = ref('sold')
+const profileItemStore = useProfileItemStore()
+
+const goBack = () => {
+  router.push('/user-profile')
+}
+
+onMounted(async () => {
+  await authStore.checkAuth()
+
+  if (!authStore.token) {
+    await router.push('/login')
+    return
+  }
+})
+
+// const userPostedItems = computed(() => filterStore.itemsBySeller)
+const userPostedItems = computed(() => profileItemStore.items)
+const formattedActiveItems = computed(() => profileItemStore.activeItems)
+const formattedArchivedItems = computed(() => profileItemStore.archivedItems)
+const formattedBookmarkedItems = computed(() => profileItemStore.bookmarkedItems)
+const formattedReservedItems = computed(() => profileItemStore.reservedItems)
+const formattedSoldItems = computed(() => profileItemStore.soldItems)
+const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
+</script>
+
 <template>
   <div class="all-posts-container">
     <header class="page-header">
       <div class="header-content">
-        <h1>Your Marketplace Items</h1>
+        <h1>{{ t('messages.yourMarketplaceItems') }}</h1>
         <button class="back-button" @click="goBack">
-          <ArrowLeft/> Back to Profile
+          <ArrowLeft/> {{ t('buttons.backToProfile') }}
         </button>
       </div>
     </header>
 
     <main class="posts-main">
       <div class="status-legend">
-        <h3>Item Status Guide</h3>
+        <h3>{{ t('messages.itemStatusGuide') }}</h3>
         <div class="legend-items">
           <div class="legend-item">
             <div class="status-dot available"></div>
@@ -182,45 +223,6 @@
     </main>
   </div>
 </template>
-
-<script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
-import { useProfileItemStore } from '@/stores/profileItemStore.ts'
-import { ArrowLeft } from 'lucide-vue-next';
-import ItemList from '@/components/item/ItemList.vue'
-
-const bookmarkedItems = computed(() => profileItemStore.bookmarkedItems)
-const router = useRouter()
-const authStore = useAuthStore()
-
-const activeItemsTab = ref('active')
-const activeTransactionsTab = ref('sold')
-const profileItemStore = useProfileItemStore()
-
-const goBack = () => {
-  router.push('/user-profile')
-}
-
-onMounted(async () => {
-  await authStore.checkAuth()
-
-  if (!authStore.token) {
-    await router.push('/login')
-    return
-  }
-})
-
-// const userPostedItems = computed(() => filterStore.itemsBySeller)
-const userPostedItems = computed(() => profileItemStore.items)
-const formattedActiveItems = computed(() => profileItemStore.activeItems)
-const formattedArchivedItems = computed(() => profileItemStore.archivedItems)
-const formattedBookmarkedItems = computed(() => profileItemStore.bookmarkedItems)
-const formattedReservedItems = computed(() => profileItemStore.reservedItems)
-const formattedSoldItems = computed(() => profileItemStore.soldItems)
-const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
-</script>
 
 <style scoped>
 /* Animation transitions */
