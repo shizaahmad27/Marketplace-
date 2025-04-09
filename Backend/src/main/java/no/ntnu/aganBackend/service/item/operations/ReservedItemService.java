@@ -1,10 +1,12 @@
 package no.ntnu.aganBackend.service.item.operations;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import no.ntnu.aganBackend.model.entity.item.Item;
 import no.ntnu.aganBackend.model.entity.content.Notification;
 import no.ntnu.aganBackend.persistence.exceptions.NotFoundException;
+import no.ntnu.aganBackend.persistence.exceptions.RepositoryException;
 import no.ntnu.aganBackend.persistence.repository.content.NotificationRepository;
 import no.ntnu.aganBackend.persistence.repository.item.ItemRepository;
 import no.ntnu.aganBackend.persistence.repository.item.ReservedItemRepository;
@@ -28,7 +30,6 @@ public class ReservedItemService {
   private static final Logger LOGGER = LoggerFactory.getLogger(ItemService.class);
 
 
-  @Autowired ItemService itemService;
   @Autowired
   private ItemRepository itemRepository;
 
@@ -43,59 +44,101 @@ public class ReservedItemService {
   private ObjectMapper objectMapper;
 
   /**
-   * Reserves an item for a user
-   *
-   * @param itemId the ID of the item to reserve
-   * @param userId the ID of the user reserving the item
-   * @return true if the item was successfully reserved, false otherwise
-   */
-  public boolean reserveItem(Long itemId, Long userId) throws NotFoundException {
-
-    Item item = itemRepository.getItemById(itemId);
-    try {
-      Notification notification = new Notification();
-      notification.setType("reserved");
-      notification.setTime(LocalDateTime.now());
-      notification.setClickable(true);
-      notification.setUnread(true);
-      notification.setUser(userRepository.findUserById(item.getSeller().getId()));
-
-      // Create notification data
-      Map<String, Object> notificationData = new HashMap<>();
-      notificationData.put("name", item.getName());
-      notificationData.put("itemId", item.getId());
-      notification.setData(objectMapper.writeValueAsString(notificationData));
-
-      // Save notification
-      notificationRepository.save(notification);
-
-      LOGGER.info("Reserving item ID {} for user ID {}", itemId, userId);
-      return reservedItemRepository.reserveItem(itemId, userId);
-    } catch (Exception e) {
-      LOGGER.error("Error during item reservation: {}", e.getMessage(), e);
-      return false;
+ * Reserves an item for a user.
+ * <p>
+ * This method reserves an item for a specific user and sends a notification to the item's seller.
+ *
+ * @param itemId the ID of the item to reserve
+ * @param userId the ID of the user reserving the item
+ * @return true if the item was successfully reserved, false otherwise
+ * @throws IllegalArgumentException if itemId or userId is null
+ * @throws NotFoundException if the item or user doesn't exist
+ */
+public boolean reserveItem(Long itemId, Long userId) throws NotFoundException {
+    if (itemId == null || userId == null) {
+        LOGGER.error("Cannot reserve item: Item ID or User ID is null");
+        return false;
     }
 
+    Item item = itemRepository.getItemById(itemId);
+    if (item == null) {
+        throw new NotFoundException("Item with ID " + itemId + " not found");
+    }
+
+    try {
+        if (userRepository.findUserById(userId) == null) {
+            throw new NotFoundException("User with ID " + userId + " not found");
+        }
+
+      reservedNotification(userId, item);
+
+      boolean reserved = reservedItemRepository.reserveItem(itemId, userId);
+        if (reserved) {
+            LOGGER.info("Successfully reserved item ID {} for user ID {}", itemId, userId);
+        } else {
+            LOGGER.warn("Could not reserve item ID {} for user ID {}: Item may not be available", itemId, userId);
+        }
+        return reserved;
+    } catch (RepositoryException e) {
+        LOGGER.error("Database error when reserving item ID {} for user ID {}: {}", itemId, userId, e.getMessage());
+        return false;
+    } catch (Exception e) {
+        LOGGER.error("Unexpected error during item reservation: {}", e.getMessage(), e);
+        return false;
+    }
+}
+
+
+/**
+ * Creates and saves a notification for the item seller when an item is reserved.
+ * <p>
+ * This method creates a notification with reservation details including the item name,
+ * item ID, and buyer ID. The notification is marked as clickable and unread, and is
+ * then saved to the notification repository.
+ *
+ * @param userId the ID of the user who reserved the item
+ * @param item the item that was reserved
+ * @throws JsonProcessingException if there is an error serializing the notification data
+ */
+
+  private void reservedNotification(Long userId, Item item) throws JsonProcessingException {
+    Notification notification = new Notification();
+    notification.setType("reserved");
+    notification.setTime(LocalDateTime.now());
+    notification.setClickable(true);
+    notification.setUnread(true);
+    notification.setUser(userRepository.findUserById(item.getSeller().getId()));
+
+    Map<String, Object> notificationData = new HashMap<>();
+    notificationData.put("name", item.getName());
+    notificationData.put("itemId", item.getId());
+    notificationData.put("buyerId", userId);
+    notification.setData(objectMapper.writeValueAsString(notificationData));
+
+    notificationRepository.save(notification);
   }
 
-  @Operation(summary = "Get reserved items", description = "Returns a list of all reserved items")
-  @GetMapping("/reserved")
-  public ResponseEntity<List<Item>> getReservedItems() {
-    List<Item> items = itemService.getReservedItems();
-    return ResponseEntity.ok(items);
-  }
+/**
+ * Cancels a reservation for an item, making it available again
+ *
+ * @param itemId the ID of the item
+ * @return true if the reservation was successfully canceled, false otherwise
+ */
+public boolean cancelReservation(Long itemId) {
+    if (itemId == null) {
+        LOGGER.error("Cannot cancel reservation: Item ID is null");
+        return false;
+    }
 
-  /**
-   * Cancels a reservation for an item
-   *
-   * @param itemId the ID of the item
-   * @return true if the reservation was successfully canceled, false otherwise
-   */
-
-  public boolean cancelReservation(Long itemId) {
-    LOGGER.info("Canceling reservation for item ID {}", itemId);
-    return reservedItemRepository.cancelReservation(itemId);
-  }
-
+    try {
+      return reservedItemRepository.cancelReservation(itemId);
+    } catch (RepositoryException e) {
+        LOGGER.error("Database error when canceling reservation for item ID {}: {}", itemId, e.getMessage());
+        return false;
+    } catch (Exception e) {
+        LOGGER.error("Unexpected error during reservation cancellation: {}", e.getMessage(), e);
+        return false;
+    }
+}
 
 }

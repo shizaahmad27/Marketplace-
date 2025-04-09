@@ -1,6 +1,7 @@
 package no.ntnu.aganBackend.persistence.repository.item;
 
 import no.ntnu.aganBackend.persistence.exceptions.NotFoundException;
+import no.ntnu.aganBackend.persistence.exceptions.RepositoryException;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.RowMapper;
@@ -105,7 +106,12 @@ public class ItemRepository {
 
     Long locationId = rs.getObject("location_id") != null ? rs.getLong("location_id") : null;
     if (locationId != null) {
-      item.setLocation(locationRepository.findLocationById(locationId));
+      try {
+        item.setLocation(locationRepository.findLocationById(locationId));
+      } catch (RepositoryException e) {
+        RepositoryLogger.logItemRetrievalError(locationId, e.getMessage());
+        item.setLocation(null);
+      }
     }
 
     Long sellerId = rs.getObject("seller_id") != null ? rs.getLong("seller_id") : null;
