@@ -4,13 +4,13 @@ import {useRoute, useRouter} from 'vue-router';
 import {useCategoryStore} from '@/stores/categoryStore';
 import {useItemStore} from '@/stores/itemStore';
 import {useImageStore} from "@/stores/imageStore";
-import ItemList from '@/components/ItemList.vue';
+import ItemList from '@/components/item/ItemList.vue';
 import FilterTable from '@/components/filtering/FilterTable.vue';
 import {useFilterStore} from '@/stores/filterStore';
 import MapButton from '@/components/map/MapButton.vue';
 import SearchForm from '@/components/filtering/SearchForm.vue';
-import DisplayToggle from '@/components/DisplayToggle.vue';
-import Category from '@/components/Category.vue';
+import DisplayToggle from '@/components/item/DisplayToggle.vue';
+import Category from '@/components/home/CategoryList.vue';
 
 const route = useRoute();
 const router = useRouter();

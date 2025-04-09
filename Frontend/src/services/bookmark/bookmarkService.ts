@@ -1,6 +1,6 @@
-// /src/services/bookmark/bookmarkService.ts
 import BaseService from "../baseService";
 import { useUserStore } from "@/stores/userStore";
+import type { Item } from "@/types/types";
 
 class BookmarkService extends BaseService {
   constructor() {
@@ -57,6 +57,17 @@ class BookmarkService extends BaseService {
     } catch (error) {
       console.error('Error unbookmarking item:', error);
       return false;
+    }
+  }
+
+  async getBookmarksByUserId(userId: number): Promise<Item[]> {
+    try {
+      // Use the endpoint for user bookmarks
+      const response = await this.get(`user/${userId}`);
+      return response;
+    } catch (error) {
+      console.error('Error getting bookmarks by user ID:', error);
+      return [];
     }
   }
 

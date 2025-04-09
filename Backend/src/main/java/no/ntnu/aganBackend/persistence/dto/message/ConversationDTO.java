@@ -1,92 +1,60 @@
 package no.ntnu.aganBackend.persistence.dto.message;
 
+import lombok.Data;
 import java.util.List;
 
 /**
- * Purpose: Grouping messages between two users with metadata
- * Direction: Server → Client
- * Usage: Used to display conversation lists and message threads
- * Content: Grouped messages plus conversation-level information (unread count, last message, other user's info)
+ * <h3>ConversationDTO</h3>
+ * <p>Data Transfer Object that represents a conversation between two users with complete metadata.</p>
+ *
+ * Responsibility: Encapsulates grouped messages and conversation-level information for display in the client.
+
  */
+@Data
 public class ConversationDTO {
+    /**
+     * The ID of the other user in the conversation.
+     */
     private Long userId;
-    private String userName;
-    private List<MessageDTO> messages;
-    private int unreadCount;
-    private MessageDTO lastMessage;
-    private Long itemId;
-    private String itemName; // Added field for item name
-    private String conversationKey; // Composite key for identifying conversations
-
-    // Getters and setters
-    public Long getUserId() {
-        return userId;
-    }
-
-    public void setUserId(Long userId) {
-        this.userId = userId;
-    }
-
-    public String getUserName() {
-        return userName;
-    }
-
-    public void setUserName(String userName) {
-        this.userName = userName;
-    }
-
-    public List<MessageDTO> getMessages() {
-        return messages;
-    }
-
-    public void setMessages(List<MessageDTO> messages) {
-        this.messages = messages;
-    }
-
-    public int getUnreadCount() {
-        return unreadCount;
-    }
-
-    public void setUnreadCount(int unreadCount) {
-        this.unreadCount = unreadCount;
-    }
-
-    public MessageDTO getLastMessage() {
-        return lastMessage;
-    }
-
-    public void setLastMessage(MessageDTO lastMessage) {
-        this.lastMessage = lastMessage;
-    }
-
-    public Long getItemId() {
-        return itemId;
-    }
-
-    public void setItemId(Long itemId) {
-        this.itemId = itemId;
-    }
-
-    // New getters and setters for the added fields
-    public String getItemName() {
-        return itemName;
-    }
-
-    public void setItemName(String itemName) {
-        this.itemName = itemName;
-    }
-
-    public String getConversationKey() {
-        return conversationKey;
-    }
-
-    public void setConversationKey(String conversationKey) {
-        this.conversationKey = conversationKey;
-    }
 
     /**
-     * Generates a conversation key based on user ID and item ID
-     * This creates a unique identifier for conversations about specific items
+     * The display name of the other user in the conversation.
+     */
+    private String userName;
+
+    /**
+     * The list of messages in the conversation.
+     */
+    private List<MessageDTO> messages;
+
+    /**
+     * The number of unread messages in this conversation.
+     */
+    private int unreadCount;
+
+    /**
+     * The most recent message in the conversation.
+     */
+    private MessageDTO lastMessage;
+
+    /**
+     * The ID of the item this conversation is about, if any.
+     */
+    private Long itemId;
+
+    /**
+     * The name of the item this conversation is about, if any.
+     */
+    private String itemName;
+
+    /**
+     * A unique identifier for the conversation, typically constructed from user and item IDs.
+     */
+    private String conversationKey;
+
+    /**
+     * Generates a conversation key based on user ID and item ID.
+     * This creates a unique identifier for conversations about specific items.
      */
     public void generateConversationKey() {
         this.conversationKey = "user_" + userId + "_item_" + (itemId != null ? itemId : "null");

@@ -41,12 +41,12 @@ public class SecurityConfig {
         .authorizeHttpRequests(auth -> auth
             .requestMatchers("/ws/**").permitAll()
             .requestMatchers("/ws/info/**").permitAll()
-
             .requestMatchers("/api/auth/login", "/api/auth/signIn").permitAll()
             .requestMatchers("/api/auth/profile").authenticated()
             .requestMatchers("/api/auth/**").permitAll()
             .requestMatchers("/api/items").permitAll()
             .requestMatchers("/api/items/**").permitAll()
+            .requestMatchers("/api/items/user/**").permitAll()
             .requestMatchers("/api/items/update/**").permitAll()
             .requestMatchers("/api/items/delete/**").permitAll()
             .requestMatchers("/api/items/recommendations/**").permitAll()

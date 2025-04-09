@@ -8,7 +8,7 @@
 
       <div class="search-container">
         <div class="search-input-wrapper">
-          <Search/>
+          <Search />
           <input
             type="text"
             v-model="searchQuery"
@@ -23,7 +23,11 @@
           v-for="conversation in filteredConversations"
           :key="`${conversation.userId}-${conversation.itemId}`"
           class="conversation-item"
-          :class="{ selected: selectedConversation?.userId === conversation.userId && selectedConversation?.itemId === conversation.itemId }"
+          :class="{
+            selected:
+              selectedConversation?.userId === conversation.userId &&
+              selectedConversation?.itemId === conversation.itemId,
+          }"
           @click="selectConversation(conversation)"
         >
           <div class="avatar" :style="getAvatarColor(conversation.userName)">
@@ -66,18 +70,18 @@
             {{ getItemStatusText(item) }}
           </div>
           <div class="item-image-container">
-            <img :src="currentItemImage" alt="Item" class="item-image">
-
+            <img :src="currentItemImage" alt="Item" class="item-image" />
           </div>
           <div class="item-info">
             <h3>{{ item.name }}</h3>
             <p class="item-price">{{ formatPrice(item.price) }} kr</p>
             <p class="item-category" v-if="item.category">{{ item.category.name }}</p>
             <p class="item-location" v-if="item.location">
-              <MapPin/> {{ item.location.city }}
+              <MapPin />
+              {{ item.location.city }}
             </p>
           </div>
-          <ChevronRight class="item-chevron"/>
+          <ChevronRight class="item-chevron" />
         </div>
         <div class="seller-info">
           <div class="avatar" :style="getAvatarColor(selectedConversation.userName)">
@@ -86,7 +90,8 @@
           <div class="seller-details">
             <h2>{{ selectedConversation.userName }}</h2>
             <p class="response-time">
-              <Clock/> {{ t('messages.responseTime') }}
+              <Clock />
+              {{ t('messages.responseTime') }}
             </p>
           </div>
         </div>
@@ -129,17 +134,13 @@
                 <div
                   class="avatar"
                   v-if="
-                    !message.isSentByMe &&
-                    isFirstInGroup(message, index, groupedMessages[date])
+                    !message.isSentByMe && isFirstInGroup(message, index, groupedMessages[date])
                   "
                   :style="getAvatarColor(selectedConversation.userName)"
                 >
                   {{ selectedConversation.userName.charAt(0).toUpperCase() }}
                 </div>
-                <div
-                  v-else-if="!message.isSentByMe"
-                  class="avatar-placeholder"
-                ></div>
+                <div v-else-if="!message.isSentByMe" class="avatar-placeholder"></div>
 
                 <div class="message-bubble">
                   <div class="message-content">{{ message.content }}</div>
@@ -178,7 +179,7 @@
           ></textarea>
           <div class="attachment-options">
             <button class="attach-button" title="Attach image">
-              <Image/>
+              <Image />
             </button>
           </div>
           <div>
@@ -188,7 +189,7 @@
               @click="sendMessage"
               :disabled="!newMessage.trim()"
             >
-              <Send/>
+              <Send />
             </button>
           </div>
         </div>
@@ -198,27 +199,36 @@
     <!-- Empty state when no conversation is selected -->
     <div class="empty-conversation-state" v-else>
       <div class="empty-illustration">
-        <MessageSquareMore/>
+        <MessageSquareMore />
       </div>
       <h2>{{ t('messages.selectConversation') }}</h2>
       <p>{{ t('messages.chooseFromSidebar') }}</p>
     </div>
   </div>
 </template>
-
 <script setup lang="ts">
-import { computed, onMounted, ref, watch, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useMessageStore } from '@/stores/messageStore'
 import { useI18n } from 'vue-i18n'
 import { itemService } from '@/services/item/itemService'
 import messageService from '@/services/message/messageService'
-import socketService from '@/services/socketService.ts'
+import socketService from '@/services/message/socketService.ts'
 import { debounce } from 'lodash'
 import type { Conversation, Item, Message } from '@/types/types'
 import { useImageStore } from '@/stores/imageStore'
-import { Search, MapPin, ChevronRight, Clock, MessageSquareMore, Send, Image, CheckCheck, Check } from 'lucide-vue-next';
+import {
+  Check,
+  CheckCheck,
+  ChevronRight,
+  Clock,
+  Image,
+  MapPin,
+  MessageSquareMore,
+  Search,
+  Send,
+} from 'lucide-vue-next'
 
 const { t } = useI18n()
 
@@ -236,6 +246,9 @@ const item = ref<Item | null>(null)
 const localError = ref<string | null>(null) // Using a local error state
 const messageInput = ref<HTMLTextAreaElement | null>(null)
 const messageList = ref<HTMLDivElement | null>(null)
+const observer = ref<IntersectionObserver | null>(null)
+const loadingMoreMessages = ref(false)
+const loadingTrigger = ref<HTMLDivElement | null>(null)
 
 // Computed properties from the store
 const isLoading = computed(() => messageStore.isLoading)
@@ -243,9 +256,7 @@ const error = computed(() => messageStore.error || localError.value)
 const conversations = computed(() => messageStore.conversations)
 const selectedConversation = computed(() => messageStore.selectedConversation)
 const groupedMessages = computed(() => messageStore.groupedMessages)
-const filteredConversations = computed(() =>
-  messageStore.filteredConversations(searchQuery.value)
-)
+const filteredConversations = computed(() => messageStore.filteredConversations(searchQuery.value))
 
 const currentUserId = computed(() => authStore.user?.id)
 const isTyping = computed(() => messageStore.isUserTypingInConversation)
@@ -271,8 +282,16 @@ const fetchConversations = async () => {
 const getAvatarColor = (name: string) => {
   // Colors that provide good contrast with white text
   const colors = [
-    '#1877F2', '#2E7D32', '#D84315', '#AD1457', '#6A1B9A',
-    '#4527A0', '#283593', '#0277BD', '#00695C', '#BF360C'
+    '#1877F2',
+    '#2E7D32',
+    '#D84315',
+    '#AD1457',
+    '#6A1B9A',
+    '#4527A0',
+    '#283593',
+    '#0277BD',
+    '#00695C',
+    '#BF360C',
   ]
 
   // Generate a consistent index from the name
@@ -287,7 +306,7 @@ const getAvatarColor = (name: string) => {
 
 // Format price with space as thousand separator
 const formatPrice = (price: number) => {
-  return price.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ")
+  return price.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
 }
 
 // Get item status
@@ -312,39 +331,39 @@ const viewItemDetails = () => {
 
 // Function to select a conversation
 const selectConversation = async (conversation: Conversation) => {
-  console.log("Selecting conversation:", conversation);
+  console.log('Selecting conversation:', conversation)
 
   // Use the store action to select the conversation
   if (conversation.itemId !== undefined) {
-    messageStore.selectConversation(conversation.userId, conversation.itemId);
+    messageStore.selectConversation(conversation.userId, conversation.itemId)
 
-    setTimeout(scrollToBottom, 100);
+    setTimeout(scrollToBottom, 100)
 
     // Try to fetch the associated item if we have an itemId
     if (conversation.itemId) {
-      console.log("Found itemId in conversation, fetching item details:", conversation.itemId);
-      await fetchItemDetails(conversation.itemId);
+      console.log('Found itemId in conversation, fetching item details:', conversation.itemId)
+      await fetchItemDetails(conversation.itemId)
     } else {
-      console.log("No itemId found in conversation:", conversation);
-      item.value = null;
+      console.log('No itemId found in conversation:', conversation)
+      item.value = null
     }
   } else {
-    console.error("Conversation has undefined itemId:", conversation);
-    localError.value = "Invalid conversation data";
+    console.error('Conversation has undefined itemId:', conversation)
+    localError.value = 'Invalid conversation data'
   }
 }
 
 // Fetch item details
 const fetchItemDetails = async (itemId: number) => {
-  console.log("Fetching item details for ID:", itemId);
+  console.log('Fetching item details for ID:', itemId)
   try {
-    const fetchedItem = await itemService.getItemById(itemId);
-    console.log("Successfully fetched item:", fetchedItem);
+    const fetchedItem = await itemService.getItemById(itemId)
+    console.log('Successfully fetched item:', fetchedItem)
 
-    item.value = fetchedItem;
+    item.value = fetchedItem
 
     // Log the item.value to ensure it's set correctly
-    console.log("item.value after setting:", item.value);
+    console.log('item.value after setting:', item.value)
 
     if (item.value && !item.value.location) {
       item.value.location = {
@@ -354,7 +373,7 @@ const fetchItemDetails = async (itemId: number) => {
         address: '',
         city: 'Oslo',
         areaCode: '',
-        country: ''
+        country: '',
       }
     }
 
@@ -378,10 +397,9 @@ const fetchItemDetails = async (itemId: number) => {
         id: 0,
         name: categoryName,
         description: '',
-        slug: ''
+        slug: '',
       }
     }
-
   } catch (error) {
     console.error('Error fetching item details:', error)
     item.value = null
@@ -413,7 +431,7 @@ const initializeSellerConversation = async () => {
           messages: [],
           unreadCount: 0,
           itemId: itemId,
-          conversationKey: `${sellerId}-${itemId}`
+          conversationKey: `${sellerId}-${itemId}`,
         }
 
         // Add to conversations and select it
@@ -427,13 +445,14 @@ const initializeSellerConversation = async () => {
           item.value = await itemService.getItemById(itemId)
 
           if (item.value?.name) {
-            newMessage.value = `Hei! Jeg er interessert i "${item.value.name}". Er den fortsatt tilgjengelig?`
+            newMessage.value = `Hei! Jeg er interessert i "${item.value.name}". Er den fortsatt
+          tilgjengelig?`
           } else {
-            newMessage.value = "Hei! Jeg er interessert i varen din. Er den fortsatt tilgjengelig?"
+            newMessage.value = 'Hei! Jeg er interessert i varen din. Er den fortsatt tilgjengelig?'
           }
         } catch (error: any) {
           console.error('Error fetching item:', error)
-          newMessage.value = "Hei! Jeg er interessert i varen din. Er den fortsatt tilgjengelig?"
+          newMessage.value = 'Hei! Jeg er interessert i varen din. Er den fortsatt tilgjengelig?'
         }
       }
 
@@ -452,7 +471,7 @@ const isFirstInGroup = (message: Message, index: number, group: Message[]) => {
   return (
     prevMessage.isSentByMe !== message.isSentByMe ||
     new Date(message.timestamp).getTime() - new Date(prevMessage.timestamp).getTime() >
-    5 * 60 * 1000
+      5 * 60 * 1000
   )
 }
 
@@ -462,7 +481,7 @@ const isLastInGroup = (message: Message, index: number, group: Message[]) => {
   return (
     nextMessage.isSentByMe !== message.isSentByMe ||
     new Date(nextMessage.timestamp).getTime() - new Date(message.timestamp).getTime() >
-    5 * 60 * 1000
+      5 * 60 * 1000
   )
 }
 
@@ -497,12 +516,9 @@ const formatTimeShort = (timestamp: string) => {
 const sendTypingStatus = debounce((isTyping: boolean) => {
   if (!selectedConversation.value || !item.value) return
 
-  if (item.value.id) {  // Add this null check
-    socketService.sendTypingStatus(
-      selectedConversation.value.userId,
-      item.value.id,
-      isTyping
-    )
+  if (item.value.id) {
+    // Add this null check
+    socketService.sendTypingStatus(selectedConversation.value.userId, item.value.id, isTyping)
   }
 }, 300)
 
@@ -600,17 +616,100 @@ const sendMessage = async () => {
   }
 }
 
+// Improved infinite scroll setup
+const setupInfiniteScroll = () => {
+  if (!messageList.value) return
+
+  // Create loading trigger element for infinite scroll
+  const triggerElement = document.createElement('div')
+  triggerElement.className = 'loading-trigger'
+  triggerElement.style.height = '10px'
+  triggerElement.style.width = '100%'
+  triggerElement.style.opacity = '0'
+
+  // Store reference to the trigger element
+  loadingTrigger.value = triggerElement
+
+  // Add it to the top of the message list
+  if (messageList.value.firstChild) {
+    messageList.value.insertBefore(triggerElement, messageList.value.firstChild)
+  } else {
+    messageList.value.appendChild(triggerElement)
+  }
+
+  // Create and configure the intersection observer
+  observer.value = new IntersectionObserver(
+    async (entries) => {
+      const entry = entries[0]
+
+      if (entry.isIntersecting && !loadingMoreMessages.value && messageStore.hasMoreMessages) {
+        console.log('Loading trigger is visible, loading more messages')
+        loadingMoreMessages.value = true
+
+        try {
+          // Get current scroll position and height before loading more messages
+          const scrollHeight = messageList.value?.scrollHeight || 0
+          const scrollPosition = messageList.value?.scrollTop || 0
+
+          // Load more messages
+          await messageStore.loadMoreMessages()
+
+          // After messages load, maintain scroll position to avoid jumping
+          if (messageList.value) {
+            const newScrollHeight = messageList.value.scrollHeight
+            const heightDifference = newScrollHeight - scrollHeight
+            messageList.value.scrollTop = scrollPosition + heightDifference
+          }
+        } catch (error) {
+          console.error('Error loading more messages:', error)
+        } finally {
+          loadingMoreMessages.value = false
+        }
+      }
+    },
+    {
+      // Use more sensitive threshold to trigger earlier
+      threshold: 0.1,
+      // Use the message list as the root
+      root: messageList.value,
+    },
+  )
+
+  // Start observing the trigger element
+  observer.value.observe(triggerElement)
+}
+
+// Watch for changes to the selected conversation to update infinite scroll
+watch(selectedConversation, () => {
+  // Reset and re-setup infinite scroll when conversation changes
+  if (observer.value && loadingTrigger.value) {
+    observer.value.unobserve(loadingTrigger.value)
+    observer.value.disconnect()
+
+    // Small delay to ensure DOM is updated
+    setTimeout(() => {
+      setupInfiniteScroll()
+    }, 100)
+  }
+})
+
 // Fixed onMounted section
 onMounted(async () => {
-  await authStore.fetchUserProfile(); // Ensure user profile is fetched
   try {
-    if (authStore.isAuthenticated) {
+    if (!authStore.token) {
+      await authStore.fetchUserProfile() // Ensure user profile is fetched
+    }
+
+    if (authStore.token && authStore.isAuthenticated) {
       try {
         // Initialize WebSocket connection
         await socketService.initialize()
-
-        // Fetch conversations using the store
         await messageStore.fetchConversations()
+
+        // Setup infinite scroll after messages are loaded
+        setTimeout(() => {
+          setupInfiniteScroll()
+        }, 200)
       } catch (error: any) {
         console.error('Error fetching conversations:', error)
         localError.value = error.message || 'Failed to load conversations'
@@ -640,10 +739,15 @@ onMounted(async () => {
 
 // Disconnect WebSocket when component is unmounted
 onUnmounted(() => {
+  if (observer.value) {
+    observer.value.disconnect()
+  }
+
   // Clear typing status before disconnecting
   if (selectedConversation.value && item.value) {
     sendTypingStatus(false)
   }
+
   socketService.disconnect()
 })
 
@@ -840,7 +944,9 @@ watch(
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* Empty conversation state */
@@ -1176,8 +1282,13 @@ watch(
 }
 
 @keyframes typing {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-5px); }
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
 }
 
 .error-state {
@@ -1312,7 +1423,8 @@ watch(
     white-space: nowrap;
   }
 
-  .sidebar-header, .search-container {
+  .sidebar-header,
+  .search-container {
     display: none;
   }
 
@@ -1333,7 +1445,8 @@ watch(
     font-size: 12px;
   }
 
-  .conversation-snippet, .conversation-time {
+  .conversation-snippet,
+  .conversation-time {
     display: none;
   }
 

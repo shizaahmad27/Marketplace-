@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS location (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    longitude VARCHAR(255) NOT NULL,
+    latitude VARCHAR(255) NOT NULL
+    );
