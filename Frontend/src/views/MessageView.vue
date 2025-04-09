@@ -206,7 +206,6 @@
     </div>
   </div>
 </template>
-
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -249,6 +248,7 @@ const messageInput = ref<HTMLTextAreaElement | null>(null)
 const messageList = ref<HTMLDivElement | null>(null)
 const observer = ref<IntersectionObserver | null>(null)
 const loadingMoreMessages = ref(false)
+const loadingTrigger = ref<HTMLDivElement | null>(null)
 
 // Computed properties from the store
 const isLoading = computed(() => messageStore.isLoading)
@@ -445,7 +445,8 @@ const initializeSellerConversation = async () => {
           item.value = await itemService.getItemById(itemId)
 
           if (item.value?.name) {
-            newMessage.value = `Hei! Jeg er interessert i "${item.value.name}". Er den fortsatt tilgjengelig?`
+            newMessage.value = `Hei! Jeg er interessert i "${item.value.name}". Er den fortsatt
+          tilgjengelig?`
           } else {
             newMessage.value = 'Hei! Jeg er interessert i varen din. Er den fortsatt tilgjengelig?'
           }
@@ -614,44 +615,101 @@ const sendMessage = async () => {
     localError.value = 'Failed to send message. Please try again.'
   }
 }
+
+// Improved infinite scroll setup
 const setupInfiniteScroll = () => {
   if (!messageList.value) return
 
-  const loadingTrigger = document.createElement('div')
-  loadingTrigger.className = 'loading-trigger'
-  loadingTrigger.textContent = '' // Empty element
-  loadingTrigger.style.height = '1px' // Almost invisible
-  messageList.value.prepend(loadingTrigger)
+  // Create loading trigger element for infinite scroll
+  const triggerElement = document.createElement('div')
+  triggerElement.className = 'loading-trigger'
+  triggerElement.style.height = '10px'
+  triggerElement.style.width = '100%'
+  triggerElement.style.opacity = '0'
 
+  // Store reference to the trigger element
+  loadingTrigger.value = triggerElement
+
+  // Add it to the top of the message list
+  if (messageList.value.firstChild) {
+    messageList.value.insertBefore(triggerElement, messageList.value.firstChild)
+  } else {
+    messageList.value.appendChild(triggerElement)
+  }
+
+  // Create and configure the intersection observer
   observer.value = new IntersectionObserver(
     async (entries) => {
       const entry = entries[0]
+
       if (entry.isIntersecting && !loadingMoreMessages.value && messageStore.hasMoreMessages) {
+        console.log('Loading trigger is visible, loading more messages')
         loadingMoreMessages.value = true
-        await messageStore.loadMoreMessages()
-        loadingMoreMessages.value = false
+
+        try {
+          // Get current scroll position and height before loading more messages
+          const scrollHeight = messageList.value?.scrollHeight || 0
+          const scrollPosition = messageList.value?.scrollTop || 0
+
+          // Load more messages
+          await messageStore.loadMoreMessages()
+
+          // After messages load, maintain scroll position to avoid jumping
+          if (messageList.value) {
+            const newScrollHeight = messageList.value.scrollHeight
+            const heightDifference = newScrollHeight - scrollHeight
+            messageList.value.scrollTop = scrollPosition + heightDifference
+          }
+        } catch (error) {
+          console.error('Error loading more messages:', error)
+        } finally {
+          loadingMoreMessages.value = false
+        }
       }
     },
-    { threshold: 0.1, root: messageList.value },
+    {
+      // Use more sensitive threshold to trigger earlier
+      threshold: 0.1,
+      // Use the message list as the root
+      root: messageList.value,
+    },
   )
 
-  observer.value.observe(loadingTrigger)
+  // Start observing the trigger element
+  observer.value.observe(triggerElement)
 }
+
+// Watch for changes to the selected conversation to update infinite scroll
+watch(selectedConversation, () => {
+  // Reset and re-setup infinite scroll when conversation changes
+  if (observer.value && loadingTrigger.value) {
+    observer.value.unobserve(loadingTrigger.value)
+    observer.value.disconnect()
+
+    // Small delay to ensure DOM is updated
+    setTimeout(() => {
+      setupInfiniteScroll()
+    }, 100)
+  }
+})
+
 // Fixed onMounted section
 onMounted(async () => {
-  if (messageList.value) {
-    setupInfiniteScroll()
-  }
-  if (!authStore.token) {
-    await authStore.fetchUserProfile() // Ensure user profile is fetched
-  }
-  console.log(authStore.token)
   try {
+    if (!authStore.token) {
+      await authStore.fetchUserProfile() // Ensure user profile is fetched
+    }
+
     if (authStore.token && authStore.isAuthenticated) {
       try {
         // Initialize WebSocket connection
         await socketService.initialize()
         await messageStore.fetchConversations()
+
+        // Setup infinite scroll after messages are loaded
+        setTimeout(() => {
+          setupInfiniteScroll()
+        }, 200)
       } catch (error: any) {
         console.error('Error fetching conversations:', error)
         localError.value = error.message || 'Failed to load conversations'
@@ -684,10 +742,12 @@ onUnmounted(() => {
   if (observer.value) {
     observer.value.disconnect()
   }
+
   // Clear typing status before disconnecting
   if (selectedConversation.value && item.value) {
     sendTypingStatus(false)
   }
+
   socketService.disconnect()
 })
 

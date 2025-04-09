@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Optional;
 import no.ntnu.aganBackend.model.Message;
 import no.ntnu.aganBackend.model.User;
+import no.ntnu.aganBackend.persistence.dto.message.ConversationMetadataDTO;
+import no.ntnu.aganBackend.persistence.dto.message.MessageDTO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -357,6 +359,77 @@ public class MessageRepository {
 
     return template.query(sql, messageRowMapper, user1Id, user2Id, user2Id, user1Id, itemId, limit,
         offset);
+  }
+
+  public List<ConversationMetadataDTO> getUniqueConversationsForUser(Long userId) {
+    String sql = "SELECT * FROM (" +
+        "    SELECT " +
+        "        CASE WHEN m.sender_id = ? THEN m.receiver_id ELSE m.sender_id END AS other_user_id, " +
+        "        CONCAT(u.firstname, ' ', u.lastname) AS user_name, " +
+        "        m.item_id, " +
+        "        i.name AS item_name, " +
+        "        m.id AS message_id, " +
+        "        m.message AS message_content, " +
+        "        m.timestamp AS message_time, " +
+        "        m.seen AS is_seen, " +
+        "        m.sender_id, " +
+        "        ROW_NUMBER() OVER (PARTITION BY " +
+        "            CASE WHEN m.sender_id = ? THEN m.receiver_id ELSE m.sender_id END, " +
+        "            m.item_id " +
+        "            ORDER BY m.timestamp DESC" +
+        "        ) AS rn " +
+        "    FROM messages m " +
+        "    JOIN users u ON (CASE WHEN m.sender_id = ? THEN m.receiver_id ELSE m.sender_id END) = u.id " +
+        "    JOIN items i ON m.item_id = i.id " +
+        "    WHERE m.sender_id = ? OR m.receiver_id = ? " +
+        ") ranked " +
+        "WHERE rn = 1 " +
+        "ORDER BY message_time DESC";
+
+    List<ConversationMetadataDTO> conversations = template.query(sql,
+        new Object[] {userId, userId, userId, userId, userId},
+        (rs, rowNum) -> {
+          ConversationMetadataDTO metadata = new ConversationMetadataDTO();
+
+          // Set user information
+          metadata.setUserId(rs.getLong("other_user_id"));
+          metadata.setUserName(rs.getString("user_name"));
+
+          // Set item information
+          metadata.setItemId(rs.getLong("item_id"));
+          metadata.setItemName(rs.getString("item_name"));
+
+          // Create and set the last message
+          MessageDTO lastMessage = new MessageDTO();
+          lastMessage.setId(rs.getLong("message_id"));
+          lastMessage.setMessage(rs.getString("message_content"));
+          lastMessage.setTimestamp(String.valueOf(rs.getTimestamp("message_time")));
+          lastMessage.setSenderId(rs.getLong("sender_id"));
+          lastMessage.setContent(rs.getString("message_content"));
+          metadata.setLastMessage(lastMessage);
+
+          // Generate conversation key
+          metadata.setConversationKey(
+              "user_" + metadata.getUserId() + "_item_" + metadata.getItemId());
+
+          return metadata;
+        });
+
+    // Calculate unread counts for each conversation
+    for (ConversationMetadataDTO conversation : conversations) {
+      String unreadCountSql = "SELECT COUNT(*) FROM messages " +
+          "WHERE item_id = ? AND sender_id = ? AND receiver_id = ? AND seen = false";
+
+      Integer unreadCount = template.queryForObject(
+          unreadCountSql,
+          new Object[] {conversation.getItemId(), conversation.getUserId(), userId},
+          Integer.class
+      );
+
+      conversation.setUnreadCount(unreadCount != null ? unreadCount : 0);
+    }
+
+    return conversations;
   }
 
   /**

@@ -187,11 +187,9 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import ItemList from '@/components/ItemList.vue'
 import { useProfileItemStore } from '@/stores/profileItemStore.ts'
-import { Item } from '@/types/types';
-import { bookmarkService } from '@/services/bookmark/bookmarkService'
 import { ArrowLeft } from 'lucide-vue-next';
+import ItemList from '@/components/item/ItemList.vue'
 
 const bookmarkedItems = computed(() => profileItemStore.bookmarkedItems)
 const router = useRouter()

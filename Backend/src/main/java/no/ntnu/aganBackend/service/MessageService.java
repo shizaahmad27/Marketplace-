@@ -184,6 +184,11 @@ public class MessageService {
     }
     return false;
   }
+  public List<ConversationMetadataDTO> getConversationsMetadataForUser(Long userId) {
+    // Get full conversations first
+    return messageRepository.getUniqueConversationsForUser(userId);
+
+  }
 
   /**
    * Get conversations for a user
@@ -308,22 +313,22 @@ public class MessageService {
 
     return result;
   }
-
-  public List<ConversationMetadataDTO> getConversationsMetadataForUser(Long userId) {
-    // Get full conversations first
-    List<ConversationDTO> conversations = getConversationsForUser(userId);
-
-    // Convert to metadata objects (without full message histories)
-    return conversations.stream()
-        .map(convo -> {
-          ConversationMetadataDTO metadata = new ConversationMetadataDTO();
-          metadata.setUserId(convo.getUserId());
-          metadata.setUserName(convo.getUserName());
-          metadata.setUnreadCount(convo.getUnreadCount());
-          metadata.setItemId(convo.getItemId());
-          metadata.setLastMessage(convo.getLastMessage());
-          return metadata;
-        })
-        .collect(Collectors.toList());
-  }
+//
+//  public List<ConversationMetadataDTO> getConversationsMetadataForUser(Long userId) {
+//    // Get full conversations first
+//    List<ConversationDTO> conversations = getConversationsForUser(userId);
+//
+//    // Convert to metadata objects (without full message histories)
+//    return conversations.stream()
+//        .map(convo -> {
+//          ConversationMetadataDTO metadata = new ConversationMetadataDTO();
+//          metadata.setUserId(convo.getUserId());
+//          metadata.setUserName(convo.getUserName());
+//          metadata.setUnreadCount(convo.getUnreadCount());
+//          metadata.setItemId(convo.getItemId());
+//          metadata.setLastMessage(convo.getLastMessage());
+//          return metadata;
+//        })
+//        .collect(Collectors.toList());
+//  }
 }
