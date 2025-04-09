@@ -1,10 +1,5 @@
-package no.ntnu.aganBackend.repository;
+package no.ntnu.aganBackend.persistence.repository.item;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.when;
-
-import no.ntnu.aganBackend.model.*;
 import no.ntnu.aganBackend.persistence.repository.CategoryRepository;
 import no.ntnu.aganBackend.persistence.repository.ItemRepository;
 import no.ntnu.aganBackend.persistence.repository.LocationRepository;
@@ -24,6 +19,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.when;
 
 @SpringBootTest
 @ActiveProfiles("test")
