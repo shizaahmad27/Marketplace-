@@ -391,7 +391,7 @@ onMounted(async () => {
   profileItemStore.getUserActiveItems(authStore.user?.id || 0)
   profileItemStore.getUserSoldItems(authStore.user?.id || 0)
 
-  await imageStore.fetchImages()
+  await imageStore.getImagesForItems(profileItemStore.items)
 })
 
 // Items posted by the current user

@@ -218,6 +218,23 @@ public class ItemService {
   }
 
   /**
+   * Retrieves items by user ID from the database.
+   *
+   * @param userId the ID of the user whose items to retrieve
+   * @return list of items owned by the user, or empty list if no items found or on error
+   */
+
+  // TODO: Write test
+  public List<Item> getItemsByUserId(Long userId) {
+      try {
+        return itemRepository.getItemsByUserId(userId);
+      } catch (DataAccessException e) {
+          LOGGER.error("Database error when fetching items for user ID {}: {}", userId, e.getMessage(), e);
+          return new ArrayList<>();
+      }
+  }
+
+  /**
    * Retrieves an item by its ID from the database.
    *
    * @param id the ID of the item to retrieve

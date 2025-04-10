@@ -153,11 +153,6 @@
             <plugin>
                 <groupId>org.flywaydb</groupId>
                 <artifactId>flyway-maven-plugin</artifactId>
-                <configuration>
-                    <url>jdbc:mysql://mysql.stud.ntnu.no:3306/shizaa_FinnProject</url>
-                    <user>shizaa_shiza</user>
-                    <password>addielarue</password>
-                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.jacoco</groupId>

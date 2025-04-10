@@ -69,7 +69,7 @@ const loadRecommendedItems = async () => {
 // Determines which items to display based on current view mode and filters
 const displayItems = computed(() => {
   if (viewMode.value === 'all') {
-    return filterStore.hasActiveSearch ? filterStore.applyFilters(itemStore.items) : itemStore.items;
+    return filterStore.applyFilters(itemStore.items);
   } else {
     return filterStore.applyFilters(recommendedItems.value);
   }

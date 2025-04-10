@@ -4,6 +4,8 @@ import no.ntnu.aganBackend.model.entity.user.User;
 import no.ntnu.aganBackend.persistence.exceptions.UserNotFoundException;
 import no.ntnu.aganBackend.persistence.repository.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -31,58 +33,61 @@ class UserServiceTest {
 
   @BeforeEach
   void setUp() {
-    // Set up test user
     testUser = new User();
     testUser.setId(validUserId);
     testUser.setFirstname(firstName);
     testUser.setLastname(lastName);
   }
 
-  @Test
-  void testGetUserById_Success() throws UserNotFoundException {
-    // Arrange
-    when(userRepository.findUserById(validUserId)).thenReturn(testUser);
+  @Nested
+  @DisplayName("Get User By ID Tests")
+  class GetUserByIdTests {
 
-    // Act
-    Map<String, Object> result = userService.getUserById(validUserId);
+    @Nested
+    @DisplayName("Positive Scenarios")
+    class Positive {
+      @Test
+      @DisplayName("Get user successfully")
+      void testGetUserById_Success() throws UserNotFoundException {
+        when(userRepository.findUserById(validUserId)).thenReturn(testUser);
 
-    // Assert
-    assertNotNull(result);
-    assertEquals(validUserId, result.get("id"));
-    assertEquals(firstName, result.get("firstname"));
-    assertEquals(lastName, result.get("lastname"));
+        Map<String, Object> result = userService.getUserById(validUserId);
 
-    // Verify repository call
-    verify(userRepository).findUserById(validUserId);
-  }
+        assertNotNull(result);
+        assertEquals(validUserId, result.get("id"));
+        assertEquals(firstName, result.get("firstname"));
+        assertEquals(lastName, result.get("lastname"));
 
-  @Test
-  void testGetUserById_UserNotFound() throws UserNotFoundException {
-    // Arrange
-    when(userRepository.findUserById(validUserId)).thenReturn(null);
+        verify(userRepository).findUserById(validUserId);
+      }
+    }
 
-    // Act
-    Map<String, Object> result = userService.getUserById(validUserId);
+    @Nested
+    @DisplayName("Negative Scenarios")
+    class Negative {
+      @Test
+      @DisplayName("User not found")
+      void testGetUserById_UserNotFound() throws UserNotFoundException {
+        when(userRepository.findUserById(validUserId)).thenReturn(null);
 
-    // Assert
-    assertNull(result);
+        Map<String, Object> result = userService.getUserById(validUserId);
 
-    // Verify repository call
-    verify(userRepository).findUserById(validUserId);
-  }
+        assertNull(result);
 
-  @Test
-  void testGetUserById_UserNotFoundException() throws UserNotFoundException {
-    // Arrange
-    when(userRepository.findUserById(validUserId)).thenThrow(new UserNotFoundException("User not found"));
+        verify(userRepository).findUserById(validUserId);
+      }
 
-    // Act
-    Map<String, Object> result = userService.getUserById(validUserId);
+      @Test
+      @DisplayName("Repository exception")
+      void testGetUserById_UserNotFoundException() throws UserNotFoundException {
+        when(userRepository.findUserById(validUserId)).thenThrow(new UserNotFoundException("User not found"));
 
-    // Assert
-    assertNull(result);
+        Map<String, Object> result = userService.getUserById(validUserId);
 
-    // Verify repository call
-    verify(userRepository).findUserById(validUserId);
+        assertNull(result);
+
+        verify(userRepository).findUserById(validUserId);
+      }
+    }
   }
 }

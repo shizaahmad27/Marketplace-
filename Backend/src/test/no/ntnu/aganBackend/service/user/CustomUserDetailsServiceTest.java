@@ -5,6 +5,8 @@ import no.ntnu.aganBackend.model.enums.Role;
 import no.ntnu.aganBackend.persistence.exceptions.UserNotFoundException;
 import no.ntnu.aganBackend.persistence.repository.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -34,7 +36,6 @@ public class CustomUserDetailsServiceTest {
 
   @BeforeEach
   void setUp() {
-    // Set up test user
     testUser = new User();
     testUser.setId(1L);
     testUser.setEmail(validEmail);
@@ -43,71 +44,76 @@ public class CustomUserDetailsServiceTest {
     testUser.setRole(Role.USER);
   }
 
-  @Test
-  void testLoadUserByUsername_Success() throws UserNotFoundException {
-    // Arrange
-    when(userRepository.findUserByEmail(validEmail)).thenReturn(testUser);
+  @Nested
+  @DisplayName("LoadUserByUsername Tests")
+  class LoadUserByUsernameTests {
 
-    // Act
-    UserDetails userDetails = customUserDetailsService.loadUserByUsername(validEmail);
+    @Nested
+    @DisplayName("Positive scenarios")
+    class Positive {
+      @Test
+      @DisplayName("Success for normal user")
+      void testLoadUserByUsername_Success() throws UserNotFoundException {
+        when(userRepository.findUserByEmail(validEmail)).thenReturn(testUser);
 
-    // Assert
-    assertNotNull(userDetails);
-    assertEquals(validEmail, userDetails.getUsername());
-    assertEquals(validPassword, userDetails.getPassword());
-    assertTrue(userDetails.isEnabled());
-    assertTrue(userDetails.isAccountNonExpired());
-    assertTrue(userDetails.isAccountNonLocked());
-    assertTrue(userDetails.isCredentialsNonExpired());
+        UserDetails userDetails = customUserDetailsService.loadUserByUsername(validEmail);
 
-    // Verify authorities
-    Collection<? extends GrantedAuthority> authorities = userDetails.getAuthorities();
-    assertEquals(1, authorities.size());
-    assertTrue(authorities.stream().anyMatch(auth -> auth.getAuthority().equals("ROLE_USER")));
+        assertNotNull(userDetails);
+        assertEquals(validEmail, userDetails.getUsername());
+        assertEquals(validPassword, userDetails.getPassword());
+        assertTrue(userDetails.isEnabled());
+        assertTrue(userDetails.isAccountNonExpired());
+        assertTrue(userDetails.isAccountNonLocked());
+        assertTrue(userDetails.isCredentialsNonExpired());
 
-    // Verify repository call
-    verify(userRepository).findUserByEmail(validEmail);
-  }
+        Collection<? extends GrantedAuthority> authorities = userDetails.getAuthorities();
+        assertEquals(1, authorities.size());
+        assertTrue(authorities.stream().anyMatch(auth -> auth.getAuthority().equals("ROLE_USER")));
 
-  @Test
-  void testLoadUserByUsername_AdminRole() throws UserNotFoundException {
-    // Arrange
-    testUser.setRole(Role.ADMIN);
-    when(userRepository.findUserByEmail(validEmail)).thenReturn(testUser);
+        verify(userRepository).findUserByEmail(validEmail);
+      }
 
-    // Act
-    UserDetails userDetails = customUserDetailsService.loadUserByUsername(validEmail);
+      @Test
+      @DisplayName("Success for admin role")
+      void testLoadUserByUsername_AdminRole() throws UserNotFoundException {
+        testUser.setRole(Role.ADMIN);
+        when(userRepository.findUserByEmail(validEmail)).thenReturn(testUser);
 
-    // Assert
-    assertNotNull(userDetails);
-    Collection<? extends GrantedAuthority> authorities = userDetails.getAuthorities();
-    assertEquals(1, authorities.size());
-    assertTrue(authorities.stream().anyMatch(auth -> auth.getAuthority().equals("ROLE_ADMIN")));
-  }
+        UserDetails userDetails = customUserDetailsService.loadUserByUsername(validEmail);
 
-  @Test
-  void testLoadUserByUsername_UserNotFound() throws UserNotFoundException {
-    // Arrange
-    when(userRepository.findUserByEmail(validEmail)).thenThrow(new UserNotFoundException("User not found"));
+        assertNotNull(userDetails);
+        Collection<? extends GrantedAuthority> authorities = userDetails.getAuthorities();
+        assertEquals(1, authorities.size());
+        assertTrue(authorities.stream().anyMatch(auth -> auth.getAuthority().equals("ROLE_ADMIN")));
+      }
+    }
 
-    // Act
-    UserDetails userDetails = customUserDetailsService.loadUserByUsername(validEmail);
+    @Nested
+    @DisplayName("Negative scenarios")
+    class Negative {
+      @Test
+      @DisplayName("User not found")
+      void testLoadUserByUsername_UserNotFound() throws UserNotFoundException {
+        when(userRepository.findUserByEmail(validEmail))
+                .thenThrow(new UserNotFoundException("User not found"));
 
-    // Assert
-    assertNull(userDetails);
-    verify(userRepository).findUserByEmail(validEmail);
-  }
+        UserDetails userDetails = customUserDetailsService.loadUserByUsername(validEmail);
 
-  @Test
-  void testLoadUserByUsername_NullEmail() throws UserNotFoundException {
-    // Arrange
-    when(userRepository.findUserByEmail(null)).thenThrow(new UserNotFoundException("User not found"));
+        assertNull(userDetails);
+        verify(userRepository).findUserByEmail(validEmail);
+      }
 
-    // Act
-    UserDetails userDetails = customUserDetailsService.loadUserByUsername(null);
+      @Test
+      @DisplayName("Null email provided")
+      void testLoadUserByUsername_NullEmail() throws UserNotFoundException {
+        when(userRepository.findUserByEmail(null))
+                .thenThrow(new UserNotFoundException("User not found"));
 
-    // Assert
-    assertNull(userDetails);
-    verify(userRepository).findUserByEmail(null);
+        UserDetails userDetails = customUserDetailsService.loadUserByUsername(null);
+
+        assertNull(userDetails);
+        verify(userRepository).findUserByEmail(null);
+      }
+    }
   }
 }
