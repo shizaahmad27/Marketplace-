@@ -1,4 +1,10 @@
 <script setup lang="ts">
+/**
+ * PaymentView.vue
+ * Implements a payment form with credit card and shipping information.
+ * It includes real-time validation, input formatting, and cursor position management
+ * for payment fields like credit card number and expiration date.
+ */
 import { computed, ref, onMounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useItemStore} from '@/stores/itemStore.ts'
@@ -11,6 +17,7 @@ const route = useRoute();
 const router = useRouter();
 const itemStore = useItemStore()
 
+// Get the item being purchased from the route params
 const itemId = route.params.itemId as string
 const item = itemStore.getItemById(parseFloat(itemId))
 
@@ -25,7 +32,7 @@ const cardNumber = ref('')
 const expiryDate = ref('')
 const cvv = ref('')
 
-// Add validation states
+// Validation state tracking
 const cardNameValid = ref(true)
 const cardNumberValid = ref(true)
 const expiryDateValid = ref(true)
@@ -35,13 +42,13 @@ const postalCodeValid = ref(true)
 const cityValid = ref(true)
 const countryValid = ref(true)
 
-// Reference to input elements for direct manipulation
+// References to input elements for direct manipulation
 const cardNumberInput = ref<HTMLInputElement | null>(null)
 const expiryDateInput = ref<HTMLInputElement | null>(null)
 const cvvInput = ref<HTMLInputElement | null>(null)
 const postalCodeInput = ref<HTMLInputElement | null>(null)
 
-// Define validation rules that match your InputComponent component's expected format
+// Validation rules for card holder name
 const cardNameRules = {
   required: {
     message: t('payment.nameRequired'),
@@ -49,6 +56,7 @@ const cardNameRules = {
   }
 }
 
+// Validation rules for card number (must be 16 digits)
 const cardNumberRules = {
   required: {
     message: t('payment.cardNumberRequired'),
@@ -63,6 +71,7 @@ const cardNumberRules = {
   }
 }
 
+// Validation rules for expiration date (MM/YY format and must be in the future)
 const expiryDateRules = {
   required: {
     message: t('payment.expirationDateRequired'),
@@ -86,6 +95,7 @@ const expiryDateRules = {
   }
 }
 
+// Checks if expiration date is in the future
 const isExpiryDateInFuture = (value: string): boolean => {
   // Skip validation if format is incorrect
   if (!/^\d{2}\/\d{2}$/.test(value)) {
@@ -113,6 +123,7 @@ const isExpiryDateInFuture = (value: string): boolean => {
   }
 }
 
+// Validation rules for CVV (3 digits)
 const cvvRules = {
   required: {
     message: t('payment.cvvRequired'),
@@ -124,6 +135,7 @@ const cvvRules = {
   }
 }
 
+// Validation rules for address fields
 const streetAddressRules = {
   required: {
     message: t('payment.streetAddressRequired'),
@@ -131,6 +143,7 @@ const streetAddressRules = {
   }
 }
 
+// Norwegian postal code is 4 digits
 const postalCodeRules = {
   format: {
     message: t('payment.postalCodeFormat'),
@@ -152,10 +165,11 @@ const countryRules = {
   }
 }
 
+// Get item location coordinates for display
 const itemLat = computed(() => item?.location.latitude)
 const itemLong = computed(() => item?.location.longitude)
 
-// Check if form is valid before submission
+// Determines if the entire form is valid for submission
 const isFormValid = computed(() =>
   cardNameValid.value &&
   cardNumberValid.value &&
@@ -167,6 +181,7 @@ const isFormValid = computed(() =>
   (country.value === '' || countryValid.value)
 )
 
+// Processes form submission
 const handleSubmit = (event: Event) => {
   event.preventDefault()
 
@@ -179,7 +194,7 @@ const handleSubmit = (event: Event) => {
   router.push('/user-profile')
 }
 
-// Card Number Input - Strictly limit to 16 digits with formatting
+// Formats card number with spaces after every 4 digits while preserving cursor position
 const handleCardNumberInput = (event: Event) => {
   const input = event.target as HTMLInputElement
   const cursorPosition = input.selectionStart || 0
@@ -224,7 +239,7 @@ const handleCardNumberInput = (event: Event) => {
   })
 }
 
-// Expiry Date Input - Strictly limit to 4 digits in MM/YY format
+// Formats expiry date in MM/YY format while preserving cursor position and validating month
 const handleExpiryDateInput = (event: Event) => {
   const input = event.target as HTMLInputElement
   const cursorPosition = input.selectionStart || 0
@@ -287,35 +302,25 @@ const handleExpiryDateInput = (event: Event) => {
   })
 }
 
-// CVV Input - Strictly limit to 3 digits
+// Limits CVV to 3 digits
 const handleCvvInput = (event: Event) => {
   const input = event.target as HTMLInputElement
 
-  // Get only digits from the input
   let value = input.value.replace(/\D/g, '')
-
-  // Strictly limit to 3 digits
   value = value.substring(0, 3)
-
-  // Update the value
   cvv.value = value
 }
 
-// Postal Code Input - Strictly limit to 4 digits
+// Limits postal code to 4 digits (Norwegian format)
 const handlePostalCodeInput = (event: Event) => {
   const input = event.target as HTMLInputElement
 
-  // Get only digits from the input
   let value = input.value.replace(/\D/g, '')
-
-  // Strictly limit to 4 digits
   value = value.substring(0, 4)
-
-  // Update the value
   postalCode.value = value
 }
 
-// Function to prevent non-numeric key presses
+// Prevents non-numeric key presses for numeric-only fields
 const onlyNumberInput = (event: KeyboardEvent) => {
   // Allow: backspace, delete, tab, escape, enter, arrow keys, home, end
   if ([46, 8, 9, 27, 13, 37, 38, 39, 40, 35, 36].indexOf(event.keyCode) !== -1 ||
@@ -333,7 +338,7 @@ const onlyNumberInput = (event: KeyboardEvent) => {
   }
 }
 
-// Apply input listeners to form fields directly after components are mounted
+// Set up global paste event handler and other initializations
 onMounted(() => {
   // Set up global paste event handler to enforce limits immediately after paste
   document.addEventListener('paste', () => {
@@ -631,7 +636,7 @@ input, select {
 }
 
 :deep(.input) {
-  margin-bottom: 5px; /* Reduce the bottom margin to prevent large gaps */
+  margin-bottom: 5px;
 }
 :deep(.error-message) {
   margin-top: 5px;

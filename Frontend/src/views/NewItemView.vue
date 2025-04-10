@@ -1,6 +1,274 @@
+<script setup lang="ts">
+/**
+ * NewItemView.vue
+ * This component provides a form for users to create new item listings with
+ * support for multiple images, category selection, location information,
+ * and both brief and detailed descriptions.
+ */
+import { computed, onMounted, ref } from 'vue'
+import { useCategoryStore } from '@/stores/categoryStore'
+import { useItemStore } from '@/stores/itemStore'
+import { useImageStore } from '@/stores/imageStore'
+import { Item, Role } from '@/types/types'
+import { useUserStore } from '@/stores/userStore'
+import userService from '@/services/user/userService'
+import { useI18n } from 'vue-i18n'
+import router from "@/router";
+
+const itemStore = useItemStore()
+const categoryStore = useCategoryStore()
+const imageStore = useImageStore()
+const userStore = useUserStore()
+const { t } = useI18n()
+
+// Item information fields
+const itemTitle = ref('')
+const itemBriefDescription = ref('')
+const itemFullDescription = ref('')
+const itemPrice = ref<number | null>(null)
+const itemLong = ref<number | null>(null)
+const itemLat = ref<number | null>(null)
+
+// Location fields
+const streetAddress = ref('')
+const postalCode = ref('')
+const city = ref('')
+const country = ref('Norway') // Default to Norway
+
+const selectedCategory = ref<number | null>(null)
+
+// Image handling - separate arrays for preview URLs and actual file objects
+const selectedImages = ref<string[]>([])
+const imageFiles = ref<File[]>([])
+
+// UI state management
+const locationError = ref('')
+const isAddressConverting = ref(false)
+
+// Get categories from store
+const categories = computed(() => categoryStore.categories)
+
+// Initialize component data
+onMounted(() => {
+  // Load categories if not already loaded
+  if (categories.value.length === 0) {
+    categoryStore.fetchCategories()
+  }
+})
+
+// Validates that uploaded image is within size limit
+const checkImageSize = (file: File) => {
+  const maxSizeInMB = 5;
+  const maxSizeInBytes = maxSizeInMB * 1024 * 1024;
+
+  if (file.size > maxSizeInBytes) {
+    alert(`Image "${file.name}" is too large. Maximum size is ${maxSizeInMB}MB.`);
+    return false;
+  }
+
+  return true;
+}
+
+// Processes image files selected by the user
+const handleImageUpload = (event: Event) => {
+  const files = (event.target as HTMLInputElement).files
+  if (files && files.length > 0) {
+    for (let i = 0; i < files.length; i++) {
+      console.log('image size')
+      const file = files[i]
+      if (!checkImageSize(file)) {
+        continue;
+      }
+      imageFiles.value.push(file)
+      const previewUrl = URL.createObjectURL(file)
+      selectedImages.value.push(previewUrl)
+    }
+  }
+}
+
+// Removes an image from both the preview and file arrays
+const removeImage = (index: number) => {
+  selectedImages.value.splice(index, 1)
+  imageFiles.value.splice(index, 1)
+}
+
+// Ensures price input contains only numbers
+const formatPrice = () => {
+  if (itemPrice.value !== null) {
+    itemPrice.value = Number(itemPrice.value.toString().replace(/\D/g, ''))
+  }
+}
+
+// Auto-expands the textarea as the user types
+const adjustHeight = (event: Event) => {
+  const textarea = event.target as HTMLTextAreaElement
+  textarea.style.height = 'auto'
+  textarea.style.height = `${textarea.scrollHeight}px`
+}
+
+// Converts a user-entered address into latitude/longitude coordinates
+// using the OpenStreetMap Nominatim API
+const convertAddressToCoordinates = async (): Promise<boolean> => {
+  isAddressConverting.value = true
+  locationError.value = ''
+
+  if (!streetAddress.value || !city.value) {
+    locationError.value = 'Please enter at least street and city'
+    isAddressConverting.value = false
+    return false
+  }
+
+  try {
+    const query = `${streetAddress.value}, ${postalCode.value} ${city.value}, ${country.value}`
+    const encodedQuery = encodeURIComponent(query)
+    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedQuery}&limit=1`
+    console.log('Fetching coordinates with URL:', url)
+
+    const response = await fetch(url, {
+      headers: {
+        Accept: 'application/json',
+        'User-Agent': 'YourApp/1.0',
+      },
+    })
+
+    if (!response.ok) {
+      throw new Error('Network response was not ok')
+    }
+
+    const data = await response.json()
+    console.log('OSM response data:', data)
+
+    if (data && data.length > 0) {
+      itemLat.value = parseFloat(data[0].lat)
+      itemLong.value = parseFloat(data[0].lon)
+      console.log('Parsed Coordinates:', itemLat.value, itemLong.value)
+      isAddressConverting.value = false
+      return true
+    } else {
+      locationError.value = 'Address not found. Please check and try again.'
+      isAddressConverting.value = false
+      return false
+    }
+  } catch (error) {
+    console.error('Error converting address:', error)
+    locationError.value = 'Error converting address to coordinates'
+    isAddressConverting.value = false
+    return false
+  }
+}
+
+// Submits the item data to create a new listing, then uploads associated images
+const postItem = async () => {
+  // Validate required fields
+  if (
+    !itemTitle.value ||
+    !itemBriefDescription.value ||
+    !itemFullDescription.value ||
+    itemPrice.value === null ||
+    !selectedCategory.value ||
+    imageFiles.value.length === 0
+  ) {
+    alert('Please fill out all required fields!')
+    return
+  }
+
+  try {
+    // Get user profile to associate with item
+    const userData = await userService.getUserProfile()
+    if (!userData || !userData.id) {
+      alert('Unable to get user profile. Please log in again.')
+      return
+    }
+
+    // Convert address to coordinates
+    const locationSuccess = await convertAddressToCoordinates()
+    if (!locationSuccess) {
+      alert('Could not determine location coordinates. Please check the address.')
+      return
+    }
+
+    // Get category object
+    const selectedCategoryObject = categoryStore.categories.find(
+      (cat) => cat.id === selectedCategory.value,
+    )
+    if (!selectedCategoryObject) {
+      alert('Invalid category selected!')
+      return
+    }
+
+    console.log('User ID: ' + userData.id)
+
+    // Create item object
+    const newItem: Omit<Item, 'id'> = {
+      name: itemTitle.value,
+      briefDescription: itemBriefDescription.value,
+      fullDescription: itemFullDescription.value,
+      price: itemPrice.value,
+      archived: false,
+      status: 'AVAILABLE',
+      category: selectedCategoryObject,
+      location: {
+        id: 0,
+        longitude: itemLong.value ? itemLong.value.toString() : '',
+        latitude: itemLat.value ? itemLat.value.toString() : '',
+        address: streetAddress.value,
+        city: city.value,
+        areaCode: postalCode.value,
+        country: country.value,
+      },
+      seller: {
+        id: userData.id,
+        username: '',
+        email: '',
+        role: Role.USER,
+        firstname: '',
+        lastname: '',
+        password: '',
+      },
+    }
+
+    // Create the item first
+    const itemId = await itemStore.addItem(newItem)
+    console.log('Created item:', itemId)
+
+    // Upload each image and associate it with the new item
+    for (const file of imageFiles.value) {
+      const formData = new FormData()
+      formData.append('image', file)
+      formData.append('item', itemId.toString())
+      console.log('Uploading image with FormData:', formData)
+      await imageStore.addImage(formData)
+    }
+
+    alert('Item posted successfully!')
+
+    // Reset form fields
+    itemTitle.value = ''
+    itemBriefDescription.value = ''
+    itemFullDescription.value = ''
+    itemPrice.value = null
+    selectedCategory.value = null
+    selectedImages.value = []
+    imageFiles.value = []
+    streetAddress.value = ''
+    postalCode.value = ''
+    city.value = ''
+    itemLong.value = null
+    itemLat.value = null
+  } catch (e) {
+    console.error('Error posting item:', e)
+    alert('An error occurred while posting the item. Please try again.')
+    return
+  }
+
+  // Navigate to user profile after successful submission
+  await router.push({name: 'user-profile'});
+}
+</script>
+
 <template>
   <div class="form-container">
-    <!-- Image Upload Section (unchanged) -->
+    <!-- Image Upload Section -->
     <div class="image-upload">
       <label for="file-input" class="upload-label">{{ t('buttons.uploadImages') }}</label>
       <input
@@ -19,13 +287,13 @@
       </div>
     </div>
 
-    <!-- Title Input (unchanged) -->
+    <!-- Title Input -->
     <div class="input-container">
       <label for="title-input">{{ t('newPost.title') }}*</label>
       <input id="title-input" v-model="itemTitle" type="text" class="input-field" />
     </div>
 
-    <!-- Brief Description Textarea (NEW) -->
+    <!-- Brief Description Textarea -->
     <div class="description-container">
       <label for="brief-description-input">{{ t('newPost.briefDescription') }}*</label>
       <textarea
@@ -37,11 +305,11 @@
         maxlength="150"
       ></textarea>
       <small class="char-count"
-        >{{ itemBriefDescription.length }}/150 {{ t('newPost.characters') }}</small
+      >{{ itemBriefDescription.length }}/150 {{ t('newPost.characters') }}</small
       >
     </div>
 
-    <!-- Full Description Textarea (MODIFIED) -->
+    <!-- Full Description Textarea -->
     <div class="description-container">
       <label for="full-description-input">{{ t('newPost.fullDescription') }}*</label>
       <textarea
@@ -53,7 +321,6 @@
       ></textarea>
     </div>
 
-    <!-- Rest of the form remains unchanged -->
     <div class="category-select">
       <label for="category">{{ t('listings.category') }}*</label>
       <select id="category" v-model="selectedCategory" class="dropdown">
@@ -79,7 +346,7 @@
       </div>
     </div>
 
-    <!-- Location Section (unchanged) -->
+    <!-- Location Section -->
     <div class="location-section">
       <h3>{{ t('listings.location') }}</h3>
       <div class="input-container">
@@ -130,291 +397,18 @@
       </div>
     </div>
 
-    <!-- Button Section (unchanged) -->
+    <!-- Button Section -->
     <div class="button-container">
       <button @click="postItem" class="button post-button" :disabled="isAddressConverting">
         <span v-if="isAddressConverting">{{ t('newPost.processing') }}</span>
         <span v-else>{{ t('newPost.postItem') }}</span>
       </button>
-      <button @click="testGeocoding" class="button test-button">{{ t('newPost.geocoding') }}</button>
     </div>
   </div>
 </template>
 
-<script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { useCategoryStore } from '@/stores/categoryStore'
-import { useItemStore } from '@/stores/itemStore'
-import { useImageStore } from '@/stores/imageStore'
-import { Item, Role } from '@/types/types'
-import { useUserStore } from '@/stores/userStore'
-import userService from '@/services/user/userService'
-import { useI18n } from 'vue-i18n'
-import router from "@/router";
-
-const itemStore = useItemStore()
-const categoryStore = useCategoryStore()
-const imageStore = useImageStore()
-const userStore = useUserStore()
-const { t } = useI18n()
-
-// Item fields
-const itemTitle = ref('')
-const itemBriefDescription = ref('') // New field for brief description
-const itemFullDescription = ref('') // Renamed from itemDescription
-const itemPrice = ref<number | null>(null)
-const itemLong = ref<number | null>(null)
-const itemLat = ref<number | null>(null)
-
-// Location fields
-const streetAddress = ref('')
-const postalCode = ref('')
-const city = ref('')
-const country = ref('Norway') // Default to Norway
-
-const selectedCategory = ref<number | null>(null)
-
-// For multiple images: store both preview URLs and File objects.
-const selectedImages = ref<string[]>([]) // Array of preview URLs
-const imageFiles = ref<File[]>([]) // Array of actual File objects
-
-const locationError = ref('')
-const isAddressConverting = ref(false)
-
-const categories = computed(() => categoryStore.categories)
-
-onMounted(() => {
-  // Load categories if not already loaded
-  if (categories.value.length === 0) {
-    categoryStore.fetchCategories()
-  }
-})
-
-const checkImageSize = (file: File) => {
-  const maxSizeInMB = 5;
-  const maxSizeInBytes = maxSizeInMB * 1024 * 1024; // Convert MB to bytes
-
-  if (file.size > maxSizeInBytes) {
-    alert(`Image "${file.name}" is too large. Maximum size is ${maxSizeInMB}MB.`);
-    return false; // Image is too large
-  }
-
-  return true;
-}
-
-const handleImageUpload = (event: Event) => {
-  const files = (event.target as HTMLInputElement).files
-  if (files && files.length > 0) {
-    for (let i = 0; i < files.length; i++) {
-      console.log('image size')
-      const file = files[i]
-      if (!checkImageSize(file)) {
-        continue;
-      }
-      imageFiles.value.push(file)
-      const previewUrl = URL.createObjectURL(file)
-      selectedImages.value.push(previewUrl)
-    }
-  }
-}
-
-// Remove a specific image by index
-const removeImage = (index: number) => {
-  selectedImages.value.splice(index, 1)
-  imageFiles.value.splice(index, 1)
-}
-
-const formatPrice = () => {
-  if (itemPrice.value !== null) {
-    itemPrice.value = Number(itemPrice.value.toString().replace(/\D/g, ''))
-  }
-}
-
-const adjustHeight = (event: Event) => {
-  const textarea = event.target as HTMLTextAreaElement
-  textarea.style.height = 'auto'
-  textarea.style.height = `${textarea.scrollHeight}px`
-}
-
-// Convert address to coordinates using Nominatim API (OpenStreetMap)
-const convertAddressToCoordinates = async (): Promise<boolean> => {
-  isAddressConverting.value = true
-  locationError.value = ''
-
-  if (!streetAddress.value || !city.value) {
-    locationError.value = 'Please enter at least street and city'
-    isAddressConverting.value = false
-    return false
-  }
-
-  try {
-    const query = `${streetAddress.value}, ${postalCode.value} ${city.value}, ${country.value}`
-    const encodedQuery = encodeURIComponent(query)
-    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedQuery}&limit=1`
-    console.log('Fetching coordinates with URL:', url)
-
-    const response = await fetch(url, {
-      headers: {
-        Accept: 'application/json',
-        'User-Agent': 'YourApp/1.0',
-      },
-    })
-
-    if (!response.ok) {
-      throw new Error('Network response was not ok')
-    }
-
-    const data = await response.json()
-    console.log('OSM response data:', data)
-
-    if (data && data.length > 0) {
-      itemLat.value = parseFloat(data[0].lat)
-      itemLong.value = parseFloat(data[0].lon)
-      console.log('Parsed Coordinates:', itemLat.value, itemLong.value)
-      isAddressConverting.value = false
-      return true
-    } else {
-      locationError.value = 'Address not found. Please check and try again.'
-      isAddressConverting.value = false
-      return false
-    }
-  } catch (error) {
-    console.error('Error converting address:', error)
-    locationError.value = 'Error converting address to coordinates'
-    isAddressConverting.value = false
-    return false
-  }
-}
-
-const testGeocoding = async () => {
-  // Test with a known address
-  streetAddress.value = 'Høgskoleringen 5'
-  postalCode.value = '7034'
-  city.value = 'Trondheim'
-  country.value = 'Norway'
-
-  const success = await convertAddressToCoordinates()
-
-  if (success) {
-    console.log('Geocoding works correctly!')
-    console.log(
-      `Address: ${streetAddress.value}, ${postalCode.value} ${city.value}, ${country.value}`,
-    )
-    console.log(`Coordinates: ${itemLat.value}, ${itemLong.value}`)
-  } else {
-    console.log('Geocoding failed')
-    console.log('Error:', locationError.value)
-  }
-}
-
-// Post the new item and then upload each image (with item containing only id)
-const postItem = async () => {
-  if (
-    !itemTitle.value ||
-    !itemBriefDescription.value || // Check brief description
-    !itemFullDescription.value || // Check full description
-    itemPrice.value === null ||
-    !selectedCategory.value ||
-    imageFiles.value.length === 0
-  ) {
-    alert('Please fill out all required fields!')
-    return
-  }
-
-  try {
-    const userData = await userService.getUserProfile()
-    if (!userData || !userData.id) {
-      alert('Unable to get user profile. Please log in again.')
-      return
-    }
-
-    // Convert address to coordinates
-    const locationSuccess = await convertAddressToCoordinates()
-    if (!locationSuccess) {
-      alert('Could not determine location coordinates. Please check the address.')
-      return
-    }
-
-    const selectedCategoryObject = categoryStore.categories.find(
-      (cat) => cat.id === selectedCategory.value,
-    )
-    if (!selectedCategoryObject) {
-      alert('Invalid category selected!')
-      return
-    }
-
-    console.log('User ID: ' + userData.id)
-
-    // Updated to use both brief and full descriptions
-    const newItem: Omit<Item, 'id'> = {
-      name: itemTitle.value,
-      briefDescription: itemBriefDescription.value,
-      fullDescription: itemFullDescription.value,
-      price: itemPrice.value,
-      archived: false,
-      status: 'AVAILABLE',
-      category: selectedCategoryObject,
-      location: {
-        id: 0,
-        longitude: itemLong.value ? itemLong.value.toString() : '',
-        latitude: itemLat.value ? itemLat.value.toString() : '',
-        address: streetAddress.value,
-        city: city.value,
-        areaCode: postalCode.value,
-        country: country.value,
-      },
-      seller: {
-        id: userData.id,
-        username: '',
-        email: '',
-        role: Role.USER,
-        firstname: '',
-        lastname: '',
-        password: '',
-      },
-    }
-    // Create the item first using the itemStore
-    const itemId = await itemStore.addItem(newItem)
-    console.log('Created item:', itemId)
-
-    // Loop over each image file, create a FormData payload with the file and associated item id,
-    // and send it to the backend via the imageStore.
-    for (const file of imageFiles.value) {
-      const formData = new FormData()
-      formData.append('image', file)
-      formData.append('item', itemId.toString())
-      console.log('Uploading image with FormData:', formData)
-      await imageStore.addImage(formData)
-    }
-
-    alert('Item posted successfully!')
-
-    // Reset form fields
-    itemTitle.value = ''
-    itemBriefDescription.value = '' // Reset brief description
-    itemFullDescription.value = '' // Reset full description
-    itemPrice.value = null
-    selectedCategory.value = null
-    selectedImages.value = []
-    imageFiles.value = []
-    streetAddress.value = ''
-    postalCode.value = ''
-    city.value = ''
-    itemLong.value = null
-    itemLat.value = null
-  } catch (e) {
-    console.error('Error posting item:', e)
-    alert('An error occurred while posting the item. Please try again.')
-    return
-  }
-
-  await router.push({name: 'user-profile'});
-}
-
-</script>
 
 <style scoped>
-/* Add style for character count */
 .char-count {
   text-align: right;
   color: #666;
@@ -422,7 +416,6 @@ const postItem = async () => {
   margin-top: 4px;
 }
 
-/* Main form container */
 .form-container {
   max-width: 800px;
   margin: 3% auto;
@@ -432,7 +425,6 @@ const postItem = async () => {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
-/* Section headers */
 h3 {
   font-size: 1.25rem;
   font-weight: 600;
@@ -443,7 +435,6 @@ h3 {
   padding-bottom: 0.5rem;
 }
 
-/* Label styling */
 label {
   display: block;
   font-weight: 500;
@@ -452,7 +443,6 @@ label {
   font-size: 0.95rem;
 }
 
-/* Input fields */
 .input-field,
 .dropdown,
 .price-input {
@@ -476,7 +466,6 @@ label {
   outline: none;
 }
 
-/* Input containers */
 .input-container,
 .description-container,
 .price-input-container,
@@ -484,7 +473,6 @@ label {
   margin-bottom: 1.25rem;
 }
 
-/* Price input specific styling */
 .price-wrapper {
   display: flex;
   align-items: center;
@@ -502,7 +490,6 @@ label {
   font-weight: 500;
 }
 
-/* Textarea styling */
 .description-textarea {
   width: 100%;
   min-height: 100px;
@@ -517,7 +504,6 @@ label {
     box-shadow 0.2s;
 }
 
-/* Character count styling */
 .char-count {
   text-align: right;
   color: #6b7280;
@@ -525,7 +511,6 @@ label {
   margin-top: 0.25rem;
 }
 
-/* Image upload section */
 .image-upload {
   margin-bottom: 1.5rem;
   padding: 1.5rem;
@@ -560,7 +545,6 @@ label {
   display: none;
 }
 
-/* Image preview section */
 .preview-container {
   display: flex;
   flex-wrap: wrap;
@@ -605,7 +589,6 @@ label {
   background-color: #f87171;
 }
 
-/* Location section */
 .location-section {
   background-color: #f9fafb;
   padding: 1.5rem;
@@ -619,7 +602,6 @@ label {
   color: #6b7280;
 }
 
-/* Error message */
 .error-message {
   color: #e74c3c;
   font-size: 0.9rem;
@@ -627,7 +609,6 @@ label {
   margin-bottom: 0.5rem;
 }
 
-/* Button styles */
 .button-container {
   display: flex;
   gap: 1rem;
@@ -681,7 +662,6 @@ label {
   background-color: #e5e7eb;
 }
 
-/* Responsive adjustments */
 @media (max-width: 640px) {
   .form-container {
     padding: 1.5rem;
@@ -701,13 +681,11 @@ label {
   }
 }
 
-/* General form section spacing */
 .category-select,
 .price-input-container {
   margin-bottom: 1.5rem;
 }
 
-/* Add some visual separation between sections */
 .form-container > div + div {
   margin-top: 1rem;
 }

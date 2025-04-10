@@ -1,4 +1,10 @@
 <script setup lang="ts">
+/**
+ * App.vue
+ * This is the main application component that serves as the entry point.
+ * It initializes core data (items, categories, images) and provides the basic
+ * layout structure with navigation and content area.
+ */
 import { RouterView, useRouter } from 'vue-router'
 import Navbar from "@/components/home/Navbar.vue";
 import LanguageSelector from './components/home/LanguageSelector.vue'
@@ -15,18 +21,21 @@ const categoryStore = useCategoryStore()
 const { t } = useI18n();
 const router = useRouter();
 
+// Application initialization
 onMounted(async () => {
   const itemsRestored = itemStore.restoreItems();
+
   await categoryStore.fetchCategories();
+
   // await itemStore.fetchUserBookmarks();
 
   if (!itemsRestored || itemStore.items.length === 0) {
-    await itemStore.fetchItems(1,20);
+    await itemStore.fetchItems(1, 20);
   } else {
     console.log('Items restored from localStorage');
   }
 
-  await  imageStore.fetchImages();
+  await imageStore.fetchImages();
   await categoryStore.fetchCategories();
 });
 </script>
@@ -35,7 +44,6 @@ onMounted(async () => {
   <div id="app">
     <Navbar />
     <div class="content-wrapper">
-      <!-- Router view or other content goes here -->
       <RouterView />
     </div>
   </div>
