@@ -1,4 +1,9 @@
 <script setup lang="ts">
+/**
+ * TabYourItems.vue
+ * This component displays a user's items (active, archived, bookmarked, reserved)
+ * in a tabbed interface, allowing users to switch between the different categories.
+ */
 import {computed, defineComponent, onMounted, ref} from 'vue'
 import ItemList from '@/components/item/ItemList.vue'
 import { useI18n } from 'vue-i18n'
@@ -15,6 +20,7 @@ const authStore = useAuthStore()
 const itemStore = useItemStore()
 const TEST_MODE = ref<boolean>(true)
 
+// Fetch active, archived, bookmarked, and reserved items when the component is mounted
 const userPostedItems = computed(() => profileItemStore.items)
 const formattedActiveItems = computed(() => profileItemStore.activeItems)
 const formattedArchivedItems = computed(() => profileItemStore.archivedItems)

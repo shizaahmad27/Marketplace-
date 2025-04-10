@@ -1,5 +1,11 @@
-<script>
-import {computed, defineComponent, ref} from 'vue'
+<script setup lang="ts">
+/**
+ * TabTransactions.vue
+ * This component displays a user's transactions (sold and bought items)
+ * in a tabbed interface, allowing users to switch between the two categories.
+ */
+
+import {computed, ref} from 'vue'
 import { useProfileItemStore } from '@/stores/profileItemStore.ts'
 import ItemList from '@/components/item/ItemList.vue'
 import { useI18n } from 'vue-i18n'
@@ -8,6 +14,7 @@ const { t } = useI18n()
 const activeTransactionsTab = ref('sold')
 const profileItemStore = useProfileItemStore()
 
+// Fetch sold and bought items when the component is mounted
 const formattedSoldItems = computed(() => profileItemStore.soldItems)
 const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
 </script>
