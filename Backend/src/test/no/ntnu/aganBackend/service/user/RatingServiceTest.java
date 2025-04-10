@@ -202,7 +202,7 @@ class RatingServiceTest {
   }
 
   @Test
-  void testGetSellerRatingSummary_NullResults() throws RepositoryException {
+  public void testGetSellerRatingSummary_NullResults() throws RepositoryException {
     // Arrange
     when(ratingRepository.getAverageRatingForSeller(validSellerId)).thenReturn(null);
     when(ratingRepository.getCountOfRatingsForSeller(validSellerId)).thenReturn(null);
@@ -210,15 +210,19 @@ class RatingServiceTest {
     // Act
     Map<String, Object> result = ratingService.getSellerRatingSummary(validSellerId);
 
-    // Assert
+    // Assert using numeric conversion:
     assertNotNull(result);
-    assertEquals(0.0, result.get("averageRating"));
-    assertEquals(0, result.get("totalRatings"));
+    assertEquals(0.0, ((Number) result.get("averageRating")).doubleValue());
+    assertEquals(0, ((Number) result.get("totalRatings")).intValue());
+
+    // Alternatively, if you want to check for Long:
+    // assertEquals(Long.valueOf(0), result.get("totalRatings"));
 
     // Verify repository calls
     verify(ratingRepository).getAverageRatingForSeller(validSellerId);
     verify(ratingRepository).getCountOfRatingsForSeller(validSellerId);
   }
+
 
   @Test
   void testGetSellerRatingSummary_RepositoryException() throws RepositoryException {

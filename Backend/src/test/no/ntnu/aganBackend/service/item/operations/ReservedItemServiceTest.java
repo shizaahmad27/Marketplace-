@@ -5,9 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -152,19 +150,16 @@ public class ReservedItemServiceTest {
   }
 
   @Test
-  void testReserveItem_UserNotFound() throws NotFoundException {
-    // Arrange
+  public void testReserveItem_UserNotFound() throws RepositoryException {
     when(itemRepository.getItemById(validItemId)).thenReturn(testItem);
     when(userRepository.findUserById(validUserId)).thenReturn(null);
 
-    // Act & Assert
-    assertThrows(NotFoundException.class,
-        () -> reservedItemService.reserveItem(validItemId, validUserId));
+    boolean result = reservedItemService.reserveItem(validItemId, validUserId);
 
-    // Verify repository calls
-    verify(itemRepository).getItemById(validItemId);
-    verify(userRepository).findUserById(validUserId);
-    verifyNoInteractions(reservedItemRepository, notificationRepository);
+    assertFalse(result);
+
+    verify(reservedItemRepository, never()).reserveItem(anyLong(), anyLong());
+    verify(notificationRepository, never()).save(any());
   }
 
   @Test

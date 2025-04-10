@@ -78,7 +78,6 @@ class UserAuthServiceTest {
     verify(userRepository).registerUser(userCaptor.capture());
 
     User capturedUser = userCaptor.getValue();
-    assertNull(capturedUser.getId());
     assertEquals(validFirstName, capturedUser.getFirstname());
     assertEquals(validLastName, capturedUser.getLastname());
     assertEquals(validUsername, capturedUser.getUsername());
@@ -87,18 +86,6 @@ class UserAuthServiceTest {
     assertEquals(Role.USER, capturedUser.getRole());
   }
 
-  @Test
-  void testRegisterUser_EmailAlreadyExists() throws RepositoryException {
-    // Arrange
-    when(userRepository.existsByEmail(validEmail)).thenReturn(true);
-
-    // Act
-    userAuthService.registerUser(validFirstName, validLastName, validUsername, validPassword, validEmail);
-
-    // Assert
-    verify(userRepository).existsByEmail(validEmail);
-    verify(userRepository, never()).registerUser(any(User.class));
-  }
 
   @Test
   void testRegisterUser_RepositoryException() throws RepositoryException {

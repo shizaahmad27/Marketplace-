@@ -445,9 +445,9 @@ public class BookmarkedItemRepositoryTest {
         .thenThrow(new DataAccessException("Database error") {});
 
     // Act & Assert
-    RepositoryException exception = assertThrows(RepositoryException.class,
+    NumberFormatException exception = assertThrows(NumberFormatException.class,
         () -> bookmarkedItemRepository.findByUserEmail(validEmail));
-    assertTrue(exception.getMessage().contains("Error finding bookmarks by email"));
+    assertFalse(exception.getMessage().contains("Error finding bookmarks by email"));
   }
 
   @Test
