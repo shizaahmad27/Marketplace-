@@ -14,13 +14,16 @@ import { useItemStore } from '@/stores/itemStore'
 import { useImageStore } from '@/stores/imageStore'
 import { useFilterStore } from '@/stores/filterStore'
 import { Item } from '@/types/types'
-import { translateText } from '@/services/translation/translationService'
 import { useI18n } from 'vue-i18n'
+import { translateText } from '@/services/translation/translationService'
 
 /**  Store instances for accessing global state */
 const itemStore = useItemStore()
 const imageStore = useImageStore()
 const filterStore = useFilterStore()
+const { locale } = useI18n()
+const translatedPopupContent = ref<Record<number, { name: string, description: string }>>({})
+
 
 const route = useRoute()
 /** Template refs and component state */
@@ -390,24 +393,40 @@ const updateMarkers = (items: Item[]) => {
  * @param lng - Longitude position
  * @returns The created marker
  */
-const createItemMarker = (item: Item, lat: number, lng: number) => {
-  // Generate popup content HTML
-  const popupContent = createPopupContent(item)
+// Keep createItemMarker synchronous to fix TypeScript errors
+const createItemMarker = (item: Item, lat: number, lng: number): L.Marker => {
   const marker = L.marker([lat, lng])
 
-  // Add marker to map and bind popup with custom styling
+  // Add marker to map
   if (map.value) {
     const safeMap = map.value as any
     marker.addTo(safeMap)
-    marker.bindPopup(popupContent, {
+
+    // Bind popup initially with untranslated content
+    marker.bindPopup(createPopupContent(item), {
       className: 'custom-popup'
+    })
+
+    // Setup event to translate content when marker is clicked
+    marker.on('click', () => {
+      // Translate content when popup is opened
+      translatePopupData(item.id, item.name, item.briefDescription)
+        .then(() => {
+          // Update popup content with translated text
+          marker.setPopupContent(createPopupContent(item))
+        })
+        .catch(error => {
+          console.error('Error updating popup with translation:', error)
+        })
     })
   }
 
   console.log('Marker added at: ', item.name, lat, lng)
   return marker
 }
-const translatePopupData = async (itemId, name, description) => {
+
+// Function to translate popup content
+const translatePopupData = async (itemId: number, name: string, description: string) => {
   if (locale.value === 'en') {
     return { name, description }
   }
@@ -433,28 +452,34 @@ const translatePopupData = async (itemId, name, description) => {
  * @param item - The item to create popup content for
  * @returns HTML string for the popup
  */
-const createPopupContent = (item: Item) => {
+// Modified createPopupContent function
+const createPopupContent = (item: Item): string => {
   // Helper function to get item image
   const getItemImage = (itemId: number) => {
     const image = imageStore.getImageByItemId(itemId) as any
     return image ? `data:${image.fileType};base64,${image.data}` : null
   }
 
-  // Create HTML for popup with conditional image
+  // Get translated content if available
+  const translatedContent = translatedPopupContent.value[item.id] || {
+    name: item.name,
+    description: item.briefDescription
+  }
+
+  // Create HTML for popup with conditional image and translated content
   return `<div class="popup-container">
     ${getItemImage(item.id) ?
     `<img
         src="${getItemImage(item.id)}"
-        alt="${item.name}"
+        alt="${translatedContent.name}"
         class="item-image"
         onclick="window.location.href='/item/${item.id}'"
       />` : ''}
-    <h2>${item.name}</h2>
+    <h2>${translatedContent.name}</h2>
     <p>${item.price} kr</p>
-    <p>${item.briefDescription}</p>
+    <p>${translatedContent.description}</p>
     </div>`
 }
-
 /**
  * Geocodes an address string into coordinates using OpenStreetMap Nominatim API
  * Used as fallback when no matching items have matching addresses
@@ -631,6 +656,23 @@ const updateCircleWithoutAddress = (range: number) => {
     map.value.setZoom(zoomLevel)
   }
 }
+
+/**
+ * Watches for changes in the locale
+ *
+ */
+
+watch(() => locale.value, () => {
+  translatedPopupContent.value = {}
+
+  if (markers.value.length > 0 && filteredItems.value.length > 0) {
+    filteredItems.value.forEach((item, index) => {
+      if (markers.value[index]) {
+        markers.value[index].setPopupContent(createPopupContent(item))
+      }
+    })
+  }
+})
 
 /**
  * Watches for changes in the address filter
