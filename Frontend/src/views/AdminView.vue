@@ -55,7 +55,7 @@ onMounted(async () => {
 
   // Load items if not already loaded
   if (items.value.length === 0) {
-    await itemStore.fetchItems(1,20)
+    await itemStore.fetchItems()
   }
 
   // Fetch users for admin

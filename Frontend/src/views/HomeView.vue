@@ -44,7 +44,7 @@ onMounted(() => {
   filterStore.resetFilters();
   // Load items if not already loaded
   if(itemStore.items.length === 0){
-    itemStore.fetchItems(1, 10);
+    itemStore.fetchItems();
     imageStore.getImagesForItems(itemStore.items);
   }
 
