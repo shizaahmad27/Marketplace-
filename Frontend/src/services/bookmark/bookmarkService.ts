@@ -1,6 +1,7 @@
 import BaseService from "../baseService";
 import { useUserStore } from "@/stores/userStore";
 import type { Item } from "@/types/types";
+import { useAuthStore } from '@/stores/auth.ts'
 
 /**
  * Service for managing item bookmarks
@@ -23,18 +24,32 @@ class BookmarkService extends BaseService {
    */
   async bookmarkItem(itemId: number): Promise<boolean> {
     try {
-      const userStore = useUserStore();
-      const userId = userStore.user?.id;
+      const authStore = useAuthStore();
+      const userId = authStore.user?.id;
 
+      console.log("Bookmarking item ", itemId, " for user ", userId);
       if (!userId) {
-        console.error('User ID not found');
+        await authStore.fetchUserProfile();
+        if(!authStore.user?.id) {
+          console.error('User ID not found');
+          return false;
+        }
+        console.log('User ID fetched:', authStore.user.id);
+      }
+
+      // Ensure that both values are numbers
+      const userIdNum = Number(authStore.user?.id || 0);
+      const itemIdNum = Number(itemId);
+
+      if (isNaN(userIdNum) || isNaN(itemIdNum)) {
+        console.error('Invalid ID values: userId=', authStore.user?.id, 'itemId=', itemId);
         return false;
       }
 
       // Match the backend endpoint and payload format
       const response = await this.post(`bookmarkItem`, {
-        userId: userId,
-        itemId: itemId
+        userId: userIdNum,
+        itemId: itemIdNum
       });
 
       return !!response;

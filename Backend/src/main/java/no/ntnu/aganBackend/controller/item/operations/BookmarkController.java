@@ -19,6 +19,7 @@ package no.ntnu.aganBackend.controller.item.operations;
 
   import java.util.List;
   import java.util.Map;
+  import no.ntnu.aganBackend.model.entity.item.Item;
 
   @RestController
   @RequestMapping("/api/bookmarks")
@@ -73,9 +74,10 @@ package no.ntnu.aganBackend.controller.item.operations;
         @ApiResponse(responseCode = "200", description = "Successfully retrieved bookmarks")
     })
     @GetMapping("/user/{userId}")
-    public ResponseEntity<List<Bookmark>> getBookmarksByUserId(@PathVariable Long userId) {
+    public ResponseEntity<List<Item>> getBookmarksByUserId(@PathVariable Long userId) {
       LOGGER.info("Fetching bookmarks for user ID {}", userId);
-      List<Bookmark> bookmarks = bookmarkedItemService.getBookmarksByUserId(userId);
+      List<Item> bookmarks = bookmarkedItemService.getBookmarkedItemsByUserId(userId);
+      LOGGER.info("Fetched {} bookmarks for user ID {}", bookmarks.size(), userId);
       return ResponseEntity.ok(bookmarks);
     }
 
