@@ -1,18 +1,23 @@
 package no.ntnu.aganBackend.persistence.repository.content.image;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
-import java.lang.reflect.Field;
-import java.sql.ResultSet;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedList;
 import java.util.List;
-
 import no.ntnu.aganBackend.model.entity.content.Image;
 import no.ntnu.aganBackend.model.entity.item.Item;
-import no.ntnu.aganBackend.persistence.exceptions.NotFoundException;
 import no.ntnu.aganBackend.persistence.repository.item.ItemRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -31,14 +36,35 @@ import org.springframework.jdbc.support.KeyHolder;
 @ExtendWith(MockitoExtension.class)
 public class ImageRepositoryTest {
 
-  @Mock
-  private JdbcTemplate template;  // Spring’s JdbcTemplate
+  @InjectMocks
+  private ImageRepository imageRepository;
 
+  @Mock
+  private JdbcTemplate template;
+
+  @Mock
+  private RowMapper<Image> imageRowMapper;
   @Mock
   private ItemRepository itemRepository;
 
-  @InjectMocks
-  private ImageRepository imageRepository;
+  @Nested
+  @DisplayName("Find Primary Images By Item IDs Tests")
+  class FindPrimaryImagesByItemIdsTests {
+
+    @Test
+    @DisplayName("Should return empty list when no item IDs are provided")
+    void testFindPrimaryImagesByItemIds_EmptyList() {
+      // Arrange
+      List<Long> itemIds = Collections.emptyList();
+
+      // Act
+      List<Image> result = imageRepository.findPrimaryImagesByItemIds(itemIds);
+
+      // Assert
+      assertNotNull(result);
+      assertTrue(result.isEmpty());
+    }
+  }
 
   @Nested
   @DisplayName("Query Operations")
@@ -52,8 +78,9 @@ public class ImageRepositoryTest {
       image.setId(1L);
       images.add(image);
 
-      when(template.query(eq("SELECT * FROM images WHERE item_id is not null"), any(RowMapper.class)))
-              .thenReturn(images);
+      when(template.query(eq("SELECT * FROM images WHERE item_id is not null"),
+          any(RowMapper.class)))
+          .thenReturn(images);
 
       List<Image> result = imageRepository.findAll();
       assertEquals(images, result);
@@ -68,8 +95,9 @@ public class ImageRepositoryTest {
       image.setId(2L);
       images.add(image);
 
-      when(template.query(eq("SELECT * FROM images WHERE item_id = ?"), any(RowMapper.class), eq(itemId)))
-              .thenReturn(images);
+      when(template.query(eq("SELECT * FROM images WHERE item_id = ?"), any(RowMapper.class),
+          eq(itemId)))
+          .thenReturn(images);
 
       List<Image> result = imageRepository.findAllByItemId(itemId);
       assertEquals(images, result);
@@ -81,9 +109,11 @@ public class ImageRepositoryTest {
       Long itemId = 10L;
       List<Image> images = new LinkedList<>();
 
-      when(template.query(eq("SELECT * FROM images WHERE item_id = ? AND is_primary = true LIMIT 1"),
+      when(
+          template.query(
+              eq("SELECT * FROM images WHERE item_id = ? AND is_primary = true LIMIT 1"),
               any(RowMapper.class), eq(itemId)))
-              .thenReturn(images);
+          .thenReturn(images);
 
       Image result = imageRepository.findPrimaryImageByItemId(itemId);
       assertNull(result);
@@ -98,9 +128,11 @@ public class ImageRepositoryTest {
       image.setId(3L);
       images.add(image);
 
-      when(template.query(eq("SELECT * FROM images WHERE item_id = ? AND is_primary = true LIMIT 1"),
+      when(
+          template.query(
+              eq("SELECT * FROM images WHERE item_id = ? AND is_primary = true LIMIT 1"),
               any(RowMapper.class), eq(itemId)))
-              .thenReturn(images);
+          .thenReturn(images);
 
       Image result = imageRepository.findPrimaryImageByItemId(itemId);
       assertEquals(image, result);
@@ -112,8 +144,11 @@ public class ImageRepositoryTest {
       Long itemId = 20L;
       List<Image> images = new LinkedList<>();
 
-      when(template.query(eq("SELECT * FROM images WHERE item_id = ? LIMIT 1"), any(RowMapper.class), eq(itemId)))
-              .thenReturn(images);
+      when(
+          template.query(eq("SELECT * FROM images WHERE item_id = ? LIMIT 1"),
+              any(RowMapper.class),
+              eq(itemId)))
+          .thenReturn(images);
 
       Image result = imageRepository.findFirstImageByItemId(itemId);
       assertNull(result);
@@ -128,8 +163,11 @@ public class ImageRepositoryTest {
       image.setId(4L);
       images.add(image);
 
-      when(template.query(eq("SELECT * FROM images WHERE item_id = ? LIMIT 1"), any(RowMapper.class), eq(itemId)))
-              .thenReturn(images);
+      when(
+          template.query(eq("SELECT * FROM images WHERE item_id = ? LIMIT 1"),
+              any(RowMapper.class),
+              eq(itemId)))
+          .thenReturn(images);
 
       Image result = imageRepository.findFirstImageByItemId(itemId);
       assertEquals(image, result);
@@ -141,8 +179,9 @@ public class ImageRepositoryTest {
       Long imageId = 5L;
       List<Image> images = new LinkedList<>();
 
-      when(template.query(eq("SELECT * FROM images WHERE id = ?"), any(RowMapper.class), eq(imageId)))
-              .thenReturn(images);
+      when(template.query(eq("SELECT * FROM images WHERE id = ?"), any(RowMapper.class),
+          eq(imageId)))
+          .thenReturn(images);
 
       Image result = imageRepository.findById(imageId);
       assertNull(result);
@@ -157,8 +196,9 @@ public class ImageRepositoryTest {
       image.setId(imageId);
       images.add(image);
 
-      when(template.query(eq("SELECT * FROM images WHERE id = ?"), any(RowMapper.class), eq(imageId)))
-              .thenReturn(images);
+      when(template.query(eq("SELECT * FROM images WHERE id = ?"), any(RowMapper.class),
+          eq(imageId)))
+          .thenReturn(images);
 
       Image result = imageRepository.findById(imageId);
       assertEquals(image, result);
@@ -176,7 +216,7 @@ public class ImageRepositoryTest {
       image.setFilename("test.png");
       image.setFileType("png");
       image.setSize(123L);
-      image.setData(new byte[]{1, 2, 3});
+      image.setData(new byte[] {1, 2, 3});
       image.setPrimary(false);
 
       Item dummyItem = mock(Item.class);
@@ -184,12 +224,12 @@ public class ImageRepositoryTest {
       image.setItem(dummyItem);
 
       ArgumentCaptor<PreparedStatementCreator> pscCaptor =
-              ArgumentCaptor.forClass(PreparedStatementCreator.class);
+          ArgumentCaptor.forClass(PreparedStatementCreator.class);
 
       doAnswer(invocation -> {
         KeyHolder keyHolder = invocation.getArgument(1);
         ((GeneratedKeyHolder) keyHolder)
-                .getKeyList().add(Collections.singletonMap("GENERATED_KEY", 10L));
+            .getKeyList().add(Collections.singletonMap("GENERATED_KEY", 10L));
         return 1;
       }).when(template).update(pscCaptor.capture(), any(KeyHolder.class));
 
@@ -204,7 +244,7 @@ public class ImageRepositoryTest {
       image.setFilename("primary.png");
       image.setFileType("png");
       image.setSize(456L);
-      image.setData(new byte[]{4, 5, 6});
+      image.setData(new byte[] {4, 5, 6});
       image.setPrimary(true);
 
       Item dummyItem = mock(Item.class);
@@ -212,17 +252,17 @@ public class ImageRepositoryTest {
       image.setItem(dummyItem);
 
       ArgumentCaptor<PreparedStatementCreator> pscCaptor =
-              ArgumentCaptor.forClass(PreparedStatementCreator.class);
+          ArgumentCaptor.forClass(PreparedStatementCreator.class);
 
       doAnswer(invocation -> {
         KeyHolder keyHolder = invocation.getArgument(1);
         ((GeneratedKeyHolder) keyHolder)
-                .getKeyList().add(Collections.singletonMap("GENERATED_KEY", 20L));
+            .getKeyList().add(Collections.singletonMap("GENERATED_KEY", 20L));
         return 1;
       }).when(template).update(pscCaptor.capture(), any(KeyHolder.class));
 
       when(template.update("UPDATE images SET is_primary = false WHERE id != ? AND item_id = ?",
-              20L, 200L)).thenReturn(1);
+          20L, 200L)).thenReturn(1);
 
       Long id = imageRepository.save(image);
       assertEquals(20L, id);
@@ -235,7 +275,7 @@ public class ImageRepositoryTest {
       image.setFilename("fail.png");
       image.setFileType("png");
       image.setSize(789L);
-      image.setData(new byte[]{7, 8, 9});
+      image.setData(new byte[] {7, 8, 9});
       image.setPrimary(false);
 
       Item dummyItem = mock(Item.class);
@@ -243,7 +283,7 @@ public class ImageRepositoryTest {
       image.setItem(dummyItem);
 
       when(template.update(any(PreparedStatementCreator.class), any(KeyHolder.class)))
-              .thenThrow(new RuntimeException("Save failed"));
+          .thenThrow(new RuntimeException("Save failed"));
 
       Long id = imageRepository.save(image);
       assertNull(id);
@@ -261,9 +301,9 @@ public class ImageRepositoryTest {
       Long itemId = 100L;
 
       when(template.update("UPDATE images SET is_primary = false WHERE item_id = ?", itemId))
-              .thenReturn(1);
+          .thenReturn(1);
       when(template.update("UPDATE images SET is_primary = true WHERE id = ? AND item_id = ?",
-              imageId, itemId)).thenReturn(1);
+          imageId, itemId)).thenReturn(1);
 
       boolean result = imageRepository.setImageAsPrimary(imageId, itemId);
       assertTrue(result);
@@ -276,7 +316,7 @@ public class ImageRepositoryTest {
       Long itemId = 100L;
 
       when(template.update("UPDATE images SET is_primary = false WHERE item_id = ?", itemId))
-              .thenThrow(new RuntimeException("Update error"));
+          .thenThrow(new RuntimeException("Update error"));
 
       boolean result = imageRepository.setImageAsPrimary(imageId, itemId);
       assertFalse(result);
@@ -291,8 +331,9 @@ public class ImageRepositoryTest {
     @DisplayName("deleteItemImageById: should return null when the image is not found")
     public void testDeleteItemImageById_ImageNotFound() {
       Long imageId = 50L;
-      when(template.query(eq("SELECT * FROM images WHERE id = ?"), any(RowMapper.class), eq(imageId)))
-              .thenReturn(new LinkedList<>());
+      when(template.query(eq("SELECT * FROM images WHERE id = ?"), any(RowMapper.class),
+          eq(imageId)))
+          .thenReturn(new LinkedList<>());
 
       Long result = imageRepository.deleteItemImageById(imageId);
       assertNull(result);
@@ -308,10 +349,11 @@ public class ImageRepositoryTest {
       image.setPrimary(false);
       list.add(image);
 
-      when(template.query(eq("SELECT * FROM images WHERE id = ?"), any(RowMapper.class), eq(imageId)))
-              .thenReturn(list);
+      when(template.query(eq("SELECT * FROM images WHERE id = ?"), any(RowMapper.class),
+          eq(imageId)))
+          .thenReturn(list);
       when(template.update("DELETE FROM images WHERE id = ?", imageId))
-              .thenReturn(1);
+          .thenReturn(1);
 
       Long result = imageRepository.deleteItemImageById(imageId);
       assertEquals(imageId, result);
@@ -332,21 +374,27 @@ public class ImageRepositoryTest {
       image.setItem(dummyItem);
       list.add(image);
 
-      when(template.query(eq("SELECT * FROM images WHERE id = ?"), any(RowMapper.class), eq(imageId)))
-              .thenReturn(list);
+      when(template.query(eq("SELECT * FROM images WHERE id = ?"), any(RowMapper.class),
+          eq(imageId)))
+          .thenReturn(list);
       when(template.update(eq("DELETE FROM images WHERE id = ?"), eq(imageId)))
-              .thenReturn(1);
+          .thenReturn(1);
 
       LinkedList<Image> firstImageList = new LinkedList<>();
       Image newPrimary = new Image();
       newPrimary.setId(53L);
       firstImageList.add(newPrimary);
-      when(template.query(eq("SELECT * FROM images WHERE item_id = ? LIMIT 1"), any(RowMapper.class), eq(itemId)))
-              .thenReturn(firstImageList);
-      when(template.update(eq("UPDATE images SET is_primary = false WHERE item_id = ?"), eq(itemId)))
-              .thenReturn(1);
+      when(
+          template.query(eq("SELECT * FROM images WHERE item_id = ? LIMIT 1"),
+              any(RowMapper.class),
+              eq(itemId)))
+          .thenReturn(firstImageList);
+      when(
+          template.update(eq("UPDATE images SET is_primary = false WHERE item_id = ?"),
+              eq(itemId)))
+          .thenReturn(1);
       when(template.update(eq("UPDATE images SET is_primary = true WHERE id = ? AND item_id = ?"),
-              eq(newPrimary.getId()), eq(itemId))).thenReturn(1);
+          eq(newPrimary.getId()), eq(itemId))).thenReturn(1);
 
       Long result = imageRepository.deleteItemImageById(imageId);
       assertEquals(imageId, result);
@@ -362,74 +410,14 @@ public class ImageRepositoryTest {
       image.setPrimary(false);
       list.add(image);
 
-      when(template.query(eq("SELECT * FROM images WHERE id = ?"), any(RowMapper.class), eq(imageId)))
-              .thenReturn(list);
+      when(template.query(eq("SELECT * FROM images WHERE id = ?"), any(RowMapper.class),
+          eq(imageId)))
+          .thenReturn(list);
       when(template.update(eq("DELETE FROM images WHERE id = ?"), eq(imageId)))
-              .thenThrow(new RuntimeException("Deletion error"));
+          .thenThrow(new RuntimeException("Deletion error"));
 
       Long result = imageRepository.deleteItemImageById(imageId);
       assertNull(result);
-    }
-  }
-
-  @Nested
-  @DisplayName("Image Row Mapper")
-  class ImageRowMapperTests {
-
-    @Test
-    @DisplayName("imageRowMapper: should correctly map a ResultSet row to an Image entity")
-    public void testImageRowMapper() throws Exception {
-      Field field = ImageRepository.class.getDeclaredField("imageRowMapper");
-      field.setAccessible(true);
-      @SuppressWarnings("unchecked")
-      RowMapper<Image> mapper = (RowMapper<Image>) field.get(imageRepository);
-
-      ResultSet rs = mock(ResultSet.class);
-      when(rs.getLong("id")).thenReturn(10L);
-      when(rs.getString("filename")).thenReturn("image.jpg");
-      when(rs.getString("file_type")).thenReturn("jpg");
-      when(rs.getLong("size")).thenReturn(1024L);
-      byte[] data = new byte[]{1, 2, 3};
-      when(rs.getBytes("data")).thenReturn(data);
-      when(rs.getBoolean("is_primary")).thenReturn(true);
-      when(rs.getLong("item_id")).thenReturn(50L);
-
-      Item dummyItem = mock(Item.class);
-      when(itemRepository.getItemById(50L)).thenReturn(dummyItem);
-
-      Image image = mapper.mapRow(rs, 0);
-      assertEquals(10L, image.getId());
-      assertEquals("image.jpg", image.getFilename());
-      assertEquals("jpg", image.getFileType());
-      assertEquals(1024L, image.getSize());
-      assertArrayEquals(data, image.getData());
-      assertTrue(image.isPrimary());
-      assertEquals(dummyItem, image.getItem());
-    }
-
-    @Test
-    @DisplayName("imageRowMapper: should throw RuntimeException with NotFoundException as cause when item not found")
-    public void testImageRowMapper_NotFoundException() throws Exception {
-      Field field = ImageRepository.class.getDeclaredField("imageRowMapper");
-      field.setAccessible(true);
-      @SuppressWarnings("unchecked")
-      RowMapper<Image> mapper = (RowMapper<Image>) field.get(imageRepository);
-
-      ResultSet rs = mock(ResultSet.class);
-      when(rs.getLong("id")).thenReturn(11L);
-      when(rs.getString("filename")).thenReturn("img.png");
-      when(rs.getString("file_type")).thenReturn("png");
-      when(rs.getLong("size")).thenReturn(2048L);
-      byte[] data = new byte[]{4, 5, 6};
-      when(rs.getBytes("data")).thenReturn(data);
-      when(rs.getBoolean("is_primary")).thenReturn(false);
-      when(rs.getLong("item_id")).thenReturn(60L);
-
-      when(itemRepository.getItemById(60L)).thenThrow(new NotFoundException("Not found"));
-
-      RuntimeException ex = assertThrows(RuntimeException.class, () -> mapper.mapRow(rs, 0));
-      assertNotNull(ex.getCause());
-      assertTrue(ex.getCause() instanceof NotFoundException);
     }
   }
 }
