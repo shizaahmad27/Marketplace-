@@ -14,13 +14,15 @@ import { useItemStore } from '@/stores/itemStore'
 import { useImageStore } from '@/stores/imageStore'
 import { useFilterStore } from '@/stores/filterStore'
 import { Item } from '@/types/types'
+import { translateText } from '@/services/translation/translationService'
+import { useI18n } from 'vue-i18n'
 
 /**  Store instances for accessing global state */
 const itemStore = useItemStore()
 const imageStore = useImageStore()
 const filterStore = useFilterStore()
-const route = useRoute()
 
+const route = useRoute()
 /** Template refs and component state */
 const mapContainer = ref<HTMLDivElement | null>(null) // Reference to the map container element
 const map = ref<L.Map | null>(null) // The Leaflet map instance
@@ -405,7 +407,26 @@ const createItemMarker = (item: Item, lat: number, lng: number) => {
   console.log('Marker added at: ', item.name, lat, lng)
   return marker
 }
+const translatePopupData = async (itemId, name, description) => {
+  if (locale.value === 'en') {
+    return { name, description }
+  }
 
+  try {
+    const translatedName = await translateText(name, locale.value)
+    const translatedDesc = await translateText(description, locale.value)
+
+    translatedPopupContent.value[itemId] = {
+      name: translatedName,
+      description: translatedDesc
+    }
+
+    return { name: translatedName, description: translatedDesc }
+  } catch (error) {
+    console.error('Error translating popup content:', error)
+    return { name, description }
+  }
+}
 /**
  * Generates HTML content for item marker popups
  *
