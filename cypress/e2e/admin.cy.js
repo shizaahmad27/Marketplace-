@@ -1,17 +1,11 @@
 describe('Admin Panel Functionality', () => {
   beforeEach(() => {
-
     cy.visit('http://localhost:5173/login', { timeout: 30000 });
-
     cy.get('#email-field').type('john.doe@example.com');
     cy.get('#password-field').type('password123');
-
-    // Click the login button
     cy.get('[data-cy="login"]').click();
 
-    // Wait for login to complete and redirect (adjust timeout as needed)
     cy.url().should('include', '/home', { timeout: 10000 });
-    // Mock the user profile endpoint
     cy.intercept('GET', '**/api/users/profile', {
       statusCode: 200,
       body: {
@@ -24,7 +18,6 @@ describe('Admin Panel Functionality', () => {
       }
     }).as('getUserProfile');
 
-    // Visit the new item form page
     cy.visit('http://localhost:5173/admin', { timeout: 30000 });
   });
   it('deletes an existing category', () => {
@@ -35,14 +28,11 @@ describe('Admin Panel Functionality', () => {
 
     cy.visit('http://localhost:5173/admin', { timeout: 30000 });
 
-    // Select the category to delete
     cy.get('[data-cy="category-select"]').select('Test Category');
 
-    // Trigger deletion
     cy.window().then(win => cy.stub(win, 'confirm').returns(true)); // Confirm dialog
     cy.get('[data-cy="category-delete"]').click();
 
-    // Wait for the DELETE request
     cy.wait('@deleteCategory').then(interception => {
       expect(interception.response.statusCode).to.eq(200);
     });
