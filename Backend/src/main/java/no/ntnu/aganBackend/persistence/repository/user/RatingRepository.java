@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 /**
+ * <h3>Rating Repository</h3>
  * Repository for handling rating operations in the database.
  * <p>
  * This class manages database operations related to user ratings including
