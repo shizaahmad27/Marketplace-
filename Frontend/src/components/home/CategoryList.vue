@@ -20,6 +20,16 @@ const { t } = useI18n();
  * before rendering the component
  */
 onMounted(() => {
+  categoryStore.fetchCategories()
+  for (const cat of categoryStore.categories) {
+    console.log("Category: ", cat.name)
+    if (cat.iconName) {
+      console.log(cat.iconName)
+    }
+  }
+  // Optionally, you can handle loading states or errors here
+  // For example, show a loading spinner or an error message
+  // based on the state of the categoryStore
 })
 
 /**
@@ -40,7 +50,7 @@ const goToCategory = (categorySlug) => {
         @click="goToCategory(category.slug)"
         class="style-button category-button"
       >
-        <span v-if="category.icon" class="material-icons category-icon">{{ category.icon }}</span>
+        <span v-if="category.iconName" class="material-icons category-icon">{{ category.iconName }}</span>
         {{ t(category.name) }}
       </button>
     </div>
