@@ -130,16 +130,8 @@ class BookmarkService extends BaseService {
    * @param itemId - ID of the item to check
    * @returns Promise<boolean> True if item is bookmarked, false otherwise
    */
-  async checkBookmarkStatus(itemId: number): Promise<boolean> {
+  async checkBookmarkStatus(itemId: number, userId :number): Promise<boolean> {
     try {
-      const userStore = useUserStore();
-      const userId = userStore.user?.id;
-
-      if (!userId) {
-        return false;
-      }
-
-      // Use the correct endpoint with query parameters
       return await this.get(`checkBookmarkStatus?itemId=${itemId}&userId=${userId}`);
     } catch (error) {
       console.error('Error checking bookmark status:', error);
