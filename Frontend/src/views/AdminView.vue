@@ -310,7 +310,7 @@ const makeUserAdmin = async () => {
       <div class="form-container">
         <!-- Item Select Dropdown -->
         <div class="select">
-          <select id="item" v-model="selectedItem" class="dropdown">
+          <select id="item" v-model="selectedItem" data-cy="item-select" class="dropdown">
             <option :value="null" disabled>{{ t('admin.selectItem') }}</option>
             <option v-for="item in items" :key="item.id" :value="item.id">
               {{ item.name }}
