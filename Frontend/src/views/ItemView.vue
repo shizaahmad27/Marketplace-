@@ -1,11 +1,17 @@
 <script setup lang="ts">
+/**
+ * ItemView.vue
+ * This component manages the detail view of a single item, handling various user interactions
+ * such as buying, bookmarking, rating, reserving, editing, and deleting items.
+ * It provides different functionality based on whether the user is the seller, buyer, or a browser.
+ */
 import {computed, onMounted, ref} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {useItemStore} from '@/stores/itemStore'
 import {useImageStore} from '@/stores/imageStore'
 import {useAuthStore} from '@/stores/auth'
 import {useUserStore} from '@/stores/userStore'
-import {useRatingStore} from '@/stores/ratingStore' // Import the rating store
+import {useRatingStore} from '@/stores/ratingStore'
 import {archivedItemService} from '@/services/item/archivedItemService'
 import EditItemComponent from '@/components/userProfile/EditItemComponent.vue'
 import {itemService} from '@/services/item/itemService'
@@ -15,7 +21,9 @@ import ItemImageGallery from '@/components/item/ItemImageGallery.vue'
 import { ratingService } from '@/services/rating/ratingService';
 import RatingStars from '@/components/rating/RatingStars.vue';
 import {useI18n} from 'vue-i18n'
-import { CircleCheck, ShoppingBag, Clock, MapPin, Pencil, Archive, ArchiveRestore, Trash, ShoppingCart, Bookmark, BookmarkCheck, CalendarCheck, CalendarX, MessageSquareMore } from 'lucide-vue-next';
+import {CircleCheck, ShoppingBag, Clock, MapPin, Pencil, Archive,
+  ArchiveRestore, Trash, ShoppingCart, Bookmark, BookmarkCheck,
+  CalendarCheck, CalendarX, MessageSquareMore} from 'lucide-vue-next';
 
 const { t } = useI18n()
 const router = useRouter()
@@ -26,6 +34,7 @@ const itemStore = useItemStore()
 const imageStore = useImageStore()
 const ratingStore = useRatingStore()
 
+// UI state management
 const showEditModal = ref<boolean>(false)
 const currentItem = ref<Item | null>(null)
 const currentItemProps = ref<ItemProps | null>(null)
@@ -33,12 +42,11 @@ const errorMessage = ref<string>('')
 const isBookmarked = ref<boolean>(false)
 const isBookmarkLoading = ref<boolean>(false)
 const hasAlreadyRated = ref(false);
-
-const itemId = computed(() => Number(route.params.id))
 const isLoading = ref<boolean>(false)
 const imageGalleryRef = ref<InstanceType<typeof ItemImageGallery> | null>(null);
 const items = ref<Item[]>([]);
 
+// Rating related state
 const sellerRating = ref<{ averageRating: number, totalRatings: number } | null>(null);
 const canRateSeller = ref(false);
 const showRatingModal = ref(false);
@@ -48,6 +56,10 @@ const newRating = ref({
 });
 const userRating = ref<Rating | null>(null);
 
+// Get the item ID from the route parameters
+const itemId = computed(() => Number(route.params.id))
+
+// Checks if the current user has already rated this item/seller
 const checkIfAlreadyRated = async () => {
   if (!item.value || !authStore.user) {
     hasAlreadyRated.value = false;
@@ -55,10 +67,8 @@ const checkIfAlreadyRated = async () => {
   }
 
   try {
-    // Check user rating status through the store instead of direct service call
-    // This ensures we're using the same cached data throughout the application
     if (item.value.seller.id) {
-      // Force a refresh of ratings from the server to ensure we have the latest data
+      // Force a refresh of ratings from the server for latest data
       await ratingStore.fetchSellerRatings(item.value.seller.id);
 
       // Check if there's a rating for this specific buyer-seller-item combination
@@ -86,6 +96,7 @@ const checkIfAlreadyRated = async () => {
   }
 };
 
+// Formats a date string into a more readable format
 const formatDate = (dateString: string) => {
   if (!dateString) return 'N/A';
 
@@ -96,7 +107,7 @@ const formatDate = (dateString: string) => {
   });
 };
 
-// Updated to use the rating store
+// Submits a user rating for a seller/item
 const submitRating = async () => {
   if (!item.value || !authStore.user || !newRating.value.score) return;
 
@@ -109,15 +120,11 @@ const submitRating = async () => {
       item: { id: item.value.id }
     };
 
-    // Use the rating store to submit
     await ratingStore.submitRating(ratingData);
 
     // Update local state
     hasAlreadyRated.value = true;
     canRateSeller.value = false;
-
-    // Store the user's rating for display temporarily
-    // We'll refresh from the server to get the actual stored value with ID and timestamp
     userRating.value = {
       ...ratingData,
       id: 0,
@@ -128,15 +135,12 @@ const submitRating = async () => {
     newRating.value = { score: 0, comment: '' };
     showRatingModal.value = false;
 
-    // Refresh ALL data from the store to ensure consistency after submission
+    // Refresh ratings data
     if (item.value && item.value.seller) {
-      // Fetch fresh ratings
       await ratingStore.fetchSellerRatings(item.value.seller.id, true);
-
-      // Update summary
       sellerRating.value = await ratingStore.fetchRatingSummary(item.value.seller.id);
 
-      // Get our updated rating with proper ID and timestamp from the server
+      // Update the user rating with server data
       const sellerRatings = ratingStore.sellerRatings[item.value.seller.id] || [];
       const freshRating = sellerRatings.find((rating: Rating)=>
         rating.buyer.id === authStore.user?.id &&
@@ -155,15 +159,13 @@ const submitRating = async () => {
   }
 };
 
-// Use the rating store to fetch seller summary
+// Retrieves the seller's average rating and total ratings
 const fetchSellerRating = async () => {
   if (!item.value || !item.value.seller) return;
 
   try {
-    // Force a refresh from the server to ensure we have the latest data
     sellerRating.value = await ratingStore.fetchRatingSummary(item.value.seller.id);
 
-    // Update seller ratings at the same time to ensure consistency
     if (authStore.user) {
       await ratingStore.fetchSellerRatings(item.value.seller.id);
     }
@@ -172,7 +174,7 @@ const fetchSellerRating = async () => {
   }
 };
 
-// Add this method to check if user can rate
+// Determines if the current user can rate the seller
 const checkCanRateSeller = async () => {
   if (!item.value || !authStore.user) {
     canRateSeller.value = false;
@@ -180,14 +182,11 @@ const checkCanRateSeller = async () => {
   }
 
   try {
-    // First check if the user has already rated from our store data
-    // This ensures we respect the store's state across page refreshes
     if (hasAlreadyRated.value) {
       canRateSeller.value = false;
       return;
     }
 
-    // Then check with the service if the user can rate
     const canRate = await ratingService.canRateSeller(
       authStore.user.id,
       item.value.seller.id,
@@ -201,8 +200,7 @@ const checkCanRateSeller = async () => {
   }
 };
 
-
-// Add this function
+// Toggles item bookmark status for the current user
 const toggleBookmark = async () => {
   if (!authStore.isAuthenticated || !item.value) return
 
@@ -216,7 +214,6 @@ const toggleBookmark = async () => {
       await itemStore.addBookmark(itemId.value)
     }
 
-    // Update local state
     isBookmarked.value = !isBookmarked.value
   } catch (error) {
     console.error('Failed to toggle bookmark:', error)
@@ -225,6 +222,7 @@ const toggleBookmark = async () => {
   }
 }
 
+// Handles reserving or unreserving an item
 const handleReserve = async () => {
   console.log('Toggling reservation for item:', itemId.value);
   if (!item.value) return;
@@ -233,15 +231,9 @@ const handleReserve = async () => {
     if (item.value.status === 'RESERVED') {
       // Unreserve the item
       await itemStore.unreserveItem(item.value.id);
-
-      // Explicitly force a refresh of the item
       const updatedItem = await itemService.getItemById(itemId.value);
-
-      // Make sure we actually got an item back with the correct status
       console.log('Updated item after unreserve:', updatedItem);
 
-      // Instead of relying on the store, directly update the item
-      // This ensures the UI will reflect the current state
       if (updatedItem) {
         // Force update of the item in the store
         const index = itemStore.items.findIndex(i => i.id === itemId.value);
@@ -254,8 +246,6 @@ const handleReserve = async () => {
     } else {
       // Reserve the item
       await itemStore.reserveItem(item.value.id);
-
-      // Similar refresh for reserving
       const updatedItem = await itemService.getItemById(itemId.value);
       console.log('Updated item after reserve:', updatedItem);
 
@@ -273,27 +263,27 @@ const handleReserve = async () => {
   }
 }
 
+// Opens the edit modal with item data
 const openEditModal = (item: Item | null) => {
   currentItem.value = item
   showEditModal.value = true
 }
 
-// Close the edit modal and reset error message
+// Closes the edit modal and resets error message
 const closeEditModal = () => {
   showEditModal.value = false
   errorMessage.value = ''
 }
 
+// Gets the current item from the store
 const item = computed(() => itemStore.getItemById(itemId.value))
 
-// Check if current user is the owner of this item
+// Determines if current user is the item's seller
 const isCurrentUserOwner = computed(() => {
   if (!item.value) return false
 
-  // Try to get user ID from userStore first
   const userId =
     userStore.user?.id ||
-    // Fallback to localStorage if store doesn't have it
     (localStorage.getItem('userId') ? parseInt(localStorage.getItem('userId')!) : null)
 
   if (!userId) return false
@@ -301,14 +291,17 @@ const isCurrentUserOwner = computed(() => {
   return userId === item.value.seller.id
 })
 
+// Navigation to another item's detail page
 const goToItem = (id: number) => {
   router.push(`/item/${id}`)
 }
 
+// Navigate to payment page for this item
 const buyItem = (id: number) => {
   router.push(`/payment/${id}`)
 }
 
+// Gets the item to display (either edited or original)
 const displayItem = computed(() => {
   if (currentItem.value) {
     return currentItem.value;
@@ -316,6 +309,7 @@ const displayItem = computed(() => {
   return itemStore.getItemById(itemId.value);
 });
 
+// Converts from edit form format to API format
 const convertToPartialItem = (itemProps: ItemProps): Partial<Item> => {
   return {
     id: itemProps.id,
@@ -330,7 +324,7 @@ const convertToPartialItem = (itemProps: ItemProps): Partial<Item> => {
   }
 }
 
-// Owner actions
+// Archives an item (seller action)
 const archiveItem = async () => {
   try {
     console.log('Archiving item:', itemId.value)
@@ -341,6 +335,7 @@ const archiveItem = async () => {
   }
 }
 
+// Unarchives an item (seller action)
 const unarchiveItem = async () => {
   if (!item.value) return
 
@@ -356,17 +351,16 @@ const unarchiveItem = async () => {
   }
 }
 
+// Prepares item data for editing
 const editItem = () => {
   if (item.value) {
-    // Store the original Item
     currentItem.value = { ...item.value }
-    // Also create a converted version for the edit form
     currentItemProps.value = convertToItemProps(item.value)
     showEditModal.value = true
   }
 }
 
-// Helper function to convert Item to ItemProps
+// Converts from API format to edit form format
 const convertToItemProps = (item: Item): ItemProps => {
   return {
     id: item.id,
@@ -378,6 +372,7 @@ const convertToItemProps = (item: Item): ItemProps => {
   }
 }
 
+// Permanently deletes an item (seller action)
 const deleteItem = async () => {
   if (!confirm(t('messages.deleteItemConfirmation'))) return
 
@@ -390,9 +385,9 @@ const deleteItem = async () => {
   }
 }
 
+// Handles item update from edit form
 const handleItemUpdate = async (updatedItem: ItemProps) => {
   try {
-    // Convert the ItemProps to Partial<Item> before passing to updateItem
     const partialItem = convertToPartialItem(updatedItem);
     await itemService.updateItem(itemId.value, partialItem);
     console.log('Item updated successfully with ID:' + itemId.value);
@@ -401,7 +396,6 @@ const handleItemUpdate = async (updatedItem: ItemProps) => {
     if (currentItem.value) {
       const updatedLocalItem = JSON.parse(JSON.stringify(currentItem.value));
 
-      // Update specific fields
       updatedLocalItem.name = updatedItem.name;
       updatedLocalItem.briefDescription = updatedItem.briefDescription;
       updatedLocalItem.fullDescription = updatedItem.fullDescription;
@@ -411,29 +405,27 @@ const handleItemUpdate = async (updatedItem: ItemProps) => {
         id: updatedItem.categoryId
       };
 
-      // Update the reactive reference
       currentItem.value = updatedLocalItem;
     }
 
     // Refresh the global item data in the store
     await itemStore.fetchItemById(itemId.value);
 
-    // Close edit modal after successful update
     closeEditModal();
   } catch (error: unknown) {
     const errorMsg = error instanceof Error ? error.message : t('messages.failedUpdateItem');
     console.error('Error updating item:', error);
     errorMessage.value = errorMsg;
-    // Keep modal open to show the error
   }
 };
 
+// Gets the seller's profile picture with fallback handling
 const getSellerProfilePicture = () => {
   if (!item.value || !item.value.seller) return '/default-profile.jpg';
 
   const seller = item.value.seller;
 
-  // Check for the format used in UserProfileView (what actually works)
+  // Check for the format used in UserProfileView
   if ((seller as any).profileData && (seller as any).profileDataType) {
     return `data:${(seller as any).profileDataType};base64,${(seller as any).profileData}`;
   }
@@ -443,17 +435,17 @@ const getSellerProfilePicture = () => {
     return seller.profilePictureUrl.toString();
   }
 
-  // Fallback to default
   return '/default-profile.jpg';
 }
 
+// Processes changes to item images
 const handleImagesUpdated = async (imageChanges: any) => {
   if (!item.value || !item.value.id) return;
 
   try {
     const itemId = item.value.id;
 
-    // 1. Process temporary images (uploads)
+    // Process temporary images (uploads)
     for (const tempImg of imageChanges.tempImages) {
       if (tempImg.file) {
         const formData = new FormData();
@@ -465,17 +457,17 @@ const handleImagesUpdated = async (imageChanges: any) => {
       }
     }
 
-    // 2. Process deleted images
+    // Process deleted images
     for (const deletedId of imageChanges.deletedIds) {
       await imageStore.deleteImage(deletedId, itemId);
     }
 
-    // 3. Update primary image if needed
+    // Update primary image if needed
     if (imageChanges.newPrimaryId && !imageChanges.tempImages.some((img: any) => img.id === imageChanges.newPrimaryId)) {
       await imageStore.setImageAsPrimary(imageChanges.newPrimaryId, itemId);
     }
 
-    // 4. Finally, refresh the images in the store and reload the gallery
+    // Refresh the images in the store and reload the gallery
     await imageStore.refreshItemImages(itemId);
 
     if (imageGalleryRef.value) {
@@ -486,13 +478,14 @@ const handleImagesUpdated = async (imageChanges: any) => {
   }
 };
 
+// Fetches recommended items based on the current item
 const getRecommendations = async () => {
   if (userStore.user) {
     return await itemStore.getRecommendedItems(itemId.value)
   }
 }
 
-
+// Navigate to messaging with the seller
 const contactSeller = async () => {
   if (!item.value) return
 
@@ -507,6 +500,7 @@ const contactSeller = async () => {
   })
 }
 
+// Gets image details for display with fallback
 const imageDetails = computed(() => {
   if (!item.value) return{
     itemId: undefined,
@@ -523,6 +517,7 @@ const imageDetails = computed(() => {
   }
 })
 
+// Formats the item location for display
 const formattedAddress = computed(() => {
   if (!displayItem.value?.location) return '';
 
@@ -537,32 +532,35 @@ const formattedAddress = computed(() => {
   return parts.join(', ');
 });
 
+// Checks if the current user is the seller of a sold item
 const isSoldItem = computed(() => {
   return item.value?.status === 'SOLD' && isCurrentUserOwner.value
 })
 
+// Checks if the current user is the buyer of this item
 const isBoughtItem = computed(() => {
   if (!item.value || !userStore.user) return false
   return item.value.status === 'SOLD' && item.value.buyer?.id === userStore.user.id
 })
 
+// Checks if the current user is the buyer
 const isUserBuyer = computed(() => {
   if (!item.value || !authStore.user) return false;
-
-  const currentUserId = authStore.user.id;
-
-  return Boolean(item.value.buyer && item.value.buyer.id === currentUserId);
+  return Boolean(item.value.buyer && item.value.buyer.id === authStore.user.id);
 });
 
+// Determines if action buttons should be shown
 const showActionButtons = computed(() => {
   return !isSoldItem.value && !isBoughtItem.value
 })
 
+// Gets the buyer's name with fallback
 const buyerName = computed(() => {
   if (!item.value?.buyer) return 'Someone'
   return item.value.buyer.username || 'A user'
 })
 
+// Component initialization
 onMounted(async () => {
   isLoading.value = true;
 
@@ -571,8 +569,7 @@ onMounted(async () => {
     const recommendations = await getRecommendations()
     items.value = recommendations || []
 
-    // First, fetch seller ratings and summary
-    // This ensures the rating data is loaded before we check if user can rate
+    // Fetch seller ratings and summary
     if (item.value && item.value.seller) {
       await fetchSellerRating();
     }
@@ -586,8 +583,7 @@ onMounted(async () => {
       }
     }
 
-    // Order matters here - we need to check if user has already rated first
-    // because that affects whether they can rate
+    // Check rating status - order matters for these checks
     await checkIfAlreadyRated();
     await checkCanRateSeller();
   } catch (error) {

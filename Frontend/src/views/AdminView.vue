@@ -1,4 +1,10 @@
 <script setup lang="ts">
+/**
+ * AdminView.vue
+ * This component is an admin panel that manages categories, items, and users.
+ * It provides functionality to create categories, delete categories/items,
+ * and manage user permissions (ban users or promote them to admin).
+ */
 import { computed, onMounted, ref } from 'vue'
 import { useCategoryStore } from '@/stores/categoryStore'
 import { useItemStore } from '@/stores/itemStore'
@@ -12,7 +18,6 @@ const itemStore = useItemStore()
 const userStore = useUserStore()
 const { t } = useI18n()
 
-// Category fields
 const categoryName = ref('')
 const categoryDescription = ref('')
 const categoryIcon = ref('')
@@ -21,24 +26,23 @@ const selectedCategory = ref<number | null>(null)
 const selectedItem = ref<number | null>(null)
 const selectedUser = ref<number | null>(null)
 
-// Error message handling
 const categoryError = ref('')
 const userError = ref('')
 
-// Computed properties
 const categories = computed(() => categoryStore.categories)
 const items = computed(() => itemStore.items)
 const currentUser = computed(() => userStore.user)
 
-// Add a computed property to get the selected category
+// Get details of the currently selected category
 const selectedCategoryDetails = computed(() => {
   if (!selectedCategory.value) return null
   return categories.value.find((cat: Category) => cat.id === selectedCategory.value)
 })
 
-// Add a ref for users list
+// Store for users list
 const users = ref<User[]>([])
 
+// Initialize data on component mount
 onMounted(async () => {
   if (!currentUser.value) {
     await userStore.fetchUserData()
@@ -63,11 +67,13 @@ onMounted(async () => {
   }
 })
 
+// Callback for the IconPicker component when an icon is selected
 const handleIconSelected = (icon: string) => {
   categoryIcon.value = icon
   console.log('Selected icon:', icon)
 }
 
+// Creates a new category with the provided form information
 const postCategory = async () => {
   if (!categoryName.value || !categoryDescription.value) {
     alert('Please fill out all required fields!')
@@ -92,6 +98,7 @@ const postCategory = async () => {
   categoryIcon.value = ''
 }
 
+// Removes a category after confirmation
 const deleteCategory = async () => {
   // Validate that a category is selected
   if (!selectedCategory.value) {
@@ -130,6 +137,7 @@ const deleteCategory = async () => {
   }
 }
 
+// Removes an item after confirmation
 const deleteItem = async () => {
   // Validate that an item is selected
   if (!selectedItem.value) {
@@ -158,7 +166,7 @@ const deleteItem = async () => {
   }
 }
 
-// Implement user management methods
+// Permanently bans/deletes a user from the system
 const banUser = async () => {
   if (!selectedUser.value) {
     userError.value = 'Please select a user to delete'
@@ -196,6 +204,7 @@ const banUser = async () => {
   }
 }
 
+// Promotes a regular user to admin status
 const makeUserAdmin = async () => {
   if (!selectedUser.value) {
     userError.value = 'Please select a user to make admin'
@@ -213,7 +222,7 @@ const makeUserAdmin = async () => {
   }
 
   try {
-    // Call a method to promote the user - you need to implement this in userStore
+    // Call method to promote the user
     await userStore.makeUserAdmin(selectedUser.value)
 
     // Refresh the users list
