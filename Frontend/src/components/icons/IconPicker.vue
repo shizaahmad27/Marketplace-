@@ -1,3 +1,220 @@
+<script>
+/**
+ * IconPicker.vue
+ * Component that implements a categorized icon picker with search functionality.
+ * It manages state for the picker visibility, selected icon, search query,
+ * and tracks the current category for filtering icon display.
+ */
+
+import { ref, computed, watch } from 'vue';
+
+// Predefined collection of icons organized by category
+const CATEGORIZED_ICONS = {
+  'Products': [
+    'shopping_cart', 'shopping_bag', 'local_offer', 'loyalty', 'redeem',
+    'inventory', 'receipt', 'sell', 'storefront', 'store', 'category',
+    'local_mall', 'add_shopping_cart', 'price_check', 'price_change'
+  ],
+  'Money': [
+    'attach_money', 'money', 'credit_card', 'payments', 'account_balance',
+    'account_balance_wallet', 'currency_exchange', 'request_quote', 'savings',
+    'wallet', 'receipt_long', 'receipt', 'point_of_sale'
+  ],
+  'Shipping': [
+    'local_shipping', 'delivery_dining', 'send', 'inventory_2', 'inventory',
+    'place', 'location_on', 'map', 'directions', 'local_post_office',
+    'home', 'apartment', 'house', 'location_city', 'pin_drop'
+  ],
+  'Communication': [
+    'message', 'chat', 'email', 'phone', 'contact_phone', 'contacts',
+    'contact_mail', 'alternate_email', 'support_agent', 'sms', 'forum',
+    'question_answer', 'feedback', 'reviews'
+  ],
+  'User': [
+    'person', 'account_circle', 'people', 'group', 'verified_user',
+    'how_to_reg', 'person_add', 'admin_panel_settings', 'supervisor_account',
+    'manage_accounts', 'perm_identity', 'face'
+  ],
+  'Actions': [
+    'search', 'add', 'remove', 'edit', 'delete', 'favorite', 'star',
+    'check', 'done_all', 'close', 'refresh', 'sort', 'filter_list',
+    'visibility', 'visibility_off', 'share', 'file_upload', 'file_download'
+  ],
+  'Status': [
+    'info', 'error', 'warning', 'help', 'verified', 'new_releases',
+    'thumb_up', 'thumb_down', 'trending_up', 'trending_down', 'flag',
+    'report_problem', 'speed', 'history', 'update', 'published_with_changes'
+  ],
+  'Media': [
+    'photo_camera', 'add_a_photo', 'image', 'collections', 'photo_library',
+    'add_photo_alternate', 'videocam', 'video_library', 'add_to_photos',
+    'filter', 'crop', 'auto_awesome', 'auto_fix_high'
+  ]
+};
+
+// Helper function to flatten all icons into a single array
+const getAllIcons = () => {
+  return Object.values(CATEGORIZED_ICONS).flat();
+};
+
+export default {
+  name: 'IconPicker',
+  props: {
+    buttonText: {
+      type: String,
+      default: 'Select an icon'
+    },
+    title: {
+      type: String,
+      default: 'Select an icon'
+    },
+    iconPreview: {
+      type: Boolean,
+      default: true
+    },
+    iconColor: {
+      type: String,
+      default: '#000000'
+    },
+    iconPlaceholder: {
+      type: String,
+      default: ''
+    },
+    category: {
+      type: String,
+      default: ''
+    },
+    enableCategories: {
+      type: Boolean,
+      default: true
+    }
+  },
+  setup(props, { emit }) {
+    const showPicker = ref(false);
+    const selectedIcon = ref(props.iconPlaceholder || '');
+    const searchQuery = ref('');
+    const searchAllCategories = ref(true);
+    const categorizedIcons = ref(CATEGORIZED_ICONS);
+    const currentCategory = ref(props.category || 'Products');
+    const allIcons = computed(() => getAllIcons());
+
+    // Determines if search is being performed across all categories
+    const isSearchingAll = computed(() => {
+      return searchAllCategories.value && searchQuery.value.trim() !== '';
+    });
+
+    // Search results when searching across all categories
+    const searchResults = computed(() => {
+      if (!isSearchingAll.value) return [];
+
+      const query = searchQuery.value.toLowerCase();
+      const results = [];
+
+      Object.entries(categorizedIcons.value).forEach(([category, icons]) => {
+        icons.forEach(icon => {
+          if (icon.toLowerCase().includes(query)) {
+            results.push({ category, icon });
+          }
+        });
+      });
+
+      return results;
+    });
+
+    // Groups search results by their categories
+    const groupedSearchResults = computed(() => {
+      if (!isSearchingAll.value) return {};
+
+      const grouped = {};
+
+      searchResults.value.forEach(({ category, icon }) => {
+        if (!grouped[category]) {
+          grouped[category] = [];
+        }
+        grouped[category].push(icon);
+      });
+
+      return grouped;
+    });
+
+    // Filters icons based on current category and search query
+    const displayedIcons = computed(() => {
+      if (isSearchingAll.value) return [];
+
+      let iconsToFilter;
+
+      if (props.enableCategories) {
+        iconsToFilter = categorizedIcons.value[currentCategory.value] || [];
+      } else {
+        iconsToFilter = allIcons.value;
+      }
+
+      if (searchQuery.value.trim() === '') {
+        return iconsToFilter;
+      } else {
+        const query = searchQuery.value.toLowerCase();
+        return iconsToFilter.filter(icon =>
+          icon.toLowerCase().includes(query)
+        );
+      }
+    });
+
+    const togglePicker = () => {
+      showPicker.value = !showPicker.value;
+      if (showPicker.value) {
+        searchQuery.value = '';
+
+        if (props.category && categorizedIcons.value[props.category]) {
+          currentCategory.value = props.category;
+        }
+      }
+    };
+
+    const closePicker = () => {
+      showPicker.value = false;
+    };
+
+    const selectIcon = (icon) => {
+      selectedIcon.value = icon;
+      emit('selected', icon);
+      closePicker();
+    };
+
+    const selectCategory = (category) => {
+      currentCategory.value = category;
+      searchQuery.value = '';
+    };
+
+    const filterIcons = () => {
+    };
+
+    // Syncs component with parent changes to category prop
+    watch(() => props.category, (newCategory) => {
+      if (newCategory && categorizedIcons.value[newCategory]) {
+        currentCategory.value = newCategory;
+      }
+    });
+
+    return {
+      showPicker,
+      selectedIcon,
+      searchQuery,
+      searchAllCategories,
+      categorizedIcons,
+      currentCategory,
+      isSearchingAll,
+      searchResults,
+      groupedSearchResults,
+      displayedIcons,
+      togglePicker,
+      closePicker,
+      selectIcon,
+      selectCategory,
+      filterIcons
+    };
+  }
+};
+</script>
 <template>
   <div class="icon-picker-container">
     <button
@@ -90,222 +307,6 @@
   </div>
 </template>
 
-<script>
-import { ref, computed, watch } from 'vue';
-
-const CATEGORIZED_ICONS = {
-  'Products': [
-    'shopping_cart', 'shopping_bag', 'local_offer', 'loyalty', 'redeem',
-    'inventory', 'receipt', 'sell', 'storefront', 'store', 'category',
-    'local_mall', 'add_shopping_cart', 'price_check', 'price_change'
-  ],
-  'Money': [
-    'attach_money', 'money', 'credit_card', 'payments', 'account_balance',
-    'account_balance_wallet', 'currency_exchange', 'request_quote', 'savings',
-    'wallet', 'receipt_long', 'receipt', 'point_of_sale'
-  ],
-  'Shipping': [
-    'local_shipping', 'delivery_dining', 'send', 'inventory_2', 'inventory',
-    'place', 'location_on', 'map', 'directions', 'local_post_office',
-    'home', 'apartment', 'house', 'location_city', 'pin_drop'
-  ],
-  'Communication': [
-    'message', 'chat', 'email', 'phone', 'contact_phone', 'contacts',
-    'contact_mail', 'alternate_email', 'support_agent', 'sms', 'forum',
-    'question_answer', 'feedback', 'reviews'
-  ],
-  'User': [
-    'person', 'account_circle', 'people', 'group', 'verified_user',
-    'how_to_reg', 'person_add', 'admin_panel_settings', 'supervisor_account',
-    'manage_accounts', 'perm_identity', 'face'
-  ],
-  'Actions': [
-    'search', 'add', 'remove', 'edit', 'delete', 'favorite', 'star',
-    'check', 'done_all', 'close', 'refresh', 'sort', 'filter_list',
-    'visibility', 'visibility_off', 'share', 'file_upload', 'file_download'
-  ],
-  'Status': [
-    'info', 'error', 'warning', 'help', 'verified', 'new_releases',
-    'thumb_up', 'thumb_down', 'trending_up', 'trending_down', 'flag',
-    'report_problem', 'speed', 'history', 'update', 'published_with_changes'
-  ],
-  'Media': [
-    'photo_camera', 'add_a_photo', 'image', 'collections', 'photo_library',
-    'add_photo_alternate', 'videocam', 'video_library', 'add_to_photos',
-    'filter', 'crop', 'auto_awesome', 'auto_fix_high'
-  ]
-};
-
-const getAllIcons = () => {
-  return Object.values(CATEGORIZED_ICONS).flat();
-};
-
-export default {
-  name: 'IconPicker',
-  props: {
-    buttonText: {
-      type: String,
-      default: 'Select an icon'
-    },
-    title: {
-      type: String,
-      default: 'Select an icon'
-    },
-    iconPreview: {
-      type: Boolean,
-      default: true
-    },
-    iconColor: {
-      type: String,
-      default: '#000000'
-    },
-    iconPlaceholder: {
-      type: String,
-      default: ''
-    },
-    category: {
-      type: String,
-      default: ''
-    },
-    enableCategories: {
-      type: Boolean,
-      default: true
-    }
-  },
-  setup(props, { emit }) {
-    const showPicker = ref(false);
-    const selectedIcon = ref(props.iconPlaceholder || '');
-    const searchQuery = ref('');
-    const searchAllCategories = ref(true);
-    const categorizedIcons = ref(CATEGORIZED_ICONS);
-    const currentCategory = ref(props.category || 'Products');
-
-    // Get all icons
-    const allIcons = computed(() => getAllIcons());
-
-    // Flag to check if we're searching across all categories
-    const isSearchingAll = computed(() => {
-      return searchAllCategories.value && searchQuery.value.trim() !== '';
-    });
-
-    // Results when searching across all categories
-    const searchResults = computed(() => {
-      if (!isSearchingAll.value) return [];
-
-      const query = searchQuery.value.toLowerCase();
-      const results = [];
-
-      Object.entries(categorizedIcons.value).forEach(([category, icons]) => {
-        icons.forEach(icon => {
-          if (icon.toLowerCase().includes(query)) {
-            results.push({ category, icon });
-          }
-        });
-      });
-
-      return results;
-    });
-
-    // Group search results by category
-    const groupedSearchResults = computed(() => {
-      if (!isSearchingAll.value) return {};
-
-      const grouped = {};
-
-      searchResults.value.forEach(({ category, icon }) => {
-        if (!grouped[category]) {
-          grouped[category] = [];
-        }
-        grouped[category].push(icon);
-      });
-
-      return grouped;
-    });
-
-    // Icons to display based on current category and search (when not searching all)
-    const displayedIcons = computed(() => {
-      if (isSearchingAll.value) return [];
-
-      let iconsToFilter;
-
-      if (props.enableCategories) {
-        // Use the current category's icons
-        iconsToFilter = categorizedIcons.value[currentCategory.value] || [];
-      } else {
-        // Use all icons if categories are disabled
-        iconsToFilter = allIcons.value;
-      }
-
-      // Apply search filter
-      if (searchQuery.value.trim() === '') {
-        return iconsToFilter;
-      } else {
-        const query = searchQuery.value.toLowerCase();
-        return iconsToFilter.filter(icon =>
-          icon.toLowerCase().includes(query)
-        );
-      }
-    });
-
-    const togglePicker = () => {
-      showPicker.value = !showPicker.value;
-      if (showPicker.value) {
-        // Reset search when opening
-        searchQuery.value = '';
-
-        // Set initial category
-        if (props.category && categorizedIcons.value[props.category]) {
-          currentCategory.value = props.category;
-        }
-      }
-    };
-
-    const closePicker = () => {
-      showPicker.value = false;
-    };
-
-    const selectIcon = (icon) => {
-      selectedIcon.value = icon;
-      emit('selected', icon);
-      closePicker();
-    };
-
-    const selectCategory = (category) => {
-      currentCategory.value = category;
-      searchQuery.value = ''; // Clear search when changing category
-    };
-
-    const filterIcons = () => {
-      // Filtering happens automatically via the computed properties
-    };
-
-    // Watch for category prop changes
-    watch(() => props.category, (newCategory) => {
-      if (newCategory && categorizedIcons.value[newCategory]) {
-        currentCategory.value = newCategory;
-      }
-    });
-
-    return {
-      showPicker,
-      selectedIcon,
-      searchQuery,
-      searchAllCategories,
-      categorizedIcons,
-      currentCategory,
-      isSearchingAll,
-      searchResults,
-      groupedSearchResults,
-      displayedIcons,
-      togglePicker,
-      closePicker,
-      selectIcon,
-      selectCategory,
-      filterIcons
-    };
-  }
-};
-</script>
 
 <style scoped>
 @import url('https://fonts.googleapis.com/icon?family=Material+Icons');
