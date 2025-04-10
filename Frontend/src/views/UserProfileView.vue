@@ -86,8 +86,26 @@ const fetchUserRatings = async () => {
 const handleReservationExpired = async (itemId: number) => {
   console.log('Reservation expired for item:', itemId);
 
-  // Refresh the user's reserved items
-  await profileItemStore.getUserReservedItems(authStore.user?.id || 0);
+  try {
+    // First, ensure the item is updated in the itemStore
+    await itemStore.fetchItemById(itemId);
+
+    // Then refresh all the profile item collections that might be affected
+    if (authStore.user?.id) {
+      const userId = authStore.user.id;
+
+      // Refresh the reserved items (this item should no longer be in this list)
+      await profileItemStore.getUserReservedItems(userId);
+
+      // Refresh active items (the item should now appear here)
+      await profileItemStore.getUserActiveItems(userId);
+
+      // Optionally refresh other collections if needed
+      await profileItemStore.fetchProfileItemsByUserId(userId);
+    }
+  } catch (error) {
+    console.error('Error refreshing data after reservation expired:', error);
+  }
 };
 
 
@@ -304,6 +322,27 @@ const unavailableItems = computed(() => {
       statusLabel: item.status === 'SOLD' ? 'Sold' : 'Reserved',
     }))
 })
+
+// Handles the refresh of profile data
+const refreshProfileData = async () => {
+  if (!authStore.user?.id) return;
+
+  const userId = authStore.user.id;
+
+  try {
+    // Refresh all item collections
+    await profileItemStore.fetchProfileItemsByUserId(userId);
+    await profileItemStore.getUserBookmarks(userId);
+    await profileItemStore.getUserActiveItems(userId);
+    await profileItemStore.getUserArchivedItems(userId);
+    await profileItemStore.getUserReservedItems(userId);
+    await profileItemStore.getUserSoldItems(userId);
+    await profileItemStore.getUserBoughtItems(userId);
+  } catch (error) {
+    console.error('Error refreshing profile data:', error);
+  }
+};
+
 
 // Handles profile information updates
 const handleSubmitfunc = async (formData: any) => {
@@ -581,6 +620,14 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
           <div class="items-section">
             <div class="section-header">
               <h2>{{ t('profile.sections.reservedItems') }}</h2>
+              <button
+                v-if="reservedItems.length > 0"
+                class="refresh-button"
+                @click="refreshProfileData"
+                title="Refresh reservation status"
+              >
+                <span class="material-icons">refresh</span>
+              </button>
             </div>
             <div class="items-container">
               <div v-if="reservedItems.length === 0" class="no-items-message">
@@ -790,7 +837,36 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   color: #666;
   margin-top: 3px;
 }
+.refresh-button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #3498db;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  transition: all 0.2s ease;
+}
 
+.refresh-button:hover {
+  background-color: rgba(52, 152, 219, 0.1);
+  transform: rotate(180deg);
+}
+
+.refresh-button .material-icons {
+  font-size: 20px;
+}
+
+/* Adjust the section header to accommodate the refresh button */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  /* Other existing styles */
+}
 .content-section {
   flex: 1;
   display: flex;
@@ -950,6 +1026,36 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   font-style: italic;
 }
 
+.refresh-button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #3498db;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  transition: all 0.2s ease;
+}
+
+.refresh-button:hover {
+  background-color: rgba(52, 152, 219, 0.1);
+  transform: rotate(180deg);
+}
+
+.refresh-button .material-icons {
+  font-size: 20px;
+}
+
+/* Adjust the section header to accommodate the refresh button */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  /* Other existing styles */
+}
 /* Buttons */
 .edit-button,
 .logout-button,

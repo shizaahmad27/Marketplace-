@@ -10,6 +10,8 @@
 import { ref, onMounted, onBeforeUnmount, computed, watch } from 'vue';
 import { Clock } from 'lucide-vue-next';
 import { useItemStore } from '@/stores/itemStore';
+import { useProfileItemStore } from '@/stores/profileItemStore';
+import { useAuthStore } from '@/stores/auth';
 
 const props = defineProps({
   itemId: {
@@ -20,7 +22,6 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
-  // Add a force flag to explicitly show the timer (useful for debugging)
   forceShow: {
     type: Boolean,
     default: false
@@ -29,6 +30,8 @@ const props = defineProps({
 
 const emit = defineEmits(['reservationExpired']);
 const itemStore = useItemStore();
+const profileItemStore = useProfileItemStore();
+const authStore = useAuthStore();
 const reservationTimeRemaining = ref('00:00:00');
 const timerId = ref<ReturnType<typeof setInterval> | null>(null);
 const manuallyHidden = ref(false);
@@ -54,9 +57,6 @@ const updateReservationTimer = async () => {
   const currentTime = Date.now();
   const timeRemaining = endTime - currentTime;
 
-  // Log for debugging
-  console.log(`Timer update for item ${props.itemId}:`, { timeRemaining, formattedTime: formatTimeRemaining(timeRemaining) });
-
   if (timeRemaining <= 0) {
     // Time's up, auto unreserve
     if (timerId.value) {
@@ -70,6 +70,20 @@ const updateReservationTimer = async () => {
     // Auto unreserve through the store
     try {
       await itemStore.unreserveItem(props.itemId);
+
+      // Force refresh of profile items to update all views
+      const userId = authStore.user?.id || 0;
+      if (userId) {
+        // Refresh the item in the store
+        await itemStore.fetchItemById(props.itemId);
+
+        // Refresh all profile-related item collections that might contain this item
+        await profileItemStore.getUserReservedItems(userId);
+        // Also refresh active items since the item will move back to active
+        await profileItemStore.getUserActiveItems(userId);
+      }
+
+      // Emit event to parent component
       emit('reservationExpired', props.itemId);
     } catch (error) {
       console.error('Error unreserving item:', error);
@@ -83,8 +97,6 @@ const updateReservationTimer = async () => {
 
 // Start reservation timer if it's not already running
 const startReservationTimer = () => {
-  console.log('Starting timer for item:', props.itemId);
-
   // Check if there's an existing reservation
   const endTimeStr = localStorage.getItem(`reservation_${props.itemId}`);
 
@@ -92,9 +104,6 @@ const startReservationTimer = () => {
   if (!endTimeStr) {
     const endTime = Date.now() + RESERVATION_DURATION.value;
     localStorage.setItem(`reservation_${props.itemId}`, endTime.toString());
-    console.log('Created new reservation end time:', endTime);
-  } else {
-    console.log('Using existing reservation end time:', endTimeStr);
   }
 
   // Set up interval to update timer if not already running
@@ -126,14 +135,12 @@ watch(() => props.itemId, (newId, oldId) => {
 
 // Lifecycle hooks
 onMounted(() => {
-  console.log('Timer component mounted for item:', props.itemId, 'isVisible:', isVisible.value);
   if (isVisible.value) {
     startReservationTimer();
   }
 });
 
 onBeforeUnmount(() => {
-  console.log('Timer component unmounting for item:', props.itemId);
   if (timerId.value) {
     clearInterval(timerId.value);
     timerId.value = null;

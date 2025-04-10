@@ -12,12 +12,13 @@ import { useProfileItemStore } from '@/stores/profileItemStore.ts'
 import { ArrowLeft } from 'lucide-vue-next'
 import ItemList from '@/components/item/ItemList.vue'
 import { useI18n } from 'vue-i18n'
+import { useItemStore } from '@/stores/itemStore.ts'
 
 const { t } = useI18n()
 const bookmarkedItems = computed(() => profileItemStore.bookmarkedItems)
 const router = useRouter()
 const authStore = useAuthStore()
-
+const itemStore = useItemStore()
 // Track active tabs for items and transactions sections
 const activeItemsTab = ref('active')
 const activeTransactionsTab = ref('sold')
@@ -31,20 +32,42 @@ const goBack = () => {
 const handleReservationExpired = async (itemId: number) => {
   console.log('Reservation expired for item:', itemId);
 
-  // Refresh the reserved items
-  await profileItemStore.getUserReservedItems(authStore.user?.id || 0);
+  try {
+    if (!authStore.user?.id) return;
+    const userId = authStore.user.id;
+
+    await itemStore.fetchItemById(itemId);
+
+    await profileItemStore.getUserReservedItems(userId);
+    await profileItemStore.getUserActiveItems(userId);
+
+    await refreshAllCollections();
+
+    // Force UI update by reassigning the computed properties
+    // This is a bit of a hack but ensures Vue rerenders even if the underlying data
+    // structure hasn't changed references
+    activeItemsTab.value = activeItemsTab.value;
+  } catch (error) {
+    console.error('Error refreshing data after reservation expired:', error);
+  }
 };
 
-// On component mount, verify authentication status
-onMounted(async () => {
-  await authStore.checkAuth()
+const refreshAllCollections = async () => {
+  if (!authStore.user?.id) return;
+  const userId = authStore.user.id;
 
-  // Redirect to log in if user is not authenticated
-  if (!authStore.token) {
-    await router.push('/login')
-    return
+  try {
+    await profileItemStore.fetchProfileItemsByUserId(userId);
+    await profileItemStore.getUserBookmarks(userId);
+    await profileItemStore.getUserActiveItems(userId);
+    await profileItemStore.getUserArchivedItems(userId);
+    await profileItemStore.getUserReservedItems(userId);
+    await profileItemStore.getUserSoldItems(userId);
+    await profileItemStore.getUserBoughtItems(userId);
+  } catch (error) {
+    console.error('Error refreshing collections:', error);
   }
-})
+};
 
 // Computed properties to access different item collections from the store
 const userPostedItems = computed(() => profileItemStore.items)
@@ -54,6 +77,18 @@ const formattedBookmarkedItems = computed(() => profileItemStore.bookmarkedItems
 const formattedReservedItems = computed(() => profileItemStore.reservedItems)
 const formattedSoldItems = computed(() => profileItemStore.soldItems)
 const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
+
+onMounted(async () => {
+  await authStore.checkAuth()
+
+  if (!authStore.token) {
+    await router.push('/login')
+    return
+  }
+
+  await refreshAllCollections();
+})
+
 </script>
 
 <template>
@@ -173,18 +208,27 @@ const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
 
           <!-- Reserved Items Tab -->
           <div v-if="activeItemsTab === 'reserved'" class="items-container">
-            <ItemList
-              :items="formattedReservedItems"
-              :showStatusIndicators="true"
-              :showPagination="false"
-              :showReservationTimers="true"
-              :testMode="TEST_MODE"
-              @itemUpdated="handleReservationExpired"
-            />
-            <div v-if="formattedReservedItems.length === 0" class="no-items">
-              <p>{{ t('messages.noReservedItems') }}</p>
-            </div>
+          <div class="tab-controls">
+            <button
+              class="refresh-button"
+              @click="refreshAllCollections"
+              title="Refresh reservation status"
+            >
+              <i class="material-icons">refresh</i>
+            </button>
           </div>
+          <ItemList
+            :items="formattedReservedItems"
+            :showStatusIndicators="true"
+            :showPagination="false"
+            :showReservationTimers="true"
+            :testMode="TEST_MODE"
+            @itemUpdated="handleReservationExpired"
+          />
+          <div v-if="formattedReservedItems.length === 0" class="no-items">
+            <p>{{ t('messages.noReservedItems') }}</p>
+          </div>
+        </div>
         </div>
       </div>
 
@@ -314,7 +358,34 @@ const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
 .back-button i {
   margin-right: 8px;
 }
+.tab-controls {
+  display: flex;
+  justify-content: flex-end;
+  padding: 8px 0;
+}
 
+.refresh-button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background-color: #f0f7ff;
+  border: 1px solid #b8d3f4;
+  color: #2b6cb0;
+  font-size: 14px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.refresh-button:hover {
+  background-color: #e1eeff;
+  border-color: #2b6cb0;
+}
+
+.refresh-button i {
+  font-size: 16px;
+}
 .posts-main {
   display: flex;
   flex-direction: column;
