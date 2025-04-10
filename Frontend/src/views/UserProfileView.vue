@@ -89,22 +89,22 @@ const getProfileImageSrc = computed(() => {
 })
 
 const limitedBoughtItems = computed(() => {
-  return profileItemStore.boughtItems.slice(0, 3)
+  return profileItemStore.boughtItems.slice(0, 4)
 })
 
 const limitedPostedItems = computed(() => {
-  return profileItemStore.activeItems.slice(0, 3)
+  return profileItemStore.activeItems.slice(0, 4)
 })
 
 const limitedReservedItems = computed(() => {
-  console.log(formattedReservedItems.value)
-  const items = formattedReservedItems.value.slice(0, 3)
+  console.log(profileItemStore.reservedItems)
+  const items = profileItemStore.reservedItems.slice(0, 4)
   console.log('Reserved items:', items)
   return items
 })
 
 const limitedBookmarkedItems = computed(() => {
-  return profileItemStore.bookmarkedItems.slice(0, 3)
+  return profileItemStore.bookmarkedItems.slice(0, 4)
 })
 // Add this function to navigate to all posts view
 const goToAllUserPosts = () => {
@@ -317,26 +317,6 @@ const handleSubmitfunc = async (formData: any) => {
   }
 }
 
-const formattedReservedItems = computed(() => {
-  return reservedItems.value.map((item) => ({
-    ...item,
-    imageUrl: item.imageUrl || '/placeholder-image.jpg',
-    status: 'RESERVED',
-    // These properties ensure the item is correctly identified as reserved by the current user
-    reserver: { id: authStore.user?.id },
-    reserved_by: authStore.user?.id,
-    reservedById: authStore.user?.id,
-  }))
-})
-
-const formattedPostedItems = computed<Item[]>(() => {
-  return userPostedItems.value
-    .filter((item) => !item.archived && item.status?.toLowerCase() !== 'sold')
-    .map((item) => ({
-      ...item,
-    }))
-})
-
 onMounted(async () => {
   window.scrollTo(0, 0)
   await authStore.checkAuth()
@@ -443,7 +423,7 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
             </div>
             <div class="stats-container">
               <div class="stat-item">
-                <span class="stat-count">{{ formattedPostedItems.length }}</span>
+                <span class="stat-count">{{ profileItemStore.activeItems.length }}</span>
                 <span class="stat-label">{{ t('profile.stats.active') }}</span>
               </div>
               <div class="stat-item">
@@ -523,7 +503,7 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
             </div>
 
             <div class="items-container">
-              <div v-if="formattedPostedItems.length === 0" class="no-items-message">
+              <div v-if="limitedPostedItems.length === 0" class="no-items-message">
                 <span class="material-icons">inventory_2</span>
                 <p>{{ t('profile.emptyStates.noListedItems') }}</p>
               </div>
