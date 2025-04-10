@@ -1,5 +1,3 @@
-<!-- src/components/NotificationList.vue -->
-// @ts-nocheck
 <script setup lang="ts">
 import { defineEmits, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
