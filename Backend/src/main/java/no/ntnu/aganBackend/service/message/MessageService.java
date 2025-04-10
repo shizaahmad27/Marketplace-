@@ -22,6 +22,20 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
+/**
+ * <h3>Message Service</h3>
+ *
+ * <p>This service handles operations related to messaging between users,
+ * including sending messages, retrieving conversations, and marking messages as seen.</p>
+ *
+ * Responsibility: Handles business logic related to messaging
+ *
+ * @see no.ntnu.aganBackend.model.entity.message.Message
+ * @see no.ntnu.aganBackend.persistence.repository.message.MessageRepository
+ * @see no.ntnu.aganBackend.persistence.repository.user.UserRepository
+ */
+
+
 @Service
 public class MessageService {
 

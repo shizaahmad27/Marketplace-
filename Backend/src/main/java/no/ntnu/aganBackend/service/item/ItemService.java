@@ -25,7 +25,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
 /**
- * <h3>ItemService</h3>
+ * <h3>Item Service</h3>
  *
  * Responsibility: Service class for handling business logic related to Items
  *
