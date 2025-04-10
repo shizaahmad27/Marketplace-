@@ -59,7 +59,7 @@ class MessageService extends BaseService {
     userId: number,
     itemId: number,
     page: number = 1,
-    limit: number = 5
+    limit: number = 10
   ): Promise<{
     messages: Message[]
     currentPage: number

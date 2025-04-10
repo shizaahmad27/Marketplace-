@@ -42,7 +42,6 @@ const updateDisplay = (mode: string) => {
 onMounted(() => {
   // Clear any existing filters
   filterStore.resetFilters();
-
   // Load items if not already loaded
   if(itemStore.items.length === 0){
     itemStore.fetchItems(1, 10);

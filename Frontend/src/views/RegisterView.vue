@@ -226,7 +226,7 @@ const navigateToLogin = () => {
 
         <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
 
-        <button type="submit" class="registration-button" :disabled="loading">
+        <button data-cy="submit" type="submit" class="registration-button" :disabled="loading">
           <span v-if="loading" class="spinner"></span>
           <span v-else>{{ t('auth.register.registerButton') }}</span>
         </button>

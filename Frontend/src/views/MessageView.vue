@@ -424,7 +424,7 @@ const setupInfiniteScroll = () => {
       const entry = entries[0]
 
       if (entry.isIntersecting && !loadingMoreMessages.value && messageStore.hasMoreMessages) {
-        console.log('Loading trigger is visible, loading more messages')
+        console.log('Loading trigger visible, loading more messages')
         loadingMoreMessages.value = true
 
         try {
@@ -432,7 +432,7 @@ const setupInfiniteScroll = () => {
           const scrollHeight = messageList.value?.scrollHeight || 0
           const scrollPosition = messageList.value?.scrollTop || 0
 
-          // Load more messages
+          // Load more messages (next page)
           await messageStore.loadMoreMessages()
 
           // Maintain scroll position after loading
@@ -451,7 +451,7 @@ const setupInfiniteScroll = () => {
     {
       threshold: 0.1,
       root: messageList.value,
-    },
+    }
   )
 
   // Start observing

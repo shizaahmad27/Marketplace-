@@ -5,6 +5,7 @@ import socketService from '@/services/message/socketService.ts'
 import { notificationService } from '@/services/notification/notificationService'
 import type { Conversation, Message } from '@/types/types'
 import { useAuthStore } from './auth'
+
 /**
  * Message store for managing user conversations and messages
  * @returns Object Pinia store with state, getters, and actions for message management
@@ -21,7 +22,7 @@ export const useMessageStore = defineStore('message', {
     lastFetchTime: null as Date | null,
     cacheExpirationTime: 5,
     typingUsers: {} as Record<string, { userId: number; timestamp: number }>,
-    messagesPerPage: 10,
+    limit: 5,
     currentPage: 1,
     hasMoreMessages: false,
   }),
@@ -146,7 +147,7 @@ export const useMessageStore = defineStore('message', {
           userId,
           itemId,
           page,
-          this.messagesPerPage,
+          this.limit,
         )
 
         const conversation = this.findConversation(userId, itemId)
@@ -157,9 +158,9 @@ export const useMessageStore = defineStore('message', {
         const currentUserId = authStore.user?.id
 
         // Process messages to set isSentByMe flag
-        const processedMessages = response.messages.map(msg => ({
+        const processedMessages = response.messages.map((msg) => ({
           ...msg,
-          isSentByMe: Number(msg.senderId) === Number(currentUserId)
+          isSentByMe: Number(msg.senderId) === Number(currentUserId),
         }))
 
         if (page === 1) {
