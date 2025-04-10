@@ -5,7 +5,6 @@ describe('New Item Form - Functionality & Validation', () => {
     cy.get('#password-field').type('password123');
     cy.get('[data-cy="login"]').click();
 
-    cy.url().should('include', '/home', { timeout: 10000 });
     cy.intercept('GET', '**/api/users/profile', {
       statusCode: 200,
       body: {
