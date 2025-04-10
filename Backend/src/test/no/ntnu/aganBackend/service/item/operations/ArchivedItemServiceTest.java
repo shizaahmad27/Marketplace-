@@ -41,105 +41,137 @@ public class ArchivedItemServiceTest {
   @Nested
   @DisplayName("archiveItem Tests")
   class ArchiveItemTests {
-    @Test
-    @DisplayName("Positive: successfully archives an item")
-    void positive() throws RepositoryException {
-      when(archivedItemRepository.archiveItem(itemId)).thenReturn(true);
 
-      boolean result = archivedItemService.archiveItem(itemId);
+    @Nested
+    @DisplayName("Positive Tests")
+    class PositiveTests {
+      @Test
+      @DisplayName("Successfully archives an item")
+      void positive() throws RepositoryException {
+        when(archivedItemRepository.archiveItem(itemId)).thenReturn(true);
 
-      assertTrue(result);
-      verify(archivedItemRepository).archiveItem(itemId);
+        boolean result = archivedItemService.archiveItem(itemId);
+
+        assertTrue(result);
+        verify(archivedItemRepository).archiveItem(itemId);
+      }
     }
 
-    @Test
-    @DisplayName("Negative: fails to archive an item")
-    void negative() throws RepositoryException {
-      when(archivedItemRepository.archiveItem(itemId)).thenReturn(false);
+    @Nested
+    @DisplayName("Negative Tests")
+    class NegativeTests {
+      @Test
+      @DisplayName("Fails to archive an item")
+      void negative() throws RepositoryException {
+        when(archivedItemRepository.archiveItem(itemId)).thenReturn(false);
 
-      boolean result = archivedItemService.archiveItem(itemId);
+        boolean result = archivedItemService.archiveItem(itemId);
 
-      assertFalse(result);
-      verify(archivedItemRepository).archiveItem(itemId);
+        assertFalse(result);
+        verify(archivedItemRepository).archiveItem(itemId);
+      }
     }
   }
 
   @Nested
   @DisplayName("unarchiveItem Tests")
   class UnarchiveItemTests {
-    @Test
-    @DisplayName("Positive: successfully unarchives an item")
-    void positive() throws RepositoryException {
-      when(archivedItemRepository.unarchiveItem(itemId)).thenReturn(true);
 
-      boolean result = archivedItemService.unarchiveItem(itemId);
+    @Nested
+    @DisplayName("Positive Tests")
+    class PositiveTests {
+      @Test
+      @DisplayName("Successfully unarchives an item")
+      void positive() throws RepositoryException {
+        when(archivedItemRepository.unarchiveItem(itemId)).thenReturn(true);
 
-      assertTrue(result);
-      verify(archivedItemRepository).unarchiveItem(itemId);
+        boolean result = archivedItemService.unarchiveItem(itemId);
+
+        assertTrue(result);
+        verify(archivedItemRepository).unarchiveItem(itemId);
+      }
     }
 
-    @Test
-    @DisplayName("Negative: fails to unarchive an item")
-    void negative() throws RepositoryException {
-      when(archivedItemRepository.unarchiveItem(itemId)).thenReturn(false);
+    @Nested
+    @DisplayName("Negative Tests")
+    class NegativeTests {
+      @Test
+      @DisplayName("Fails to unarchive an item")
+      void negative() throws RepositoryException {
+        when(archivedItemRepository.unarchiveItem(itemId)).thenReturn(false);
 
-      boolean result = archivedItemService.unarchiveItem(itemId);
+        boolean result = archivedItemService.unarchiveItem(itemId);
 
-      assertFalse(result);
-      verify(archivedItemRepository).unarchiveItem(itemId);
+        assertFalse(result);
+        verify(archivedItemRepository).unarchiveItem(itemId);
+      }
     }
   }
 
   @Nested
   @DisplayName("getArchivedItemsBySellerId Tests")
   class GetArchivedItemsBySellerIdTests {
-    @Test
-    @DisplayName("Positive: returns list of items")
-    void positive() throws RepositoryException {
-      List<Item> expectedItems = List.of(testItem);
-      when(archivedItemRepository.getArchivedItemsBySellerId(sellerId)).thenReturn(expectedItems);
 
-      List<Item> result = archivedItemService.getArchivedItemsBySellerId(sellerId);
+    @Nested
+    @DisplayName("Positive Tests")
+    class PositiveTests {
+      @Test
+      @DisplayName("Returns list of items")
+      void positive() throws RepositoryException {
+        List<Item> expectedItems = List.of(testItem);
+        when(archivedItemRepository.getArchivedItemsBySellerId(sellerId)).thenReturn(expectedItems);
 
-      assertEquals(expectedItems, result);
-      verify(archivedItemRepository).getArchivedItemsBySellerId(sellerId);
-    }
+        List<Item> result = archivedItemService.getArchivedItemsBySellerId(sellerId);
 
-    @Test
-    @DisplayName("Positive: returns empty list when no items found")
-    void positive_emptyList() throws RepositoryException {
-      when(archivedItemRepository.getArchivedItemsBySellerId(sellerId)).thenReturn(new ArrayList<>());
+        assertEquals(expectedItems, result);
+        verify(archivedItemRepository).getArchivedItemsBySellerId(sellerId);
+      }
 
-      List<Item> result = archivedItemService.getArchivedItemsBySellerId(sellerId);
+      @Test
+      @DisplayName("Returns empty list when no items found")
+      void positive_emptyList() throws RepositoryException {
+        when(archivedItemRepository.getArchivedItemsBySellerId(sellerId)).thenReturn(new ArrayList<>());
 
-      assertTrue(result.isEmpty());
-      verify(archivedItemRepository).getArchivedItemsBySellerId(sellerId);
+        List<Item> result = archivedItemService.getArchivedItemsBySellerId(sellerId);
+
+        assertTrue(result.isEmpty());
+        verify(archivedItemRepository).getArchivedItemsBySellerId(sellerId);
+      }
     }
   }
 
   @Nested
   @DisplayName("getArchivedItemById Tests")
   class GetArchivedItemByIdTests {
-    @Test
-    @DisplayName("Positive: returns item when found")
-    void positive() throws RepositoryException {
-      when(archivedItemRepository.getArchivedItemById(itemId)).thenReturn(testItem);
 
-      Item result = archivedItemService.getArchivedItemById(itemId);
+    @Nested
+    @DisplayName("Positive Tests")
+    class PositiveTests {
+      @Test
+      @DisplayName("Returns item when found")
+      void positive() throws RepositoryException {
+        when(archivedItemRepository.getArchivedItemById(itemId)).thenReturn(testItem);
 
-      assertEquals(testItem, result);
-      verify(archivedItemRepository).getArchivedItemById(itemId);
+        Item result = archivedItemService.getArchivedItemById(itemId);
+
+        assertEquals(testItem, result);
+        verify(archivedItemRepository).getArchivedItemById(itemId);
+      }
     }
 
-    @Test
-    @DisplayName("Negative: returns null when item not found")
-    void negative() throws RepositoryException {
-      when(archivedItemRepository.getArchivedItemById(itemId)).thenReturn(null);
+    @Nested
+    @DisplayName("Negative Tests")
+    class NegativeTests {
+      @Test
+      @DisplayName("Returns null when item not found")
+      void negative() throws RepositoryException {
+        when(archivedItemRepository.getArchivedItemById(itemId)).thenReturn(null);
 
-      Item result = archivedItemService.getArchivedItemById(itemId);
+        Item result = archivedItemService.getArchivedItemById(itemId);
 
-      assertNull(result);
-      verify(archivedItemRepository).getArchivedItemById(itemId);
+        assertNull(result);
+        verify(archivedItemRepository).getArchivedItemById(itemId);
+      }
     }
   }
 }

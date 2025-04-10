@@ -38,7 +38,7 @@ onMounted(() => {
     itemStore.fetchItems(1, 10);
     imageStore.getImagesForItems(itemStore.items);
   }
-  loadRecommendedItems()
+  loadRecommendedItems();
 });
 
 const goToMapPage = () => {

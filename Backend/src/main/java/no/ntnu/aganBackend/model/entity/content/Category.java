@@ -4,7 +4,11 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
 
+@Getter
+@Setter
 @Entity
 @Table(name = "categories")
 public class Category {
@@ -12,8 +16,19 @@ public class Category {
   @Id
   @Schema(description = "The auto incremented category id")
   private Long id;
+
+
+  /**
+   * -- GETTER --
+   *  Get the name of the category
+   *
+   * @return the name of the category
+   */
+  @Getter
   @Schema(description = "The name of the category")
   private String name;
+
+
   @Schema(description = "The description of the category")
   private String description;
 
@@ -37,30 +52,12 @@ public class Category {
   }
 
   /**
-   * Get the id of the category
-   *
-   * @return the id of the category
-   */
-  public Long getId() {
-    return id;
-  }
-
-  /**
    * Set the id of the category
    *
    * @param id the id of the category
    */
   public void setId(Long id) {
     this.id = id;
-  }
-
-  /**
-   * Get the name of the category
-   *
-   * @return the name of the category
-   */
-  public String getName() {
-    return name;
   }
 
   /**

@@ -3,6 +3,8 @@ package no.ntnu.aganBackend.persistence.repository.admin;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -21,84 +23,79 @@ public class AdminItemRepositoryTest {
   @InjectMocks
   private AdminItemRepository repository;
 
-  /**
-   * Test that passing a null ID throws an IllegalArgumentException.
-   */
-  @Test
-  public void testDeleteItemById_NullId() {
-    IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () -> {
-      repository.deleteItemById(null);
-    });
-    assertEquals("Item ID cannot be null", thrown.getMessage());
+  @Nested
+  @DisplayName("Positive: Delete Item by ID")
+  class DeleteItemByIdPositiveTests {
+
+    @Test
+    @DisplayName("Should return true when deletion is successful")
+    public void testDeleteItemById_Success() {
+      Long itemId = 1L;
+      String sql = "DELETE FROM items WHERE id = ?";
+
+      when(template.update(sql, itemId)).thenReturn(1);
+
+      Boolean result = repository.deleteItemById(itemId);
+      assertTrue(result, "Expected true when deletion is successful");
+    }
   }
 
-  /**
-   * Test that when no rows are affected, the method returns false.
-   */
-  @Test
-  public void testDeleteItemById_NotFound() {
-    Long itemId = 1L;
-    String sql = "DELETE FROM items WHERE id = ?";
+  @Nested
+  @DisplayName("Negative: Delete Item by ID")
+  class DeleteItemByIdNegativeTests {
 
-    // Simulate that no record has been deleted
-    when(template.update(sql, itemId)).thenReturn(0);
+    @Test
+    @DisplayName("Should throw IllegalArgumentException when ID is null")
+    public void testDeleteItemById_NullId() {
+      IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class, () -> {
+        repository.deleteItemById(null);
+      });
+      assertEquals("Item ID cannot be null", thrown.getMessage());
+    }
 
-    Boolean result = repository.deleteItemById(itemId);
+    @Test
+    @DisplayName("Should return false when no rows are affected (item not found)")
+    public void testDeleteItemById_NotFound() {
+      Long itemId = 1L;
+      String sql = "DELETE FROM items WHERE id = ?";
 
-    assertFalse(result, "Expected false when no rows are affected");
-  }
+      when(template.update(sql, itemId)).thenReturn(0);
 
-  /**
-   * Test successful deletion returning true.
-   */
-  @Test
-  public void testDeleteItemById_Success() {
-    Long itemId = 1L;
-    String sql = "DELETE FROM items WHERE id = ?";
+      Boolean result = repository.deleteItemById(itemId);
+      assertFalse(result, "Expected false when no rows are affected");
+    }
 
-    // Simulate a successful deletion (one row affected)
-    when(template.update(sql, itemId)).thenReturn(1);
+    @Test
+    @DisplayName("Should throw DataIntegrityViolationException when dependent records exist")
+    public void testDeleteItemById_DataIntegrityViolationException() {
+      Long itemId = 1L;
+      String sql = "DELETE FROM items WHERE id = ?";
+      DataIntegrityViolationException exception =
+              new DataIntegrityViolationException("Dependent records exist");
 
-    Boolean result = repository.deleteItemById(itemId);
+      when(template.update(sql, itemId)).thenThrow(exception);
 
-    assertTrue(result, "Expected true when deletion is successful");
-  }
+      DataIntegrityViolationException thrown = assertThrows(DataIntegrityViolationException.class, () -> {
+        repository.deleteItemById(itemId);
+      });
+      assertTrue(thrown.getMessage().contains("Dependent records exist"),
+              "Expected exception message to mention dependent records");
+    }
 
-  /**
-   * Test the case where a DataIntegrityViolationException is thrown.
-   */
-  @Test
-  public void testDeleteItemById_DataIntegrityViolationException() {
-    Long itemId = 1L;
-    String sql = "DELETE FROM items WHERE id = ?";
-    DataIntegrityViolationException exception =
-            new DataIntegrityViolationException("Dependent records exist");
+    @Test
+    @DisplayName("Should throw DataAccessException on generic database error")
+    public void testDeleteItemById_DataAccessException() {
+      Long itemId = 1L;
+      String sql = "DELETE FROM items WHERE id = ?";
+      DataAccessException exception = new DataAccessException("Generic database error") {};
 
-    when(template.update(sql, itemId)).thenThrow(exception);
+      when(template.update(sql, itemId)).thenThrow(exception);
 
-    DataIntegrityViolationException thrown = assertThrows(DataIntegrityViolationException.class, () -> {
-      repository.deleteItemById(itemId);
-    });
-    assertTrue(thrown.getMessage().contains("Dependent records exist"),
-            "Expected exception message to mention dependent records");
-  }
-
-  /**
-   * Test the case where a generic DataAccessException is thrown.
-   */
-  @Test
-  public void testDeleteItemById_DataAccessException() {
-    Long itemId = 1L;
-    String sql = "DELETE FROM items WHERE id = ?";
-    DataAccessException exception = new DataAccessException("Generic database error") {};
-
-    when(template.update(sql, itemId)).thenThrow(exception);
-
-    DataAccessException thrown = assertThrows(DataAccessException.class, () -> {
-      repository.deleteItemById(itemId);
-    });
-    assertTrue(thrown.getMessage().contains("Generic database error"),
-            "Expected exception message to mention generic database error");
+      DataAccessException thrown = assertThrows(DataAccessException.class, () -> {
+        repository.deleteItemById(itemId);
+      });
+      assertTrue(thrown.getMessage().contains("Generic database error"),
+              "Expected exception message to mention generic database error");
+    }
   }
 }
-

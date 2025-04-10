@@ -93,7 +93,13 @@
     "edit": "Rediger",
     "archive": "Arkiver",
     "unarchive": "Fjern arkivering",
-    "backToProfile": "Tilbake til profil"
+    "backToProfile": "Tilbake til profil",
+    "reserve": "Reserver",
+    "unreserve": "Fjern reservasjon",
+    "bookmark": "Legg til som favoritt",
+    "bookmarked": "Fjern fra favoritter",
+    "buyNow": "Kjøp nå",
+    "completePurchase": "Fullfør kjøp"
   },
   "notifications": {
     "title": "Varsler",
@@ -303,5 +309,45 @@
     "close": "Lukk",
     "currentPasswordRequired": "Nåværende passord er påkrevd",
     "passwordsDoNotMatch": "Passordene stemmer ikke overens"
+  },
+  "payment": {
+    "paymentInformation": "Betalingsinformasjon",
+    "orderSummary": "Ordresammendrag",
+    "total": "Totalt:",
+    "nameOnCard": "Navn på kort",
+    "nameOnCardPlaceholder": "Ola Nordmann",
+    "cardNumber": "Kortnummer",
+    "cardNumberPlaceholder": "XXXX-XXXX-XXXX-XXXX",
+    "expirationDate": "Utløpsdato",
+    "expirationDatePlaceholder": "MM/ÅÅ",
+    "cvv": "CVC/CVV",
+    "cvvPlaceholder": "XXX",
+    "location": "Adresse",
+    "streetAddress": "Gateadresse",
+    "streetAddressPlaceholder": "Storgata 1",
+    "postalCode": "Postnummer",
+    "postalCodePlaceholder": "0157",
+    "city": "By",
+    "cityPlaceholder": "Oslo",
+    "country": "Land",
+    "countryPlaceholder": "Norge",
+    "completePayment": "Fullfør betaling",
+    "nameRequired": "Navn på kort er påkrevd",
+    "cardNumberRequired": "Kortnummer er påkrevd",
+    "cardNumberFormat": "Kortnummer må ha 16 siffer",
+    "expirationDateRequired": "Utløpsdato er påkrevd",
+    "expirationDateFormat": "Må være i MM/ÅÅ format",
+    "expirationDateMonth": "Måned må være mellom 01 og 12",
+    "expirationDateInvalid": "Utløpsdato kan ikke være i fortiden",
+    "cvvRequired": "CVC/CVV er påkrevd",
+    "cvvFormat": "CVC/CVV må være 3 siffer",
+    "streetAddressRequired": "Gateadresse er påkrevd",
+    "postalCodeFormat": "Postnummer må være 4 siffer",
+    "cityRequired": "By er påkrevd",
+    "countryRequired": "Skriv inn et gyldig landnavn"
+  },
+  "welcome": {
+    "title": "Velkommen til AGAN!",
+    "AGAN": "Så god som ny"
   }
 }

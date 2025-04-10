@@ -1,21 +1,23 @@
-package no.ntnu.aganBackend.persistence.repository.content;
+  package no.ntnu.aganBackend.persistence.repository.content;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+  import static org.junit.jupiter.api.Assertions.*;
+  import static org.mockito.ArgumentMatchers.*;
+  import static org.mockito.Mockito.*;
 
-import java.util.*;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.*;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.dao.DataAccessException;
-import org.springframework.jdbc.core.JdbcTemplate;
-import no.ntnu.aganBackend.model.entity.content.Category;
-import no.ntnu.aganBackend.persistence.repository.util.RepositoryLogger;
+  import java.util.*;
+  import org.junit.jupiter.api.DisplayName;
+  import org.junit.jupiter.api.Nested;
+  import org.junit.jupiter.api.Test;
+  import org.junit.jupiter.api.extension.ExtendWith;
+  import org.mockito.*;
+  import org.mockito.junit.jupiter.MockitoExtension;
+  import org.springframework.dao.DataAccessException;
+  import org.springframework.jdbc.core.JdbcTemplate;
+  import no.ntnu.aganBackend.model.entity.content.Category;
+  import no.ntnu.aganBackend.persistence.repository.util.RepositoryLogger;
 
-@ExtendWith(MockitoExtension.class)
-public class CategoryRepositoryTest {
+  @ExtendWith(MockitoExtension.class)
+  public class CategoryRepositoryTest {
 
   @InjectMocks
   private CategoryRepository repository;
@@ -23,11 +25,12 @@ public class CategoryRepositoryTest {
   @Mock
   private JdbcTemplate template;
 
-  // ==========================================================
-  // Tests for findCategoryById(Long id)
-  // ==========================================================
+  @Nested
+  @DisplayName("findCategoryById Tests")
+  class FindCategoryByIdTests {
 
   @Test
+  @DisplayName("Should throw IllegalArgumentException when Category ID is null")
   public void testFindCategoryById_NullId() {
     IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
             () -> repository.findCategoryById(null));
@@ -35,10 +38,11 @@ public class CategoryRepositoryTest {
   }
 
   @Test
+  @DisplayName("Should return null when category is not found")
   public void testFindCategoryById_NotFound() {
     Long id = 5L;
     String sql = "SELECT * FROM categories WHERE id = ?";
-    // Use LinkedList so we can call getFirst() on the returned list.
+    // Using LinkedList so that getFirst() works in the implementation.
     List<Map<String, Object>> emptyList = new LinkedList<>();
     when(template.queryForList(eq(sql), eq(id))).thenReturn(emptyList);
 
@@ -47,10 +51,10 @@ public class CategoryRepositoryTest {
   }
 
   @Test
+  @DisplayName("Should successfully return category when found")
   public void testFindCategoryById_Success() {
     Long id = 5L;
     String sql = "SELECT * FROM categories WHERE id = ?";
-    // Build a LinkedList as the result so that getFirst() works.
     Map<String, Object> row = new HashMap<>();
     row.put("name", "Books");
     row.put("description", "All about books");
@@ -67,6 +71,7 @@ public class CategoryRepositoryTest {
   }
 
   @Test
+  @DisplayName("Should throw DataAccessException when DB error occurs")
   public void testFindCategoryById_DataAccessException() {
     Long id = 10L;
     String sql = "SELECT * FROM categories WHERE id = ?";
@@ -76,16 +81,19 @@ public class CategoryRepositoryTest {
             () -> repository.findCategoryById(id));
     assertTrue(ex.getMessage().contains("DB error"));
   }
+  }
 
-  // ==========================================================
-  // Tests for findAllCategories()
-  // ==========================================================
+
+  @Nested
+  @DisplayName("findAllCategories Tests")
+  class FindAllCategoriesTests {
 
   @Test
+  @DisplayName("Should return all categories successfully")
   public void testFindAllCategories_Success() {
     String sql = "SELECT * FROM categories";
     Map<String, Object> row1 = new HashMap<>();
-    row1.put("id", "1"); // simulate id as String to test parsing
+    row1.put("id", "1");
     row1.put("name", "Electronics");
     row1.put("description", "All electronic devices");
 
@@ -115,19 +123,24 @@ public class CategoryRepositoryTest {
   }
 
   @Test
+  @DisplayName("Should throw DataAccessException when query error occurs")
   public void testFindAllCategories_DataAccessException() {
     String sql = "SELECT * FROM categories";
-    when(template.queryForList(eq(sql))).thenThrow(new DataAccessException("Query error") {});
+    when(template.queryForList(eq(sql)))
+            .thenThrow(new DataAccessException("Query error") {});
     DataAccessException ex = assertThrows(DataAccessException.class,
             () -> repository.findAllCategories());
     assertTrue(ex.getMessage().contains("Query error"));
   }
+  }
 
-  // ==========================================================
-  // Tests for addCategory(Category)
-  // ==========================================================
+
+  @Nested
+  @DisplayName("addCategory Tests")
+  class AddCategoryTests {
 
   @Test
+  @DisplayName("Should throw IllegalArgumentException when category is null")
   public void testAddCategory_NullCategory() {
     IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
             () -> repository.addCategory(null));
@@ -135,6 +148,7 @@ public class CategoryRepositoryTest {
   }
 
   @Test
+  @DisplayName("Should throw IllegalArgumentException when category name is null")
   public void testAddCategory_InvalidCategoryName_Null() {
     Category cat = new Category();
     cat.setDescription("A category description");
@@ -144,6 +158,7 @@ public class CategoryRepositoryTest {
   }
 
   @Test
+  @DisplayName("Should throw IllegalArgumentException when category name is blank")
   public void testAddCategory_InvalidCategoryName_Blank() {
     Category cat = new Category();
     cat.setName("   ");
@@ -154,6 +169,7 @@ public class CategoryRepositoryTest {
   }
 
   @Test
+  @DisplayName("Should add category successfully and return true")
   public void testAddCategory_Success() {
     Category cat = new Category();
     cat.setName("Toys");
@@ -165,6 +181,7 @@ public class CategoryRepositoryTest {
   }
 
   @Test
+  @DisplayName("Should throw DataAccessException when insert fails")
   public void testAddCategory_DataAccessException() {
     Category cat = new Category();
     cat.setName("Toys");
@@ -176,12 +193,14 @@ public class CategoryRepositoryTest {
             () -> repository.addCategory(cat));
     assertTrue(ex.getMessage().contains("Insert error"));
   }
+  }
 
-  // ==========================================================
-  // Tests for deleteCategoryById(Long)
-  // ==========================================================
+  @Nested
+  @DisplayName("deleteCategoryById Tests")
+  class DeleteCategoryByIdTests {
 
   @Test
+  @DisplayName("Should successfully delete a category when update and delete operations succeed")
   public void testDeleteCategoryById_Success() {
     Long idToDelete = 7L;
     final Long replacementCategoryId = 11L;
@@ -196,6 +215,7 @@ public class CategoryRepositoryTest {
   }
 
   @Test
+  @DisplayName("Should return false when category deletion is not successful")
   public void testDeleteCategoryById_NotFound() {
     Long idToDelete = 8L;
     final Long replacementCategoryId = 11L;
@@ -208,4 +228,5 @@ public class CategoryRepositoryTest {
     boolean result = repository.deleteCategoryById(idToDelete);
     assertFalse(result);
   }
-}
+  }
+  }
