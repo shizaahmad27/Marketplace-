@@ -117,41 +117,45 @@ const onRegisterUser = (): void => {
 
 <template>
   <div class="login-container">
-    <div class="login-form-container">
+    <div class="auth-wrapper">
       <div class="welcome-box">
-        <h2>Welcome to AGAN!</h2>
+        <h2>Welcome to AGAN</h2>
+        <h3>As Good As New!</h3>
+      </div>
+      <div class="login-form-container">
+        <h1>{{ t('auth.login.title') }}</h1>
+        <img src="/images/logo/AGAN.jng.webp" alt="Loading" class="spinner-image" ref="spinner">
+
+        <form @submit.prevent="onLogin">
+          <InputComponent
+            field-id="email-field"
+            :placeholder="t('auth.login.email')"
+            v-model="email"
+            :isPassword="false"
+            :is-valid="isEmailValid"
+            :validationRules="emailValidationRules"
+          />
+          <InputComponent
+            field-id="password-field"
+            :placeholder="t('auth.login.password')"
+            v-model="password"
+            :isPassword="true"
+            :is-valid="isPasswordValid"
+            :validationRules="passwordValidationRules"
+          />
+
+          <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+
+          <button data-cy='login' class="login" :disabled="isLoggingIn" type="submit">{{ t('auth.login.loginButton') }}</button>
+
+          <div class="signup-container">
+            <p>{{ t('auth.login.noAccount') }}</p>
+            <p class="login-link" @click="onRegisterUser">{{ t('auth.login.register') }}</p>
+          </div>
+        </form>
       </div>
 
-      <h1>{{ t('auth.login.title') }}</h1>
-      <img src="/images/logo/AGAN.jng.webp" alt="Loading" class="spinner-image" ref="spinner">
 
-      <form @submit.prevent="onLogin">
-        <InputComponent
-          field-id="email-field"
-          :placeholder="t('auth.login.email')"
-          v-model="email"
-          :isPassword="false"
-          :is-valid="isEmailValid"
-          :validationRules="emailValidationRules"
-        />
-        <InputComponent
-          field-id="password-field"
-          :placeholder="t('auth.login.password')"
-          v-model="password"
-          :isPassword="true"
-          :is-valid="isPasswordValid"
-          :validationRules="passwordValidationRules"
-        />
-
-        <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
-
-        <button data-cy='login' class="login" :disabled="isLoggingIn" type="submit">{{ t('auth.login.loginButton') }}</button>
-
-        <div class="signup-container">
-          <p>{{ t('auth.login.noAccount') }}</p>
-          <p class="login-link" @click="onRegisterUser">{{ t('auth.login.register') }}</p>
-        </div>
-      </form>
     </div>
   </div>
 </template>
@@ -166,14 +170,23 @@ const onRegisterUser = (): void => {
   padding: 20px;
 }
 
+.auth-wrapper {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 900px;
+  gap: 30px;
+}
+
 .login-form-container {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   margin: 0;
-  padding: 70px 60px;
-  position: relative;
+  padding: 50px 40px;
 
   background-color: #f5f5f5;
   width: 450px;
@@ -184,26 +197,33 @@ const onRegisterUser = (): void => {
 }
 
 .welcome-box {
-  position: absolute;
-  top: -145px;
-  left: 50%;
-  transform: translateX(-50%);
-  background-color: #3a6ea5;
+  background-color: #1a1a1a;
   color: white;
-  padding: 12px 30px;
-  border-radius: 10px;
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
-  min-width: 250px;
+  padding: 40px;
+  border-radius: 15px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  width: 350px;
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 300px;
 }
 
 .welcome-box h2 {
+  margin: 0 0 10px 0;
+  font-size: 2rem;
+}
+
+.welcome-box h3 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.4rem;
+  font-weight: 400;
+  opacity: 0.9;
 }
 
 h1 {
-  margin-top: 20px;
+  margin-top: 0;
   margin-bottom: 20px;
   font-size: 1.8rem;
   color: #333;
@@ -303,16 +323,29 @@ input[type="text"], input[type="password"] {
   100% { transform: rotate(360deg); }
 }
 
+@media (max-width: 850px) {
+  .auth-wrapper {
+    flex-direction: column;
+    gap: 40px;
+  }
+
+  .welcome-box {
+    width: 450px;
+    max-width: 100%;
+    min-height: 200px;
+    padding: 30px;
+  }
+}
+
 @media (max-width: 500px) {
   .login-form-container {
-    padding: 60px 30px;
+    padding: 40px 30px;
     width: 100%;
   }
 
   .welcome-box {
-    width: 80%;
-    min-width: unset;
-
+    width: 100%;
+    padding: 30px 20px;
   }
 }
 
@@ -326,7 +359,15 @@ input[type="text"], input[type="password"] {
   }
 
   .login-form-container {
-    padding: 60px 20px;
+    padding: 30px 20px;
+  }
+
+  .welcome-box h2 {
+    font-size: 1.5rem;
+  }
+
+  .welcome-box h3 {
+    font-size: 1.2rem;
   }
 }
 </style>
