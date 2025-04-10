@@ -88,6 +88,10 @@ const handleQueryParameters = async () => {
 
     if (coords) {
       focusOnCoordinates(coords.lat, coords.lng)
+
+      storeCoordinates(coords.lat, coords.lng)
+      filterStore.setAddress(address)
+      filterStore.setLocationFilter(true)
     }
   }
 }
@@ -307,7 +311,7 @@ const updateMarkers = (items: Item[]) => {
   markers.value.forEach(marker => marker.remove())
   markers.value = []
 
-  // Also clear any focused item marker
+  // Clean up focused item marker if it exists
   if (focusedItemMarker.value) {
     focusedItemMarker.value.remove()
     focusedItemMarker.value = null
@@ -329,11 +333,50 @@ const updateMarkers = (items: Item[]) => {
     markers.value.push(marker)
   })
 
-  // Check if we need to focus on a specific item from the URL query
-  // But only if there's no active address filter that would take precedence
+  // Get the item ID from URL query
   const itemId = route.query.itemId
-  if (itemId && !filterStore.filterAddress.address) {
-    handleQueryParameters()
+
+  if (itemId) {
+    const id = parseInt(itemId as string)
+    const item = itemStore.getItemById(id)
+
+    if (item) {
+      const lat = parseFloat(item.location.latitude)
+      const lng = parseFloat(item.location.longitude)
+
+      if (!isNaN(lat) && !isNaN(lng)) {
+        // Check if this item is included in the filtered items
+        const isIncludedInFiltered = items.some(filteredItem => filteredItem.id === item.id)
+
+        if (isIncludedInFiltered) {
+          // If the item passes all filters, find its marker and open the popup
+          const itemMarker = markers.value.find(marker => {
+            const markerLatLng = marker.getLatLng()
+            return Math.abs(markerLatLng.lat - lat) < 0.0001 &&
+              Math.abs(markerLatLng.lng - lng) < 0.0001
+          })
+
+          if (itemMarker) {
+            setTimeout(() => {
+              map.value?.flyTo([lat, lng], 15, {
+                duration: 1
+              })
+              itemMarker.openPopup()
+            }, 500)
+          }
+        } else {
+          // The item doesn't pass current filters, so don't create a marker for it
+          console.log(`Item ${item.id} filtered out by current filters`)
+
+          // Only fly to the area if there are no active filters
+          if (!filterStore.hasActiveSearch) {
+            map.value?.flyTo([lat, lng], 13, {
+              duration: 1
+            })
+          }
+        }
+      }
+    }
   }
 }
 
@@ -446,6 +489,36 @@ const updateMapForAddress = async (address: string, range: number) => {
   if (!address.trim()) {
     removeCircle()
     filterStore.setLocationFilter(false)
+  }
+
+  // If we have an empty address but still need to process an item focus
+  if (!address.trim()) {
+    const itemId = route.query.itemId
+    if (itemId) {
+      // Keep item focused even after clearing address
+      const id = parseInt(itemId as string)
+      const item = itemStore.getItemById(id)
+
+      if (item) {
+        const lat = parseFloat(item.location.latitude)
+        const lng = parseFloat(item.location.longitude)
+
+        if (!isNaN(lat) && !isNaN(lng)) {
+          // Create a special marker for the focused item
+          // but don't enable location filtering
+          if (focusedItemMarker.value) {
+            focusedItemMarker.value.remove()
+          }
+
+          const highlightedMarker = createItemMarker(item, lat, lng)
+          focusedItemMarker.value = highlightedMarker
+
+          setTimeout(() => {
+            highlightedMarker.openPopup()
+          }, 500)
+        }
+      }
+    }
     return
   }
 
