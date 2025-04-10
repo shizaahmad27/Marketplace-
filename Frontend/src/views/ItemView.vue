@@ -5,26 +5,39 @@
  * such as buying, bookmarking, rating, reserving, editing, and deleting items.
  * It provides different functionality based on whether the user is the seller, buyer, or a browser.
  */
-import {computed, onMounted, ref, watch} from 'vue'
-import {useRoute, useRouter} from 'vue-router'
-import {useItemStore} from '@/stores/itemStore'
-import {useImageStore} from '@/stores/imageStore'
-import {useAuthStore} from '@/stores/auth'
-import {useUserStore} from '@/stores/userStore'
-import {useRatingStore} from '@/stores/ratingStore'
-import {archivedItemService} from '@/services/item/archivedItemService'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useItemStore } from '@/stores/itemStore'
+import { useImageStore } from '@/stores/imageStore'
+import { useAuthStore } from '@/stores/auth'
+import { useUserStore } from '@/stores/userStore'
+import { useRatingStore } from '@/stores/ratingStore'
+import { archivedItemService } from '@/services/item/archivedItemService'
 import EditItemComponent from '@/components/userProfile/EditItemComponent.vue'
-import {itemService} from '@/services/item/itemService'
-import {Item, ItemProps, Rating} from '@/types/types'
+import { itemService } from '@/services/item/itemService'
+import { Item, ItemProps, Rating } from '@/types/types'
 import ItemCollection from '@/components/item/ItemCollection.vue'
 import ItemImageGallery from '@/components/item/ItemImageGallery.vue'
-import { ratingService } from '@/services/rating/ratingService';
-import RatingStars from '@/components/rating/RatingStars.vue';
+import { ratingService } from '@/services/rating/ratingService'
+import RatingStars from '@/components/rating/RatingStars.vue'
 import { translateText } from '@/services/translation/translationService'
-import {useI18n} from 'vue-i18n'
-import {CircleCheck, ShoppingBag, Clock, MapPin, Pencil, Archive,
-  ArchiveRestore, Trash, ShoppingCart, Bookmark, BookmarkCheck,
-  CalendarCheck, CalendarX, MessageSquareMore} from 'lucide-vue-next';
+import { useI18n } from 'vue-i18n'
+import {
+  Archive,
+  ArchiveRestore,
+  Bookmark,
+  BookmarkCheck,
+  CalendarCheck,
+  CalendarX,
+  CircleCheck,
+  Clock,
+  MapPin,
+  MessageSquareMore,
+  Pencil,
+  ShoppingBag,
+  ShoppingCart,
+  Trash,
+} from 'lucide-vue-next'
 
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -45,21 +58,22 @@ const currentItem = ref<Item | null>(null)
 const currentItemProps = ref<ItemProps | null>(null)
 const errorMessage = ref<string>('')
 const isBookmarked = ref<boolean>(false)
+const isArchived = ref<boolean>(false)
 const isBookmarkLoading = ref<boolean>(false)
-const hasAlreadyRated = ref(false);
+const hasAlreadyRated = ref(false)
 const isLoading = ref<boolean>(false)
-const imageGalleryRef = ref<InstanceType<typeof ItemImageGallery> | null>(null);
-const items = ref<Item[]>([]);
+const imageGalleryRef = ref<InstanceType<typeof ItemImageGallery> | null>(null)
+const items = ref<Item[]>([])
 
 // Rating related state
-const sellerRating = ref<{ averageRating: number, totalRatings: number } | null>(null);
-const canRateSeller = ref(false);
-const showRatingModal = ref(false);
+const sellerRating = ref<{ averageRating: number; totalRatings: number } | null>(null)
+const canRateSeller = ref(false)
+const showRatingModal = ref(false)
 const newRating = ref({
   score: 0,
-  comment: ''
-});
-const userRating = ref<Rating | null>(null);
+  comment: '',
+})
+const userRating = ref<Rating | null>(null)
 
 // Get the item ID from the route parameters
 const itemId = computed(() => Number(route.params.id))
@@ -72,8 +86,14 @@ const translateItemContent = async (targetLanguage: string) => {
     // Only translate if not in English (assuming English is the original)
     if (targetLanguage !== 'en') {
       translatedName.value = await translateText(item.value.name, targetLanguage)
-      translatedBriefDescription.value = await translateText(item.value.briefDescription, targetLanguage)
-      translatedFullDescription.value = await translateText(item.value.fullDescription, targetLanguage)
+      translatedBriefDescription.value = await translateText(
+        item.value.briefDescription,
+        targetLanguage,
+      )
+      translatedFullDescription.value = await translateText(
+        item.value.fullDescription,
+        targetLanguage,
+      )
 
       // Add translation for category name
       if (item.value.category && item.value.category.name) {
@@ -98,54 +118,54 @@ const translateItemContent = async (targetLanguage: string) => {
 // Checks if the current user has already rated this item/seller
 const checkIfAlreadyRated = async () => {
   if (!item.value || !authStore.user) {
-    hasAlreadyRated.value = false;
-    return;
+    hasAlreadyRated.value = false
+    return
   }
 
   try {
     if (item.value.seller.id) {
       // Force a refresh of ratings from the server for latest data
-      await ratingStore.fetchSellerRatings(item.value.seller.id);
+      await ratingStore.fetchSellerRatings(item.value.seller.id)
 
       // Check if there's a rating for this specific buyer-seller-item combination
-      const sellerRatings = ratingStore.sellerRatings[item.value.seller.id] || [];
-      const foundRating = sellerRatings.find((rating: Rating) =>
-        rating.buyer.id === authStore.user?.id &&
-        rating.item.id === item.value?.id
-      );
+      const sellerRatings = ratingStore.sellerRatings[item.value.seller.id] || []
+      const foundRating = sellerRatings.find(
+        (rating: Rating) =>
+          rating.buyer.id === authStore.user?.id && rating.item.id === item.value?.id,
+      )
 
-      hasAlreadyRated.value = Boolean(foundRating);
-      userRating.value = foundRating || null;
+      hasAlreadyRated.value = Boolean(foundRating)
+      userRating.value = foundRating || null
     } else {
       // Fallback to direct service call if seller ID is not available
       const ratingExists = await ratingService.hasUserRatedSeller(
         authStore.user.id,
         item.value.seller.id,
-        item.value.id
-      );
+        item.value.id,
+      )
 
-      hasAlreadyRated.value = ratingExists;
+      hasAlreadyRated.value = ratingExists
     }
   } catch (error) {
-    console.error('Error checking if user already rated:', error);
-    hasAlreadyRated.value = false;
+    console.error('Error checking if user already rated:', error)
+    hasAlreadyRated.value = false
   }
-};
+}
 
 // Formats a date string into a more readable format
 const formatDate = (dateString: string) => {
-  if (!dateString) return 'N/A';
+  if (!dateString) return 'N/A'
 
-  const date = new Date(dateString);
+  const date = new Date(dateString)
   return date.toLocaleDateString('en-US', {
     year: 'numeric',
-    month: 'long'
-  });
-};
+    month: 'long',
+  })
+}
 
 // Submits a user rating for a seller/item
 const submitRating = async () => {
-  if (!item.value || !authStore.user || !newRating.value.score) return;
+  if (!item.value || !authStore.user || !newRating.value.score) return
 
   try {
     const ratingData = {
@@ -153,88 +173,88 @@ const submitRating = async () => {
       comment: newRating.value.comment,
       buyer: { id: authStore.user.id },
       seller: { id: item.value.seller.id },
-      item: { id: item.value.id }
-    };
+      item: { id: item.value.id },
+    }
 
-    await ratingStore.submitRating(ratingData);
+    await ratingStore.submitRating(ratingData)
 
     // Update local state
-    hasAlreadyRated.value = true;
-    canRateSeller.value = false;
+    hasAlreadyRated.value = true
+    canRateSeller.value = false
     userRating.value = {
       ...ratingData,
       id: 0,
-      ratingDate: new Date().toISOString()
-    } as Rating;
+      ratingDate: new Date().toISOString(),
+    } as Rating
 
     // Reset form and close modal
-    newRating.value = { score: 0, comment: '' };
-    showRatingModal.value = false;
+    newRating.value = { score: 0, comment: '' }
+    showRatingModal.value = false
 
     // Refresh ratings data
     if (item.value && item.value.seller) {
-      await ratingStore.fetchSellerRatings(item.value.seller.id, true);
-      sellerRating.value = await ratingStore.fetchRatingSummary(item.value.seller.id);
+      await ratingStore.fetchSellerRatings(item.value.seller.id, true)
+      sellerRating.value = await ratingStore.fetchRatingSummary(item.value.seller.id)
 
       // Update the user rating with server data
-      const sellerRatings = ratingStore.sellerRatings[item.value.seller.id] || [];
-      const freshRating = sellerRatings.find((rating: Rating)=>
-        rating.buyer.id === authStore.user?.id &&
-        rating.item.id === item.value?.id
-      );
+      const sellerRatings = ratingStore.sellerRatings[item.value.seller.id] || []
+      const freshRating = sellerRatings.find(
+        (rating: Rating) =>
+          rating.buyer.id === authStore.user?.id && rating.item.id === item.value?.id,
+      )
 
       if (freshRating) {
-        userRating.value = freshRating;
+        userRating.value = freshRating
       }
     }
 
-    alert(t('messages.successRating'));
+    alert(t('messages.successRating'))
   } catch (error) {
-    console.error('Error submitting rating:', error);
-    alert(t('messages.errorRating'));
+    console.error('Error submitting rating:', error)
+    alert(t('messages.errorRating'))
   }
-};
+}
 
 // Retrieves the seller's average rating and total ratings
 const fetchSellerRating = async () => {
-  if (!item.value || !item.value.seller) return;
+  if (!item.value || !item.value.seller) return
 
   try {
-    sellerRating.value = await ratingStore.fetchRatingSummary(item.value.seller.id);
+    sellerRating.value = await ratingStore.fetchRatingSummary(item.value.seller.id)
 
     if (authStore.user) {
-      await ratingStore.fetchSellerRatings(item.value.seller.id);
+      await ratingStore.fetchSellerRatings(item.value.seller.id)
     }
   } catch (error) {
-    console.error('Error fetching seller rating:', error);
+    console.error('Error fetching seller rating:', error)
   }
-};
+}
 
 // Determines if the current user can rate the seller
 const checkCanRateSeller = async () => {
   if (!item.value || !authStore.user) {
-    canRateSeller.value = false;
-    return;
+    canRateSeller.value = false
+    return
   }
 
   try {
     if (hasAlreadyRated.value) {
-      canRateSeller.value = false;
-      return;
+      canRateSeller.value = false
+      return
     }
 
     const canRate = await ratingService.canRateSeller(
       authStore.user.id,
       item.value.seller.id,
-      item.value.id
-    );
+      item.value.id,
+    )
 
-    canRateSeller.value = canRate;
+    canRateSeller.value = canRate
   } catch (error) {
-    console.error('Error checking if user can rate seller:', error);
-    canRateSeller.value = false;
+    console.error('Error checking if user can rate seller:', error)
+    canRateSeller.value = false
   }
-};
+}
 
 // Toggles item bookmark status for the current user
 const toggleBookmark = async () => {
@@ -243,7 +263,7 @@ const toggleBookmark = async () => {
   isBookmarkLoading.value = true
 
   try {
-    console.log("Item ID:", itemId.value, "Is bookmarked: ", isBookmarked.value)
+    console.log('Item ID:', itemId.value, 'Is bookmarked: ', isBookmarked.value)
     if (isBookmarked.value) {
       await itemStore.removeBookmark(itemId.value)
     } else {
@@ -260,42 +280,42 @@ const toggleBookmark = async () => {
 
 // Handles reserving or unreserving an item
 const handleReserve = async () => {
-  console.log('Toggling reservation for item:', itemId.value);
-  if (!item.value) return;
+  console.log('Toggling reservation for item:', itemId.value)
+  if (!item.value) return
 
   try {
     if (item.value.status === 'RESERVED') {
       // Unreserve the item
-      await itemStore.unreserveItem(item.value.id);
-      const updatedItem = await itemService.getItemById(itemId.value);
-      console.log('Updated item after unreserve:', updatedItem);
+      await itemStore.unreserveItem(item.value.id)
+      const updatedItem = await itemService.getItemById(itemId.value)
+      console.log('Updated item after unreserve:', updatedItem)
 
       if (updatedItem) {
         // Force update of the item in the store
-        const index = itemStore.items.findIndex(i => i.id === itemId.value);
+        const index = itemStore.items.findIndex((i) => i.id === itemId.value)
         if (index !== -1) {
-          itemStore.items[index] = updatedItem;
+          itemStore.items[index] = updatedItem
         } else {
-          itemStore.items.push(updatedItem);
+          itemStore.items.push(updatedItem)
         }
       }
     } else {
       // Reserve the item
-      await itemStore.reserveItem(item.value.id);
-      const updatedItem = await itemService.getItemById(itemId.value);
-      console.log('Updated item after reserve:', updatedItem);
+      await itemStore.reserveItem(item.value.id)
+      const updatedItem = await itemService.getItemById(itemId.value)
+      console.log('Updated item after reserve:', updatedItem)
 
       if (updatedItem) {
-        const index = itemStore.items.findIndex(i => i.id === itemId.value);
+        const index = itemStore.items.findIndex((i) => i.id === itemId.value)
         if (index !== -1) {
-          itemStore.items[index] = updatedItem;
+          itemStore.items[index] = updatedItem
         } else {
-          itemStore.items.push(updatedItem);
+          itemStore.items.push(updatedItem)
         }
       }
     }
   } catch (error) {
-    console.error('Error toggling reservation:', error);
+    console.error('Error toggling reservation:', error)
   }
 }
 
@@ -340,10 +360,10 @@ const buyItem = (id: number) => {
 // Gets the item to display (either edited or original)
 const displayItem = computed(() => {
   if (currentItem.value) {
-    return currentItem.value;
+    return currentItem.value
   }
-  return itemStore.getItemById(itemId.value);
-});
+  return itemStore.getItemById(itemId.value)
+})
 
 // Converts from edit form format to API format
 const convertToPartialItem = (itemProps: ItemProps): Partial<Item> => {
@@ -365,6 +385,9 @@ const archiveItem = async () => {
   try {
     console.log('Archiving item:', itemId.value)
     await archivedItemService.archiveItem(itemId.value)
+    if (item.value) {
+      isArchived.value = true
+    }
     alert(t('messages.archiveItemSuccess'))
   } catch (error) {
     console.error('Error archiving item:', error)
@@ -373,15 +396,13 @@ const archiveItem = async () => {
 
 // Unarchives an item (seller action)
 const unarchiveItem = async () => {
-  if (!item.value) return
-
   try {
-    await itemStore.unarchiveItem(item.value.id)
-
-    if (itemId.value) {
-      await itemStore.getItemById(itemId.value)
+    const response = await itemStore.unarchiveItem(itemId.value || 0)
+    console.log(response)
+    if (item.value) {
+      isArchived.value = false
     }
-
+    alert(t('messages.unarchiveItemSuccess'))
   } catch (error) {
     console.error('Error unarchiving item:', error)
   }
@@ -424,95 +445,98 @@ const deleteItem = async () => {
 // Handles item update from edit form
 const handleItemUpdate = async (updatedItem: ItemProps) => {
   try {
-    const partialItem = convertToPartialItem(updatedItem);
-    await itemService.updateItem(itemId.value, partialItem);
-    console.log('Item updated successfully with ID:' + itemId.value);
+    const partialItem = convertToPartialItem(updatedItem)
+    await itemService.updateItem(itemId.value, partialItem)
+    console.log('Item updated successfully with ID:' + itemId.value)
 
     // Update local state immediately for a responsive UI
     if (currentItem.value) {
-      const updatedLocalItem = JSON.parse(JSON.stringify(currentItem.value));
+      const updatedLocalItem = JSON.parse(JSON.stringify(currentItem.value))
 
-      updatedLocalItem.name = updatedItem.name;
-      updatedLocalItem.briefDescription = updatedItem.briefDescription;
-      updatedLocalItem.fullDescription = updatedItem.fullDescription;
-      updatedLocalItem.price = updatedItem.price;
+      updatedLocalItem.name = updatedItem.name
+      updatedLocalItem.briefDescription = updatedItem.briefDescription
+      updatedLocalItem.fullDescription = updatedItem.fullDescription
+      updatedLocalItem.price = updatedItem.price
       updatedLocalItem.category = {
         ...updatedLocalItem.category,
-        id: updatedItem.categoryId
-      };
+        id: updatedItem.categoryId,
+      }
 
-      currentItem.value = updatedLocalItem;
+      currentItem.value = updatedLocalItem
     }
 
     // Refresh the global item data in the store
-    await itemStore.fetchItemById(itemId.value);
+    await itemStore.fetchItemById(itemId.value)
 
-    closeEditModal();
+    closeEditModal()
   } catch (error: unknown) {
-    const errorMsg = error instanceof Error ? error.message : t('messages.failedUpdateItem');
-    console.error('Error updating item:', error);
-    errorMessage.value = errorMsg;
+    const errorMsg = error instanceof Error ? error.message : t('messages.failedUpdateItem')
+    console.error('Error updating item:', error)
+    errorMessage.value = errorMsg
   }
-};
+}
 
 // Gets the seller's profile picture with fallback handling
 const getSellerProfilePicture = () => {
-  if (!item.value || !item.value.seller) return '/default-profile.jpg';
+  if (!item.value || !item.value.seller) return '/default-profile.jpg'
 
-  const seller = item.value.seller;
+  const seller = item.value.seller
 
   // Check for the format used in UserProfileView
   if ((seller as any).profileData && (seller as any).profileDataType) {
-    return `data:${(seller as any).profileDataType};base64,${(seller as any).profileData}`;
+    return `data:${(seller as any).profileDataType};base64,${(seller as any).profileData}`
   }
 
   // Check for the profilePictureUrl defined in the User interface
   if (seller.profilePictureUrl) {
-    return seller.profilePictureUrl.toString();
+    return seller.profilePictureUrl.toString()
   }
 
-  return '/default-profile.jpg';
+  return '/default-profile.jpg'
 }
 
 // Processes changes to item images
 const handleImagesUpdated = async (imageChanges: any) => {
-  if (!item.value || !item.value.id) return;
+  if (!item.value || !item.value.id) return
 
   try {
-    const itemId = item.value.id;
+    const itemId = item.value.id
 
     // Process temporary images (uploads)
     for (const tempImg of imageChanges.tempImages) {
       if (tempImg.file) {
-        const formData = new FormData();
-        formData.append('image', tempImg.file);
-        formData.append('item', String(itemId));
-        formData.append('primary', String(tempImg.primary));
+        const formData = new FormData()
+        formData.append('image', tempImg.file)
+        formData.append('item', String(itemId))
+        formData.append('primary', String(tempImg.primary))
 
-        await imageStore.addImage(formData);
+        await imageStore.addImage(formData)
       }
     }
 
     // Process deleted images
     for (const deletedId of imageChanges.deletedIds) {
-      await imageStore.deleteImage(deletedId, itemId);
+      await imageStore.deleteImage(deletedId, itemId)
     }
 
     // Update primary image if needed
-    if (imageChanges.newPrimaryId && !imageChanges.tempImages.some((img: any) => img.id === imageChanges.newPrimaryId)) {
-      await imageStore.setImageAsPrimary(imageChanges.newPrimaryId, itemId);
+    if (
+      imageChanges.newPrimaryId &&
+      !imageChanges.tempImages.some((img: any) => img.id === imageChanges.newPrimaryId)
+    ) {
+      await imageStore.setImageAsPrimary(imageChanges.newPrimaryId, itemId)
     }
 
     // Refresh the images in the store and reload the gallery
-    await imageStore.refreshItemImages(itemId);
+    await imageStore.refreshItemImages(itemId)
 
     if (imageGalleryRef.value) {
-      imageGalleryRef.value.reloadImages();
+      imageGalleryRef.value.reloadImages()
     }
   } catch (error) {
-    console.error('Error processing image changes:', error);
+    console.error('Error processing image changes:', error)
   }
-};
+}
 
 // Fetches recommended items based on the current item
 const getRecommendations = async () => {
@@ -538,14 +562,16 @@ const contactSeller = async () => {
 
 // Gets image details for display with fallback
 const imageDetails = computed(() => {
-  if (!item.value) return{
-    itemId: undefined,
-    imageUrl: '/images/placeholder/placeholder-image.svg' }
+  if (!item.value)
+    return {
+      itemId: undefined,
+      imageUrl: '/images/placeholder/placeholder-image.svg',
+    }
 
   const image = imageStore.getImageByItemId(itemId.value) as any
   const imageUrl = image
     ? `data:${image.fileType};base64,${image.data}`
-    : '/images/placeholder/placeholder-image.svg';
+    : '/images/placeholder/placeholder-image.svg'
 
   return {
     itemId: itemId.value,
@@ -555,18 +581,15 @@ const imageDetails = computed(() => {
 
 // Formats the item location for display
 const formattedAddress = computed(() => {
-  if (!displayItem.value?.location) return '';
+  if (!displayItem.value?.location) return ''
 
-  const loc = displayItem.value.location;
-  const parts = [
-    loc.address,
-    loc.city,
-    loc.areaCode,
-    loc.country
-  ].filter(part => part && part.trim() !== '');
+  const loc = displayItem.value.location
+  const parts = [loc.address, loc.city, loc.areaCode, loc.country].filter(
+    (part) => part && part.trim() !== '',
+  )
 
-  return parts.join(', ');
-});
+  return parts.join(', ')
+})
 
 // Checks if the current user is the seller of a sold item
 const isSoldItem = computed(() => {
@@ -581,9 +604,9 @@ const isBoughtItem = computed(() => {
 
 // Checks if the current user is the buyer
 const isUserBuyer = computed(() => {
-  if (!item.value || !authStore.user) return false;
-  return Boolean(item.value.buyer && item.value.buyer.id === authStore.user.id);
-});
+  if (!item.value || !authStore.user) return false
+  return Boolean(item.value.buyer && item.value.buyer.id === authStore.user.id)
+})
 
 // Determines if action buttons should be shown
 const showActionButtons = computed(() => {
@@ -597,13 +620,16 @@ const buyerName = computed(() => {
 })
 
 // Watch for language changes to update translations
-watch(() => locale.value, (newLocale) => {
-  translateItemContent(newLocale)
-})
+watch(
+  () => locale.value,
+  (newLocale) => {
+    translateItemContent(newLocale)
+  },
+)
 
 // Component initialization
 onMounted(async () => {
-  isLoading.value = true;
+  isLoading.value = true
 
   try {
     // Load recommendations
@@ -612,26 +638,27 @@ onMounted(async () => {
 
     // Fetch seller ratings and summary
     if (item.value && item.value.seller) {
-      await fetchSellerRating();
+      await fetchSellerRating()
     }
 
     // Check bookmark status if authenticated
     if (authStore.isAuthenticated && itemId.value) {
       try {
         isBookmarked.value = await itemStore.isItemBookmarked(itemId.value)
+        isArchived.value = item.value?.archived || false
       } catch (error) {
         console.error('Error checking bookmark status:', error)
       }
     }
 
     // Check rating status - order matters for these checks
-    await checkIfAlreadyRated();
-    await checkCanRateSeller();
+    await checkIfAlreadyRated()
+    await checkCanRateSeller()
     await translateItemContent(locale.value)
   } catch (error) {
-    console.error('Error during component mount:', error);
+    console.error('Error during component mount:', error)
   } finally {
-    isLoading.value = false;
+    isLoading.value = false
   }
 })
 </script>
@@ -640,31 +667,33 @@ onMounted(async () => {
   <div v-if="item" class="item-view-container">
     <div class="item-layout">
       <div class="image-gallery">
-        <ItemImageGallery
-          :itemId="itemId"
-          ref="imageGalleryRef"
-        />
+        <ItemImageGallery :itemId="itemId" ref="imageGalleryRef" />
       </div>
 
       <div class="item-details">
-
         <div v-if="item.status === 'SOLD' && isUserBuyer" class="status-banner reserved-by-you">
-          <CircleCheck/>
+          <CircleCheck />
           <span>{{ t('messages.boughtItem') }}</span>
         </div>
 
         <div v-else-if="item.status === 'SOLD'" class="status-banner reserved">
-          <ShoppingBag/>
+          <ShoppingBag />
           <span>{{ t('messages.soldToAnother') }}</span>
         </div>
 
-        <div v-else-if="item.status === 'RESERVED' && isCurrentUserOwner  " class="status-banner reserved">
-          <Clock/>
+        <div
+          v-else-if="item.status === 'RESERVED' && isCurrentUserOwner"
+          class="status-banner reserved"
+        >
+          <Clock />
           <span>{{ t('messages.reservedByOther') }}</span>
         </div>
 
-        <div v-else-if="item.status === 'RESERVED'  && !isCurrentUserOwner " class="status-banner reserved-by-you">
-          <CalendarCheck/>
+        <div
+          v-else-if="item.status === 'RESERVED' && !isCurrentUserOwner"
+          class="status-banner reserved-by-you"
+        >
+          <CalendarCheck />
           <span>{{ t('messages.youReserved') }}</span>
         </div>
 
@@ -672,10 +701,10 @@ onMounted(async () => {
         <h1 class="item-title">{{ translatedName || displayItem?.name }}</h1>
         <p class="item-price">{{ displayItem?.price }}kr</p>
 
-
         <div class="item-metadata">
           <p class="item-location">
-            <MapPin class="location-icon"/> {{ formattedAddress }}
+            <MapPin class="location-icon" />
+            {{ formattedAddress }}
           </p>
           <p class="item-category">
             <span class="label">{{ t('listings.category') }}:</span>
@@ -685,22 +714,30 @@ onMounted(async () => {
 
         <!-- Transaction Status Indicators -->
         <div v-if="isSoldItem && !isCurrentUserOwner" class="transaction-status sold">
-            <CircleCheck/>
+          <CircleCheck />
           <span>{{ buyerName }} {{ t('messages.someoneBought') }}</span>
         </div>
 
         <div v-if="isBoughtItem && isCurrentUserOwner" class="transaction-status bought">
-          <ShoppingBag/>
+          <ShoppingBag />
           <span>{{ t('messages.boughtItem') }}</span>
         </div>
 
         <div class="description-container">
           <p class="brief-description">
-            {{ translatedBriefDescription || displayItem?.briefDescription || t('messages.noDescription') }}
+            {{
+              translatedBriefDescription ||
+              displayItem?.briefDescription ||
+              t('messages.noDescription')
+            }}
           </p>
           <div class="description-divider"></div>
           <p class="full-description">
-            {{ translatedFullDescription || displayItem?.fullDescription || t('messages.noDescription') }}
+            {{
+              translatedFullDescription ||
+              displayItem?.fullDescription ||
+              t('messages.noDescription')
+            }}
           </p>
         </div>
 
@@ -710,14 +747,16 @@ onMounted(async () => {
             <!-- Owner actions - unchanged -->
             <div class="button-grid">
               <button class="btn btn-edit" @click="editItem">
-                <Pencil/> {{ t('buttons.edit') }}
+                <Pencil />
+                {{ t('buttons.edit') }}
               </button>
               <button
-                v-if="isCurrentUserOwner && !item.archived"
+                v-if="isCurrentUserOwner && !isArchived"
                 class="btn btn-archive"
                 @click="archiveItem"
               >
-                <Archive/> {{ t('buttons.archive') }}
+                <Archive />
+                {{ t('buttons.archive') }}
               </button>
 
               <button
@@ -725,10 +764,12 @@ onMounted(async () => {
                 class="btn btn-archive"
                 @click="unarchiveItem"
               >
-                <ArchiveRestore/> {{ t('buttons.unarchive') }}
+                <ArchiveRestore />
+                {{ t('buttons.unarchive') }}
               </button>
               <button class="btn btn-delete" @click="deleteItem">
-                <Trash/> {{ t('buttons.delete') }}
+                <Trash />
+                {{ t('buttons.delete') }}
               </button>
             </div>
           </template>
@@ -738,19 +779,28 @@ onMounted(async () => {
               class="btn"
               :class="[
                 'btn-primary',
-                (item.status === 'SOLD' || (item.status === 'RESERVED' && isCurrentUserOwner)) ? 'btn-disabled' : ''
+                item.status === 'SOLD' || (item.status === 'RESERVED' && isCurrentUserOwner)
+                  ? 'btn-disabled'
+                  : '',
               ]"
               @click="buyItem(itemId)"
-              :disabled="item.status === 'SOLD' || (item.status === 'RESERVED' && isCurrentUserOwner)"
+              :disabled="
+                item.status === 'SOLD' || (item.status === 'RESERVED' && isCurrentUserOwner)
+              "
             >
-              <ShoppingCart/>
-              {{ item.status === 'SOLD' ? 'Item Sold' :
-              (item.status === 'RESERVED' && isCurrentUserOwner) ? 'Item Reserved' :
-                (item.status === 'RESERVED' && !isCurrentUserOwner) ? t('buttons.completePurchase') : t('buttons.buyNow') }}
+              <ShoppingCart />
+              {{
+                item.status === 'SOLD'
+                  ? 'Item Sold'
+                  : item.status === 'RESERVED' && isCurrentUserOwner
+                    ? 'Item Reserved'
+                    : item.status === 'RESERVED' && !isCurrentUserOwner
+                      ? t('buttons.completePurchase')
+                      : t('buttons.buyNow')
+              }}
             </button>
 
             <div class="button-grid">
-
               <button
                 class="btn"
                 :class="isBookmarked ? 'btn-bookmarked' : 'btn-secondary'"
@@ -767,8 +817,8 @@ onMounted(async () => {
                 @click="handleReserve"
               >
                 <component
-                    :is="item.status === 'RESERVED' ? CalendarX : CalendarCheck"
-                    class="icon"
+                  :is="item.status === 'RESERVED' ? CalendarX : CalendarCheck"
+                  class="icon"
                 />
                 {{ item.status === 'RESERVED' ? t('buttons.unreserve') : t('buttons.reserve') }}
               </button>
@@ -779,17 +829,13 @@ onMounted(async () => {
     </div>
     <div class="seller-section">
       <div class="section-header">
-        <h2 class="section-title">{{ t('general.sellerInfo')}}</h2>
+        <h2 class="section-title">{{ t('general.sellerInfo') }}</h2>
         <div class="section-divider"></div>
       </div>
 
       <div class="seller-card" v-if="item && item.seller">
         <div class="seller-avatar">
-          <img
-            :src="getSellerProfilePicture()"
-            alt="Seller Profile"
-            class="profile-image"
-          />
+          <img :src="getSellerProfilePicture()" alt="Seller Profile" class="profile-image" />
         </div>
         <div class="seller-info">
           <h3 class="seller-fullname" v-if="item.seller.firstname && item.seller.lastname">
@@ -812,26 +858,17 @@ onMounted(async () => {
           <div v-if="hasAlreadyRated && userRating" class="user-rating">
             <h4 class="user-rating-title">{{ t('messages.yourRating') }}</h4>
             <div class="user-rating-content">
-              <RatingStars
-                :rating="userRating.score || 0"
-                :showCount="false"
-                :selectable="false"
-              />
+              <RatingStars :rating="userRating.score || 0" :showCount="false" :selectable="false" />
               <p v-if="userRating.comment" class="user-rating-comment">
                 "{{ userRating.comment }}"
               </p>
-              <p class="user-rating-date">
-                Rated on {{ formatDate(userRating.ratingDate) }}
-              </p>
+              <p class="user-rating-date">Rated on {{ formatDate(userRating.ratingDate) }}</p>
             </div>
           </div>
 
           <!-- Rate seller button (only for buyers who completed a transaction and haven't rated yet) -->
           <div v-if="canRateSeller && !hasAlreadyRated" class="rating-action">
-            <button
-              class="btn btn-secondary rate-btn"
-              @click="showRatingModal = true"
-            >
+            <button class="btn btn-secondary rate-btn" @click="showRatingModal = true">
               <i class="fas fa-star"></i> {{ t('messages.rateSeller') }}
             </button>
           </div>
@@ -841,7 +878,8 @@ onMounted(async () => {
             class="btn btn-secondary contact-btn"
             @click="contactSeller"
           >
-            <MessageSquareMore/> {{ t('messages.contactSeller') }}
+            <MessageSquareMore />
+            {{ t('messages.contactSeller') }}
           </button>
         </div>
       </div>
@@ -872,14 +910,8 @@ onMounted(async () => {
             </div>
 
             <div class="rating-actions">
-              <button class="btn btn-secondary" @click="showRatingModal = false">
-                Cancel
-              </button>
-              <button
-                class="btn btn-primary"
-                @click="submitRating"
-                :disabled="!newRating.score"
-              >
+              <button class="btn btn-secondary" @click="showRatingModal = false">Cancel</button>
+              <button class="btn btn-primary" @click="submitRating" :disabled="!newRating.score">
                 {{ t('messages.submitRating') }}
               </button>
             </div>
@@ -913,7 +945,6 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-
 .user-rating {
   margin: 1rem 0;
   padding: 0.75rem;
@@ -946,6 +977,7 @@ onMounted(async () => {
   font-size: 0.8rem;
   color: #777;
 }
+
 .seller-rating {
   display: flex;
   flex-direction: column;
@@ -1069,7 +1101,8 @@ onMounted(async () => {
   margin: 0 0 8px 0;
 }
 
-.seller-id, .seller-email {
+.seller-id,
+.seller-email {
   font-size: 14px;
   color: #718096;
   margin: 4px 0;
@@ -1098,6 +1131,7 @@ onMounted(async () => {
 .contact-btn {
   margin-top: 12px;
 }
+
 .transaction-status {
   display: flex;
   align-items: center;

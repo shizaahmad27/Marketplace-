@@ -316,7 +316,6 @@ export const useItemStore = defineStore('items', {
             status: 'AVAILABLE', // Update status to available
           }
 
-          localStorage.setItem('storedItems', JSON.stringify(this.items))
           console.log('Item status updated in store to:', this.items[itemIndex].status)
         }
         return response
@@ -332,23 +331,9 @@ export const useItemStore = defineStore('items', {
      * @returns Promise<string> A promise that resolves with the response from the archivedItemService.
      */
     async unarchiveItem(itemId: number): Promise<string> {
-      const router = useRouter()
       const response = await archivedItemService.unarchiveItem(itemId)
-
-      if (response) {
-        const itemIndex = this.items.findIndex((item) => item.id === itemId)
-        if (itemIndex !== -1) {
-          this.items[itemIndex] = {
-            ...this.items[itemIndex],
-            status: 'active',
-          }
-        }
-      }
-      await router.push({
-        name: 'AllUserPosts',
-        query: { tab: 'active' }, // Activate the 'active' tab after unarchiving
-      })
-      return response
-    },
+      console.log('Response from unarchiving item:', response)
+      return response;
+    }
   },
 })
