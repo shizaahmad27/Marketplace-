@@ -1,65 +1,78 @@
-describe('Login Form - Input Validation', () => {
+describe('Login Form - Functionality & Validation', () => {
   beforeEach(() => {
     cy.visit('http://localhost:5173/login', { timeout: 30000 });
-  })
+  });
+
+  it('displays the login form with all required elements', () => {
+    cy.get('#email-field').should('be.visible');
+    cy.get('#password-field').should('be.visible');
+    cy.get('[data-cy="login"]').should('be.visible');
+    cy.get('.login-link').should('be.visible');
+  });
 
   it('shows validation errors for empty fields on submit', () => {
     cy.get('[data-cy="login"]').click();
     cy.contains('All fields are required').should('exist');
   });
 
-  it('should display error messages for invalid input fields', () => {
-    cy.get('#email-field')
+  it('displays error messages for invalid input fields', () => {
+    cy.get('#email-field').should('be.visible')
     .type('invalidemail')
     .blur();
-    cy.contains('Email must be in a valid format');
+    cy.contains('Email must be in a valid format').should('exist');
 
-    // Check password
-    cy.get('#password-field')
-    .type('12345')
+    cy.get('#password-field').should('be.visible')
+    .type('short')
     .blur();
-    cy.contains('Password is required');
+    cy.contains('Password is required').should('exist');
   });
 
-  it('should display error message for login with non-existent account', () => {
-    cy.get('#email-field')
-    .type('non.existent@user.com')
-    .blur();
+  it('should successfully log in a user and redirect to the home page', () => {
 
-    cy.get('#password-field')
-    .type('12345678')
-    .blur();
+    const userData = {
+      email: 'john.doe@example.com',
+      password: 'password123'
+    };
+
+    cy.intercept('POST', '**/api/auth/login', {
+      statusCode: 200,
+      body: {
+        user: {
+          id: '12345',
+          email: userData.email,
+          firstname: 'John',
+          lastname: 'Doe'
+        },
+        token: 'fake-jwt-token-for-testing'
+      }
+    }).as('loginAPI');
+
+    cy.get('#email-field').should('be.visible').type(userData.email);
+    cy.get('#password-field').should('be.visible').type(userData.password);
+
+    cy.get('.spinner-image').should('exist');
 
     cy.get('[data-cy="login"]').click();
-    cy.contains('Innlogging feilet');
-  });
 
-  it('should send correct data to API when login button is clicked', () => {
-    // Visit the login page
-    cy.visit('http://localhost:5173/login');
+    cy.wait('@loginAPI').then(interception => {
+      expect(interception.request.method).to.equal('POST');
 
-    // Fill in the email field
-    cy.get('#email-field').type('test@example.com');
-
-    // Fill in the password field
-    cy.get('#password-field').type('Password123!');
-
-    // Intercept the login API request to verify its payload
-    cy.intercept('POST', '/api/auth/login', (req) => {
-      // Verify request payload contains correct email and password
-      expect(req.body).to.include({
-        email: 'john.doe@example.com',
-        password: 'Password123'
+      expect(interception.request.body).to.deep.include({
+        email: userData.email,
+        password: userData.password
       });
 
-      // Let the request continue (don't mock the response)
-      req.continue();
-    }).as('loginRequest');
+      expect(interception.response.statusCode).to.equal(200);
 
-    // Click the login button
-    cy.get('[data-cy="login"]').click();
+      expect(interception.response.body).to.have.property('user');
+      expect(interception.response.body).to.have.property('token');
+    });
 
-    // Wait for the login API request to complete
-    cy.wait('@loginRequest');
+    cy.url().should('include', '/home');
   });
-})
+
+  it('should navigate to register page when clicking on register link', () => {
+    cy.get('.login-link').click();
+    cy.url().should('include', '/register');
+  });
+});

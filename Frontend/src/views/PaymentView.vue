@@ -509,7 +509,7 @@ onMounted(() => {
         </div>
       </div>
 
-      <button type="submit" class="btn-submit" :disabled="!isFormValid">{{ t('payment.completePayment') }}</button>
+      <button type="submit" data-cy="pay-button" class="btn-submit" :disabled="!isFormValid">{{ t('payment.completePayment') }}</button>
       <div class="secure-info">
         <Lock/>
       </div>
