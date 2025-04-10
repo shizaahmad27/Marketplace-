@@ -20,6 +20,8 @@ import no.ntnu.aganBackend.persistence.repository.item.ItemRepository;
 import no.ntnu.aganBackend.persistence.repository.item.ReservedItemRepository;
 import no.ntnu.aganBackend.persistence.repository.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -59,7 +61,6 @@ public class ReservedItemServiceTest {
 
   @BeforeEach
   void setUp() {
-    // Set up test objects
     testUser = new User();
     testUser.setId(validUserId);
     testUser.setUsername("testuser");
@@ -75,224 +76,216 @@ public class ReservedItemServiceTest {
     testItem.setSeller(testSeller);
   }
 
-  @Test
-  void testReserveItem_Success() throws Exception {
-    // Arrange
-    when(itemRepository.getItemById(validItemId)).thenReturn(testItem);
-    when(userRepository.findUserById(validUserId)).thenReturn(testUser);
-    when(userRepository.findUserById(validSellerId)).thenReturn(testSeller);
-    when(objectMapper.writeValueAsString(any())).thenReturn(notificationJson);
-    when(reservedItemRepository.reserveItem(validItemId, validUserId)).thenReturn(true);
+  @Nested
+  @DisplayName("reserveItem Tests")
+  class ReserveItemTests {
 
-    // Act
-    boolean result = reservedItemService.reserveItem(validItemId, validUserId);
+    @Nested
+    @DisplayName("Positive Tests")
+    class PositiveTests {
+      @Test
+      @DisplayName("Successfully reserves an item")
+      void testReserveItem_Success() throws Exception {
+        when(itemRepository.getItemById(validItemId)).thenReturn(testItem);
+        when(userRepository.findUserById(validUserId)).thenReturn(testUser);
+        when(userRepository.findUserById(validSellerId)).thenReturn(testSeller);
+        when(objectMapper.writeValueAsString(any())).thenReturn(notificationJson);
+        when(reservedItemRepository.reserveItem(validItemId, validUserId)).thenReturn(true);
 
-    // Assert
-    assertTrue(result);
+        boolean result = reservedItemService.reserveItem(validItemId, validUserId);
 
-    // Verify repository calls
-    verify(itemRepository).getItemById(validItemId);
-    verify(userRepository).findUserById(validUserId);
-    verify(userRepository).findUserById(validSellerId);
-    verify(reservedItemRepository).reserveItem(validItemId, validUserId);
+        assertTrue(result);
+        verify(itemRepository).getItemById(validItemId);
+        verify(userRepository).findUserById(validUserId);
+        verify(userRepository).findUserById(validSellerId);
+        verify(reservedItemRepository).reserveItem(validItemId, validUserId);
 
-    // Verify notification creation
-    ArgumentCaptor<Notification> notificationCaptor = ArgumentCaptor.forClass(Notification.class);
-    verify(notificationRepository).save(notificationCaptor.capture());
+        ArgumentCaptor<Notification> notificationCaptor = ArgumentCaptor.forClass(Notification.class);
+        verify(notificationRepository).save(notificationCaptor.capture());
 
-    Notification savedNotification = notificationCaptor.getValue();
-    assertEquals("reserved", savedNotification.getType());
-    assertEquals(testSeller, savedNotification.getUser());
-    assertEquals(true, savedNotification.isClickable());
-    assertEquals(true, savedNotification.isUnread());
-    assertEquals(notificationJson, savedNotification.getData());
+        Notification savedNotification = notificationCaptor.getValue();
+        assertEquals("reserved", savedNotification.getType());
+        assertEquals(testSeller, savedNotification.getUser());
+        assertEquals(true, savedNotification.isClickable());
+        assertEquals(true, savedNotification.isUnread());
+        assertEquals(notificationJson, savedNotification.getData());
+      }
+    }
+
+    @Nested
+    @DisplayName("Negative Tests")
+    class NegativeTests {
+      @Test
+      @DisplayName("Fails when item ID is null")
+      void testReserveItem_NullItemId() throws NotFoundException {
+        boolean result = reservedItemService.reserveItem(null, validUserId);
+
+        assertFalse(result);
+        verifyNoInteractions(itemRepository, userRepository, reservedItemRepository,
+            notificationRepository);
+      }
+
+      @Test
+      @DisplayName("Fails when user ID is null")
+      void testReserveItem_NullUserId() throws NotFoundException {
+        boolean result = reservedItemService.reserveItem(validItemId, null);
+
+        assertFalse(result);
+        verifyNoInteractions(itemRepository, userRepository, reservedItemRepository,
+            notificationRepository);
+      }
+
+      @Test
+      @DisplayName("Throws exception when item not found")
+      void testReserveItem_ItemNotFound() throws NotFoundException {
+        when(itemRepository.getItemById(validItemId)).thenThrow(
+            new NotFoundException("Item not found"));
+
+        assertThrows(NotFoundException.class,
+            () -> reservedItemService.reserveItem(validItemId, validUserId));
+
+        verify(itemRepository).getItemById(validItemId);
+        verifyNoInteractions(userRepository, reservedItemRepository, notificationRepository);
+      }
+
+      @Test
+      @DisplayName("Fails when user not found")
+      void testReserveItem_UserNotFound() throws RepositoryException {
+        when(itemRepository.getItemById(validItemId)).thenReturn(testItem);
+        when(userRepository.findUserById(validUserId)).thenReturn(null);
+
+        boolean result = reservedItemService.reserveItem(validItemId, validUserId);
+
+        assertFalse(result);
+        verify(reservedItemRepository, never()).reserveItem(anyLong(), anyLong());
+        verify(notificationRepository, never()).save(any());
+      }
+
+      @Test
+      @DisplayName("Fails when JSON processing exception occurs")
+      void testReserveItem_JsonProcessingException() throws Exception {
+        when(itemRepository.getItemById(validItemId)).thenReturn(testItem);
+        when(userRepository.findUserById(validUserId)).thenReturn(testUser);
+        when(userRepository.findUserById(validSellerId)).thenReturn(testSeller);
+        when(objectMapper.writeValueAsString(any())).thenThrow(
+            new JsonProcessingException("JSON error") {
+            });
+
+        boolean result = reservedItemService.reserveItem(validItemId, validUserId);
+
+        assertFalse(result);
+        verify(itemRepository).getItemById(validItemId);
+        verify(userRepository).findUserById(validUserId);
+        verify(userRepository).findUserById(validSellerId);
+        verifyNoInteractions(reservedItemRepository);
+      }
+
+      @Test
+      @DisplayName("Fails when reservation operation fails")
+      void testReserveItem_ReservationFailed() throws Exception {
+        when(itemRepository.getItemById(validItemId)).thenReturn(testItem);
+        when(userRepository.findUserById(validUserId)).thenReturn(testUser);
+        when(userRepository.findUserById(validSellerId)).thenReturn(testSeller);
+        when(objectMapper.writeValueAsString(any())).thenReturn(notificationJson);
+        when(reservedItemRepository.reserveItem(validItemId, validUserId)).thenReturn(false);
+
+        boolean result = reservedItemService.reserveItem(validItemId, validUserId);
+
+        assertFalse(result);
+        verify(itemRepository).getItemById(validItemId);
+        verify(userRepository).findUserById(validUserId);
+        verify(userRepository).findUserById(validSellerId);
+        verify(notificationRepository).save(any(Notification.class));
+        verify(reservedItemRepository).reserveItem(validItemId, validUserId);
+      }
+
+      @Test
+      @DisplayName("Fails when repository exception occurs")
+      void testReserveItem_RepositoryException() throws Exception {
+        when(itemRepository.getItemById(validItemId)).thenReturn(testItem);
+        when(userRepository.findUserById(validUserId)).thenReturn(testUser);
+        when(userRepository.findUserById(validSellerId)).thenReturn(testSeller);
+        when(objectMapper.writeValueAsString(any())).thenReturn(notificationJson);
+        when(reservedItemRepository.reserveItem(validItemId, validUserId))
+            .thenThrow(new RepositoryException("Database error"));
+
+        boolean result = reservedItemService.reserveItem(validItemId, validUserId);
+
+        assertFalse(result);
+        verify(itemRepository).getItemById(validItemId);
+        verify(userRepository).findUserById(validUserId);
+        verify(userRepository).findUserById(validSellerId);
+        verify(notificationRepository).save(any(Notification.class));
+        verify(reservedItemRepository).reserveItem(validItemId, validUserId);
+      }
+    }
   }
 
-  @Test
-  void testReserveItem_NullItemId() throws NotFoundException {
-    // Act
-    boolean result = reservedItemService.reserveItem(null, validUserId);
+  @Nested
+  @DisplayName("cancelReservation Tests")
+  class CancelReservationTests {
 
-    // Assert
-    assertFalse(result);
+    @Nested
+    @DisplayName("Positive Tests")
+    class PositiveTests {
+      @Test
+      @DisplayName("Successfully cancels a reservation")
+      void testCancelReservation_Success() throws RepositoryException {
+        when(reservedItemRepository.cancelReservation(validItemId)).thenReturn(true);
 
-    // Verify no repository calls were made
-    verifyNoInteractions(itemRepository, userRepository, reservedItemRepository,
-        notificationRepository);
-  }
+        boolean result = reservedItemService.cancelReservation(validItemId);
 
-  @Test
-  void testReserveItem_NullUserId() throws NotFoundException {
-    // Act
-    boolean result = reservedItemService.reserveItem(validItemId, null);
+        assertTrue(result);
+        verify(reservedItemRepository).cancelReservation(validItemId);
+      }
+    }
 
-    // Assert
-    assertFalse(result);
+    @Nested
+    @DisplayName("Negative Tests")
+    class NegativeTests {
+      @Test
+      @DisplayName("Fails when item ID is null")
+      void testCancelReservation_NullItemId() {
+        boolean result = reservedItemService.cancelReservation(null);
 
-    // Verify no repository calls were made
-    verifyNoInteractions(itemRepository, userRepository, reservedItemRepository,
-        notificationRepository);
-  }
+        assertFalse(result);
+        verifyNoInteractions(reservedItemRepository);
+      }
 
-  @Test
-  void testReserveItem_ItemNotFound() throws NotFoundException {
-    // Arrange
-    when(itemRepository.getItemById(validItemId)).thenThrow(
-        new NotFoundException("Item not found"));
+      @Test
+      @DisplayName("Fails when cancellation operation fails")
+      void testCancelReservation_Failed() throws RepositoryException {
+        when(reservedItemRepository.cancelReservation(validItemId)).thenReturn(false);
 
-    // Act & Assert
-    assertThrows(NotFoundException.class,
-        () -> reservedItemService.reserveItem(validItemId, validUserId));
+        boolean result = reservedItemService.cancelReservation(validItemId);
 
-    // Verify repository calls
-    verify(itemRepository).getItemById(validItemId);
-    verifyNoInteractions(userRepository, reservedItemRepository, notificationRepository);
-  }
+        assertFalse(result);
+        verify(reservedItemRepository).cancelReservation(validItemId);
+      }
 
-  @Test
-  public void testReserveItem_UserNotFound() throws RepositoryException {
-    when(itemRepository.getItemById(validItemId)).thenReturn(testItem);
-    when(userRepository.findUserById(validUserId)).thenReturn(null);
+      @Test
+      @DisplayName("Fails when repository exception occurs")
+      void testCancelReservation_RepositoryException() throws RepositoryException {
+        when(reservedItemRepository.cancelReservation(validItemId))
+            .thenThrow(new RepositoryException("Database error"));
 
-    boolean result = reservedItemService.reserveItem(validItemId, validUserId);
+        boolean result = reservedItemService.cancelReservation(validItemId);
 
-    assertFalse(result);
+        assertFalse(result);
+        verify(reservedItemRepository).cancelReservation(validItemId);
+      }
 
-    verify(reservedItemRepository, never()).reserveItem(anyLong(), anyLong());
-    verify(notificationRepository, never()).save(any());
-  }
+      @Test
+      @DisplayName("Fails when unexpected exception occurs")
+      void testCancelReservation_UnexpectedException() throws RepositoryException {
+        when(reservedItemRepository.cancelReservation(validItemId))
+            .thenThrow(new RuntimeException("Unexpected error"));
 
-  @Test
-  void testReserveItem_JsonProcessingException() throws Exception {
-    // Arrange
-    when(itemRepository.getItemById(validItemId)).thenReturn(testItem);
-    when(userRepository.findUserById(validUserId)).thenReturn(testUser);
-    when(userRepository.findUserById(validSellerId)).thenReturn(testSeller);
-    when(objectMapper.writeValueAsString(any())).thenThrow(
-        new JsonProcessingException("JSON error") {
-        });
+        boolean result = reservedItemService.cancelReservation(validItemId);
 
-    // Act
-    boolean result = reservedItemService.reserveItem(validItemId, validUserId);
-
-    // Assert
-    assertFalse(result);
-
-    // Verify repository calls
-    verify(itemRepository).getItemById(validItemId);
-    verify(userRepository).findUserById(validUserId);
-    verify(userRepository).findUserById(validSellerId);
-    verifyNoInteractions(reservedItemRepository);
-  }
-
-  @Test
-  void testReserveItem_ReservationFailed() throws Exception {
-    // Arrange
-    when(itemRepository.getItemById(validItemId)).thenReturn(testItem);
-    when(userRepository.findUserById(validUserId)).thenReturn(testUser);
-    when(userRepository.findUserById(validSellerId)).thenReturn(testSeller);
-    when(objectMapper.writeValueAsString(any())).thenReturn(notificationJson);
-    when(reservedItemRepository.reserveItem(validItemId, validUserId)).thenReturn(false);
-
-    // Act
-    boolean result = reservedItemService.reserveItem(validItemId, validUserId);
-
-    // Assert
-    assertFalse(result);
-
-    // Verify repository calls
-    verify(itemRepository).getItemById(validItemId);
-    verify(userRepository).findUserById(validUserId);
-    verify(userRepository).findUserById(validSellerId);
-    verify(notificationRepository).save(any(Notification.class));
-    verify(reservedItemRepository).reserveItem(validItemId, validUserId);
-  }
-
-  @Test
-  void testReserveItem_RepositoryException() throws Exception {
-    // Arrange
-    when(itemRepository.getItemById(validItemId)).thenReturn(testItem);
-    when(userRepository.findUserById(validUserId)).thenReturn(testUser);
-    when(userRepository.findUserById(validSellerId)).thenReturn(testSeller);
-    when(objectMapper.writeValueAsString(any())).thenReturn(notificationJson);
-    when(reservedItemRepository.reserveItem(validItemId, validUserId))
-        .thenThrow(new RepositoryException("Database error"));
-
-    // Act
-    boolean result = reservedItemService.reserveItem(validItemId, validUserId);
-
-    // Assert
-    assertFalse(result);
-
-    // Verify repository calls
-    verify(itemRepository).getItemById(validItemId);
-    verify(userRepository).findUserById(validUserId);
-    verify(userRepository).findUserById(validSellerId);
-    verify(notificationRepository).save(any(Notification.class));
-    verify(reservedItemRepository).reserveItem(validItemId, validUserId);
-  }
-
-  @Test
-  void testCancelReservation_Success() throws RepositoryException {
-    // Arrange
-    when(reservedItemRepository.cancelReservation(validItemId)).thenReturn(true);
-
-    // Act
-    boolean result = reservedItemService.cancelReservation(validItemId);
-
-    // Assert
-    assertTrue(result);
-    verify(reservedItemRepository).cancelReservation(validItemId);
-  }
-
-  @Test
-  void testCancelReservation_NullItemId() {
-    // Act
-    boolean result = reservedItemService.cancelReservation(null);
-
-    // Assert
-    assertFalse(result);
-    verifyNoInteractions(reservedItemRepository);
-  }
-
-  @Test
-  void testCancelReservation_Failed() throws RepositoryException {
-    // Arrange
-    when(reservedItemRepository.cancelReservation(validItemId)).thenReturn(false);
-
-    // Act
-    boolean result = reservedItemService.cancelReservation(validItemId);
-
-    // Assert
-    assertFalse(result);
-    verify(reservedItemRepository).cancelReservation(validItemId);
-  }
-
-  @Test
-  void testCancelReservation_RepositoryException() throws RepositoryException {
-    // Arrange
-    when(reservedItemRepository.cancelReservation(validItemId))
-        .thenThrow(new RepositoryException("Database error"));
-
-    // Act
-    boolean result = reservedItemService.cancelReservation(validItemId);
-
-    // Assert
-    assertFalse(result);
-    verify(reservedItemRepository).cancelReservation(validItemId);
-  }
-
-  @Test
-  void testCancelReservation_UnexpectedException() throws RepositoryException {
-    // Arrange
-    when(reservedItemRepository.cancelReservation(validItemId))
-        .thenThrow(new RuntimeException("Unexpected error"));
-
-    // Act
-    boolean result = reservedItemService.cancelReservation(validItemId);
-
-    // Assert
-    assertFalse(result);
-    verify(reservedItemRepository).cancelReservation(validItemId);
+        assertFalse(result);
+        verify(reservedItemRepository).cancelReservation(validItemId);
+      }
+    }
   }
 }
