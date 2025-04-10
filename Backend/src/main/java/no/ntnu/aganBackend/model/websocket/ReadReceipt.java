@@ -1,33 +1,23 @@
-// File: ReadReceipt.java
 package no.ntnu.aganBackend.model.websocket;
 
-public class ReadReceipt {
-  private Long messageId;
-  private Long readerId;
+  import io.swagger.v3.oas.annotations.media.Schema;
+  import lombok.AllArgsConstructor;
+  import lombok.Getter;
+  import lombok.NoArgsConstructor;
+  import lombok.Setter;
 
-  // Constructors
-  public ReadReceipt() {
-  }
+  /**
+   * Represents a receipt for a read message.
+   */
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Schema(description = "Represents a receipt for a read message")
+  public class ReadReceipt {
+    @Schema(description = "ID of the message that was read")
+    private Long messageId;
 
-  public ReadReceipt(Long messageId, Long readerId) {
-    this.messageId = messageId;
-    this.readerId = readerId;
+    @Schema(description = "ID of the user who read the message")
+    private Long readerId;
   }
-
-  // Getters and Setters
-  public Long getMessageId() {
-    return messageId;
-  }
-
-  public void setMessageId(Long messageId) {
-    this.messageId = messageId;
-  }
-
-  public Long getReaderId() {
-    return readerId;
-  }
-
-  public void setReaderId(Long readerId) {
-    this.readerId = readerId;
-  }
-}

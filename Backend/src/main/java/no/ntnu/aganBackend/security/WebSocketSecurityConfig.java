@@ -21,21 +21,48 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
 
-
+/**
+ * <h3>WebSocket Security Configuration</h3>
+ *
+ * Configures security for WebSocket communications by intercepting connection requests
+ * and validating JWT tokens for authentication.
+ *
+ * This class ensures that only authenticated users with valid JWT tokens can establish
+ * WebSocket connections for secure real-time messaging.
+ *
+ * @see org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer
+ * @see org.springframework.messaging.support.ChannelInterceptor
+ * @see no.ntnu.aganBackend.utils.JwtTokenUtil
+ */
 @Configuration
 @EnableWebSocketMessageBroker
 public class WebSocketSecurityConfig implements WebSocketMessageBrokerConfigurer {
 
+  /**
+   * Logger for WebSocketSecurityConfig class.
+   */
   private static final Logger logger = LoggerFactory.getLogger(WebSocketSecurityConfig.class);
 
-
+  /**
+   * Utility for JWT token operations like validation and extraction.
+   */
   @Autowired
   private JwtTokenUtil jwtTokenUtil;
 
+  /**
+   * Service to load user details from the database.
+   */
   @Autowired
   private UserDetailsService userDetailsService;
 
-
+  /**
+   * Configures security interceptor for WebSocket client inbound channel.
+   *
+   * Intercepts incoming STOMP CONNECT frames, extracts JWT tokens from headers,
+   * validates them, and sets up authentication for the WebSocket connection.
+   *
+   * @param registration the ChannelRegistration to configure
+   */
   @Override
   public void configureClientInboundChannel(ChannelRegistration registration) {
     registration.interceptors(new ChannelInterceptor() {
@@ -49,7 +76,6 @@ public class WebSocketSecurityConfig implements WebSocketMessageBrokerConfigurer
 
           logger.info("STOMP CONNECT received, auth headers: " +
               (authorization != null ? "present" : "missing"));
-
 
           if (authorization != null && !authorization.isEmpty()) {
             String jwt = authorization.get(0).replace("Bearer ", "");

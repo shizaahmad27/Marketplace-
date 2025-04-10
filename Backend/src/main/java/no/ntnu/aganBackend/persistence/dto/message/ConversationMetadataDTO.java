@@ -1,10 +1,10 @@
 package no.ntnu.aganBackend.persistence.dto.message;
 
 /**
- * Purpose: Data transfer object that represents conversation metadata without full message history
- * Direction: Server → Client
- * Usage: Used to send conversation information to the frontend without including all messages
- * Content: Essential information needed to display a conversation in the list view
+ * <h3>ConversationMetadataDto</h3>
+ *
+ * Responsibility: Data transfer object that represents conversation metadata without full message history in the server to client direction
+ *
  */
 public class ConversationMetadataDTO {
   private Long userId;

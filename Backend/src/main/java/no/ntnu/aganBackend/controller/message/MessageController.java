@@ -1,6 +1,8 @@
 package no.ntnu.aganBackend.controller.message;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.Map;
 import no.ntnu.aganBackend.model.entity.message.Message;
@@ -37,6 +39,11 @@ public class MessageController {
 
 
     @Operation(summary = "Get conversations for current user")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Conversations retrieved successfully"),
+            @ApiResponse(responseCode = "401", description = "User not authenticated"),
+            @ApiResponse(responseCode = "404", description = "User not found")
+    })
     @GetMapping("/conversations")
     public ResponseEntity<List<ConversationDTO>> getUserConversations(Authentication authentication) {
         if (authentication == null) {
@@ -55,6 +62,10 @@ public class MessageController {
     }
 
     @Operation(summary = "Get user by ID")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "User retrieved successfully"),
+            @ApiResponse(responseCode = "404", description = "User not found")
+    })
     @GetMapping("/users/{userId}")
     public ResponseEntity<UserDTO> getUserById(@PathVariable Long userId) {
         User user = userRepository.findUserById(userId);
@@ -73,6 +84,12 @@ public class MessageController {
     }
 
     @Operation(summary = "Send a new message")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Message sent successfully"),
+            @ApiResponse(responseCode = "400", description = "Bad request"),
+            @ApiResponse(responseCode = "401", description = "User not authenticated"),
+            @ApiResponse(responseCode = "404", description = "User not found")
+    })
     @PostMapping("/send")
     public ResponseEntity<MessageDTO> sendMessage(
             @RequestBody MessageRequest messageRequest,
@@ -81,9 +98,6 @@ public class MessageController {
         if (authentication == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(null);
         }
-        System.out.println("Received message request: " + messageRequest.getReceiverId() +
-                ", content: " + messageRequest.getMessage());
-
         String email = authentication.getName();
         User sender = userRepository.findUserByEmail(email);
         User receiver = userRepository.findUserById(messageRequest.getReceiverId());
@@ -98,7 +112,7 @@ public class MessageController {
         message.setMessage(messageRequest.getMessage());
         message.setTimestamp(new Timestamp(System.currentTimeMillis()));
         message.setSeen(false);
-        message.setItemId(messageRequest.getItemId()); // Save the itemId
+        message.setItemId(messageRequest.getItemId());
 
 
         boolean success = messageService.sendMessage(message);
@@ -122,6 +136,11 @@ public class MessageController {
     }
 
     @Operation(summary = "Get messages between two users")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Messages retrieved successfully"),
+            @ApiResponse(responseCode = "400", description = "Bad request, missing or invalid user"),
+            @ApiResponse(responseCode = "401", description = "User not authenticated")
+    })
     @GetMapping("/conversation")
     public ResponseEntity<List<MessageDTO>> getMessagesBetween(
             @RequestParam("userId") Long otherUserId,
@@ -163,7 +182,6 @@ public class MessageController {
             return ResponseEntity.badRequest().body(null);
         }
 
-        // Get paginated messages
         Map<String, Object> result = messageService.getPaginatedMessages(
             currentUser.getId(), otherUserId, itemId, page, limit);
 
@@ -171,6 +189,11 @@ public class MessageController {
     }
 
     @Operation(summary = "Get conversation metadata without full message history")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Conversation metadata retrieved successfully"),
+            @ApiResponse(responseCode = "401", description = "User not authenticated"),
+            @ApiResponse(responseCode = "404", description = "User not found")
+    })
     @GetMapping("/conversations/list")
     public ResponseEntity<List<ConversationMetadataDTO>> getUserConversationsMetadata(
         Authentication authentication) {
@@ -193,6 +216,11 @@ public class MessageController {
 
 
     @Operation(summary = "Get unread messages count")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Message marked as read successfully"),
+            @ApiResponse(responseCode = "401", description = "User not authenticated"),
+            @ApiResponse(responseCode = "404", description = "User or message not found")
+    })
     @PutMapping("/read/{messageId}")
     public ResponseEntity<Void> markMessageAsRead(@PathVariable Long messageId, Authentication authentication) {
         if (authentication == null) {

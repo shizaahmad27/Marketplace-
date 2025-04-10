@@ -1,5 +1,3 @@
-// src/main/java/no/ntnu/aganBackend/security/SecurityConfig.java
-
 package no.ntnu.aganBackend.security;
 
 import java.util.Arrays;
@@ -16,17 +14,55 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+
+/**
+ * <h3>Security Configuration</h3>
+ *
+ * Configures Spring Security settings for the application, including URL access rules,
+ * authentication filters, CORS configuration, and session management.
+ *
+ * This class sets up stateless authentication with JWT tokens and defines which endpoints
+ * are publicly accessible and which require authentication.
+ *
+ * @see org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
+ * @see org.springframework.context.annotation.Configuration
+ * @see no.ntnu.aganBackend.security.JwtAuthenticationFilter
+ */
+
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
+
+  /**
+   * Utility for JWT token operations like validation and extraction.
+   */
   private final JwtTokenUtil jwtTokenUtil;
+
+  /**
+   * Service to load user details from the database.
+   */
   private final UserDetailsService userDetailsService;
 
+  /**
+   * Constructs a security configuration with the necessary dependencies.
+   *
+   * @param jwtTokenUtil utility for JWT token operations
+   * @param userDetailsService service to load user details
+   */
   public SecurityConfig(JwtTokenUtil jwtTokenUtil, UserDetailsService userDetailsService) {
     this.jwtTokenUtil = jwtTokenUtil;
     this.userDetailsService = userDetailsService;
   }
+
+  /**
+   * Configures the security filter chain with URL access patterns, authentication filters,
+   * CORS settings, and session management policy.
+   *
+   * @param http HttpSecurity object to configure
+   * @return the configured SecurityFilterChain
+   * @throws Exception if configuration fails
+   */
 
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {

@@ -1,482 +1,605 @@
 package no.ntnu.aganBackend.service.item;
 
-import no.ntnu.aganBackend.persistence.repository.ItemRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import no.ntnu.aganBackend.model.entity.content.Category;
+import no.ntnu.aganBackend.model.entity.content.Notification;
+import no.ntnu.aganBackend.model.entity.item.Item;
+import no.ntnu.aganBackend.model.entity.item.Location;
+import no.ntnu.aganBackend.model.entity.user.User;
+import no.ntnu.aganBackend.model.enums.Status;
+import no.ntnu.aganBackend.persistence.exceptions.NotFoundException;
+import no.ntnu.aganBackend.persistence.repository.content.CategoryRepository;
+import no.ntnu.aganBackend.persistence.repository.content.NotificationRepository;
+import no.ntnu.aganBackend.persistence.repository.item.ItemRepository;
+import no.ntnu.aganBackend.persistence.repository.item.LocationRepository;
+import no.ntnu.aganBackend.persistence.repository.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataAccessException;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class ItemServiceTest {
-
-    @Mock
-    private ItemRepository itemRepository;
-
-    @InjectMocks
-    private ItemService itemService;
-
-    private Item testItem;
-    private Item testItem2;
-    private User seller;
-    private User buyer;
-    private Category category;
-    private Location location;
-    private final Long ITEM_ID = 1L;
-    private final Long SELLER_ID = 10L;
-    private final Long BUYER_ID = 20L;
-    private final Long CATEGORY_ID = 100L;
-    private final Long LOCATION_ID = 200L;
-
-    @BeforeEach
-    void setUp() {
-        seller = new User();
-        seller.setId(SELLER_ID);
-
-        buyer = new User();
-        buyer.setId(BUYER_ID);
-
-        category = new Category();
-        category.setId(CATEGORY_ID);
-
-        location = new Location();
-        location.setId(LOCATION_ID);
-
-        testItem = new Item();
-        testItem.setId(ITEM_ID);
-        testItem.setName("Test Item");
-        testItem.setBriefDescription("Test Description");  // Changed from setDescription
-        testItem.setFullDescription("Full Test Description");  // Added this line
-        testItem.setPrice(100.0);
-        testItem.setSeller(seller);
-        testItem.setBuyer(null);
-        testItem.setCategory(category);
-        testItem.setLocation(location);
-        testItem.setStatus(Status.AVAILABLE);
-
-        testItem2 = new Item();
-        testItem2.setId(2L);
-        testItem2.setName("Another Item");
-        testItem2.setSeller(seller);
-        testItem2.setCategory(category);
-        testItem2.setLocation(location);
-        testItem2.setStatus(Status.AVAILABLE);
-    }
-
-    @Nested
-    @DisplayName("getAllItems Tests")
-    class GetAllItemsTests {
-        @Test
-        @DisplayName("Returns all items from repository")
-        void returnsAllItems() {
-            List<Item> items = Arrays.asList(testItem, testItem2);
-            when(itemRepository.getAllItems()).thenReturn(items);
-
-            List<Item> result = itemService.getAllItems();
-
-            assertEquals(2, result.size());
-            assertEquals(items, result);
-            verify(itemRepository, times(1)).getAllItems();
-        }
-
-        @Test
-        @DisplayName("Returns empty list when no items exist")
-        void returnsEmptyList() {
-            when(itemRepository.getAllItems()).thenReturn(new ArrayList<>());
-
-            List<Item> result = itemService.getAllItems();
-
-            assertTrue(result.isEmpty());
-            verify(itemRepository, times(1)).getAllItems();
-        }
-    }
-
-    @Nested
-    @DisplayName("deleteItem Tests")
-    class DeleteItemTests {
-        @Test
-        @DisplayName("Positive: deletes item successfully")
-        void deleteItemSuccessfully() {
-            when(itemRepository.deleteItemById(ITEM_ID)).thenReturn(true);
-
-            boolean result = itemService.deleteItem(ITEM_ID);
-
-            assertTrue(result);
-            verify(itemRepository, times(1)).deleteItemById(ITEM_ID);
-        }
-
-        @Test
-        @DisplayName("Negative: fails to delete item")
-        void failsToDeleteItem() {
-            when(itemRepository.deleteItemById(ITEM_ID)).thenReturn(false);
-
-            boolean result = itemService.deleteItem(ITEM_ID);
-
-            assertFalse(result);
-            verify(itemRepository, times(1)).deleteItemById(ITEM_ID);
-        }
-    }
-
-    @Nested
-    @DisplayName("updateItem Tests")
-    class UpdateItemTests {
-        @Test
-        @DisplayName("Positive: updates item successfully")
-        void updateItemSuccessfully() {
-            when(itemRepository.updateItem(testItem)).thenReturn(true);
-
-            boolean result = itemService.updateItem(testItem);
-
-            assertTrue(result);
-            verify(itemRepository, times(1)).updateItem(testItem);
-        }
-
-        @Test
-        @DisplayName("Negative: fails when item is null")
-        void failsWhenItemIsNull() {
-            boolean result = itemService.updateItem(null);
-
-            assertFalse(result);
-            verify(itemRepository, never()).updateItem(any());
-        }
-
-        @Test
-        @DisplayName("Negative: fails when item ID is null")
-        void failsWhenItemIdIsNull() {
-            testItem.setId(null);
-
-            boolean result = itemService.updateItem(testItem);
-
-            assertFalse(result);
-            verify(itemRepository, never()).updateItem(any());
-        }
-
-        @Test
-        @DisplayName("Negative: fails when repository returns false")
-        void failsWhenRepositoryReturnsFalse() {
-            when(itemRepository.updateItem(testItem)).thenReturn(false);
-
-            boolean result = itemService.updateItem(testItem);
-
-            assertFalse(result);
-            verify(itemRepository, times(1)).updateItem(testItem);
-        }
-    }
-
-    @Nested
-    @DisplayName("getItemsBySellerId Tests")
-    class GetItemsBySellerIdTests {
-        @Test
-        @DisplayName("Returns items for specific seller")
-        void returnsItemsForSeller() {
-            List<Item> allItems = Arrays.asList(testItem, testItem2);
-            when(itemRepository.getAllItems()).thenReturn(allItems);
-
-            List<Item> result = itemService.getItemsBySellerId(SELLER_ID);
-
-            assertEquals(2, result.size());
-            verify(itemRepository, times(1)).getAllItems();
-        }
-
-        @Test
-        @DisplayName("Returns empty list when seller has no items")
-        void returnsEmptyListForSellerWithNoItems() {
-            List<Item> allItems = Arrays.asList(testItem, testItem2);
-            when(itemRepository.getAllItems()).thenReturn(allItems);
-
-            List<Item> result = itemService.getItemsBySellerId(999L);
-
-            assertTrue(result.isEmpty());
-            verify(itemRepository, times(1)).getAllItems();
-        }
-    }
-
-    @Nested
-    @DisplayName("getItemsByCategoryId Tests")
-    class GetItemsByCategoryIdTests {
-        @Test
-        @DisplayName("Returns items for specific category")
-        void returnsItemsForCategory() {
-            List<Item> allItems = Arrays.asList(testItem, testItem2);
-            when(itemRepository.getAllItems()).thenReturn(allItems);
-
-            List<Item> result = itemService.getItemsByCategoryId(CATEGORY_ID);
-
-            assertEquals(2, result.size());
-            verify(itemRepository, times(1)).getAllItems();
-        }
-
-        @Test
-        @DisplayName("Returns empty list when category has no items")
-        void returnsEmptyListForCategoryWithNoItems() {
-            List<Item> allItems = Arrays.asList(testItem, testItem2);
-            when(itemRepository.getAllItems()).thenReturn(allItems);
-
-            List<Item> result = itemService.getItemsByCategoryId(999L);
-
-            assertTrue(result.isEmpty());
-            verify(itemRepository, times(1)).getAllItems();
-        }
-    }
-
-    @Nested
-    @DisplayName("getItemsByLocationId Tests")
-    class GetItemsByLocationIdTests {
-        @Test
-        @DisplayName("Returns items for specific location")
-        void returnsItemsForLocation() {
-            List<Item> allItems = Arrays.asList(testItem, testItem2);
-            when(itemRepository.getAllItems()).thenReturn(allItems);
-
-            List<Item> result = itemService.getItemsByLocationId(LOCATION_ID);
-
-            assertEquals(2, result.size());
-            verify(itemRepository, times(1)).getAllItems();
-        }
-
-        @Test
-        @DisplayName("Returns empty list when location has no items")
-        void returnsEmptyListForLocationWithNoItems() {
-            List<Item> allItems = Arrays.asList(testItem, testItem2);
-            when(itemRepository.getAllItems()).thenReturn(allItems);
-
-            List<Item> result = itemService.getItemsByLocationId(999L);
-
-            assertTrue(result.isEmpty());
-            verify(itemRepository, times(1)).getAllItems();
-        }
-    }
-
-    @Nested
-    @DisplayName("searchItemsByName Tests")
-    class SearchItemsByNameTests {
-        @Test
-        @DisplayName("Returns items matching search term")
-        void returnsMatchingItems() {
-            List<Item> allItems = Arrays.asList(testItem, testItem2);
-            when(itemRepository.getAllItems()).thenReturn(allItems);
-
-            List<Item> result = itemService.searchItemsByName("Test");
-
-            assertEquals(1, result.size());
-            assertEquals(testItem, result.get(0));
-            verify(itemRepository, times(1)).getAllItems();
-        }
-
-        @Test
-        @DisplayName("Case-insensitive search")
-        void caseInsensitiveSearch() {
-            List<Item> allItems = Arrays.asList(testItem, testItem2);
-            when(itemRepository.getAllItems()).thenReturn(allItems);
-
-            List<Item> result = itemService.searchItemsByName("test");
-
-            assertEquals(1, result.size());
-            assertEquals(testItem, result.get(0));
-            verify(itemRepository, times(1)).getAllItems();
-        }
-
-        @Test
-        @DisplayName("Returns empty list when no matches")
-        void returnsEmptyListForNoMatches() {
-            List<Item> allItems = Arrays.asList(testItem, testItem2);
-            when(itemRepository.getAllItems()).thenReturn(allItems);
-
-            List<Item> result = itemService.searchItemsByName("nonexistent");
-
-            assertTrue(result.isEmpty());
-            verify(itemRepository, times(1)).getAllItems();
-        }
-    }
-
-    @Nested
-    @DisplayName("addItem Tests")
-    class AddItemTests {
-        @Test
-        @DisplayName("Positive: adds item successfully")
-        void addsItemSuccessfully() {
-            when(itemRepository.addItem(testItem)).thenReturn(true);
-
-            boolean result = itemService.addItem(testItem);
-
-            assertTrue(result);
-            verify(itemRepository, times(1)).addItem(testItem);
-        }
-
-        @Test
-        @DisplayName("Negative: fails when item is null")
-        void failsWhenItemIsNull() {
-            boolean result = itemService.addItem(null);
-
-            assertFalse(result);
-            verify(itemRepository, never()).addItem(any());
-        }
-
-        @Test
-        @DisplayName("Negative: fails when repository returns false")
-        void failsWhenRepositoryReturnsFalse() {
-            when(itemRepository.addItem(testItem)).thenReturn(false);
-
-            boolean result = itemService.addItem(testItem);
-
-            assertFalse(result);
-            verify(itemRepository, times(1)).addItem(testItem);
-        }
-    }
-
-    @Nested
-    @DisplayName("reserveItem Tests")
-    class ReserveItemTests {
-        @Test
-        @DisplayName("Positive: reserves item successfully")
-        void reservesItemSuccessfully() {
-            when(itemRepository.reserveItem(ITEM_ID, BUYER_ID)).thenReturn(true);
-
-            boolean result = itemService.reserveItem(ITEM_ID, BUYER_ID);
-
-            assertTrue(result);
-            verify(itemRepository, times(1)).reserveItem(ITEM_ID, BUYER_ID);
-        }
-
-        @Test
-        @DisplayName("Negative: fails to reserve item")
-        void failsToReserveItem() {
-            when(itemRepository.reserveItem(ITEM_ID, BUYER_ID)).thenReturn(false);
-
-            boolean result = itemService.reserveItem(ITEM_ID, BUYER_ID);
-
-            assertFalse(result);
-            verify(itemRepository, times(1)).reserveItem(ITEM_ID, BUYER_ID);
-        }
-    }
-
-    @Nested
-    @DisplayName("markItemAsSold Tests")
-    class MarkItemAsSoldTests {
-        @Test
-        @DisplayName("Positive: marks item as sold successfully")
-        void marksItemAsSoldSuccessfully() {
-            when(itemRepository.markItemAsSold(ITEM_ID, BUYER_ID)).thenReturn(true);
-
-            boolean result = itemService.markItemAsSold(ITEM_ID, BUYER_ID);
-
-            assertTrue(result);
-            verify(itemRepository, times(1)).markItemAsSold(ITEM_ID, BUYER_ID);
-        }
-
-        @Test
-        @DisplayName("Negative: fails to mark item as sold")
-        void failsToMarkItemAsSold() {
-            when(itemRepository.markItemAsSold(ITEM_ID, BUYER_ID)).thenReturn(false);
-
-            boolean result = itemService.markItemAsSold(ITEM_ID, BUYER_ID);
-
-            assertFalse(result);
-            verify(itemRepository, times(1)).markItemAsSold(ITEM_ID, BUYER_ID);
-        }
-    }
-
-    @Nested
-    @DisplayName("cancelReservation Tests")
-    class CancelReservationTests {
-        @Test
-        @DisplayName("Positive: cancels reservation successfully")
-        void cancelsReservationSuccessfully() {
-            when(itemRepository.cancelReservation(ITEM_ID)).thenReturn(true);
-
-            boolean result = itemService.cancelReservation(ITEM_ID);
-
-            assertTrue(result);
-            verify(itemRepository, times(1)).cancelReservation(ITEM_ID);
-        }
-
-        @Test
-        @DisplayName("Negative: fails to cancel reservation")
-        void failsToCancelReservation() {
-            when(itemRepository.cancelReservation(ITEM_ID)).thenReturn(false);
-
-            boolean result = itemService.cancelReservation(ITEM_ID);
-
-            assertFalse(result);
-            verify(itemRepository, times(1)).cancelReservation(ITEM_ID);
-        }
-    }
-
-    @Nested
-    @DisplayName("getItemsByStatus Tests")
-    class GetItemsByStatusTests {
-        @Test
-        @DisplayName("Returns items with specified status")
-        void returnsItemsWithSpecifiedStatus() {
-            List<Item> statusItems = Arrays.asList(testItem);
-            when(itemRepository.getItemsByStatus(Status.AVAILABLE)).thenReturn(statusItems);
-
-            List<Item> result = itemService.getItemsByStatus(Status.AVAILABLE);
-
-            assertEquals(1, result.size());
-            assertEquals(statusItems, result);
-            verify(itemRepository, times(1)).getItemsByStatus(Status.AVAILABLE);
-        }
-
-        @Test
-        @DisplayName("Returns empty list when no items with status")
-        void returnsEmptyListWhenNoItemsWithStatus() {
-            when(itemRepository.getItemsByStatus(Status.SOLD)).thenReturn(new ArrayList<>());
-
-            List<Item> result = itemService.getItemsByStatus(Status.SOLD);
-
-            assertTrue(result.isEmpty());
-            verify(itemRepository, times(1)).getItemsByStatus(Status.SOLD);
-        }
-    }
-
-    @Nested
-    @DisplayName("Status-Specific Methods Tests")
-    class StatusSpecificMethodsTests {
-        @Test
-        @DisplayName("getAvailableItems delegates to getItemsByStatus")
-        void getAvailableItemsDelegates() {
-            List<Item> availableItems = Arrays.asList(testItem);
-            when(itemRepository.getItemsByStatus(Status.AVAILABLE)).thenReturn(availableItems);
-
-            List<Item> result = itemService.getAvailableItems();
-
-            assertEquals(availableItems, result);
-            verify(itemRepository, times(1)).getItemsByStatus(Status.AVAILABLE);
-        }
-
-        @Test
-        @DisplayName("getReservedItems delegates to getItemsByStatus")
-        void getReservedItemsDelegates() {
-            List<Item> reservedItems = Arrays.asList(testItem2);
-            when(itemRepository.getItemsByStatus(Status.RESERVED)).thenReturn(reservedItems);
-
-            List<Item> result = itemService.getReservedItems();
-
-            assertEquals(reservedItems, result);
-            verify(itemRepository, times(1)).getItemsByStatus(Status.RESERVED);
-        }
-
-        @Test
-        @DisplayName("getSoldItems delegates to getItemsByStatus")
-        void getSoldItemsDelegates() {
-            List<Item> soldItems = new ArrayList<>();
-            when(itemRepository.getItemsByStatus(Status.SOLD)).thenReturn(soldItems);
-
-            List<Item> result = itemService.getSoldItems();
-
-            assertEquals(soldItems, result);
-            verify(itemRepository, times(1)).getItemsByStatus(Status.SOLD);
-        }
-    }
+public class ItemServiceTest {
+
+  @Mock
+  private ItemRepository itemRepository;
+
+  @Mock
+  private LocationRepository locationRepository;
+
+  @Mock
+  private CategoryRepository categoryRepository;
+
+  @Mock
+  private UserRepository userRepository;
+
+  @Mock
+  private NotificationRepository notificationRepository;
+
+  @Mock
+  private ObjectMapper objectMapper;
+
+  @InjectMocks
+  private ItemService itemService;
+
+  private Item testItem;
+  private Location testLocation;
+  private Category testCategory;
+  private User testSeller;
+  private User testBuyer;
+  private final Long validItemId = 1L;
+  private final Long validLocationId = 2L;
+  private final Long validCategoryId = 3L;
+  private final Long validSellerId = 4L;
+  private final Long validBuyerId = 5L;
+
+  @BeforeEach
+  void setUp() {
+    // Setup test objects
+    testLocation = new Location();
+    testLocation.setId(validLocationId);
+    testLocation.setLatitude(String.valueOf(10.0));
+    testLocation.setLongitude(String.valueOf(20.0));
+
+    testCategory = new Category();
+    testCategory.setId(validCategoryId);
+    testCategory.setName("Test Category");
+
+    testSeller = new User();
+    testSeller.setId(validSellerId);
+    testSeller.setUsername("seller");
+
+    testBuyer = new User();
+    testBuyer.setId(validBuyerId);
+    testBuyer.setUsername("buyer");
+
+    testItem = new Item();
+    testItem.setId(validItemId);
+    testItem.setName("Test Item");
+    testItem.setBriefDescription("Test Description");
+    testItem.setFullDescription("Test Full Description");
+    testItem.setPrice(100.0);
+    testItem.setStatus(Status.AVAILABLE);
+    testItem.setLocation(testLocation);
+    testItem.setCategory(testCategory);
+    testItem.setSeller(testSeller);
+  }
+
+  @Test
+  void testGetAllItems_Success() {
+    // Arrange
+    List<Item> expectedItems = new ArrayList<>();
+    expectedItems.add(testItem);
+
+    when(itemRepository.getAllItems()).thenReturn(expectedItems);
+
+    // Act
+    List<Item> result = itemService.getAllItems();
+
+    // Assert
+    assertEquals(expectedItems, result);
+    verify(itemRepository).getAllItems();
+  }
+
+  @Test
+  void testGetAllItems_DatabaseError() {
+    // Arrange
+    when(itemRepository.getAllItems()).thenThrow(new DataAccessException("Database error") {});
+
+    // Act
+    List<Item> result = itemService.getAllItems();
+
+    // Assert
+    assertTrue(result.isEmpty());
+    verify(itemRepository).getAllItems();
+  }
+
+  @Test
+  void testDeleteItem_Success() {
+    // Arrange
+    when(itemRepository.deleteItemAndChildRecords(validItemId)).thenReturn(true);
+
+    // Act
+    boolean result = itemService.deleteItem(validItemId);
+
+    // Assert
+    assertTrue(result);
+    verify(itemRepository).deleteItemAndChildRecords(validItemId);
+  }
+
+  @Test
+  void testDeleteItem_Failed() {
+    // Arrange
+    when(itemRepository.deleteItemAndChildRecords(validItemId)).thenReturn(false);
+
+    // Act
+    boolean result = itemService.deleteItem(validItemId);
+
+    // Assert
+    assertFalse(result);
+    verify(itemRepository).deleteItemAndChildRecords(validItemId);
+  }
+
+  @Test
+  void testDeleteItem_DatabaseError() {
+    // Arrange
+    when(itemRepository.deleteItemAndChildRecords(validItemId))
+        .thenThrow(new DataAccessException("Database error") {});
+
+    // Act
+    boolean result = itemService.deleteItem(validItemId);
+
+    // Assert
+    assertFalse(result);
+    verify(itemRepository).deleteItemAndChildRecords(validItemId);
+  }
+
+  @Test
+  void testBuyItem_Success() throws Exception {
+    // Arrange
+    when(itemRepository.getItemById(validItemId)).thenReturn(testItem);
+    when(userRepository.findUserById(validSellerId)).thenReturn(testSeller);
+    when(userRepository.findUserById(validBuyerId)).thenReturn(testBuyer);
+    when(objectMapper.writeValueAsString(any())).thenReturn("{\"name\":\"Test Item\",\"itemId\":1}");
+    when(itemRepository.buyItem(validItemId, validBuyerId)).thenReturn(true);
+
+    // Act
+    Boolean result = itemService.buyItem(validItemId, validBuyerId);
+
+    // Assert
+    assertTrue(result);
+    verify(itemRepository).getItemById(validItemId);
+    verify(userRepository).findUserById(validSellerId);
+    verify(userRepository).findUserById(validBuyerId);
+    verify(notificationRepository, times(2)).save(any(Notification.class));
+    verify(itemRepository).buyItem(validItemId, validBuyerId);
+  }
+
+  @Test
+  void testBuyItem_ItemNotFound() throws Exception {
+    // Arrange
+    when(itemRepository.getItemById(validItemId)).thenThrow(new NotFoundException("Item not found"));
+
+    // Act
+    Boolean result = itemService.buyItem(validItemId, validBuyerId);
+
+    // Assert
+    assertFalse(result);
+    verify(itemRepository).getItemById(validItemId);
+    verify(notificationRepository, never()).save(any(Notification.class));
+    verify(itemRepository, never()).buyItem(anyLong(), anyLong());
+  }
+
+  @Test
+  void testUpdateItem_Success() throws NotFoundException {
+    // Arrange
+    when(itemRepository.updateItem(testItem)).thenReturn(true);
+
+    // Act
+    boolean result = itemService.updateItem(testItem);
+
+    // Assert
+    assertTrue(result);
+    verify(itemRepository).updateItem(testItem);
+  }
+
+  @Test
+  void testUpdateItem_NotFound() throws NotFoundException {
+    // Arrange
+    when(itemRepository.updateItem(testItem)).thenThrow(new NotFoundException("Item not found"));
+
+    // Act
+    boolean result = itemService.updateItem(testItem);
+
+    // Assert
+    assertFalse(result);
+    verify(itemRepository).updateItem(testItem);
+  }
+
+  @Test
+  void testUpdateItem_DatabaseError() throws NotFoundException {
+    // Arrange
+    when(itemRepository.updateItem(testItem)).thenThrow(new DataAccessException("Database error") {});
+
+    // Act
+    boolean result = itemService.updateItem(testItem);
+
+    // Assert
+    assertFalse(result);
+    verify(itemRepository).updateItem(testItem);
+  }
+
+  @Test
+  void testGetItemById_Success() throws NotFoundException {
+    // Arrange
+    when(itemRepository.getItemById(validItemId)).thenReturn(testItem);
+
+    // Act
+    Item result = itemService.getItemById(validItemId);
+
+    // Assert
+    assertEquals(testItem, result);
+    verify(itemRepository).getItemById(validItemId);
+  }
+
+  @Test
+  void testGetItemById_NotFound() throws NotFoundException {
+    // Arrange
+    when(itemRepository.getItemById(validItemId)).thenThrow(new NotFoundException("Item not found"));
+
+    // Act
+    Item result = itemService.getItemById(validItemId);
+
+    // Assert
+    assertNull(result);
+    verify(itemRepository).getItemById(validItemId);
+  }
+
+  @Test
+  void testGetItemById_DatabaseError() throws NotFoundException {
+    // Arrange
+    when(itemRepository.getItemById(validItemId)).thenThrow(new DataAccessException("Database error") {});
+
+    // Act
+    Item result = itemService.getItemById(validItemId);
+
+    // Assert
+    assertNull(result);
+    verify(itemRepository).getItemById(validItemId);
+  }
+
+  @Test
+  void testGetItemsBySellerId_Success() {
+    // Arrange
+    List<Item> expectedItems = new ArrayList<>();
+    expectedItems.add(testItem);
+
+    when(itemRepository.getItemsByQuery(anyString(), eq(validSellerId))).thenReturn(expectedItems);
+
+    // Act
+    List<Item> result = itemService.getItemsBySellerId(validSellerId);
+
+    // Assert
+    assertEquals(expectedItems, result);
+    verify(itemRepository).getItemsByQuery(contains("seller_id"), eq(validSellerId));
+  }
+
+  @Test
+  void testGetItemsBySellerId_DatabaseError() {
+    // Arrange
+    when(itemRepository.getItemsByQuery(anyString(), eq(validSellerId)))
+        .thenThrow(new DataAccessException("Database error") {});
+
+    // Act
+    List<Item> result = itemService.getItemsBySellerId(validSellerId);
+
+    // Assert
+    assertTrue(result.isEmpty());
+    verify(itemRepository).getItemsByQuery(contains("seller_id"), eq(validSellerId));
+  }
+
+  @Test
+  void testGetItemsByCategoryId_Success() {
+    // Arrange
+    List<Item> expectedItems = new ArrayList<>();
+    expectedItems.add(testItem);
+
+    when(itemRepository.getItemsByQuery(anyString(), eq(validCategoryId))).thenReturn(expectedItems);
+
+    // Act
+    List<Item> result = itemService.getItemsByCategoryId(validCategoryId);
+
+    // Assert
+    assertEquals(expectedItems, result);
+    verify(itemRepository).getItemsByQuery(contains("category_id"), eq(validCategoryId));
+  }
+
+  @Test
+  void testGetItemsByCategoryId_DatabaseError() {
+    // Arrange
+    when(itemRepository.getItemsByQuery(anyString(), eq(validCategoryId)))
+        .thenThrow(new DataAccessException("Database error") {});
+
+    // Act
+    List<Item> result = itemService.getItemsByCategoryId(validCategoryId);
+
+    // Assert
+    assertTrue(result.isEmpty());
+    verify(itemRepository).getItemsByQuery(contains("category_id"), eq(validCategoryId));
+  }
+
+  @Test
+  void testGetItemsByLocationId_Success() {
+    // Arrange
+    List<Item> expectedItems = new ArrayList<>();
+    expectedItems.add(testItem);
+
+    when(itemRepository.getItemsByQuery(anyString(), eq(validLocationId))).thenReturn(expectedItems);
+
+    // Act
+    List<Item> result = itemService.getItemsByLocationId(validLocationId);
+
+    // Assert
+    assertEquals(expectedItems, result);
+    verify(itemRepository).getItemsByQuery(contains("location_id"), eq(validLocationId));
+  }
+
+  @Test
+  void testGetItemsByLocationId_DatabaseError() {
+    // Arrange
+    when(itemRepository.getItemsByQuery(anyString(), eq(validLocationId)))
+        .thenThrow(new DataAccessException("Database error") {});
+
+    // Act
+    List<Item> result = itemService.getItemsByLocationId(validLocationId);
+
+    // Assert
+    assertTrue(result.isEmpty());
+    verify(itemRepository).getItemsByQuery(contains("location_id"), eq(validLocationId));
+  }
+
+  @Test
+  void testSearchItemsByName_Success() throws NotFoundException {
+    // Arrange
+    String searchTerm = "Test";
+    List<Map<String, Object>> searchResults = new ArrayList<>();
+    Map<String, Object> result1 = new HashMap<>();
+    result1.put("id", validItemId);
+    searchResults.add(result1);
+
+    when(itemRepository.findItemsByNameMatch(searchTerm)).thenReturn(searchResults);
+    when(itemRepository.getItemById(validItemId)).thenReturn(testItem);
+
+    // Act
+    List<Item> results = itemService.searchItemsByName(searchTerm);
+
+    // Assert
+    assertEquals(1, results.size());
+    assertEquals(testItem, results.get(0));
+    verify(itemRepository).findItemsByNameMatch(searchTerm);
+    verify(itemRepository).getItemById(validItemId);
+  }
+
+  @Test
+  void testSearchItemsByName_DatabaseError() {
+    // Arrange
+    String searchTerm = "Test";
+    when(itemRepository.findItemsByNameMatch(searchTerm))
+        .thenThrow(new DataAccessException("Database error") {});
+
+    // Act
+    List<Item> results = itemService.searchItemsByName(searchTerm);
+
+    // Assert
+    assertTrue(results.isEmpty());
+    verify(itemRepository).findItemsByNameMatch(searchTerm);
+  }
+
+  @Test
+  void testAddItem_Success() throws Exception {
+    // Arrange
+    when(locationRepository.save(testLocation)).thenReturn(validLocationId);
+    when(locationRepository.findLocationById(validLocationId)).thenReturn(testLocation);
+    when(categoryRepository.findCategoryById(validCategoryId)).thenReturn(testCategory);
+    when(userRepository.findUserById(validSellerId)).thenReturn(testSeller);
+    when(itemRepository.addItem(testItem)).thenReturn(validItemId);
+
+    // Act
+    Long result = itemService.addItem(testItem);
+
+    // Assert
+    assertEquals(validItemId, result);
+    verify(locationRepository).save(testLocation);
+    verify(locationRepository).findLocationById(validLocationId);
+    verify(categoryRepository).findCategoryById(validCategoryId);
+    verify(userRepository).findUserById(validSellerId);
+    verify(itemRepository).addItem(testItem);
+  }
+
+  @Test
+  void testAddItem_DatabaseError() throws Exception {
+    // Arrange
+    when(locationRepository.save(testLocation)).thenThrow(new DataAccessException("Database error") {});
+
+    // Act
+    Long result = itemService.addItem(testItem);
+
+    // Assert
+    assertNull(result);
+    verify(locationRepository).save(testLocation);
+  }
+
+  @Test
+  void testMarkItemAsSold_Success() {
+    // Arrange
+    when(itemRepository.markItemAsSold(validItemId, validBuyerId)).thenReturn(true);
+
+    // Act
+    boolean result = itemService.markItemAsSold(validItemId, validBuyerId);
+
+    // Assert
+    assertTrue(result);
+    verify(itemRepository).markItemAsSold(validItemId, validBuyerId);
+  }
+
+  @Test
+  void testMarkItemAsSold_Failed() {
+    // Arrange
+    when(itemRepository.markItemAsSold(validItemId, validBuyerId)).thenReturn(false);
+
+    // Act
+    boolean result = itemService.markItemAsSold(validItemId, validBuyerId);
+
+    // Assert
+    assertFalse(result);
+    verify(itemRepository).markItemAsSold(validItemId, validBuyerId);
+  }
+
+  @Test
+  void testMarkItemAsSold_DatabaseError() {
+    // Arrange
+    when(itemRepository.markItemAsSold(validItemId, validBuyerId))
+        .thenThrow(new DataAccessException("Database error") {});
+
+    // Act
+    boolean result = itemService.markItemAsSold(validItemId, validBuyerId);
+
+    // Assert
+    assertFalse(result);
+    verify(itemRepository).markItemAsSold(validItemId, validBuyerId);
+  }
+
+  @Test
+  void testGetReservedItems_Success() {
+    // Arrange
+    List<Item> expectedItems = new ArrayList<>();
+    expectedItems.add(testItem);
+
+    when(itemRepository.getItemsByStatus(Status.RESERVED)).thenReturn(expectedItems);
+
+    // Act
+    List<Item> result = itemService.getReservedItems();
+
+    // Assert
+    assertEquals(expectedItems, result);
+    verify(itemRepository).getItemsByStatus(Status.RESERVED);
+  }
+
+  @Test
+  void testGetReservedItems_Exception() {
+    // Arrange
+    when(itemRepository.getItemsByStatus(Status.RESERVED))
+        .thenThrow(new RuntimeException("Unexpected error"));
+
+    // Act
+    List<Item> result = itemService.getReservedItems();
+
+    // Assert
+    assertTrue(result.isEmpty());
+    verify(itemRepository).getItemsByStatus(Status.RESERVED);
+  }
+
+  @Test
+  void testGetItemsByStatus_Success() {
+    // Arrange
+    List<Item> expectedItems = new ArrayList<>();
+    expectedItems.add(testItem);
+
+    when(itemRepository.getItemsByStatus(Status.AVAILABLE)).thenReturn(expectedItems);
+
+    // Act
+    List<Item> result = itemService.getItemsByStatus(Status.AVAILABLE);
+
+    // Assert
+    assertEquals(expectedItems, result);
+    verify(itemRepository).getItemsByStatus(Status.AVAILABLE);
+  }
+
+  @Test
+  void testGetItemsByStatus_DatabaseError() {
+    // Arrange
+    when(itemRepository.getItemsByStatus(Status.AVAILABLE))
+        .thenThrow(new DataAccessException("Database error") {});
+
+    // Act
+    List<Item> result = itemService.getItemsByStatus(Status.AVAILABLE);
+
+    // Assert
+    assertTrue(result.isEmpty());
+    verify(itemRepository).getItemsByStatus(Status.AVAILABLE);
+  }
+
+  @Test
+  void testGetAvailableItems_Success() {
+    // Arrange
+    List<Item> expectedItems = new ArrayList<>();
+    expectedItems.add(testItem);
+
+    when(itemRepository.getItemsByStatus(Status.AVAILABLE)).thenReturn(expectedItems);
+
+    // Act
+    List<Item> result = itemService.getAvailableItems();
+
+    // Assert
+    assertEquals(expectedItems, result);
+    verify(itemRepository).getItemsByStatus(Status.AVAILABLE);
+  }
+
+  @Test
+  void testGetAvailableItems_Exception() {
+    // Arrange
+    when(itemRepository.getItemsByStatus(Status.AVAILABLE))
+        .thenThrow(new RuntimeException("Unexpected error"));
+
+    // Act
+    List<Item> result = itemService.getAvailableItems();
+
+    // Assert
+    assertTrue(result.isEmpty());
+    verify(itemRepository).getItemsByStatus(Status.AVAILABLE);
+  }
+
+  @Test
+  void testGetSoldItems_Success() {
+    // Arrange
+    List<Item> expectedItems = new ArrayList<>();
+    expectedItems.add(testItem);
+
+    when(itemRepository.getItemsByStatus(Status.SOLD)).thenReturn(expectedItems);
+
+    // Act
+    List<Item> result = itemService.getSoldItems();
+
+    // Assert
+    assertEquals(expectedItems, result);
+    verify(itemRepository).getItemsByStatus(Status.SOLD);
+  }
+
+  @Test
+  void testGetSoldItems_Exception() {
+    // Arrange
+    when(itemRepository.getItemsByStatus(Status.SOLD))
+        .thenThrow(new RuntimeException("Unexpected error"));
+
+    // Act
+    List<Item> result = itemService.getSoldItems();
+
+    // Assert
+    assertTrue(result.isEmpty());
+    verify(itemRepository).getItemsByStatus(Status.SOLD);
+  }
 }

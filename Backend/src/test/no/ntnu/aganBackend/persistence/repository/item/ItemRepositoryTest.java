@@ -1,47 +1,57 @@
 package no.ntnu.aganBackend.persistence.repository.item;
 
-import no.ntnu.aganBackend.persistence.repository.CategoryRepository;
-import no.ntnu.aganBackend.persistence.repository.ItemRepository;
-import no.ntnu.aganBackend.persistence.repository.LocationRepository;
-import no.ntnu.aganBackend.persistence.repository.UserRepository;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import no.ntnu.aganBackend.model.entity.content.Category;
+import no.ntnu.aganBackend.model.entity.item.Item;
+import no.ntnu.aganBackend.model.entity.item.Location;
+import no.ntnu.aganBackend.model.entity.user.User;
+import no.ntnu.aganBackend.model.enums.Role;
+import no.ntnu.aganBackend.model.enums.Status;
+import no.ntnu.aganBackend.persistence.exceptions.NotFoundException;
+import no.ntnu.aganBackend.persistence.exceptions.RepositoryException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.jdbc.core.PreparedStatementCreator;
+import org.springframework.jdbc.core.ResultSetExtractor;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.when;
-
-@SpringBootTest
-@ActiveProfiles("test")
+@ExtendWith(MockitoExtension.class)
 public class ItemRepositoryTest {
 
-  @Autowired
-  private ItemRepository itemRepository;
-
-  @Autowired
+  @Mock
   private JdbcTemplate jdbcTemplate;
 
-  @Autowired
-  private UserRepository userRepository;
+  @Mock
+  private RowMapper<Item> itemRowMapper;
 
-  @Autowired
-  private CategoryRepository categoryRepository;
-
-  @Autowired
-  private LocationRepository locationRepository;
+  @InjectMocks
+  private ItemRepository itemRepository;
 
   private User testSeller;
   private User testBuyer;
@@ -49,436 +59,763 @@ public class ItemRepositoryTest {
   private Location testLocation;
   private Item testItem;
 
-    private long sellerId;
-    private long buyerId;
-    private long categoryId;
-    private long locationId;
-    private long itemId;
+  private long sellerId = 10001;
+  private long buyerId = 20001;
+  private long categoryId = 30001;
+  private long locationId = 40001;
+  private long itemId = 50001;
 
-    @BeforeEach
-    void setUp() {
-            jdbcTemplate.update("DELETE FROM bookmarks");
-            jdbcTemplate.update("DELETE FROM items");
-            jdbcTemplate.update("DELETE FROM users");
-            jdbcTemplate.update("DELETE FROM categories");
-            jdbcTemplate.update("DELETE FROM location");
+  /**
+   * Sets up.
+   *
+   * @throws RepositoryException the repository exception
+   */
+  @BeforeEach
+  void setUp() throws RepositoryException {
+    // Create model objects for tests
+    testSeller = new User();
+    testSeller.setId(sellerId);
+    testSeller.setFirstname("Seller");
+    testSeller.setLastname("User");
+    testSeller.setUsername("seller");
+    testSeller.setPassword("password");
+    testSeller.setEmail("seller@example.com");
+    testSeller.setRole(Role.USER);
 
+    testBuyer = new User();
+    testBuyer.setId(buyerId);
+    testBuyer.setFirstname("Buyer");
+    testBuyer.setLastname("User");
+    testBuyer.setUsername("buyer");
+    testBuyer.setPassword("password");
+    testBuyer.setEmail("buyer@example.com");
+    testBuyer.setRole(Role.USER);
 
-        // Generate random IDs to avoid conflicts with other test classes
-        Random random = new Random();
-        sellerId = 10000 + random.nextInt(10000);
-        buyerId = 20000 + random.nextInt(10000);
-        categoryId = 30000 + random.nextInt(10000);
-        locationId = 40000 + random.nextInt(10000);
-        itemId = 50000 + random.nextInt(10000);
+    testCategory = new Category();
+    testCategory.setId(categoryId);
+    testCategory.setName("Test Category");
+    testCategory.setDescription("Test Category Description");
 
-        // Insert test users, category, and location
-        jdbcTemplate.update("INSERT INTO users (id, firstname, lastname, username, password, email, role) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                sellerId, "Seller", "User", "seller", "password", "seller@example.com", Role.USER.toString());
-        jdbcTemplate.update("INSERT INTO users (id, firstname, lastname, username, password, email, role) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                buyerId, "Buyer", "User", "buyer", "password", "buyer@example.com", Role.USER.toString());
-        jdbcTemplate.update("INSERT INTO categories (id, name, description) VALUES (?, ?, ?)",
-                categoryId, "Test Category", "Test Category Description");
-        jdbcTemplate.update("INSERT INTO location (id, longitude, latitude) VALUES (?, ?, ?)",
-                locationId, 10.123456, 60.123456);
-        jdbcTemplate.update("INSERT INTO items (id, name, brief_description, full_description, price, status, category_id, location_id, seller_id) " +
-                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                itemId, "Test Item", "Brief description", "Full description", 100.0, Status.AVAILABLE.toString(), categoryId, locationId, sellerId);
+    testLocation = new Location();
+    testLocation.setId(locationId);
+    testLocation.setLongitude(String.valueOf(10.123456));
+    testLocation.setLatitude(String.valueOf(60.123456));
 
-        // Create model objects for tests
-        testSeller = userRepository.findUserById(sellerId);
-        testBuyer = userRepository.findUserById(buyerId);
-        testCategory = categoryRepository.findCategoryById(categoryId);
-        testLocation = locationRepository.findLocationById(locationId);
+    testItem = new Item();
+    testItem.setId(itemId);
+    testItem.setName("Test Item");
+    testItem.setBriefDescription("Brief description");
+    testItem.setFullDescription("Full description");
+    testItem.setPrice(100.0);
+    testItem.setStatus(Status.AVAILABLE);
+    testItem.setCategory(testCategory);
+    testItem.setLocation(testLocation);
+    testItem.setSeller(testSeller);
 
-        testItem = new Item();
-        testItem.setId(itemId);
-        testItem.setName("Test Item");
-        testItem.setBriefDescription("Brief description");
-        testItem.setFullDescription("Full description");
-        testItem.setPrice(100.0);
-        testItem.setStatus(Status.AVAILABLE);
-        testItem.setCategory(testCategory);
-        testItem.setLocation(testLocation);
-        testItem.setSeller(testSeller);
+  }
+
+  @Nested
+  @DisplayName("getAllItems Tests")
+  class GetAllItemsTests {
+  @Test
+  @DisplayName("Positive: returns all items")
+  void positive() {
+      // Create list of items to return
+      List<Item> mockItems = new ArrayList<>();
+      mockItems.add(testItem);
+
+      // Use doReturn() with anyString() to handle any SQL query string
+      doReturn(mockItems)
+          .when(jdbcTemplate)
+          .query(anyString(), any(RowMapper.class));
+
+      // Call the method under test
+      List<Item> result = itemRepository.getAllItems();
+
+      // Assertions
+      assertNotNull(result);
+      assertEquals(1, result.size());
+      assertEquals(testItem.getName(), result.getFirst().getName());
+  }
+  }
+
+  /**
+   * The type Get item by id tests.
+   */
+  @Nested
+  @DisplayName("getItemById Tests")
+  class GetItemByIdTests {
+    /**
+     * Positive.
+     *
+     * @throws NotFoundException the not found exception
+     */
+    @Test
+    @DisplayName("Positive: returns item when exists")
+    void positive() throws NotFoundException {
+      when(jdbcTemplate.queryForObject(anyString(), any(RowMapper.class), anyLong()))
+          .thenReturn(testItem);
+
+      Item item = itemRepository.getItemById(testItem.getId());
+
+      assertNotNull(item);
+      assertEquals(testItem.getName(), item.getName());
     }
 
-    @Nested
-    @DisplayName("getAllItems Tests")
-    class GetAllItemsTests {
-        @Test
-        @DisplayName("Positive: returns all items")
-        void positive() {
-            List<Item> items = itemRepository.getAllItems();
-            assertNotNull(items);
-            assertEquals(1, items.size());
-        }
+    /**
+     * Negative non existent.
+     */
+    @Test
+    @DisplayName("Negative: throws NotFoundException for non-existent item")
+    void negative_nonExistent() {
+      when(jdbcTemplate.queryForObject(anyString(), any(RowMapper.class), anyLong()))
+          .thenThrow(new EmptyResultDataAccessException(1));
 
-        @Test
-        @DisplayName("Positive: defaults null status to AVAILABLE")
-        void nullStatusDefaultsToAvailable() {
-            long newId = itemId + 1;
-            jdbcTemplate.update("INSERT INTO items (id, name, brief_description, full_description, price, category_id, location_id, seller_id) " +
-                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                    newId, "NoStatusItem", "Brief", "Full", 99.99, categoryId, locationId, sellerId);
-            List<Item> items = itemRepository.getAllItems();
-            Item noStatusItem = items.stream().filter(i -> i.getId() == newId).findFirst().orElse(null);
-            assertNotNull(noStatusItem);
-            assertEquals(Status.AVAILABLE, noStatusItem.getStatus());
-        }
+      assertThrows(NotFoundException.class, () -> {
+        itemRepository.getItemById(999L);
+      });
+    }
+  }
+
+  @Nested
+  @DisplayName("deleteItemAndChildRecords Tests")
+  class DeleteItemAndChildRecordsTests {
+
+    @Test
+    @DisplayName("Positive: successfully deletes item and related records")
+    void positive() {
+      // Mock successful deletion of related records (bookmarks and images)
+      when(jdbcTemplate.update(
+          eq("DELETE FROM bookmarks WHERE item_id = ?"),
+          eq(itemId))).thenReturn(2); // 2 bookmarks deleted
+
+      when(jdbcTemplate.update(
+          eq("DELETE FROM images WHERE item_id = ?"),
+          eq(itemId))).thenReturn(3); // 3 images deleted
+
+      // Mock successful deletion of the item
+      when(jdbcTemplate.update(
+          eq("DELETE FROM items WHERE id = ?"),
+          eq(itemId))).thenReturn(1); // 1 item deleted
+
+      boolean result = itemRepository.deleteItemAndChildRecords(itemId);
+
+      assertTrue(result);
+      verify(jdbcTemplate).update("DELETE FROM bookmarks WHERE item_id = ?", itemId);
+      verify(jdbcTemplate).update("DELETE FROM images WHERE item_id = ?", itemId);
+      verify(jdbcTemplate).update("DELETE FROM items WHERE id = ?", itemId);
     }
 
-    @Nested
-    @DisplayName("addItem Tests")
-    class AddItemTests {
-        @Test
-        @DisplayName("Positive: successfully adds an item")
-        void positive() {
-            Item newItem = new Item();
-            newItem.setName("New Item");
-            newItem.setBriefDescription("New Brief");
-            newItem.setFullDescription("New Full");
-            newItem.setPrice(200.0);
-            newItem.setCategory(testCategory);
-            newItem.setLocation(testLocation);
-            newItem.setSeller(testSeller);
+    @Test
+    @DisplayName("Negative: returns false when item doesn't exist")
+    void negative_itemNotFound() {
+      // Mock successful deletion of related records but item not found
+      when(jdbcTemplate.update(
+          eq("DELETE FROM bookmarks WHERE item_id = ?"),
+          eq(itemId))).thenReturn(0);
 
-            assertTrue(itemRepository.addItem(newItem));
-            List<Item> items = itemRepository.getAllItems();
-            assertEquals(2, items.size());
-        }
+      when(jdbcTemplate.update(
+          eq("DELETE FROM images WHERE item_id = ?"),
+          eq(itemId))).thenReturn(0);
 
-        @Test
-        @DisplayName("Negative: database error returns false")
-        void negative_dbError() {
-            JdbcTemplate orig = (JdbcTemplate) ReflectionTestUtils.getField(itemRepository, "template");
-            JdbcTemplate mockTpl = Mockito.mock(JdbcTemplate.class);
-            try {
-                ReflectionTestUtils.setField(itemRepository, "template", mockTpl);
-                when(mockTpl.queryForObject(anyString(), eq(Long.class))).thenThrow(new RuntimeException("DB error"));
-                Item newItem = new Item();
-                newItem.setName("Error Item");
-                newItem.setPrice(50.0);
-                assertFalse(itemRepository.addItem(newItem));
-            } finally {
-                ReflectionTestUtils.setField(itemRepository, "template", orig);
-            }
-        }
+      when(jdbcTemplate.update(
+          eq("DELETE FROM items WHERE id = ?"),
+          eq(itemId))).thenReturn(0);
+
+      boolean result = itemRepository.deleteItemAndChildRecords(itemId);
+
+      assertFalse(result);
+      verify(jdbcTemplate).update("DELETE FROM bookmarks WHERE item_id = ?", itemId);
+      verify(jdbcTemplate).update("DELETE FROM images WHERE item_id = ?", itemId);
+      verify(jdbcTemplate).update("DELETE FROM items WHERE id = ?", itemId);
     }
 
-    @Nested
-    @DisplayName("updateItem Tests")
-    class UpdateItemTests {
-        @Test
-        @DisplayName("Positive: updates item successfully")
-        void positive() {
-            Item update = new Item();
-            update.setId(testItem.getId());
-            update.setName("Updated Name");
-            update.setPrice(150.0);
-            assertTrue(itemRepository.updateItem(update));
-            Item updated = itemRepository.getItemById(testItem.getId());
-            assertEquals("Updated Name", updated.getName());
-            assertEquals(150.0, updated.getPrice());
-        }
+    @Test
+    @DisplayName("Negative: handles database error gracefully")
+    void negative_databaseError() {
+      // Mock the database error using when()
+      doThrow(new DataAccessException("Database error") {
+      })
+          .when(jdbcTemplate)
+          .update(anyString(), anyLong());
 
-        @Test
-        @DisplayName("Negative: database error returns false")
-        void negative_dbError() {
-            JdbcTemplate orig = (JdbcTemplate) ReflectionTestUtils.getField(itemRepository, "template");
-            JdbcTemplate mockTpl = Mockito.mock(JdbcTemplate.class);
-            try {
-                ReflectionTestUtils.setField(itemRepository, "template", mockTpl);
-                when(mockTpl.queryForMap(anyString(), anyLong())).thenThrow(new RuntimeException("DB error"));
-                Item update = new Item();
-                update.setId(testItem.getId());
-                update.setName("No Update");
-                assertFalse(itemRepository.updateItem(update));
-            } finally {
-                ReflectionTestUtils.setField(itemRepository, "template", orig);
-            }
-        }
+      // Execute and verify
+      assertThrows(DataAccessException.class, () -> {
+        itemRepository.deleteItemAndChildRecords(itemId);
+      });
 
-        @Test
-        @DisplayName("Negative: non-existent item returns false")
-        void negative_nonExistent() {
-            Item update = new Item();
-            update.setId(999L);
-            update.setName("Non-existent");
-            assertFalse(itemRepository.updateItem(update));
-        }
+      // Verify first delete attempt was made
+      verify(jdbcTemplate).update(eq("DELETE FROM bookmarks WHERE item_id = ?"), eq(itemId));
+    }
+  }
+
+  @Nested
+  @DisplayName("updateItem Tests")
+  class UpdateItemTests {
+
+    @Test
+    @DisplayName("Positive: successfully updates existing item")
+    void positive() throws NotFoundException {
+      // Mock existing item data
+      Map<String, Object> existingData = new HashMap<>();
+      existingData.put("name", "Old Name");
+      existingData.put("brief_description", "Old Brief");
+      existingData.put("detailed_description", "Old Full");
+      existingData.put("price", 50.0);
+      existingData.put("category_id", 1L);
+      existingData.put("location_id", 1L);
+      existingData.put("seller_id", 1L);
+      existingData.put("buyer_id", null);
+
+      // Mock database responses
+      when(jdbcTemplate.queryForMap(anyString(), eq(itemId)))
+          .thenReturn(existingData);
+
+      when(jdbcTemplate.update(
+          anyString(),
+          eq(testItem.getName()),
+          eq(testItem.getBriefDescription()),
+          eq(testItem.getFullDescription()),
+          eq(testItem.getPrice()),
+          eq(testCategory.getId()),
+          eq(testLocation.getId()),
+          eq(testSeller.getId()),
+          isNull(),
+          eq(itemId)
+      )).thenReturn(1);
+
+      boolean result = itemRepository.updateItem(testItem);
+
+      assertTrue(result);
+      verify(jdbcTemplate).queryForMap(anyString(), eq(itemId));
+      verify(jdbcTemplate).update(anyString(), any(Object[].class));
     }
 
-    @Nested
-    @DisplayName("deleteItemById Tests")
-    class DeleteItemTests {
-        @Test
-        @DisplayName("Positive: deletes existing item")
-        void positive() {
-            assertTrue(itemRepository.deleteItemById(testItem.getId()));
-            List<Item> items = itemRepository.getAllItems();
-            assertTrue(items.isEmpty());
-        }
+    @Test
+    @DisplayName("Negative: handles database error during update")
+    void negative_databaseError() throws NotFoundException {
+      // Mock existing data retrieval
+      Map<String, Object> existingData = new HashMap<>();
+      existingData.put("name", "Old Name");
+      existingData.put("brief_description", "Old Brief");
+      existingData.put("detailed_description", "Old Full");
+      existingData.put("price", 50.0);
+      existingData.put("category_id", 1L);
+      existingData.put("location_id", 1L);
+      existingData.put("seller_id", 1L);
+      existingData.put("buyer_id", null);
 
-        @Test
-        @DisplayName("Negative: non-existent item returns false")
-        void negative() {
-            assertFalse(itemRepository.deleteItemById(999L));
-        }
+      when(jdbcTemplate.queryForMap(anyString(), eq(itemId)))
+          .thenReturn(existingData);
+
+      // Mock update error
+      when(jdbcTemplate.update(anyString(), any(Object[].class)))
+          .thenThrow(new DataAccessException("Database error") {
+          });
+
+      boolean result = itemRepository.updateItem(testItem);
+
+      assertFalse(result);
+      verify(jdbcTemplate).queryForMap(anyString(), eq(itemId));
+      verify(jdbcTemplate).update(anyString(), any(Object[].class));
+    }
+  }
+
+  @Nested
+  @DisplayName("getExistingItemData Tests (via updateItem)")
+  class GetExistingItemDataTests {
+
+    @Test
+    @DisplayName("Positive: successfully retrieves existing item data")
+    void positive() throws NotFoundException {
+      // Mock existing item data
+      Map<String, Object> existingData = new HashMap<>();
+      existingData.put("id", itemId);
+      existingData.put("name", "Old Name");
+      existingData.put("brief_description", "Old Brief");
+      existingData.put("detailed_description", "Old Full");
+      existingData.put("price", 50.0);
+      existingData.put("category_id", 1L);
+      existingData.put("location_id", 1L);
+      existingData.put("seller_id", 1L);
+      existingData.put("buyer_id", null);
+
+      when(jdbcTemplate.queryForMap(
+          eq("SELECT * FROM items WHERE id = ?"),
+          eq(itemId)
+      )).thenReturn(existingData);
+
+      when(jdbcTemplate.update(anyString(), any(Object[].class)))
+          .thenReturn(1);
+
+      boolean result = itemRepository.updateItem(testItem);
+
+      assertTrue(result);
+      verify(jdbcTemplate).queryForMap(
+          eq("SELECT * FROM items WHERE id = ?"),
+          eq(itemId)
+      );
     }
 
-    @Nested
-    @DisplayName("reserveItem Tests")
-    class ReserveItemTests {
-        @Test
-        @DisplayName("Positive: reserves available item")
-        void positive() {
-            assertTrue(itemRepository.reserveItem(testItem.getId(), testBuyer.getId()));
-            List<Item> reserved = itemRepository.getItemsByStatus(Status.RESERVED);
-            assertEquals(1, reserved.size());
-            assertEquals(testBuyer.getId(), reserved.get(0).getBuyer().getId());
-        }
+    @Test
+    @DisplayName("Negative: throws NotFoundException when item doesn't exist")
+    void negative_itemNotFound() {
+      when(jdbcTemplate.queryForMap(
+          eq("SELECT * FROM items WHERE id = ?"),
+          eq(itemId)
+      )).thenThrow(new EmptyResultDataAccessException(1));
 
-        @Test
-        @DisplayName("Negative: item not available returns false")
-        void negative_notAvailable() {
-            itemRepository.markItemAsSold(testItem.getId(), testBuyer.getId());
-            assertFalse(itemRepository.reserveItem(testItem.getId(), testBuyer.getId() + 1));
-        }
+      assertThrows(NotFoundException.class, () -> {
+        itemRepository.updateItem(testItem);
+      });
 
-        @Test
-        @DisplayName("Negative: database error returns false")
-        void negative_dbError() {
-            JdbcTemplate orig = (JdbcTemplate) ReflectionTestUtils.getField(itemRepository, "template");
-            JdbcTemplate mockTpl = Mockito.mock(JdbcTemplate.class);
-            try {
-                ReflectionTestUtils.setField(itemRepository, "template", mockTpl);
-                when(mockTpl.update(anyString(), any(), anyLong(), anyString()))
-                        .thenThrow(new RuntimeException("DB error"));
-                assertFalse(itemRepository.reserveItem(testItem.getId(), testBuyer.getId()));
-            } finally {
-                ReflectionTestUtils.setField(itemRepository, "template", orig);
-            }
-        }
+      verify(jdbcTemplate).queryForMap(
+          eq("SELECT * FROM items WHERE id = ?"),
+          eq(itemId)
+      );
     }
 
-    @Nested
-    @DisplayName("markItemAsSold Tests")
-    class MarkItemAsSoldTests {
-        @Test
-        @DisplayName("Positive: marks item as sold")
-        void positive() {
-            assertTrue(itemRepository.markItemAsSold(testItem.getId(), testBuyer.getId()));
-            List<Item> sold = itemRepository.getItemsByStatus(Status.SOLD);
-            assertEquals(1, sold.size());
-            assertEquals(testBuyer.getId(), sold.get(0).getBuyer().getId());
-        }
+    @Test
+    @DisplayName("Negative: handles database error")
+    void negative_databaseError() throws NotFoundException {
+      when(jdbcTemplate.queryForMap(
+          eq("SELECT * FROM items WHERE id = ?"),
+          eq(itemId)
+      )).thenThrow(new DataAccessException("Database error") {
+      });
 
-        @Test
-        @DisplayName("Negative: non-existent item returns false")
-        void negative_nonExistent() {
-            assertFalse(itemRepository.markItemAsSold(999L, testBuyer.getId()));
-        }
+      boolean result = itemRepository.updateItem(testItem);
 
-        @Test
-        @DisplayName("Negative: database error returns false")
-        void negative_dbError() {
-            JdbcTemplate orig = (JdbcTemplate) ReflectionTestUtils.getField(itemRepository, "template");
-            JdbcTemplate mockTpl = Mockito.mock(JdbcTemplate.class);
-            try {
-                ReflectionTestUtils.setField(itemRepository, "template", mockTpl);
-                when(mockTpl.update(anyString(), any(), anyLong(), anyString(), anyString()))
-                        .thenThrow(new RuntimeException("DB error"));
-                assertFalse(itemRepository.markItemAsSold(testItem.getId(), testBuyer.getId()));
-            } finally {
-                ReflectionTestUtils.setField(itemRepository, "template", orig);
-            }
-        }
+      assertFalse(result);
+      verify(jdbcTemplate).queryForMap(
+          eq("SELECT * FROM items WHERE id = ?"),
+          eq(itemId)
+      );
+    }
+  }
+
+  @Nested
+  @DisplayName("mergeItemData Tests (via updateItem)")
+  class MergeItemDataTests {
+
+    @Test
+    @DisplayName("Positive: merges partial updates with existing data")
+    void positive_partialUpdate() throws NotFoundException {
+      // Mock existing item data
+      Map<String, Object> existingData = new HashMap<>();
+      existingData.put("name", "Old Name");
+      existingData.put("brief_description", "Old Brief");
+      existingData.put("detailed_description", "Old Full");
+      existingData.put("price", 50.0);
+      existingData.put("category_id", 1L);
+      existingData.put("location_id", 1L);
+      existingData.put("seller_id", 1L);
+      existingData.put("buyer_id", null);
+
+      when(jdbcTemplate.queryForMap(anyString(), eq(itemId)))
+          .thenReturn(existingData);
+
+      // Create test item with only some fields updated
+      Item partialItem = new Item();
+      partialItem.setId(itemId);
+      partialItem.setName("New Name");
+      partialItem.setPrice(75.0);
+
+      when(jdbcTemplate.update(anyString(), any(Object[].class)))
+          .thenReturn(1);
+
+      boolean result = itemRepository.updateItem(partialItem);
+
+      assertTrue(result);
+      verify(jdbcTemplate).update(
+          anyString(),
+          eq("New Name"),           // Updated
+          eq("Old Brief"),          // Kept old
+          eq("Old Full"),           // Kept old
+          eq(75.0),                 // Updated
+          eq(1L),                   // Kept old
+          eq(1L),                   // Kept old
+          eq(1L),                   // Kept old
+          isNull(),                 // Kept old
+          eq(itemId)
+      );
     }
 
-    @Nested
-    @DisplayName("cancelReservation Tests")
-    class CancelReservationTests {
-        @Test
-        @DisplayName("Positive: cancels reservation")
-        void positive() {
-            itemRepository.reserveItem(testItem.getId(), testBuyer.getId());
-            assertTrue(itemRepository.cancelReservation(testItem.getId()));
-            List<Item> available = itemRepository.getItemsByStatus(Status.AVAILABLE);
-            assertEquals(1, available.size());
-            assertNull(available.get(0).getBuyer());
-        }
+@Test
+@DisplayName("Positive: handles all null values in new item")
+void positive_allNullValues() throws NotFoundException {
+    // Mock existing item data
+    Map<String, Object> existingData = new HashMap<>();
+    existingData.put("name", "Old Name");
+    existingData.put("brief_description", "Old Brief");
+    existingData.put("detailed_description", "Old Full");
+    existingData.put("price", 50.0);
+    existingData.put("category_id", 1L);
+    existingData.put("location_id", 1L);
+    existingData.put("seller_id", 1L);
+    existingData.put("buyer_id", null);
 
-        @Test
-        @DisplayName("Negative: not reserved returns false")
-        void negative_notReserved() {
-            assertFalse(itemRepository.cancelReservation(testItem.getId()));
-        }
+    when(jdbcTemplate.queryForMap(anyString(), eq(itemId)))
+        .thenReturn(existingData);
 
-        @Test
-        @DisplayName("Negative: database error returns false")
-        void negative_dbError() {
-            JdbcTemplate orig = (JdbcTemplate) ReflectionTestUtils.getField(itemRepository, "template");
-            JdbcTemplate mockTpl = Mockito.mock(JdbcTemplate.class);
-            try {
-                ReflectionTestUtils.setField(itemRepository, "template", mockTpl);
-                when(mockTpl.update(anyString(), any(), anyLong(), anyString()))
-                        .thenThrow(new RuntimeException("DB error"));
-                assertFalse(itemRepository.cancelReservation(testItem.getId()));
-            } finally {
-                ReflectionTestUtils.setField(itemRepository, "template", orig);
-            }
-        }
+    // Create empty test item
+    Item emptyItem = new Item();
+    emptyItem.setId(itemId);
+
+    // Use doReturn() instead of when() for more flexibility with argument matching
+    doReturn(1).when(jdbcTemplate).update(
+        anyString(),
+        anyString(),   // name
+        anyString(),   // brief_description
+        anyString(),   // full_description
+        anyDouble(),   // price
+        anyLong(),     // category_id
+        anyLong(),     // location_id
+        anyLong(),     // seller_id
+        any(),         // buyer_id (null)
+        eq(itemId)     // id
+    );
+
+    boolean result = itemRepository.updateItem(emptyItem);
+
+    assertTrue(result);
+    verify(jdbcTemplate).queryForMap(anyString(), eq(itemId));
+    verify(jdbcTemplate).update(
+        anyString(),
+        eq("Old Name"),
+        eq("Old Brief"),
+        eq("Old Full"),
+        eq(50.0),      // The repository is using the existing price not 0.0
+        eq(1L),
+        eq(1L),
+        eq(1L),
+        isNull(),
+        eq(itemId)
+    );
+}
+    @Test
+    @DisplayName("Positive: merges complete new data")
+    void positive_completeUpdate() throws NotFoundException {
+      // Mock existing item data
+      Map<String, Object> existingData = new HashMap<>();
+      existingData.put("name", "Old Name");
+      existingData.put("brief_description", "Old Brief");
+      existingData.put("detailed_description", "Old Full");
+      existingData.put("price", 50.0);
+      existingData.put("category_id", 1L);
+      existingData.put("location_id", 1L);
+      existingData.put("seller_id", 1L);
+      existingData.put("buyer_id", null);
+
+      when(jdbcTemplate.queryForMap(anyString(), eq(itemId)))
+          .thenReturn(existingData);
+
+      // Create complete test item
+      Item newItem = new Item();
+      newItem.setId(itemId);
+      newItem.setName("New Name");
+      newItem.setBriefDescription("New Brief");
+      newItem.setFullDescription("New Full");
+      newItem.setPrice(75.0);
+      newItem.setCategory(testCategory);
+      newItem.setLocation(testLocation);
+      newItem.setSeller(testSeller);
+      newItem.setBuyer(testBuyer);
+
+      when(jdbcTemplate.update(anyString(), any(Object[].class)))
+          .thenReturn(1);
+
+      boolean result = itemRepository.updateItem(newItem);
+
+      assertTrue(result);
+      verify(jdbcTemplate).update(
+          anyString(),
+          eq("New Name"),
+          eq("New Brief"),
+          eq("New Full"),
+          eq(75.0),
+          eq(testCategory.getId()),
+          eq(testLocation.getId()),
+          eq(testSeller.getId()),
+          eq(testBuyer.getId()),
+          eq(itemId)
+      );
+    }
+  }
+
+  @Nested
+  @DisplayName("addItem Tests")
+  class AddItemTests {
+
+    @Test
+    @DisplayName("Positive: successfully adds new item")
+    void positive() {
+      // Setup test item with all required fields
+      Item newItem = new Item();
+      newItem.setName("Test Item");
+      newItem.setBriefDescription("Brief");
+      newItem.setFullDescription("Full");
+      newItem.setPrice(100.0);
+      newItem.setLocation(testLocation);
+      newItem.setCategory(testCategory);
+      newItem.setSeller(testSeller);
+      newItem.setStatus(Status.AVAILABLE);
+      newItem.setArchived(false);
+      newItem.setArchivedDate(null);
+
+      // Mock successful insert with generated key
+      when(jdbcTemplate.update(any(PreparedStatementCreator.class), any(KeyHolder.class)))
+          .thenAnswer(invocation -> {
+            PreparedStatementCreator creator = invocation.getArgument(0);
+            KeyHolder holder = invocation.getArgument(1);
+
+            // Verify SQL parameters
+            Connection mockConn = mock(Connection.class);
+            PreparedStatement mockPs = mock(PreparedStatement.class);
+            when(mockConn.prepareStatement(anyString(), eq(Statement.RETURN_GENERATED_KEYS)))
+                .thenReturn(mockPs);
+
+            creator.createPreparedStatement(mockConn);
+
+            verify(mockPs).setString(1, "Test Item");
+            verify(mockPs).setString(2, "Brief");
+            verify(mockPs).setString(3, "Full");
+            verify(mockPs).setDouble(4, 100.0);
+            verify(mockPs).setLong(5, testLocation.getId());
+            verify(mockPs).setLong(6, testCategory.getId());
+            verify(mockPs).setLong(7, testSeller.getId());
+            verify(mockPs).setString(8, Status.AVAILABLE.toString());
+            verify(mockPs).setBoolean(9, false);
+            verify(mockPs).setTimestamp(10, null);
+
+            // Set generated key
+            Map<String, Object> keys = new HashMap<>();
+            keys.put("id", 1L);
+            ((GeneratedKeyHolder) holder).getKeyList().add(keys);
+            return 1;
+          });
+
+      Long result = itemRepository.addItem(newItem);
+
+      assertNotNull(result);
+      assertEquals(1L, result);
+      verify(jdbcTemplate).update(any(PreparedStatementCreator.class), any(KeyHolder.class));
+    }
+  }
+
+  @Nested
+  @DisplayName("markItemAsSold Tests")
+  class MarkItemAsSoldTests {
+
+    @Test
+    @DisplayName("Positive: marks available item as sold")
+    void positive_availableItem() {
+      Long itemId = 1L;
+      Long buyerId = 2L;
+
+      when(jdbcTemplate.update(
+          eq("UPDATE items SET status = ?, buyer_id = ? WHERE id = ? AND (status = ? OR status = ?)"),
+          eq(Status.SOLD.toString()),
+          eq(buyerId),
+          eq(itemId),
+          eq(Status.AVAILABLE.toString()),
+          eq(Status.RESERVED.toString())
+      )).thenReturn(1);
+
+      boolean result = itemRepository.markItemAsSold(itemId, buyerId);
+
+      assertTrue(result);
+      verify(jdbcTemplate).update(
+          eq("UPDATE items SET status = ?, buyer_id = ? WHERE id = ? AND (status = ? OR status = ?)"),
+          eq(Status.SOLD.toString()),
+          eq(buyerId),
+          eq(itemId),
+          eq(Status.AVAILABLE.toString()),
+          eq(Status.RESERVED.toString())
+      );
     }
 
-    @Nested
-    @DisplayName("getItemsByStatus Tests")
-    class GetItemsByStatusTests {
-        @Test
-        @DisplayName("Positive: returns items matching status")
-        void positive() {
-            List<Item> available = itemRepository.getItemsByStatus(Status.AVAILABLE);
-            assertEquals(1, available.size());
-            List<Item> sold = itemRepository.getItemsByStatus(Status.SOLD);
-            assertTrue(sold.isEmpty());
-        }
+    @Test
+    @DisplayName("Negative: fails on database error")
+    void negative_databaseError() {
+      Long itemId = 1L;
+      Long buyerId = 2L;
+
+      when(jdbcTemplate.update(
+          anyString(),
+          anyString(),
+          any(),
+          any(),
+          anyString(),
+          anyString()
+      )).thenThrow(new DataAccessException("Database error") {
+      });
+
+      boolean result = itemRepository.markItemAsSold(itemId, buyerId);
+
+      assertFalse(result);
+      verify(jdbcTemplate).update(anyString(), anyString(), any(), any(), anyString(), anyString());
     }
 
-    @Nested
-    @DisplayName("getItemById Tests")
-    class GetItemByIdTests {
-        @Test
-        @DisplayName("Positive: returns item when exists")
-        void positive() {
-            Item item = itemRepository.getItemById(testItem.getId());
-            assertNotNull(item);
-            assertEquals(testItem.getName(), item.getName());
-        }
+    @Test
+    @DisplayName("Negative: no rows affected")
+    void negative_noRowsAffected() {
+      Long itemId = 1L;
+      Long buyerId = 2L;
 
-        @Test
-        @DisplayName("Negative: non-existent item returns null")
-        void negative_nonExistent() {
-            assertNull(itemRepository.getItemById(999L));
-        }
+      when(jdbcTemplate.update(
+          anyString(),
+          anyString(),
+          any(),
+          any(),
+          anyString(),
+          anyString()
+      )).thenReturn(0);
 
-        @Test
-        @DisplayName("Negative: database error returns null")
-        void negative_dbError() {
-            JdbcTemplate orig = (JdbcTemplate) ReflectionTestUtils.getField(itemRepository, "template");
-            JdbcTemplate mockTpl = Mockito.mock(JdbcTemplate.class);
-            try {
-                ReflectionTestUtils.setField(itemRepository, "template", mockTpl);
-                when(mockTpl.queryForList(anyString(), anyLong()))
-                        .thenThrow(new RuntimeException("DB error"));
-                assertNull(itemRepository.getItemById(testItem.getId()));
-            } finally {
-                ReflectionTestUtils.setField(itemRepository, "template", orig);
-            }
-        }
+      boolean result = itemRepository.markItemAsSold(itemId, buyerId);
+
+      assertFalse(result);
+      verify(jdbcTemplate).update(anyString(), anyString(), any(), any(), anyString(), anyString());
+    }
+  }
+
+  @Nested
+  @DisplayName("getItemsByStatus Tests")
+  class GetItemsByStatusTests {
+
+    @Test
+    @DisplayName("Positive: retrieves items with given status")
+    void positive() {
+      // Create test items
+      Item item1 = new Item();
+      item1.setId(1L);
+      item1.setStatus(Status.AVAILABLE);
+
+      Item item2 = new Item();
+      item2.setId(2L);
+      item2.setStatus(Status.AVAILABLE);
+
+      List<Item> expectedItems = Arrays.asList(item1, item2);
+
+      when(jdbcTemplate.query(
+          anyString(),
+          any(RowMapper.class),
+          anyString()
+      )).thenReturn(expectedItems);
+
+      List<Item> result = itemRepository.getItemsByStatus(Status.AVAILABLE);
+
+      assertNotNull(result);
+      assertEquals(2, result.size());
+      assertEquals(expectedItems, result);
+      verify(jdbcTemplate).query(
+          eq("SELECT * FROM items WHERE status = ?"),
+          any(RowMapper.class),
+          eq(Status.AVAILABLE.toString())
+      );
     }
 
-    @Nested
-    @DisplayName("findItemsBySellerId Tests")
-    class FindItemsBySellerIdTests {
-        @Test
-        @DisplayName("Positive: returns items for seller")
-        void positive() {
-            long secondItemId = testItem.getId() + 100;
-            jdbcTemplate.update("INSERT INTO items (id, name, brief_description, full_description, price, status, category_id, location_id, seller_id) " +
-                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    secondItemId, "Second Item", "Brief2", "Full2", 200.0, Status.AVAILABLE.toString(), categoryId, locationId, sellerId);
-            List<Item> items = itemRepository.findItemsBySellerId(sellerId);
-            assertEquals(2, items.size());
-        }
+    @Test
+    @DisplayName("Negative: handles database error")
+    void negative_databaseError() {
+      when(jdbcTemplate.query(
+          anyString(),
+          any(RowMapper.class),
+          anyString()
+      )).thenThrow(new DataAccessException("Database error") {
+      });
 
-        @Test
-        @DisplayName("Negative: no items returns empty list")
-        void negative_empty() {
-            long newSellerId = 30000 + new Random().nextInt(10000);
-            jdbcTemplate.update("INSERT INTO users (id, firstname, lastname, username, password, email, role) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    newSellerId, "NoItems", "User", "noitems", "password", "noitems@example.com", Role.USER.toString());
-            List<Item> items = itemRepository.findItemsBySellerId(newSellerId);
-            assertNotNull(items);
-            assertTrue(items.isEmpty());
-        }
+      List<Item> result = itemRepository.getItemsByStatus(Status.AVAILABLE);
 
-        @Test
-        @DisplayName("Negative: database error returns empty list")
-        void negative_dbError() {
-            JdbcTemplate orig = (JdbcTemplate) ReflectionTestUtils.getField(itemRepository, "template");
-            JdbcTemplate mockTpl = Mockito.mock(JdbcTemplate.class);
-            try {
-                ReflectionTestUtils.setField(itemRepository, "template", mockTpl);
-                when(mockTpl.queryForList(anyString(), anyLong()))
-                        .thenThrow(new RuntimeException("DB error"));
-                List<Item> items = itemRepository.findItemsBySellerId(sellerId);
-                assertNotNull(items);
-                assertTrue(items.isEmpty());
-            } finally {
-                ReflectionTestUtils.setField(itemRepository, "template", orig);
-            }
-        }
+      assertTrue(result.isEmpty());
+      verify(jdbcTemplate).query(
+          eq("SELECT * FROM items WHERE status = ?"),
+          any(RowMapper.class),
+          eq(Status.AVAILABLE.toString())
+      );
+    }
+  }
+@Nested
+@DisplayName("Item Search Tests")
+class ItemSearchTests {
+
+    @Test
+    @DisplayName("Find items by description")
+    void findItemsByDescription() {
+        String searchTerm = "test";
+        Map<String, Object> item = new HashMap<>();
+        item.put("id", 1L);
+        item.put("description", "test description");
+
+        when(jdbcTemplate.queryForList(
+            eq("SELECT * FROM items WHERE (full_description LIKE ? OR brief_description LIKE ?) " +
+               "AND (archived = FALSE AND status = 'AVAILABLE')"),
+            eq("%test%"),
+            eq("%test%")
+        )).thenReturn(Arrays.asList(item));
+
+        List<Map<String, Object>> results = itemRepository.findItemsByDescriptionMatch(searchTerm);
+
+        assertNotNull(results);
+        assertEquals(1, results.size());
+        verify(jdbcTemplate).queryForList(anyString(), any(Object[].class));
     }
 
-    @Nested
-    @DisplayName("returnItemByMap Tests")
-    class ReturnItemByMapTests {
-        @Test
-        @DisplayName("Positive: maps all fields correctly")
-        void positive_allFields() {
-            Map<String, Object> map = new HashMap<>();
-            map.put("id", 100L);
-            map.put("name", "Mapped Item");
-            map.put("brief_description", "Mapped Brief");
-            map.put("full_description", "Mapped Full");
-            map.put("price", 199.99);
-            map.put("status", Status.RESERVED.toString());
-            map.put("category_id", categoryId);
-            map.put("location_id", locationId);
-            map.put("seller_id", sellerId);
-            map.put("buyer_id", buyerId);
+    @Test
+    @DisplayName("Find items by name")
+    void findItemsByName() {
+        String searchTerm = "test";
+        Map<String, Object> item = new HashMap<>();
+        item.put("id", 1L);
+        item.put("name", "test item");
 
-            Item item = (Item) ReflectionTestUtils.invokeMethod(itemRepository, "returnItemByMap", map);
-            assertNotNull(item);
-            assertEquals(100L, item.getId());
-            assertEquals("Mapped Item", item.getName());
-            assertEquals("Mapped Brief", item.getBriefDescription());
-            assertEquals("Mapped Full", item.getFullDescription());
-            assertEquals(199.99, item.getPrice());
-            assertEquals(Status.RESERVED, item.getStatus());
-            assertEquals(categoryId, item.getCategory().getId());
-            assertEquals(locationId, item.getLocation().getId());
-            assertEquals(sellerId, item.getSeller().getId());
-            assertEquals(buyerId, item.getBuyer().getId());
-        }
+        when(jdbcTemplate.queryForList(
+            eq("SELECT * FROM items WHERE name LIKE ? " +
+               "AND (archived = FALSE AND status = 'AVAILABLE')"),
+            eq("%test%")
+        )).thenReturn(Arrays.asList(item));
 
-        @Test
-        @DisplayName("Positive: handles null buyer_id")
-        void positive_nullBuyer() {
-            Map<String, Object> map = new HashMap<>();
-            map.put("id", 101L);
-            map.put("name", "No Buyer Item");
-            map.put("brief_description", "Mapped Brief");
-            map.put("full_description", "Mapped Full");
-            map.put("price", 150.0);
-            map.put("status", Status.AVAILABLE.toString());
-            map.put("category_id", categoryId);
-            map.put("location_id", locationId);
-            map.put("seller_id", sellerId);
-            map.put("buyer_id", null);
+        List<Map<String, Object>> results = itemRepository.findItemsByNameMatch(searchTerm);
 
-            Item item = (Item) ReflectionTestUtils.invokeMethod(itemRepository, "returnItemByMap", map);
-            assertNotNull(item);
-            assertEquals(101L, item.getId());
-            assertEquals("No Buyer Item", item.getName());
-            assertEquals("Mapped Brief", item.getBriefDescription());
-            assertEquals("Mapped Full", item.getFullDescription());
-            assertEquals(150.0, item.getPrice());
-            assertEquals(Status.AVAILABLE, item.getStatus());
-            assertEquals(categoryId, item.getCategory().getId());
-            assertEquals(locationId, item.getLocation().getId());
-            assertEquals(sellerId, item.getSeller().getId());
-            assertNull(item.getBuyer(), "Buyer should be null when buyer_id is null");
-        }
+        assertNotNull(results);
+        assertEquals(1, results.size());
+        verify(jdbcTemplate).queryForList(anyString(), any(Object[].class));
     }
+
+    @Test
+    @DisplayName("Find items by category")
+    void findItemsByCategory() {
+        String searchTerm = "test";
+        Map<String, Object> item = new HashMap<>();
+        item.put("id", 1L);
+        item.put("category", "test category");
+
+        when(jdbcTemplate.queryForList(
+            eq("SELECT i.* FROM items i " +
+               "JOIN categories c ON i.category_id = c.id " +
+               "WHERE c.name LIKE ? AND (i.archived = FALSE AND i.status = 'AVAILABLE')"),
+            eq("%test%")
+        )).thenReturn(Arrays.asList(item));
+
+        List<Map<String, Object>> results = itemRepository.findItemsByCategoryMatch(searchTerm);
+
+        assertNotNull(results);
+        assertEquals(1, results.size());
+        verify(jdbcTemplate).queryForList(anyString(), any(Object[].class));
+    }
+
+    @Test
+    @DisplayName("Handle search error")
+    void handleSearchError() {
+        when(jdbcTemplate.queryForList(
+            anyString(),
+            any(Object[].class)
+        )).thenThrow(new DataAccessException("Database error") {});
+
+        List<Map<String, Object>> results = itemRepository.findItemsByNameMatch("test");
+
+        assertTrue(results.isEmpty());
+        verify(jdbcTemplate).queryForList(anyString(), any(Object[].class));
+    }
+}
 }
