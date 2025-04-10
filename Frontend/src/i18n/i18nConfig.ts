@@ -5,15 +5,6 @@ import { translateText as apiTranslateText } from "../services/translation/trans
 
 type SupportedLocales = "en" | "no" | "es" | "de" | "fr" | "zh" | "ja" | "ru" | "ar";
 
-const noMessages = await import("./locales/no.json");
-const frMessages = await import("./locales/fr.json");
-const esMessages = await import("./locales/es.json");
-const deMessages = await import("./locales/de.json");
-const zhMessages = await import("./locales/zh.json");
-const jaMessages = await import("./locales/ja.json");
-const ruMessages = await import("./locales/ru.json");
-const arMessages = await import("./locales/ar.json");
-
 // Define a proper message format that supports nested structures
 type MessageSchema = {
   [key: string]: string | MessageSchema;
@@ -23,6 +14,7 @@ type Messages = {
   [key in SupportedLocales]?: MessageSchema;
 }
 
+// Create i18n instance with just English at initialization
 export const i18n = createI18n({
   legacy: false,
   locale: "en" as SupportedLocales,
@@ -32,6 +24,7 @@ export const i18n = createI18n({
   }
 });
 
+// Move dynamic imports inside the loadLanguage function
 export async function loadLanguage(lang: SupportedLocales): Promise<void> {
   // Return early if the language is already loaded
   if (i18n.global.availableLocales.includes(lang as string)) {
@@ -41,41 +34,51 @@ export async function loadLanguage(lang: SupportedLocales): Promise<void> {
   }
 
   try {
+    let messages;
+
     switch (lang) {
       case "en":
         // English is already loaded by default
         break;
 
       case "no":
-        i18n.global.setLocaleMessage(lang, noMessages.default || noMessages);
+        messages = await import("./locales/no.json");
+        i18n.global.setLocaleMessage(lang, messages.default || messages);
         break;
 
       case "fr":
-        i18n.global.setLocaleMessage(lang, frMessages.default || frMessages);
+        messages = await import("./locales/fr.json");
+        i18n.global.setLocaleMessage(lang, messages.default || messages);
         break;
 
       case "es":
-        i18n.global.setLocaleMessage(lang, esMessages.default || esMessages);
+        messages = await import("./locales/es.json");
+        i18n.global.setLocaleMessage(lang, messages.default || messages);
         break;
 
       case "de":
-        i18n.global.setLocaleMessage(lang, deMessages.default || deMessages);
+        messages = await import("./locales/de.json");
+        i18n.global.setLocaleMessage(lang, messages.default || messages);
         break;
 
       case "zh":
-        i18n.global.setLocaleMessage(lang, zhMessages.default || zhMessages);
+        messages = await import("./locales/zh.json");
+        i18n.global.setLocaleMessage(lang, messages.default || messages);
         break;
 
       case "ja":
-        i18n.global.setLocaleMessage(lang, jaMessages.default || jaMessages);
+        messages = await import("./locales/ja.json");
+        i18n.global.setLocaleMessage(lang, messages.default || messages);
         break;
 
       case "ru":
-        i18n.global.setLocaleMessage(lang, ruMessages.default || ruMessages);
+        messages = await import("./locales/ru.json");
+        i18n.global.setLocaleMessage(lang, messages.default || messages);
         break;
 
       case "ar":
-        i18n.global.setLocaleMessage(lang, arMessages.default || arMessages);
+        messages = await import("./locales/ar.json");
+        i18n.global.setLocaleMessage(lang, messages.default || messages);
         break;
     }
 
