@@ -43,6 +43,9 @@ export const useProfileItemStore = defineStore('profileItems', {
         this.getUserBoughtItems(userId)
         this.getUserSoldItems(userId)
 
+        const itemStore = useItemStore()
+        itemStore.items.push(...this.items)
+
         return this.items
       } catch (error) {
         console.error('Error fetching profile items:', error)

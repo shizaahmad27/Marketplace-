@@ -209,6 +209,7 @@ const toggleBookmark = async () => {
   isBookmarkLoading.value = true
 
   try {
+    console.log("Item ID:", itemId.value, "Is bookmarked: ", isBookmarked.value)
     if (isBookmarked.value) {
       await itemStore.removeBookmark(itemId.value)
     } else {
