@@ -1,22 +1,19 @@
+<!-- Updates to ItemList.vue -->
 <script setup lang="ts">
-/**
- * ItemList.vue
- * Component to display a list of items in a grid or list format.
- * Includes pagination and status indicators.
- */
 import { computed, ref, watch } from 'vue';
 import { useImageStore } from "@/stores/imageStore";
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { Item } from "@/types/types";
 import { useI18n } from "vue-i18n";
-import { translateText } from '@/services/translation/translationService'
+import { translateText } from '@/services/translation/translationService';
+import ItemReservationTimer from './ItemReservationTimer.vue'; // Import the timer component
 
 const router = useRouter();
 const imageStore = useImageStore();
 const authStore = useAuthStore();
 const { t, locale } = useI18n();
-const translatedNames = ref<Record<number, string>>({})
+const translatedNames = ref<Record<number, string>>({});
 
 // Component props definition
 const props = defineProps({
@@ -44,8 +41,20 @@ const props = defineProps({
   display: {
     type: String,
     default: 'card'
+  },
+  // Whether to show reservation timers
+  showReservationTimers: {
+    type: Boolean,
+    default: false
+  },
+  // Test mode for faster reservation expiry
+  testMode: {
+    type: Boolean,
+    default: false
   }
-})
+});
+
+const emit = defineEmits(['itemUpdated']);
 
 // Pagination state management
 const currentPage = ref(1);
@@ -61,7 +70,6 @@ const paginatedItems = computed(() => {
   const endIndex = startIndex + itemsPerPage.value;
   return props.items.slice(startIndex, endIndex);
 });
-
 
 // Function to translate item names
 const translateItemNames = async (targetLanguage: string) => {
@@ -87,13 +95,17 @@ const translateItemNames = async (targetLanguage: string) => {
     translatedNames.value = {};
   }
 };
+
 // Check if an item is reserved by the current logged-in user
 const isReservedByCurrentUser = (item: Item) => {
   const currentUserId = authStore.user?.id;
+  return (item.status === 'RESERVED' && item.buyer && item.buyer.id === currentUserId);
+};
 
-  return (
-    (item.buyer && item.buyer.id === currentUserId)
-  );
+// Handle reservation expiration
+const handleReservationExpired = (itemId: number) => {
+  // Emit event to parent component to refresh data
+  emit('itemUpdated', itemId);
 };
 
 // Reset to page 1 when the items array changes (e.g., after filtering)
@@ -129,7 +141,7 @@ const displayImages = computed(() => {
       imageUrl: imageUrl,
     }
   })
-})
+});
 
 // Helper function to get the correct image for a specific item
 function getImage(itemId: number) {
@@ -138,7 +150,7 @@ function getImage(itemId: number) {
 
 // Navigation function to view item details
 const goToItem = (id: number) => {
-  router.push(`/item/${id}`)
+  router.push(`/item/${id}`);
 }
 
 // Pagination navigation functions
@@ -252,6 +264,15 @@ const getStatusText = (item: Item) => {
       <div class="info-container">
         <h2 class="item-title">{{ translatedNames[item.id] || item.name }}</h2>
         <p class="item-price">{{ item.price }} kr</p>
+
+        <!-- Reservation Timer (only for items reserved by current user) -->
+        <ItemReservationTimer
+          v-if="showReservationTimers && isReservedByCurrentUser(item)"
+          :itemId="item.id"
+          :testMode="testMode"
+          @reservationExpired="handleReservationExpired"
+          class="item-reservation-timer"
+        />
       </div>
     </div>
   </div>
@@ -443,6 +464,10 @@ const getStatusText = (item: Item) => {
   font-weight: bold;
 }
 
+.item-reservation-timer {
+  margin-top: 8px;
+}
+
 .pagination-container {
   display: flex;
   flex-direction: column;
@@ -546,24 +571,24 @@ const getStatusText = (item: Item) => {
 }
 
 .status-available {
-  background-color: #e3f2fd;
-  color: #0366d6;
+  background-color: #0366d6;
+  color: white;
 }
 
 .status-reserved {
-  background-color: #fff3e0;
-  color: #e65100;
+  background-color: #e65100;
+  color: white;
 }
 
 .status-reserved-by-me {
-  background-color: #e8f5e9;
-  color: #2e7d32;
+  background-color: #2e7d32;
+  color: white;
   border: 1px solid #2e7d32;
 }
 
 .status-sold {
-  background-color: #e8f5e9;
-  color: #2e7d32;
+  background-color: #2e7d32;
+  color: white;
 }
 
 .item-unavailable {
