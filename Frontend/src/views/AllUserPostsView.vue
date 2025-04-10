@@ -11,6 +11,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useProfileItemStore } from '@/stores/profileItemStore.ts'
 import { ArrowLeft } from 'lucide-vue-next'
 import ItemList from '@/components/item/ItemList.vue'
+import StatusLegend from '@/components/allUserPosts/StatusLegend.vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -61,26 +62,8 @@ const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
     </header>
 
     <main class="posts-main">
-      <div class="status-legend">
-        <h3>{{ t('messages.itemStatusGuide') }}</h3>
-        <div class="legend-items">
-          <div class="legend-item">
-            <div class="status-dot available"></div>
-            <span>{{ t('filter.available') }}</span>
-          </div>
-          <div class="legend-item">
-            <div class="status-dot reserved"></div>
-            <span>{{ t('filter.reserved') }}</span>
-          </div>
-          <div class="legend-item">
-            <div class="status-dot sold"></div>
-            <span>{{ t('filter.sold') }}</span>
-          </div>
-        </div>
-        <p class="legend-info">
-          {{ t('messages.reducedOpacity') }}
-        </p>
-      </div>
+      <!-- Status Legend -->
+      <StatusLegend/>
 
       <!-- First Tab Container: Your Items -->
       <div class="tab-section">
