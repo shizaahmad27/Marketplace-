@@ -360,10 +360,10 @@ const buyItem = (id: number) => {
 // Gets the item to display (either edited or original)
 const displayItem = computed(() => {
   if (currentItem.value) {
-    return currentItem.value
+    return currentItem.value;
   }
-  return itemStore.getItemById(itemId.value)
-})
+  return itemStore.getItemById(itemId.value);
+});
 
 // Converts from edit form format to API format
 const convertToPartialItem = (itemProps: ItemProps): Partial<Item> => {
@@ -388,7 +388,6 @@ const archiveItem = async () => {
     if (item.value) {
       isArchived.value = true
     }
-    alert(t('messages.archiveItemSuccess'))
   } catch (error) {
     console.error('Error archiving item:', error)
   }
@@ -402,7 +401,6 @@ const unarchiveItem = async () => {
     if (item.value) {
       isArchived.value = false
     }
-    alert(t('messages.unarchiveItemSuccess'))
   } catch (error) {
     console.error('Error unarchiving item:', error)
   }
@@ -459,84 +457,81 @@ const handleItemUpdate = async (updatedItem: ItemProps) => {
       updatedLocalItem.price = updatedItem.price
       updatedLocalItem.category = {
         ...updatedLocalItem.category,
-        id: updatedItem.categoryId,
-      }
+        id: updatedItem.categoryId
+      };
 
-      currentItem.value = updatedLocalItem
+      currentItem.value = updatedLocalItem;
     }
 
     // Refresh the global item data in the store
-    await itemStore.fetchItemById(itemId.value)
+    await itemStore.fetchItemById(itemId.value);
 
-    closeEditModal()
+    closeEditModal();
   } catch (error: unknown) {
-    const errorMsg = error instanceof Error ? error.message : t('messages.failedUpdateItem')
-    console.error('Error updating item:', error)
-    errorMessage.value = errorMsg
+    const errorMsg = error instanceof Error ? error.message : t('messages.failedUpdateItem');
+    console.error('Error updating item:', error);
+    errorMessage.value = errorMsg;
   }
-}
+};
 
 // Gets the seller's profile picture with fallback handling
 const getSellerProfilePicture = () => {
-  if (!item.value || !item.value.seller) return '/default-profile.jpg'
+  if (!item.value || !item.value.seller) return '/default-profile.jpg';
 
-  const seller = item.value.seller
+  const seller = item.value.seller;
 
   // Check for the format used in UserProfileView
   if ((seller as any).profileData && (seller as any).profileDataType) {
-    return `data:${(seller as any).profileDataType};base64,${(seller as any).profileData}`
+    return `data:${(seller as any).profileDataType};base64,${(seller as any).profileData}`;
   }
 
   // Check for the profilePictureUrl defined in the User interface
   if (seller.profilePictureUrl) {
-    return seller.profilePictureUrl.toString()
+    return seller.profilePictureUrl.toString();
   }
 
-  return '/default-profile.jpg'
+  return '/default-profile.jpg';
 }
 
 // Processes changes to item images
 const handleImagesUpdated = async (imageChanges: any) => {
-  if (!item.value || !item.value.id) return
+  if (!item.value || !item.value.id) return;
 
   try {
-    const itemId = item.value.id
+    const itemId = item.value.id;
 
     // Process temporary images (uploads)
     for (const tempImg of imageChanges.tempImages) {
       if (tempImg.file) {
-        const formData = new FormData()
-        formData.append('image', tempImg.file)
-        formData.append('item', String(itemId))
-        formData.append('primary', String(tempImg.primary))
+        const formData = new FormData();
+        formData.append('image', tempImg.file);
+        formData.append('item', String(itemId));
+        formData.append('primary', String(tempImg.primary));
 
-        await imageStore.addImage(formData)
+        await imageStore.addImage(formData);
       }
     }
 
     // Process deleted images
     for (const deletedId of imageChanges.deletedIds) {
-      await imageStore.deleteImage(deletedId, itemId)
+      await imageStore.deleteImage(deletedId, itemId);
     }
 
     // Update primary image if needed
-    if (
-      imageChanges.newPrimaryId &&
-      !imageChanges.tempImages.some((img: any) => img.id === imageChanges.newPrimaryId)
-    ) {
-      await imageStore.setImageAsPrimary(imageChanges.newPrimaryId, itemId)
+    if (imageChanges.newPrimaryId && !imageChanges.tempImages.some((img: any) => img.id === imageChanges.newPrimaryId)) {
+      await imageStore.setImageAsPrimary(imageChanges.newPrimaryId, itemId);
     }
 
     // Refresh the images in the store and reload the gallery
-    await imageStore.refreshItemImages(itemId)
+    await imageStore.refreshItemImages(itemId);
 
     if (imageGalleryRef.value) {
-      imageGalleryRef.value.reloadImages()
+      imageGalleryRef.value.reloadImages();
     }
   } catch (error) {
-    console.error('Error processing image changes:', error)
+    console.error('Error processing image changes:', error);
   }
-}
+};
 
 // Fetches recommended items based on the current item
 const getRecommendations = async () => {
@@ -562,16 +557,14 @@ const contactSeller = async () => {
 
 // Gets image details for display with fallback
 const imageDetails = computed(() => {
-  if (!item.value)
-    return {
-      itemId: undefined,
-      imageUrl: '/images/placeholder/placeholder-image.svg',
-    }
+  if (!item.value) return{
+    itemId: undefined,
+    imageUrl: '/images/placeholder/placeholder-image.svg' }
 
   const image = imageStore.getImageByItemId(itemId.value) as any
   const imageUrl = image
     ? `data:${image.fileType};base64,${image.data}`
-    : '/images/placeholder/placeholder-image.svg'
+    : '/images/placeholder/placeholder-image.svg';
 
   return {
     itemId: itemId.value,
@@ -581,15 +574,33 @@ const imageDetails = computed(() => {
 
 // Formats the item location for display
 const formattedAddress = computed(() => {
-  if (!displayItem.value?.location) return ''
+  if (!displayItem.value?.location) return '';
 
-  const loc = displayItem.value.location
-  const parts = [loc.address, loc.city, loc.areaCode, loc.country].filter(
-    (part) => part && part.trim() !== '',
-  )
+  const loc = displayItem.value.location;
+  const parts = [
+    loc.address,
+    loc.city,
+    loc.areaCode,
+    loc.country
+  ].filter(part => part && part.trim() !== '');
 
-  return parts.join(', ')
-})
+  return parts.join(', ');
+});
+
+// Navigate to the map view with item location
+const navigateToMap = () => {
+  if (displayItem.value?.location) {
+    router.push({
+      path: '/map',
+      query: {
+        address: formattedAddress.value,
+        itemId: itemId.value.toString(),
+        lat: displayItem.value.location.latitude,
+        lng: displayItem.value.location.longitude
+      }
+    });
+  }
+};
 
 // Checks if the current user is the seller of a sold item
 const isSoldItem = computed(() => {
@@ -604,9 +615,9 @@ const isBoughtItem = computed(() => {
 
 // Checks if the current user is the buyer
 const isUserBuyer = computed(() => {
-  if (!item.value || !authStore.user) return false
-  return Boolean(item.value.buyer && item.value.buyer.id === authStore.user.id)
-})
+  if (!item.value || !authStore.user) return false;
+  return Boolean(item.value.buyer && item.value.buyer.id === authStore.user.id);
+});
 
 // Determines if action buttons should be shown
 const showActionButtons = computed(() => {
@@ -629,7 +640,7 @@ watch(
 
 // Component initialization
 onMounted(async () => {
-  isLoading.value = true
+  isLoading.value = true;
 
   try {
     // Load recommendations
@@ -638,7 +649,7 @@ onMounted(async () => {
 
     // Fetch seller ratings and summary
     if (item.value && item.value.seller) {
-      await fetchSellerRating()
+      await fetchSellerRating();
     }
 
     // Check bookmark status if authenticated
@@ -652,13 +663,12 @@ onMounted(async () => {
     }
 
     // Check rating status - order matters for these checks
-    await checkIfAlreadyRated()
-    await checkCanRateSeller()
-    await translateItemContent(locale.value)
+    await checkIfAlreadyRated();
+    await checkCanRateSeller();
   } catch (error) {
-    console.error('Error during component mount:', error)
+    console.error('Error during component mount:', error);
   } finally {
-    isLoading.value = false
+    isLoading.value = false;
   }
 })
 </script>
@@ -667,25 +677,26 @@ onMounted(async () => {
   <div v-if="item" class="item-view-container">
     <div class="item-layout">
       <div class="image-gallery">
-        <ItemImageGallery :itemId="itemId" ref="imageGalleryRef" />
+        <ItemImageGallery
+          :itemId="itemId"
+          ref="imageGalleryRef"
+        />
       </div>
 
       <div class="item-details">
+
         <div v-if="item.status === 'SOLD' && isUserBuyer" class="status-banner reserved-by-you">
-          <CircleCheck />
+          <CircleCheck/>
           <span>{{ t('messages.boughtItem') }}</span>
         </div>
 
         <div v-else-if="item.status === 'SOLD'" class="status-banner reserved">
-          <ShoppingBag />
+          <ShoppingBag/>
           <span>{{ t('messages.soldToAnother') }}</span>
         </div>
 
-        <div
-          v-else-if="item.status === 'RESERVED' && isCurrentUserOwner"
-          class="status-banner reserved"
-        >
-          <Clock />
+        <div v-else-if="item.status === 'RESERVED' && isCurrentUserOwner  " class="status-banner reserved">
+          <Clock/>
           <span>{{ t('messages.reservedByOther') }}</span>
         </div>
 
@@ -698,13 +709,13 @@ onMounted(async () => {
         </div>
 
         <!-- Item Details -->
-        <h1 class="item-title">{{ translatedName || displayItem?.name }}</h1>
+        <h1 class="item-title">{{ displayItem?.name }}</h1>
         <p class="item-price">{{ displayItem?.price }}kr</p>
 
+
         <div class="item-metadata">
-          <p class="item-location">
-            <MapPin class="location-icon" />
-            {{ formattedAddress }}
+          <p class="item-location clickable" @click="navigateToMap">
+            <MapPin class="location-icon"/> {{ formattedAddress }}
           </p>
           <p class="item-category">
             <span class="label">{{ t('listings.category') }}:</span>
@@ -714,12 +725,12 @@ onMounted(async () => {
 
         <!-- Transaction Status Indicators -->
         <div v-if="isSoldItem && !isCurrentUserOwner" class="transaction-status sold">
-          <CircleCheck />
+            <CircleCheck/>
           <span>{{ buyerName }} {{ t('messages.someoneBought') }}</span>
         </div>
 
         <div v-if="isBoughtItem && isCurrentUserOwner" class="transaction-status bought">
-          <ShoppingBag />
+          <ShoppingBag/>
           <span>{{ t('messages.boughtItem') }}</span>
         </div>
 
@@ -747,16 +758,14 @@ onMounted(async () => {
             <!-- Owner actions - unchanged -->
             <div class="button-grid">
               <button class="btn btn-edit" @click="editItem">
-                <Pencil />
-                {{ t('buttons.edit') }}
+                <Pencil/> {{ t('buttons.edit') }}
               </button>
               <button
-                v-if="isCurrentUserOwner && !isArchived"
+                v-if="isCurrentUserOwner && !item.archived"
                 class="btn btn-archive"
                 @click="archiveItem"
               >
-                <Archive />
-                {{ t('buttons.archive') }}
+                <Archive/> {{ t('buttons.archive') }}
               </button>
 
               <button
@@ -764,12 +773,10 @@ onMounted(async () => {
                 class="btn btn-archive"
                 @click="unarchiveItem"
               >
-                <ArchiveRestore />
-                {{ t('buttons.unarchive') }}
+                <ArchiveRestore/> {{ t('buttons.unarchive') }}
               </button>
               <button class="btn btn-delete" @click="deleteItem">
-                <Trash />
-                {{ t('buttons.delete') }}
+                <Trash/> {{ t('buttons.delete') }}
               </button>
             </div>
           </template>
@@ -862,13 +869,18 @@ onMounted(async () => {
               <p v-if="userRating.comment" class="user-rating-comment">
                 "{{ userRating.comment }}"
               </p>
-              <p class="user-rating-date">Rated on {{ formatDate(userRating.ratingDate) }}</p>
+              <p class="user-rating-date">
+                Rated on {{ formatDate(userRating.ratingDate) }}
+              </p>
             </div>
           </div>
 
           <!-- Rate seller button (only for buyers who completed a transaction and haven't rated yet) -->
           <div v-if="canRateSeller && !hasAlreadyRated" class="rating-action">
-            <button class="btn btn-secondary rate-btn" @click="showRatingModal = true">
+            <button
+              class="btn btn-secondary rate-btn"
+              @click="showRatingModal = true"
+            >
               <i class="fas fa-star"></i> {{ t('messages.rateSeller') }}
             </button>
           </div>
@@ -878,8 +890,7 @@ onMounted(async () => {
             class="btn btn-secondary contact-btn"
             @click="contactSeller"
           >
-            <MessageSquareMore />
-            {{ t('messages.contactSeller') }}
+            <MessageSquareMore/> {{ t('messages.contactSeller') }}
           </button>
         </div>
       </div>
@@ -910,8 +921,14 @@ onMounted(async () => {
             </div>
 
             <div class="rating-actions">
-              <button class="btn btn-secondary" @click="showRatingModal = false">Cancel</button>
-              <button class="btn btn-primary" @click="submitRating" :disabled="!newRating.score">
+              <button class="btn btn-secondary" @click="showRatingModal = false">
+                Cancel
+              </button>
+              <button
+                class="btn btn-primary"
+                @click="submitRating"
+                :disabled="!newRating.score"
+              >
                 {{ t('messages.submitRating') }}
               </button>
             </div>
@@ -977,7 +994,6 @@ onMounted(async () => {
   font-size: 0.8rem;
   color: #777;
 }
-
 .seller-rating {
   display: flex;
   flex-direction: column;
@@ -1101,8 +1117,7 @@ onMounted(async () => {
   margin: 0 0 8px 0;
 }
 
-.seller-id,
-.seller-email {
+.seller-id, .seller-email {
   font-size: 14px;
   color: #718096;
   margin: 4px 0;
