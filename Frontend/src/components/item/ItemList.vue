@@ -546,24 +546,24 @@ const getStatusText = (item: Item) => {
 }
 
 .status-available {
-  background-color: #e3f2fd;
-  color: #0366d6;
+  background-color: #0366d6;
+  color: white;
 }
 
 .status-reserved {
-  background-color: #fff3e0;
-  color: #e65100;
+  background-color: #e65100;
+  color: white;
 }
 
 .status-reserved-by-me {
-  background-color: #e8f5e9;
-  color: #2e7d32;
+  background-color: #2e7d32;
+  color: white;
   border: 1px solid #2e7d32;
 }
 
 .status-sold {
-  background-color: #e8f5e9;
-  color: #2e7d32;
+  background-color: #2e7d32;
+  color: white;
 }
 
 .item-unavailable {
