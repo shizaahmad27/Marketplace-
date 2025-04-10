@@ -174,7 +174,7 @@ public class MessageController {
         @RequestParam("userId") Long otherUserId,
         @RequestParam("itemId") Long itemId,
         @RequestParam(defaultValue = "1") int page,
-        @RequestParam(defaultValue = "5") int limit,
+        @RequestParam(defaultValue = "10") int limit,
         Authentication authentication) {
 
         if (authentication == null) {
