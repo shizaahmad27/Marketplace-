@@ -117,37 +117,45 @@ const onRegisterUser = (): void => {
 
 <template>
   <div class="login-container">
-    <div class="login-form-container">
-      <h1>{{ t('auth.login.title') }}</h1>
-      <img src="/images/logo/AGAN.jng.webp" alt="Loading" class="spinner-image" ref="spinner">
+    <div class="auth-wrapper">
+      <div class="welcome-box">
+        <h2>Welcome to AGAN</h2>
+        <h3>As Good As New!</h3>
+      </div>
+      <div class="login-form-container">
+        <h1>{{ t('auth.login.title') }}</h1>
+        <img src="/images/logo/AGAN.jng.webp" alt="Loading" class="spinner-image" ref="spinner">
 
-      <form @submit.prevent="onLogin">
-        <InputComponent
-          field-id="email-field"
-          :placeholder="t('auth.login.email')"
-          v-model="email"
-          :isPassword="false"
-          :is-valid="isEmailValid"
-          :validationRules="emailValidationRules"
-        />
-        <InputComponent
-          field-id="password-field"
-          :placeholder="t('auth.login.password')"
-          v-model="password"
-          :isPassword="true"
-          :is-valid="isPasswordValid"
-          :validationRules="passwordValidationRules"
-        />
+        <form @submit.prevent="onLogin">
+          <InputComponent
+            field-id="email-field"
+            :placeholder="t('auth.login.email')"
+            v-model="email"
+            :isPassword="false"
+            :is-valid="isEmailValid"
+            :validationRules="emailValidationRules"
+          />
+          <InputComponent
+            field-id="password-field"
+            :placeholder="t('auth.login.password')"
+            v-model="password"
+            :isPassword="true"
+            :is-valid="isPasswordValid"
+            :validationRules="passwordValidationRules"
+          />
 
-        <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
+          <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
 
-        <button data-cy='login' class="login" :disabled="isLoggingIn" type="submit">{{ t('auth.login.loginButton') }}</button>
+          <button data-cy='login' class="login" :disabled="isLoggingIn" type="submit">{{ t('auth.login.loginButton') }}</button>
 
-        <div class="signup-container">
-          <p>{{ t('auth.login.noAccount') }}</p>
-          <p class="login-link" @click="onRegisterUser">{{ t('auth.login.register') }}</p>
-        </div>
-      </form>
+          <div class="signup-container">
+            <p>{{ t('auth.login.noAccount') }}</p>
+            <p class="login-link" @click="onRegisterUser">{{ t('auth.login.register') }}</p>
+          </div>
+        </form>
+      </div>
+
+
     </div>
   </div>
 </template>
@@ -157,6 +165,19 @@ const onRegisterUser = (): void => {
   display: flex;
   justify-content: center;
   align-items: center;
+  min-height: 100vh;
+  background-color: #f9f9f9;
+  padding: 20px;
+}
+
+.auth-wrapper {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 900px;
+  gap: 30px;
 }
 
 .login-form-container {
@@ -164,14 +185,48 @@ const onRegisterUser = (): void => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  margin: 100px 10px;
-  padding: 56px 47px;
+  margin: 0;
+  padding: 50px 40px;
 
   background-color: #f5f5f5;
-  width: auto;
+  width: 450px;
+  max-width: 100%;
   height: auto;
-  border-radius: 10px;
-  box-shadow: 0 5px 10px rgba(0, 0, 0, 0.3);
+  border-radius: 15px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+}
+
+.welcome-box {
+  background-color: #1a1a1a;
+  color: white;
+  padding: 40px;
+  border-radius: 15px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  width: 350px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 300px;
+}
+
+.welcome-box h2 {
+  margin: 0 0 10px 0;
+  font-size: 2rem;
+}
+
+.welcome-box h3 {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 400;
+  opacity: 0.9;
+}
+
+h1 {
+  margin-top: 0;
+  margin-bottom: 20px;
+  font-size: 1.8rem;
+  color: #333;
 }
 
 form {
@@ -179,29 +234,41 @@ form {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  width: 100%;
 }
 
 input[type="text"], input[type="password"] {
   width: 100%;
-  padding: 10px;
-  margin: 10px 0;
-  border-radius: 5px;
+  padding: 15px;
+  margin: 12px 0;
+  border-radius: 8px;
   border: 1px solid #ccc;
+  font-size: 1rem;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .login {
   background-color: #1a1a1a;
   color: white;
   border: none;
-  border-radius: 5px;
-  padding: 10px 20px;
+  border-radius: 8px;
+  padding: 15px 30px;
   cursor: pointer;
-  margin-top: 10px;
-  font-size: Clamp(0.8rem, 3vw, 1rem);
+  margin-top: 20px;
+  font-size: Clamp(0.9rem, 3vw, 1.1rem);
+  width: 100%;
+  transition: background-color 0.3s ease;
+  font-weight: bold;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
 .login:hover {
   background-color: #333;
+  transform: translateY(-2px);
+}
+
+.login:active {
+  transform: translateY(0);
 }
 
 .signup-container {
@@ -210,16 +277,20 @@ input[type="text"], input[type="password"] {
   flex-direction: row;
   align-items: center;
   justify-content: center;
+  margin-top: 20px;
 }
 
 .signup-container p {
   margin-right: 6px;
+  font-size: 1rem;
 }
 
 .login-link {
   color: #3498db;
   cursor: pointer;
   font-weight: bold;
+  font-size: 1rem;
+  transition: color 0.2s ease;
 }
 
 .login-link:hover {
@@ -228,40 +299,75 @@ input[type="text"], input[type="password"] {
 }
 
 .error-message {
-  color: red;
-  margin-bottom: 10px;
+  color: #e74c3c;
+  margin-bottom: 15px;
+  font-size: 0.9rem;
+  background-color: rgba(231, 76, 60, 0.1);
+  padding: 10px;
+  border-radius: 5px;
+  width: 100%;
+  text-align: center;
 }
 
-.login-text {
-  margin-right: 6px;
+.spinner-image {
+  height: 70px;
+  margin-bottom: 30px;
+}
+
+.rotating {
+  animation: spin 2s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@media (max-width: 850px) {
+  .auth-wrapper {
+    flex-direction: column;
+    gap: 40px;
+  }
+
+  .welcome-box {
+    width: 450px;
+    max-width: 100%;
+    min-height: 200px;
+    padding: 30px;
+  }
+}
+
+@media (max-width: 500px) {
+  .login-form-container {
+    padding: 40px 30px;
+    width: 100%;
+  }
+
+  .welcome-box {
+    width: 100%;
+    padding: 30px 20px;
+  }
 }
 
 @media (max-width: 360px) {
   .signup-container {
     flex-direction: column;
   }
+
   .login-text {
     margin-bottom: 0;
   }
-}
-.spinner {
-  border: 4px solid rgba(255, 255, 255, 0.2);
-  border-top: 4px solid #fff;
-  border-radius: 50%;
-  width: 24px;
-  height: 24px;
-  animation: spin 1s linear infinite;
-}
 
-.spinner-image {
-  height: 50px;
-  margin-bottom: 20px;
-}
-.rotating {
-  animation: spin 2s linear infinite;
-}
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  .login-form-container {
+    padding: 30px 20px;
+  }
+
+  .welcome-box h2 {
+    font-size: 1.5rem;
+  }
+
+  .welcome-box h3 {
+    font-size: 1.2rem;
+  }
 }
 </style>

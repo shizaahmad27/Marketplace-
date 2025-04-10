@@ -58,7 +58,7 @@ public class CategoryRepository {
       return new Category(id,
           result.getFirst().get("name").toString(),
           result.getFirst().get("description").toString(),
-            result.getFirst().get("icon_name").toString());
+          result.getFirst().get("icon_name") != null ? result.getFirst().get("icon_name").toString() : null);
     } catch (DataAccessException e) {
       RepositoryLogger.logOperationError("find category", id, e.getMessage());
       throw e;

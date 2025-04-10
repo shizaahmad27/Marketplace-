@@ -289,10 +289,10 @@ const makeUserAdmin = async () => {
         <!-- Category Select Dropdown with Icon Display -->
         <div class="category-select-container">
           <div class="select">
-            <select id="category" v-model="selectedCategory" class="dropdown">
+            <select id="category" v-model="selectedCategory" data-cy="category-select" class="dropdown">
               <option :value="null" disabled>{{ t('newPost.selectCategory') }}</option>
               <option
-                v-for="category in categories.filter((c: Category) => c.id !== 11)"
+                v-for="category in categories.filter((c: Category) => c.id !== 39)"
                 :key="category.id"
                 :value="category.id"
               >
@@ -307,7 +307,7 @@ const makeUserAdmin = async () => {
             <span>{{ selectedCategoryDetails.name }}</span>
           </div>
 
-          <button @click="deleteCategory" class="button delete-button">
+          <button data-cy="category-delete" @click="deleteCategory" class="button delete-button">
             {{ t('admin.deleteCategory') }}
           </button>
         </div>
@@ -319,14 +319,14 @@ const makeUserAdmin = async () => {
       <div class="form-container">
         <!-- Item Select Dropdown -->
         <div class="select">
-          <select id="item" v-model="selectedItem" class="dropdown">
+          <select id="item" v-model="selectedItem" data-cy="item-select" class="dropdown">
             <option :value="null" disabled>{{ t('admin.selectItem') }}</option>
             <option v-for="item in items" :key="item.id" :value="item.id">
               {{ item.name }}
             </option>
           </select>
 
-          <button @click="deleteItem" class="button delete-button">
+          <button data-cy="item-delete" @click="deleteItem" class="button delete-button">
             {{ t('admin.deleteItem') }}
           </button>
         </div>
@@ -338,7 +338,7 @@ const makeUserAdmin = async () => {
       <div class="form-container">
         <!-- User Select Dropdown -->
         <div class="select">
-          <select id="user" v-model="selectedUser" class="dropdown">
+          <select id="user" v-model="selectedUser" data-cy="user-select" class="dropdown">
             <option :value="null" disabled>{{ t('admin.selectUser') }}</option>
             <option v-for="userItem in users" :key="userItem.id" :value="userItem.id">
               {{ userItem.email }}
@@ -351,7 +351,7 @@ const makeUserAdmin = async () => {
           </div>
 
           <div class="button-row">
-            <button @click="banUser" class="button delete-button">
+            <button data-cy="user-delete" @click="banUser" class="button delete-button">
               {{ t('admin.deleteUser') }}
             </button>
             <button @click="makeUserAdmin" class="button make-admin-button">

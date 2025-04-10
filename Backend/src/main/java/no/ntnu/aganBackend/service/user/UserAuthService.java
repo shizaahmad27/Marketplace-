@@ -99,6 +99,7 @@ public class UserAuthService {
   private void existsByEmail(String email) {
     if (userRepository.existsByEmail(email)) {
       logger.warn("Attempted registration with an email already in use: {}", email);
+        throw new IllegalArgumentException("Email already in use");
     }
   }
 

@@ -22,11 +22,9 @@ export const useItemStore = defineStore('items', {
   actions: {
     /**
      * Fetches a list of available items from the itemService.
-     * @param page - The page number for pagination.
-     * @param size - The number of items to fetch per page.
      * @returns Promise<void> A promise that resolves when the items have been fetched.
      */
-    async fetchItems(page: number, size: number): Promise<void> {
+    async fetchItems(): Promise<void> {
       this.loading = true
       try {
         const items = await itemService.getAvailableItems()
