@@ -313,6 +313,31 @@
     "close": "CLOSE",
     "currentPasswordRequired": "Current password is required to edit user.",
     "passwordsDoNotMatch": "The passwords do not match."
+  },
+  "payment": {
+    "paymentInformation": "Payment Information",
+    "orderSummary": "Order Summary",
+    "total": "Total",
+    "nameOnCard": "Name on Card",
+    "cardNumber": "Card Number",
+    "cardNumberPlaceholder": "XXXX-XXXX-XXXX-XXXX",
+    "expirationDate": "Expiration Date",
+    "expirationDatePlaceholder": "MM/YY",
+    "cvv": "CVV",
+    "cvvPlaceholder": "XXX",
+    "location": "Location",
+    "streetAddress": "Street Address",
+    "streetAddressPlaceholder": "Storgata 1",
+    "postalCode": "Postal Code",
+    "postalCodePlaceholder": "0157",
+    "city": "City",
+    "cityPlaceholder": "Oslo",
+    "country": "Country",
+    "countryPlaceholder": "Norway",
+    "completePayment": "Complete Payment"
+  },
+  "welcome": {
+    "title": "Welcome to AGAN!"
   }
 }
 
