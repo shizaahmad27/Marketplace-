@@ -253,11 +253,10 @@ const navigateToLogin = () => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  margin: 100px 10px;
+  margin: 2%;
   padding: 40px;
   background-color: #f5f5f5;
-  width: auto;
-  height: auto;
+  width: 40%;
   border-radius: 10px;
   box-shadow: 0 5px 10px rgba(0, 0, 0, 0.3);
 }
