@@ -173,7 +173,8 @@
     "noBookmarkedItems": "ブックマークした投稿はありません。",
     "noReservedItems": "予約した投稿はありません。",
     "noBoughtItems": "まだ何も購入していません。",
-    "noSoldItems": "まだ何も販売していません。"
+    "noSoldItems": "まだ何も販売していません。",
+    "yourRating": "あなたの評価"
   },
   "auth": {
     "login": {

@@ -173,7 +173,8 @@
     "noBookmarkedItems": "您没有任何收藏的帖子。",
     "noReservedItems": "您没有任何预订的帖子。",
     "noBoughtItems": "您还没有购买任何东西。",
-    "noSoldItems": "您还没有售出任何东西。"
+    "noSoldItems": "您还没有售出任何东西。",
+    "yourRating": "您的评分"
   },
   "auth": {
     "login": {

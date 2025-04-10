@@ -173,7 +173,8 @@
     "noBookmarkedItems": "You don't have any bookmarked posts.",
     "noReservedItems": "You don't have any reserved posts.",
     "noBoughtItems": "You haven't bought anything yet.",
-    "noSoldItems": "You haven't sold anything yet."
+    "noSoldItems": "You haven't sold anything yet.",
+    "yourRating" : "Your rating"
 
   },
   "auth": {
