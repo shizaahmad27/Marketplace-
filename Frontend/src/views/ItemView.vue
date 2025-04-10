@@ -752,8 +752,6 @@ onMounted(async () => {
     // Check rating status - order matters for these checks
     await checkIfAlreadyRated();
     await checkCanRateSeller();
-      startReservationTimer();
-
   } catch (error) {
     console.error('Error during component mount:', error);
   } finally {
