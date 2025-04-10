@@ -39,8 +39,8 @@ public class CategoryServiceTest {
       @Test
       @DisplayName("Should return all categories when successful")
       public void testGetAllCategories_Success() {
-        Category cat1 = new Category(1L, "Electronics", "Devices & gadgets");
-        Category cat2 = new Category(2L, "Books", "All kinds of books");
+        Category cat1 = new Category(1L, "Electronics", "Devices & gadgets", "iconname");
+        Category cat2 = new Category(2L, "Books", "All kinds of books", "icon");
         List<Category> list = Arrays.asList(cat1, cat2);
         when(categoryRepository.findAllCategories()).thenReturn(list);
 
@@ -79,7 +79,7 @@ public class CategoryServiceTest {
       @DisplayName("Should return category when ID exists")
       public void testGetCategoryById_Success() {
         Long id = 1L;
-        Category category = new Category(id, "Electronics", "Devices & gadgets");
+        Category category = new Category(id, "Electronics", "Devices & gadgets", "icon");
         when(categoryRepository.findCategoryById(id)).thenReturn(category);
 
         Category result = categoryService.getCategoryById(id);
@@ -124,7 +124,7 @@ public class CategoryServiceTest {
       @Test
       @DisplayName("Should return true when category added successfully")
       public void testAddCategory_Success() {
-        Category category = new Category(1L, "Books", "All kinds of books");
+        Category category = new Category(1L, "Books", "All kinds of books", "icon");
         when(categoryRepository.addCategory(category)).thenReturn(true);
 
         boolean result = categoryService.addCategory(category);
@@ -138,7 +138,7 @@ public class CategoryServiceTest {
       @Test
       @DisplayName("Should return false when invalid category provided")
       public void testAddCategory_IllegalArgumentException() {
-        Category category = new Category(1L, "Books", "All kinds of books");
+        Category category = new Category(1L, "Books", "All kinds of books", "icon");
         when(categoryRepository.addCategory(category))
                 .thenThrow(new IllegalArgumentException("Invalid category"));
         boolean result = categoryService.addCategory(category);
@@ -148,7 +148,7 @@ public class CategoryServiceTest {
       @Test
       @DisplayName("Should return false when database error occurs")
       public void testAddCategory_DataAccessException() {
-        Category category = new Category(1L, "Books", "All kinds of books");
+        Category category = new Category(1L, "Books", "All kinds of books", "icon");
         when(categoryRepository.addCategory(category))
                 .thenThrow(new DataAccessException("DB error") {});
         boolean result = categoryService.addCategory(category);
