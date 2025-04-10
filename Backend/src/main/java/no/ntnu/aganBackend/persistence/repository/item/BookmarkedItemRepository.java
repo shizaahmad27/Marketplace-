@@ -20,6 +20,7 @@ import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
 /**
+ * <h3>Bookmarked Item Repository</h3>
  * Repository for managing item bookmarks.
  * <p>
  * This repository handles operations related to user bookmarks of items,
