@@ -6,7 +6,7 @@
  * and tracks the current category for filtering icon display.
  */
 
-import { ref, computed, watch } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 
 // Predefined collection of icons organized by category
 const CATEGORIZED_ICONS = {
@@ -159,6 +159,41 @@ export default {
     const categorizedIcons = ref(CATEGORIZED_ICONS);
     const currentCategory = ref(props.category || 'Products');
     const allIcons = computed(() => getAllIcons());
+    const fontsLoaded = ref(false);
+
+    // Ensures Material Icons font is loaded properly
+    const loadFonts = () => {
+      // Check if Material Icons is already loaded
+      if (document.fonts) {
+        document.fonts.ready.then(() => {
+          const materialIconsLoaded = Array.from(document.fonts).some(
+            font => font.family.toLowerCase() === 'material icons' && font.status === 'loaded'
+          );
+
+          if (!materialIconsLoaded) {
+            // If not loaded, create and append a link element to load it
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = 'https://fonts.googleapis.com/icon?family=Material+Icons';
+            link.onload = () => { fontsLoaded.value = true; };
+            document.head.appendChild(link);
+          } else {
+            fontsLoaded.value = true;
+          }
+        });
+      } else {
+        // Fallback for browsers that don't support document.fonts
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'https://fonts.googleapis.com/icon?family=Material+Icons';
+        link.onload = () => { fontsLoaded.value = true; };
+        document.head.appendChild(link);
+      }
+    };
+
+    onMounted(() => {
+      loadFonts();
+    });
 
     // Determines if search is being performed across all categories
     const isSearchingAll = computed(() => {
@@ -248,6 +283,7 @@ export default {
     };
 
     const filterIcons = () => {
+      // Implementation left intentionally empty as in original code
     };
 
     // Syncs component with parent changes to category prop
@@ -272,11 +308,13 @@ export default {
       closePicker,
       selectIcon,
       selectCategory,
-      filterIcons
+      filterIcons,
+      fontsLoaded
     };
   }
 };
 </script>
+
 <template>
   <div class="icon-picker-container">
     <button
@@ -285,7 +323,7 @@ export default {
       :class="{ 'has-icon': selectedIcon }"
     >
       <span v-if="selectedIcon && iconPreview" class="selected-icon">
-        <span class="material-icons">{{ selectedIcon }}</span>
+        <span class="material-icons-wrapper">{{ selectedIcon }}</span>
       </span>
       <span class="button-text">{{ buttonText }}</span>
     </button>
@@ -343,7 +381,7 @@ export default {
               :class="{ 'selected': icon === selectedIcon }"
               @click="selectIcon(icon)"
             >
-              <span class="material-icons" :style="{ color: iconColor }">{{ icon }}</span>
+              <span class="material-icons-wrapper" :style="{ color: iconColor }">{{ icon }}</span>
               <span class="icon-name">{{ icon }}</span>
             </div>
           </div>
@@ -358,7 +396,7 @@ export default {
           :class="{ 'selected': icon === selectedIcon }"
           @click="selectIcon(icon)"
         >
-          <span class="material-icons" :style="{ color: iconColor }">{{ icon }}</span>
+          <span class="material-icons-wrapper" :style="{ color: iconColor }">{{ icon }}</span>
           <span class="icon-name">{{ icon }}</span>
         </div>
         <div v-if="displayedIcons.length === 0" class="no-results">
@@ -370,9 +408,35 @@ export default {
 </template>
 
 
-<style scoped>
-@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+<style>
+/* Global styles for Material Icons font to ensure Safari compatibility */
+@font-face {
+  font-family: 'Material Icons';
+  font-style: normal;
+  font-weight: 400;
+  src: url(https://fonts.gstatic.com/s/materialicons/v140/flUhRq6tzZclQEJ-Vdg-IuiaDsNc.woff2) format('woff2');
+}
 
+.material-icons-wrapper {
+  font-family: 'Material Icons';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  -moz-osx-font-smoothing: grayscale;
+}
+</style>
+
+<style scoped>
 .icon-picker-container {
   position: relative;
   display: inline-block;
@@ -562,11 +626,6 @@ export default {
 .icon-item.selected {
   background-color: #e3f2fd;
   border: 1px solid #90caf9;
-}
-
-.icon-item .material-icons {
-  font-size: 24px;
-  margin-bottom: 6px;
 }
 
 .icon-name {
