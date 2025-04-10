@@ -1,7 +1,8 @@
 package no.ntnu.aganBackend.service.item.operations;
 
-import no.ntnu.aganBackend.model.Item;
-import no.ntnu.aganBackend.persistence.repository.ArchivedItemRepository;
+import no.ntnu.aganBackend.model.entity.item.Item;
+import no.ntnu.aganBackend.persistence.exceptions.RepositoryException;
+import no.ntnu.aganBackend.persistence.repository.item.ArchivedItemRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -42,7 +43,7 @@ public class ArchivedItemServiceTest {
   class ArchiveItemTests {
     @Test
     @DisplayName("Positive: successfully archives an item")
-    void positive() {
+    void positive() throws RepositoryException {
       when(archivedItemRepository.archiveItem(itemId)).thenReturn(true);
 
       boolean result = archivedItemService.archiveItem(itemId);
@@ -53,7 +54,7 @@ public class ArchivedItemServiceTest {
 
     @Test
     @DisplayName("Negative: fails to archive an item")
-    void negative() {
+    void negative() throws RepositoryException {
       when(archivedItemRepository.archiveItem(itemId)).thenReturn(false);
 
       boolean result = archivedItemService.archiveItem(itemId);
@@ -68,7 +69,7 @@ public class ArchivedItemServiceTest {
   class UnarchiveItemTests {
     @Test
     @DisplayName("Positive: successfully unarchives an item")
-    void positive() {
+    void positive() throws RepositoryException {
       when(archivedItemRepository.unarchiveItem(itemId)).thenReturn(true);
 
       boolean result = archivedItemService.unarchiveItem(itemId);
@@ -79,7 +80,7 @@ public class ArchivedItemServiceTest {
 
     @Test
     @DisplayName("Negative: fails to unarchive an item")
-    void negative() {
+    void negative() throws RepositoryException {
       when(archivedItemRepository.unarchiveItem(itemId)).thenReturn(false);
 
       boolean result = archivedItemService.unarchiveItem(itemId);
@@ -94,7 +95,7 @@ public class ArchivedItemServiceTest {
   class GetArchivedItemsBySellerIdTests {
     @Test
     @DisplayName("Positive: returns list of items")
-    void positive() {
+    void positive() throws RepositoryException {
       List<Item> expectedItems = List.of(testItem);
       when(archivedItemRepository.getArchivedItemsBySellerId(sellerId)).thenReturn(expectedItems);
 
@@ -106,7 +107,7 @@ public class ArchivedItemServiceTest {
 
     @Test
     @DisplayName("Positive: returns empty list when no items found")
-    void positive_emptyList() {
+    void positive_emptyList() throws RepositoryException {
       when(archivedItemRepository.getArchivedItemsBySellerId(sellerId)).thenReturn(new ArrayList<>());
 
       List<Item> result = archivedItemService.getArchivedItemsBySellerId(sellerId);
@@ -121,7 +122,7 @@ public class ArchivedItemServiceTest {
   class GetArchivedItemByIdTests {
     @Test
     @DisplayName("Positive: returns item when found")
-    void positive() {
+    void positive() throws RepositoryException {
       when(archivedItemRepository.getArchivedItemById(itemId)).thenReturn(testItem);
 
       Item result = archivedItemService.getArchivedItemById(itemId);
@@ -132,7 +133,7 @@ public class ArchivedItemServiceTest {
 
     @Test
     @DisplayName("Negative: returns null when item not found")
-    void negative() {
+    void negative() throws RepositoryException {
       when(archivedItemRepository.getArchivedItemById(itemId)).thenReturn(null);
 
       Item result = archivedItemService.getArchivedItemById(itemId);

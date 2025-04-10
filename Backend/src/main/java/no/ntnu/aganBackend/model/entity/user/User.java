@@ -38,10 +38,14 @@ public class User {
   @Enumerated(EnumType.STRING)
   private Role role;
 
+  @Setter
+  @Getter
   @Lob
   @Schema(description = "The users profile picture")
   private byte[] profileData;
 
+  @Setter
+  @Getter
   @Schema(description = "The users profile pictures datatype")
   private String profileDataType;
 
@@ -74,6 +78,5 @@ public class User {
     this.profileData = profileData;
     this.profileDataType = profileDataType;
   }
-
 
 }
