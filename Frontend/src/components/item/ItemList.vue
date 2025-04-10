@@ -171,9 +171,11 @@ const goToPage = (page: number) => {
     currentPage.value = page;
   }
 }
-
 // Helper function to determine the CSS class for status badges
 const getStatusClass = (item: Item) => {
+  // First check if the item is archived
+  if (item.archived) return 'status-archived';
+
   if (!item.status) return '';
 
   const normalizedStatus = item.status.toLowerCase();
@@ -190,6 +192,9 @@ const getStatusClass = (item: Item) => {
 
 // Helper function to get the display text for status badges
 const getStatusText = (item: Item) => {
+  // First check if the item is archived
+  if (item.archived) return 'Archived';
+
   if (!item.status) return '';
 
   const normalizedStatus = item.status.toLowerCase();
@@ -364,6 +369,33 @@ const getStatusText = (item: Item) => {
 </template>
 
 <style scoped>
+
+.status-available {
+  background-color: #0366d6;
+  color: white;
+}
+
+.status-reserved {
+  background-color: #e65100;
+  color: white;
+}
+
+.status-reserved-by-me {
+  background-color: #2e7d32;
+  color: white;
+  border: 1px solid #2e7d32;
+}
+
+.status-sold {
+  background-color: #2e7d32;
+  color: white;
+}
+
+.status-archived {
+  background-color: #e17014;
+  color: white;
+}
+
 .display-button {
   margin-top: 20px;
   transition: background-color 0.2s, box-shadow 0.2s;
