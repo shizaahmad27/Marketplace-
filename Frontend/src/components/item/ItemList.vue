@@ -384,7 +384,7 @@ const getStatusText = (item: Item) => {
 .item-card {
   border: 1px solid #ddd;
   padding: 10px;
-  border-radius: 8px;
+  border-radius: 20px;
   background: #fff;
   transition: transform 0.2s;
   width: 100%;
