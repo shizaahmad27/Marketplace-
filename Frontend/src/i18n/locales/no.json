@@ -93,7 +93,13 @@
     "edit": "Rediger",
     "archive": "Arkiver",
     "unarchive": "Fjern arkivering",
-    "backToProfile": "Tilbake til profil"
+    "backToProfile": "Tilbake til profil",
+    "reserve": "Reserver",
+    "unreserve": "Fjern reservasjon",
+    "bookmark": "Legg til som favoritt",
+    "bookmarked": "Fjern fra favoritter",
+    "buyNow": "Kjøp nå",
+    "completePurchase": "Fullfør kjøp"
   },
   "notifications": {
     "title": "Varsler",

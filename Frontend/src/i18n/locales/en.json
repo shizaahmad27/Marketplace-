@@ -93,7 +93,13 @@
     "edit": "Edit",
     "archive": "Archive",
     "unarchive": "Unarchive",
-    "backToProfile": "Back to Profile"
+    "backToProfile": "Back to Profile",
+    "reserve": "Reserve",
+    "unreserve": "Unreserve",
+    "bookmark": "Bookmark",
+    "bookmarked": "Bookmarked",
+    "buyNow": "Buy Now",
+    "completePurchase": "Complete Purchase"
   },
   "messages": {
     "title": "Messages",
