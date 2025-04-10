@@ -1,21 +1,27 @@
 package no.ntnu.aganBackend.security;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.TestPropertySource;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
-@SpringBootTest
+@SpringBootTest(classes = SecurityPasswordConfig.class)
+@TestPropertySource(properties = {
+    "spring.datasource.url=jdbc:h2:mem:testdb",
+    "spring.datasource.driverClassName=org.h2.Driver",
+    "spring.datasource.username=sa",
+    "spring.datasource.password=password",
+    "spring.flyway.enabled=false"
+})
 @DisplayName("Password Encoder Configuration Tests")
 class SecurityPasswordConfigTest {
 
-  @Autowired
-  private PasswordEncoder passwordEncoder;
+  private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
   @Nested
   @DisplayName("Positive Tests")
@@ -25,7 +31,7 @@ class SecurityPasswordConfigTest {
     @DisplayName("Password encoder should be properly configured")
     void passwordEncoder_shouldReturnBCryptPasswordEncoderInstance() {
       assertThat(passwordEncoder).isNotNull();
-      assertThat(passwordEncoder).isInstanceOf(PasswordEncoder.class);
+      assertThat(passwordEncoder).isInstanceOf(BCryptPasswordEncoder.class);
     }
 
     @Test

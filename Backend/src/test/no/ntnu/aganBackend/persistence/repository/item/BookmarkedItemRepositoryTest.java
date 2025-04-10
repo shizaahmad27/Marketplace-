@@ -1,15 +1,27 @@
 package no.ntnu.aganBackend.persistence.repository.item;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-
 import no.ntnu.aganBackend.model.entity.item.Bookmark;
 import no.ntnu.aganBackend.model.entity.item.Item;
 import no.ntnu.aganBackend.model.entity.user.User;
@@ -27,6 +39,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.test.util.ReflectionTestUtils;
+
 
 @ExtendWith(MockitoExtension.class)
 public class BookmarkedItemRepositoryTest {
@@ -69,11 +82,11 @@ public class BookmarkedItemRepositoryTest {
     @DisplayName("Should create a new bookmark successfully when none exists")
     void testCreateBookmark_Success_NewBookmark() throws RepositoryException {
       when(jdbcTemplate.queryForObject(
-              eq("SELECT COUNT(*) FROM bookmarks WHERE user_id = ? AND item_id = ?"),
-              eq(Integer.class),
-              eq(validUserId),
-              eq(validItemId)))
-              .thenReturn(0);
+          eq("SELECT COUNT(*) FROM bookmarks WHERE user_id = ? AND item_id = ?"),
+          eq(Integer.class),
+          eq(validUserId),
+          eq(validItemId)))
+          .thenReturn(0);
 
       doAnswer(invocation -> {
         org.springframework.jdbc.core.PreparedStatementCreator creator = invocation.getArgument(0);
@@ -82,52 +95,55 @@ public class BookmarkedItemRepositoryTest {
         Connection connection = mock(Connection.class);
         PreparedStatement ps = mock(PreparedStatement.class);
         when(connection.prepareStatement(anyString(), eq(Statement.RETURN_GENERATED_KEYS)))
-                .thenReturn(ps);
+            .thenReturn(ps);
 
         creator.createPreparedStatement(connection);
 
         ReflectionTestUtils.setField(keyHolder, "keyList",
-                Collections.singletonList(Collections.singletonMap("", validBookmarkId)));
+            Collections.singletonList(Collections.singletonMap("", validBookmarkId)));
 
         return 1;
-      }).when(jdbcTemplate).update(any(org.springframework.jdbc.core.PreparedStatementCreator.class), any(KeyHolder.class));
+      }).when(jdbcTemplate)
+          .update(any(org.springframework.jdbc.core.PreparedStatementCreator.class),
+              any(KeyHolder.class));
 
       Long result = bookmarkedItemRepository.createBookmark(testBookmark);
 
       assertEquals(validBookmarkId, result);
       verify(jdbcTemplate).queryForObject(
-              eq("SELECT COUNT(*) FROM bookmarks WHERE user_id = ? AND item_id = ?"),
-              eq(Integer.class),
-              eq(validUserId),
-              eq(validItemId));
+          eq("SELECT COUNT(*) FROM bookmarks WHERE user_id = ? AND item_id = ?"),
+          eq(Integer.class),
+          eq(validUserId),
+          eq(validItemId));
     }
 
     @Test
     @DisplayName("Should return existing bookmark ID when bookmark already exists")
     void testCreateBookmark_Success_ExistingBookmark() throws RepositoryException {
       when(jdbcTemplate.queryForObject(
-              eq("SELECT COUNT(*) FROM bookmarks WHERE user_id = ? AND item_id = ?"),
-              eq(Integer.class),
-              eq(validUserId),
-              eq(validItemId)))
-              .thenReturn(1);
+          eq("SELECT COUNT(*) FROM bookmarks WHERE user_id = ? AND item_id = ?"),
+          eq(Integer.class),
+          eq(validUserId),
+          eq(validItemId)))
+          .thenReturn(1);
 
       Long result = bookmarkedItemRepository.createBookmark(testBookmark);
 
       assertEquals(validBookmarkId, result);
       verify(jdbcTemplate).queryForObject(
-              eq("SELECT COUNT(*) FROM bookmarks WHERE user_id = ? AND item_id = ?"),
-              eq(Integer.class),
-              eq(validUserId),
-              eq(validItemId));
-      verify(jdbcTemplate, never()).update(any(org.springframework.jdbc.core.PreparedStatementCreator.class), any(KeyHolder.class));
+          eq("SELECT COUNT(*) FROM bookmarks WHERE user_id = ? AND item_id = ?"),
+          eq(Integer.class),
+          eq(validUserId),
+          eq(validItemId));
+      verify(jdbcTemplate, never()).update(
+          any(org.springframework.jdbc.core.PreparedStatementCreator.class), any(KeyHolder.class));
     }
 
     @Test
     @DisplayName("Should throw IllegalArgumentException when bookmark is null")
     void testCreateBookmark_NullBookmark() {
       Exception exception = assertThrows(IllegalArgumentException.class,
-              () -> bookmarkedItemRepository.createBookmark(null));
+          () -> bookmarkedItemRepository.createBookmark(null));
       assertEquals("Bookmark and its properties cannot be null", exception.getMessage());
     }
 
@@ -136,7 +152,7 @@ public class BookmarkedItemRepositoryTest {
     void testCreateBookmark_NullUser() {
       testBookmark.setUser(null);
       Exception exception = assertThrows(IllegalArgumentException.class,
-              () -> bookmarkedItemRepository.createBookmark(testBookmark));
+          () -> bookmarkedItemRepository.createBookmark(testBookmark));
       assertEquals("Bookmark and its properties cannot be null", exception.getMessage());
     }
 
@@ -145,7 +161,7 @@ public class BookmarkedItemRepositoryTest {
     void testCreateBookmark_NullItem() {
       testBookmark.setItem(null);
       Exception exception = assertThrows(IllegalArgumentException.class,
-              () -> bookmarkedItemRepository.createBookmark(testBookmark));
+          () -> bookmarkedItemRepository.createBookmark(testBookmark));
       assertEquals("Bookmark and its properties cannot be null", exception.getMessage());
     }
 
@@ -156,7 +172,7 @@ public class BookmarkedItemRepositoryTest {
       user.setId(null);
       testBookmark.setUser(user);
       Exception exception = assertThrows(IllegalArgumentException.class,
-              () -> bookmarkedItemRepository.createBookmark(testBookmark));
+          () -> bookmarkedItemRepository.createBookmark(testBookmark));
       assertEquals("User ID and item ID cannot be null", exception.getMessage());
     }
 
@@ -167,7 +183,7 @@ public class BookmarkedItemRepositoryTest {
       item.setId(null);
       testBookmark.setItem(item);
       Exception exception = assertThrows(IllegalArgumentException.class,
-              () -> bookmarkedItemRepository.createBookmark(testBookmark));
+          () -> bookmarkedItemRepository.createBookmark(testBookmark));
       assertEquals("User ID and item ID cannot be null", exception.getMessage());
     }
 
@@ -175,14 +191,15 @@ public class BookmarkedItemRepositoryTest {
     @DisplayName("Should propagate RepositoryException on database error during bookmark creation")
     void testCreateBookmark_DatabaseException() {
       when(jdbcTemplate.queryForObject(
-              eq("SELECT COUNT(*) FROM bookmarks WHERE user_id = ? AND item_id = ?"),
-              eq(Integer.class),
-              eq(validUserId),
-              eq(validItemId)))
-              .thenThrow(new DataAccessException("Database error") {});
+          eq("SELECT COUNT(*) FROM bookmarks WHERE user_id = ? AND item_id = ?"),
+          eq(Integer.class),
+          eq(validUserId),
+          eq(validItemId)))
+          .thenThrow(new DataAccessException("Database error") {
+          });
 
       RepositoryException exception = assertThrows(RepositoryException.class,
-              () -> bookmarkedItemRepository.createBookmark(testBookmark));
+          () -> bookmarkedItemRepository.createBookmark(testBookmark));
       assertTrue(exception.getMessage().contains("Error adding bookmark"));
     }
   }
@@ -195,23 +212,23 @@ public class BookmarkedItemRepositoryTest {
     @DisplayName("Should remove bookmark successfully when bookmark exists")
     void testRemoveBookmark_Success() throws RepositoryException {
       when(jdbcTemplate.update(
-              eq("DELETE FROM bookmarks WHERE id = ?"),
-              eq(validBookmarkId)))
-              .thenReturn(1);
+          eq("DELETE FROM bookmarks WHERE id = ?"),
+          eq(validBookmarkId)))
+          .thenReturn(1);
 
       boolean result = bookmarkedItemRepository.removeBookmark(validBookmarkId);
 
       assertTrue(result);
       verify(jdbcTemplate).update(
-              eq("DELETE FROM bookmarks WHERE id = ?"),
-              eq(validBookmarkId));
+          eq("DELETE FROM bookmarks WHERE id = ?"),
+          eq(validBookmarkId));
     }
 
     @Test
     @DisplayName("Should throw IllegalArgumentException when bookmark ID is null")
     void testRemoveBookmark_NullId() {
       Exception exception = assertThrows(IllegalArgumentException.class,
-              () -> bookmarkedItemRepository.removeBookmark(null));
+          () -> bookmarkedItemRepository.removeBookmark(null));
       assertEquals("Bookmark ID cannot be null", exception.getMessage());
     }
 
@@ -219,9 +236,9 @@ public class BookmarkedItemRepositoryTest {
     @DisplayName("Should return false when bookmark is not found during removal")
     void testRemoveBookmark_BookmarkNotFound() throws RepositoryException {
       when(jdbcTemplate.update(
-              eq("DELETE FROM bookmarks WHERE id = ?"),
-              eq(validBookmarkId)))
-              .thenReturn(0);
+          eq("DELETE FROM bookmarks WHERE id = ?"),
+          eq(validBookmarkId)))
+          .thenReturn(0);
 
       boolean result = bookmarkedItemRepository.removeBookmark(validBookmarkId);
 
@@ -232,12 +249,13 @@ public class BookmarkedItemRepositoryTest {
     @DisplayName("Should propagate RepositoryException on database error during bookmark removal")
     void testRemoveBookmark_DatabaseException() {
       when(jdbcTemplate.update(
-              eq("DELETE FROM bookmarks WHERE id = ?"),
-              eq(validBookmarkId)))
-              .thenThrow(new DataAccessException("Database error") {});
+          eq("DELETE FROM bookmarks WHERE id = ?"),
+          eq(validBookmarkId)))
+          .thenThrow(new DataAccessException("Database error") {
+          });
 
       RepositoryException exception = assertThrows(RepositoryException.class,
-              () -> bookmarkedItemRepository.removeBookmark(validBookmarkId));
+          () -> bookmarkedItemRepository.removeBookmark(validBookmarkId));
       assertTrue(exception.getMessage().contains("Error removing bookmark"));
     }
   }
@@ -251,10 +269,10 @@ public class BookmarkedItemRepositoryTest {
     void testFindBookmarksByUserId_Success() throws RepositoryException {
       List<Bookmark> expectedBookmarks = Collections.singletonList(testBookmark);
       when(jdbcTemplate.query(
-              eq("SELECT * FROM bookmarks WHERE user_id = ?"),
-              any(Object[].class),
-              any(RowMapper.class)))
-              .thenReturn(expectedBookmarks);
+          eq("SELECT * FROM bookmarks WHERE user_id = ?"),
+          any(Object[].class),
+          any(RowMapper.class)))
+          .thenReturn(expectedBookmarks);
 
       List<Bookmark> result = bookmarkedItemRepository.findBookmarksByUserId(validUserId);
 
@@ -265,7 +283,7 @@ public class BookmarkedItemRepositoryTest {
     @DisplayName("Should throw IllegalArgumentException when user ID is null")
     void testFindBookmarksByUserId_NullId() {
       Exception exception = assertThrows(IllegalArgumentException.class,
-              () -> bookmarkedItemRepository.findBookmarksByUserId(null));
+          () -> bookmarkedItemRepository.findBookmarksByUserId(null));
       assertEquals("User ID cannot be null", exception.getMessage());
     }
 
@@ -273,10 +291,10 @@ public class BookmarkedItemRepositoryTest {
     @DisplayName("Should return empty list when no bookmarks are found for the user")
     void testFindBookmarksByUserId_EmptyResult() throws RepositoryException {
       when(jdbcTemplate.query(
-              anyString(),
-              any(Object[].class),
-              any(RowMapper.class)))
-              .thenReturn(Collections.emptyList());
+          anyString(),
+          any(Object[].class),
+          any(RowMapper.class)))
+          .thenReturn(Collections.emptyList());
 
       List<Bookmark> result = bookmarkedItemRepository.findBookmarksByUserId(validUserId);
 
@@ -288,14 +306,15 @@ public class BookmarkedItemRepositoryTest {
     void testFindBookmarksByUserId_DatabaseException() {
       // Arrange
       when(jdbcTemplate.query(
-              anyString(),
-              any(Object[].class),
-              any(RowMapper.class)))
-              .thenThrow(new DataAccessException("Database error") {});
+          anyString(),
+          any(Object[].class),
+          any(RowMapper.class)))
+          .thenThrow(new DataAccessException("Database error") {
+          });
 
       // Act & Assert
       RepositoryException exception = assertThrows(RepositoryException.class,
-              () -> bookmarkedItemRepository.findBookmarksByUserId(validUserId));
+          () -> bookmarkedItemRepository.findBookmarksByUserId(validUserId));
       assertTrue(exception.getMessage().contains("Error finding bookmarks"));
     }
   }
@@ -308,11 +327,11 @@ public class BookmarkedItemRepositoryTest {
     @DisplayName("Should return true when bookmark exists for given user and item IDs")
     void testFindByUserIdAndItemId_Found() throws RepositoryException {
       when(jdbcTemplate.queryForObject(
-              eq("SELECT COUNT(*) FROM bookmarks WHERE user_id = ? AND item_id = ?"),
-              eq(Integer.class),
-              eq(validUserId),
-              eq(validItemId)))
-              .thenReturn(1);
+          eq("SELECT COUNT(*) FROM bookmarks WHERE user_id = ? AND item_id = ?"),
+          eq(Integer.class),
+          eq(validUserId),
+          eq(validItemId)))
+          .thenReturn(1);
 
       // Act
       boolean result = bookmarkedItemRepository.findByUserIdAndItemId(validUserId, validItemId);
@@ -325,11 +344,11 @@ public class BookmarkedItemRepositoryTest {
     @DisplayName("Should return false when bookmark does not exist for given user and item IDs")
     void testFindByUserIdAndItemId_NotFound() throws RepositoryException {
       when(jdbcTemplate.queryForObject(
-              eq("SELECT COUNT(*) FROM bookmarks WHERE user_id = ? AND item_id = ?"),
-              eq(Integer.class),
-              eq(validUserId),
-              eq(validItemId)))
-              .thenReturn(0);
+          eq("SELECT COUNT(*) FROM bookmarks WHERE user_id = ? AND item_id = ?"),
+          eq(Integer.class),
+          eq(validUserId),
+          eq(validItemId)))
+          .thenReturn(0);
 
       // Act
       boolean result = bookmarkedItemRepository.findByUserIdAndItemId(validUserId, validItemId);
@@ -342,7 +361,7 @@ public class BookmarkedItemRepositoryTest {
     @DisplayName("Should throw IllegalArgumentException when user ID is null")
     void testFindByUserIdAndItemId_NullUserId() {
       Exception exception = assertThrows(IllegalArgumentException.class,
-              () -> bookmarkedItemRepository.findByUserIdAndItemId(null, validItemId));
+          () -> bookmarkedItemRepository.findByUserIdAndItemId(null, validItemId));
       assertEquals("User ID and item ID cannot be null", exception.getMessage());
     }
 
@@ -350,7 +369,7 @@ public class BookmarkedItemRepositoryTest {
     @DisplayName("Should throw IllegalArgumentException when item ID is null")
     void testFindByUserIdAndItemId_NullItemId() {
       Exception exception = assertThrows(IllegalArgumentException.class,
-              () -> bookmarkedItemRepository.findByUserIdAndItemId(validUserId, null));
+          () -> bookmarkedItemRepository.findByUserIdAndItemId(validUserId, null));
       assertEquals("User ID and item ID cannot be null", exception.getMessage());
     }
 
@@ -358,14 +377,15 @@ public class BookmarkedItemRepositoryTest {
     @DisplayName("Should propagate RepositoryException on database error during bookmark existence check")
     void testFindByUserIdAndItemId_DatabaseException() {
       when(jdbcTemplate.queryForObject(
-              eq("SELECT COUNT(*) FROM bookmarks WHERE user_id = ? AND item_id = ?"),
-              eq(Integer.class),
-              eq(validUserId),
-              eq(validItemId)))
-              .thenThrow(new DataAccessException("Database error") {});
+          eq("SELECT COUNT(*) FROM bookmarks WHERE user_id = ? AND item_id = ?"),
+          eq(Integer.class),
+          eq(validUserId),
+          eq(validItemId)))
+          .thenThrow(new DataAccessException("Database error") {
+          });
 
       RepositoryException exception = assertThrows(RepositoryException.class,
-              () -> bookmarkedItemRepository.findByUserIdAndItemId(validUserId, validItemId));
+          () -> bookmarkedItemRepository.findByUserIdAndItemId(validUserId, validItemId));
       assertTrue(exception.getMessage().contains("Error checking bookmark existence"));
     }
   }
@@ -379,10 +399,10 @@ public class BookmarkedItemRepositoryTest {
     void testFindByUserEmail_Success() throws RepositoryException {
       List<Bookmark> expectedBookmarks = Collections.singletonList(testBookmark);
       when(jdbcTemplate.query(
-              contains("FROM bookmarks b JOIN users u ON b.user_id = u.id WHERE u.email = ?"),
-              any(Object[].class),
-              any(RowMapper.class)))
-              .thenReturn(expectedBookmarks);
+          contains("FROM bookmarks b JOIN users u ON b.user_id = u.id WHERE u.email = ?"),
+          any(Object[].class),
+          any(RowMapper.class)))
+          .thenReturn(expectedBookmarks);
 
       List<Bookmark> result = bookmarkedItemRepository.findByUserEmail(validEmail);
       assertEquals(expectedBookmarks, result);
@@ -392,7 +412,7 @@ public class BookmarkedItemRepositoryTest {
     @DisplayName("Should throw IllegalArgumentException when email is null")
     void testFindByUserEmail_NullEmail() {
       Exception exception = assertThrows(IllegalArgumentException.class,
-              () -> bookmarkedItemRepository.findByUserEmail(null));
+          () -> bookmarkedItemRepository.findByUserEmail(null));
       assertEquals("Email cannot be null or empty", exception.getMessage());
     }
 
@@ -400,7 +420,7 @@ public class BookmarkedItemRepositoryTest {
     @DisplayName("Should throw IllegalArgumentException when email is empty")
     void testFindByUserEmail_EmptyEmail() {
       Exception exception = assertThrows(IllegalArgumentException.class,
-              () -> bookmarkedItemRepository.findByUserEmail(""));
+          () -> bookmarkedItemRepository.findByUserEmail(""));
       assertEquals("Email cannot be null or empty", exception.getMessage());
     }
 
@@ -408,7 +428,7 @@ public class BookmarkedItemRepositoryTest {
     @DisplayName("Should throw IllegalArgumentException when email is blank")
     void testFindByUserEmail_BlankEmail() {
       Exception exception = assertThrows(IllegalArgumentException.class,
-              () -> bookmarkedItemRepository.findByUserEmail("   "));
+          () -> bookmarkedItemRepository.findByUserEmail("   "));
       assertEquals("Email cannot be null or empty", exception.getMessage());
     }
 
@@ -416,10 +436,10 @@ public class BookmarkedItemRepositoryTest {
     @DisplayName("Should return an empty list when no bookmarks are found for the given email")
     void testFindByUserEmail_EmptyResult() throws RepositoryException {
       when(jdbcTemplate.query(
-              anyString(),
-              any(Object[].class),
-              any(RowMapper.class)))
-              .thenReturn(Collections.emptyList());
+          anyString(),
+          any(Object[].class),
+          any(RowMapper.class)))
+          .thenReturn(Collections.emptyList());
 
       List<Bookmark> result = bookmarkedItemRepository.findByUserEmail(validEmail);
       assertTrue(result.isEmpty());
@@ -429,14 +449,15 @@ public class BookmarkedItemRepositoryTest {
     @DisplayName("Should propagate exception on database error during bookmark query by email")
     void testFindByUserEmail_DatabaseException() {
       when(jdbcTemplate.query(
-              anyString(),
-              any(Object[].class),
-              any(RowMapper.class)))
-              .thenThrow(new DataAccessException("Database error") {});
+          anyString(),
+          any(Object[].class),
+          any(RowMapper.class)))
+          .thenThrow(new DataAccessException("Database error") {
+          });
 
       // In this test, we assume that an exception is thrown; the expected exception type may vary.
       Exception exception = assertThrows(NumberFormatException.class,
-              () -> bookmarkedItemRepository.findByUserEmail(validEmail));
+          () -> bookmarkedItemRepository.findByUserEmail(validEmail));
       // Note: The assertion checks that the exception message does not contain a specific string.
       // Adjust the assertion as needed based on your repository implementation.
       assertFalse(exception.getMessage().contains("Error finding bookmarks by email"));
@@ -459,7 +480,7 @@ public class BookmarkedItemRepositoryTest {
     @DisplayName("Should throw IllegalArgumentException when provided User ID is null")
     void testCreateUserWithId_NullId() {
       Exception exception = assertThrows(IllegalArgumentException.class,
-              () -> bookmarkedItemRepository.createUserWithId(null));
+          () -> bookmarkedItemRepository.createUserWithId(null));
       assertEquals("User ID cannot be null", exception.getMessage());
     }
   }

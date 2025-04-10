@@ -5,8 +5,17 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -36,7 +45,6 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.PreparedStatementCreator;
-import org.springframework.jdbc.core.ResultSetExtractor;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
@@ -117,9 +125,9 @@ public class ItemRepositoryTest {
   @Nested
   @DisplayName("getAllItems Tests")
   class GetAllItemsTests {
-  @Test
-  @DisplayName("Positive: returns all items")
-  void positive() {
+    @Test
+    @DisplayName("Positive: returns all items")
+    void positive() {
       List<Item> mockItems = new ArrayList<>();
       mockItems.add(testItem);
 
@@ -132,7 +140,7 @@ public class ItemRepositoryTest {
       assertNotNull(result);
       assertEquals(1, result.size());
       assertEquals(testItem.getName(), result.getFirst().getName());
-  }
+    }
   }
 
 
@@ -416,55 +424,56 @@ public class ItemRepositoryTest {
       );
     }
 
-@Test
-@DisplayName("Positive: handles all null values in new item")
-void positive_allNullValues() throws NotFoundException {
-    Map<String, Object> existingData = new HashMap<>();
-    existingData.put("name", "Old Name");
-    existingData.put("brief_description", "Old Brief");
-    existingData.put("detailed_description", "Old Full");
-    existingData.put("price", 50.0);
-    existingData.put("category_id", 1L);
-    existingData.put("location_id", 1L);
-    existingData.put("seller_id", 1L);
-    existingData.put("buyer_id", null);
+    @Test
+    @DisplayName("Positive: handles all null values in new item")
+    void positive_allNullValues() throws NotFoundException {
+      Map<String, Object> existingData = new HashMap<>();
+      existingData.put("name", "Old Name");
+      existingData.put("brief_description", "Old Brief");
+      existingData.put("detailed_description", "Old Full");
+      existingData.put("price", 50.0);
+      existingData.put("category_id", 1L);
+      existingData.put("location_id", 1L);
+      existingData.put("seller_id", 1L);
+      existingData.put("buyer_id", null);
 
-    when(jdbcTemplate.queryForMap(anyString(), eq(itemId)))
-        .thenReturn(existingData);
+      when(jdbcTemplate.queryForMap(anyString(), eq(itemId)))
+          .thenReturn(existingData);
 
-    Item emptyItem = new Item();
-    emptyItem.setId(itemId);
+      Item emptyItem = new Item();
+      emptyItem.setId(itemId);
 
-    doReturn(1).when(jdbcTemplate).update(
-        anyString(),
-        anyString(),   // name
-        anyString(),   // brief_description
-        anyString(),   // full_description
-        anyDouble(),   // price
-        anyLong(),     // category_id
-        anyLong(),     // location_id
-        anyLong(),     // seller_id
-        any(),         // buyer_id (null)
-        eq(itemId)     // id
-    );
+      doReturn(1).when(jdbcTemplate).update(
+          anyString(),
+          anyString(),   // name
+          anyString(),   // brief_description
+          anyString(),   // full_description
+          anyDouble(),   // price
+          anyLong(),     // category_id
+          anyLong(),     // location_id
+          anyLong(),     // seller_id
+          any(),         // buyer_id (null)
+          eq(itemId)     // id
+      );
 
-    boolean result = itemRepository.updateItem(emptyItem);
+      boolean result = itemRepository.updateItem(emptyItem);
 
-    assertTrue(result);
-    verify(jdbcTemplate).queryForMap(anyString(), eq(itemId));
-    verify(jdbcTemplate).update(
-        anyString(),
-        eq("Old Name"),
-        eq("Old Brief"),
-        eq("Old Full"),
-        eq(50.0),      // The repository is using the existing price not 0.0
-        eq(1L),
-        eq(1L),
-        eq(1L),
-        isNull(),
-        eq(itemId)
-    );
-}
+      assertTrue(result);
+      verify(jdbcTemplate).queryForMap(anyString(), eq(itemId));
+      verify(jdbcTemplate).update(
+          anyString(),
+          eq("Old Name"),
+          eq("Old Brief"),
+          eq("Old Full"),
+          eq(50.0),      // The repository is using the existing price not 0.0
+          eq(1L),
+          eq(1L),
+          eq(1L),
+          isNull(),
+          eq(itemId)
+      );
+    }
+
     @Test
     @DisplayName("Positive: merges complete new data")
     void positive_completeUpdate() throws NotFoundException {
@@ -653,135 +662,120 @@ void positive_allNullValues() throws NotFoundException {
     @DisplayName("Positive: retrieves items with given status")
     void positive() {
       // Create test items
-      Item item1 = new Item();
-      item1.setId(1L);
-      item1.setStatus(Status.AVAILABLE);
-
-      Item item2 = new Item();
-      item2.setId(2L);
-      item2.setStatus(Status.AVAILABLE);
-
-      List<Item> expectedItems = Arrays.asList(item1, item2);
+      List<Item> mockItems = new ArrayList<>();
+      mockItems.add(testItem);
 
       when(jdbcTemplate.query(
-          anyString(),
+          eq("SELECT * FROM items WHERE status = ? AND archived = FALSE"),
           any(RowMapper.class),
-          anyString()
-      )).thenReturn(expectedItems);
+          eq("AVAILABLE")
+      )).thenReturn(mockItems);
 
       List<Item> result = itemRepository.getItemsByStatus(Status.AVAILABLE);
 
       assertNotNull(result);
-      assertEquals(2, result.size());
-      assertEquals(expectedItems, result);
-      verify(jdbcTemplate).query(
-          eq("SELECT * FROM items WHERE status = ?"),
-          any(RowMapper.class),
-          eq(Status.AVAILABLE.toString())
-      );
+      assertEquals(1, result.size());
+      assertEquals(testItem, result.get(0));
     }
 
     @Test
     @DisplayName("Negative: handles database error")
     void negative_databaseError() {
       when(jdbcTemplate.query(
-          anyString(),
+          eq("SELECT * FROM items WHERE status = ? AND archived = FALSE"),
           any(RowMapper.class),
-          anyString()
+          eq("AVAILABLE")
       )).thenThrow(new DataAccessException("Database error") {
       });
 
       List<Item> result = itemRepository.getItemsByStatus(Status.AVAILABLE);
 
       assertTrue(result.isEmpty());
-      verify(jdbcTemplate).query(
-          eq("SELECT * FROM items WHERE status = ?"),
-          any(RowMapper.class),
-          eq(Status.AVAILABLE.toString())
-      );
     }
   }
-@Nested
-@DisplayName("Item Search Tests")
-class ItemSearchTests {
+
+  @Nested
+  @DisplayName("Item Search Tests")
+  class ItemSearchTests {
 
     @Test
     @DisplayName("Find items by description")
     void findItemsByDescription() {
-        String searchTerm = "test";
-        Map<String, Object> item = new HashMap<>();
-        item.put("id", 1L);
-        item.put("description", "test description");
+      String searchTerm = "test";
+      Map<String, Object> item = new HashMap<>();
+      item.put("id", 1L);
+      item.put("description", "test description");
 
-        when(jdbcTemplate.queryForList(
-            eq("SELECT * FROM items WHERE (full_description LIKE ? OR brief_description LIKE ?) " +
-               "AND (archived = FALSE AND status = 'AVAILABLE')"),
-            eq("%test%"),
-            eq("%test%")
-        )).thenReturn(Arrays.asList(item));
+      when(jdbcTemplate.queryForList(
+          eq("SELECT * FROM items WHERE (full_description LIKE ? OR brief_description LIKE ?) " +
+              "AND (archived = FALSE AND status = 'AVAILABLE')"),
+          eq("%test%"),
+          eq("%test%")
+      )).thenReturn(Arrays.asList(item));
 
-        List<Map<String, Object>> results = itemRepository.findItemsByDescriptionMatch(searchTerm);
+      List<Map<String, Object>> results = itemRepository.findItemsByDescriptionMatch(searchTerm);
 
-        assertNotNull(results);
-        assertEquals(1, results.size());
-        verify(jdbcTemplate).queryForList(anyString(), any(Object[].class));
+      assertNotNull(results);
+      assertEquals(1, results.size());
+      verify(jdbcTemplate).queryForList(anyString(), any(Object[].class));
     }
 
     @Test
     @DisplayName("Find items by name")
     void findItemsByName() {
-        String searchTerm = "test";
-        Map<String, Object> item = new HashMap<>();
-        item.put("id", 1L);
-        item.put("name", "test item");
+      String searchTerm = "test";
+      Map<String, Object> item = new HashMap<>();
+      item.put("id", 1L);
+      item.put("name", "test item");
 
-        when(jdbcTemplate.queryForList(
-            eq("SELECT * FROM items WHERE name LIKE ? " +
-               "AND (archived = FALSE AND status = 'AVAILABLE')"),
-            eq("%test%")
-        )).thenReturn(Arrays.asList(item));
+      when(jdbcTemplate.queryForList(
+          eq("SELECT * FROM items WHERE name LIKE ? " +
+              "AND (archived = FALSE AND status = 'AVAILABLE')"),
+          eq("%test%")
+      )).thenReturn(Arrays.asList(item));
 
-        List<Map<String, Object>> results = itemRepository.findItemsByNameMatch(searchTerm);
+      List<Map<String, Object>> results = itemRepository.findItemsByNameMatch(searchTerm);
 
-        assertNotNull(results);
-        assertEquals(1, results.size());
-        verify(jdbcTemplate).queryForList(anyString(), any(Object[].class));
+      assertNotNull(results);
+      assertEquals(1, results.size());
+      verify(jdbcTemplate).queryForList(anyString(), any(Object[].class));
     }
 
     @Test
     @DisplayName("Find items by category")
     void findItemsByCategory() {
-        String searchTerm = "test";
-        Map<String, Object> item = new HashMap<>();
-        item.put("id", 1L);
-        item.put("category", "test category");
+      String searchTerm = "test";
+      Map<String, Object> item = new HashMap<>();
+      item.put("id", 1L);
+      item.put("category", "test category");
 
-        when(jdbcTemplate.queryForList(
-            eq("SELECT i.* FROM items i " +
-               "JOIN categories c ON i.category_id = c.id " +
-               "WHERE c.name LIKE ? AND (i.archived = FALSE AND i.status = 'AVAILABLE')"),
-            eq("%test%")
-        )).thenReturn(Arrays.asList(item));
+      when(jdbcTemplate.queryForList(
+          eq("SELECT i.* FROM items i " +
+              "JOIN categories c ON i.category_id = c.id " +
+              "WHERE c.name LIKE ? AND (i.archived = FALSE AND i.status = 'AVAILABLE')"),
+          eq("%test%")
+      )).thenReturn(Arrays.asList(item));
 
-        List<Map<String, Object>> results = itemRepository.findItemsByCategoryMatch(searchTerm);
+      List<Map<String, Object>> results = itemRepository.findItemsByCategoryMatch(searchTerm);
 
-        assertNotNull(results);
-        assertEquals(1, results.size());
-        verify(jdbcTemplate).queryForList(anyString(), any(Object[].class));
+      assertNotNull(results);
+      assertEquals(1, results.size());
+      verify(jdbcTemplate).queryForList(anyString(), any(Object[].class));
     }
 
     @Test
     @DisplayName("Handle search error")
     void handleSearchError() {
-        when(jdbcTemplate.queryForList(
-            anyString(),
-            any(Object[].class)
-        )).thenThrow(new DataAccessException("Database error") {});
+      when(jdbcTemplate.queryForList(
+          anyString(),
+          any(Object[].class)
+      )).thenThrow(new DataAccessException("Database error") {
+      });
 
-        List<Map<String, Object>> results = itemRepository.findItemsByNameMatch("test");
+      List<Map<String, Object>> results = itemRepository.findItemsByNameMatch("test");
 
-        assertTrue(results.isEmpty());
-        verify(jdbcTemplate).queryForList(anyString(), any(Object[].class));
+      assertTrue(results.isEmpty());
+      verify(jdbcTemplate).queryForList(anyString(), any(Object[].class));
     }
-}
+  }
 }
