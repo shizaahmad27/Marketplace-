@@ -1,176 +1,272 @@
 package no.ntnu.aganBackend.service.user;
 
-import static org.mockito.Mockito.*;
-import static org.junit.jupiter.api.Assertions.*;
-
-import no.ntnu.aganBackend.model.Role;
-import no.ntnu.aganBackend.model.User;
-import no.ntnu.aganBackend.persistence.repository.UserRepository;
+import no.ntnu.aganBackend.model.entity.user.User;
+import no.ntnu.aganBackend.model.enums.Role;
+import no.ntnu.aganBackend.persistence.exceptions.RepositoryException;
+import no.ntnu.aganBackend.persistence.exceptions.UserNotFoundException;
+import no.ntnu.aganBackend.persistence.repository.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.*;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import static org.junit.jupiter.api.Assertions.*;
+import org.springframework.test.util.ReflectionTestUtils;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class UserAuthServiceTest {
 
-    @Mock
-    private UserRepository userRepository;
+  @Mock
+  private UserRepository userRepository;
 
-    @Mock
-    private PasswordEncoder passwordEncoder;
+  @Mock
+  private PasswordEncoder passwordEncoder;
 
-    private UserAuthService userAuthService;
+  @Spy
+  @InjectMocks
+  private UserAuthService userAuthService;
 
-    private final String FIRSTNAME = "John";
-    private final String LASTNAME = "Doe";
-    private final String USERNAME = "johndoe";
-    private final String EMAIL = "john@example.com";
-    private final String PASSWORD = "password123";
-    private final String HASHED_PASSWORD = "hashedPassword123";
-    private final Role ROLE = Role.USER;
+  @Captor
+  private ArgumentCaptor<User> userCaptor;
 
-    @BeforeEach
-    void setUp() {
-        userAuthService = new UserAuthService(userRepository, passwordEncoder);
-    }
+  @Mock
+  private CustomUserDetailsService userDetailsService;
 
-    @Nested
-    @DisplayName("registerUser Tests")
-    class RegisterUserTests {
+  private User testUser;
+  private final String validFirstName = "John";
+  private final String validLastName = "Doe";
+  private final String validUsername = "johndoe";
+  private final String validPassword = "password123";
+  private final String validEmail = "john.doe@example.com";
+  private final String hashedPassword = "hashedPassword123";
+  private final Long validUserId = 1L;
 
-        @Test
-        @DisplayName("Positive: successfully registers new user")
-        void registerUserSuccessfully() {
-            // Arrange
-            when(userRepository.existsByEmail(EMAIL)).thenReturn(false);
-            when(passwordEncoder.encode(PASSWORD)).thenReturn(HASHED_PASSWORD);
-            when(userRepository.saveUser(any(User.class))).thenReturn(1L);
+  @BeforeEach
+  void setUp() {
+    // Set up test user
+    testUser = new User();
+    testUser.setId(validUserId);
+    testUser.setFirstname(validFirstName);
+    testUser.setLastname(validLastName);
+    testUser.setUsername(validUsername);
+    testUser.setPassword(hashedPassword);
+    testUser.setEmail(validEmail);
+    testUser.setRole(Role.USER);
 
-            // Act & Assert
-            assertDoesNotThrow(() ->
-                    userAuthService.registerUser(FIRSTNAME, LASTNAME, USERNAME, PASSWORD, EMAIL)
-            );
+    // Set up the userDetailsService field which is created in the constructor
+    ReflectionTestUtils.setField(userAuthService, "userDetailsService", userDetailsService);
+  }
 
-            // Capture and verify the user object passed to saveUser
-            ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
-            verify(userRepository).saveUser(userCaptor.capture());
+  @Test
+  void testRegisterUser_Success() throws RepositoryException {
+    // Arrange
+    when(userRepository.existsByEmail(validEmail)).thenReturn(false);
+    when(passwordEncoder.encode(validPassword)).thenReturn(hashedPassword);
+    when(userRepository.registerUser(any(User.class))).thenReturn(validUserId);
 
-            User capturedUser = userCaptor.getValue();
-            assertEquals(FIRSTNAME, capturedUser.getFirstname());
-            assertEquals(LASTNAME, capturedUser.getLastname());
-            assertEquals(USERNAME, capturedUser.getUsername());
-            assertEquals(HASHED_PASSWORD, capturedUser.getPassword());  // this is the encoded one
-            assertEquals(EMAIL, capturedUser.getEmail());
-            assertEquals(ROLE, capturedUser.getRole());
-            assertEquals(1L, capturedUser.getId());
+    // Act
+    userAuthService.registerUser(validFirstName, validLastName, validUsername, validPassword, validEmail);
 
-            // Verify the correct methods were called
-            verify(userRepository, times(1)).existsByEmail(EMAIL);
-            verify(passwordEncoder, times(1)).encode(PASSWORD);
-            verify(userRepository, times(1)).saveUser(any(User.class));
-        }
+    // Assert
+    verify(userRepository).existsByEmail(validEmail);
+    verify(passwordEncoder).encode(validPassword);
+    verify(userRepository).registerUser(userCaptor.capture());
 
-        @Test
-        @DisplayName("Negative: email already exists")
-        void emailAlreadyExists() {
-            // Arrange
-            when(userRepository.existsByEmail(EMAIL)).thenReturn(true);
+    User capturedUser = userCaptor.getValue();
+    assertNull(capturedUser.getId());
+    assertEquals(validFirstName, capturedUser.getFirstname());
+    assertEquals(validLastName, capturedUser.getLastname());
+    assertEquals(validUsername, capturedUser.getUsername());
+    assertEquals(hashedPassword, capturedUser.getPassword());
+    assertEquals(validEmail, capturedUser.getEmail());
+    assertEquals(Role.USER, capturedUser.getRole());
+  }
 
-            // Act & Assert
-            Exception exception = assertThrows(IllegalArgumentException.class, () ->
-                    userAuthService.registerUser(FIRSTNAME, LASTNAME, USERNAME, PASSWORD, EMAIL)
-            );
+  @Test
+  void testRegisterUser_EmailAlreadyExists() throws RepositoryException {
+    // Arrange
+    when(userRepository.existsByEmail(validEmail)).thenReturn(true);
 
-            assertEquals("The email is already in use", exception.getMessage());
-            verify(userRepository, times(1)).existsByEmail(EMAIL);
-            verify(passwordEncoder, never()).encode(any());
-            verify(userRepository, never()).saveUser(any());
-        }
+    // Act
+    userAuthService.registerUser(validFirstName, validLastName, validUsername, validPassword, validEmail);
 
-        @Test
-        @DisplayName("Negative: user repository fails to save")
-        void userRepositoryFailsToSave() {
-            // Arrange
-            when(userRepository.existsByEmail(EMAIL)).thenReturn(false);
-            when(passwordEncoder.encode(PASSWORD)).thenReturn(HASHED_PASSWORD);
-            when(userRepository.saveUser(any(User.class))).thenReturn(null);
+    // Assert
+    verify(userRepository).existsByEmail(validEmail);
+    verify(userRepository, never()).registerUser(any(User.class));
+  }
 
-            // Act & Assert
-            Exception exception = assertThrows(IllegalStateException.class, () ->
-                    userAuthService.registerUser(FIRSTNAME, LASTNAME, USERNAME, PASSWORD, EMAIL)
-            );
+  @Test
+  void testRegisterUser_RepositoryException() throws RepositoryException {
+    // Arrange
+    when(userRepository.existsByEmail(validEmail)).thenReturn(false);
+    when(passwordEncoder.encode(validPassword)).thenReturn(hashedPassword);
+    when(userRepository.registerUser(any(User.class))).thenThrow(new RepositoryException("Database error"));
 
-            assertEquals("User registration failed", exception.getMessage());
-            verify(userRepository, times(1)).existsByEmail(EMAIL);
-            verify(passwordEncoder, times(1)).encode(PASSWORD);
-            verify(userRepository, times(1)).saveUser(any(User.class));
-        }
+    // Act
+    userAuthService.registerUser(validFirstName, validLastName, validUsername, validPassword, validEmail);
 
-        @Test
-        @DisplayName("Positive: registers admin user successfully")
-        void registerAdminUserSuccessfully() {
-            // Arrange
-            Role adminRole = Role.ADMIN;
-            when(userRepository.existsByEmail(EMAIL)).thenReturn(false);
-            when(passwordEncoder.encode(PASSWORD)).thenReturn(HASHED_PASSWORD);
-            when(userRepository.saveUser(any(User.class))).thenReturn(1L);
+    // Assert
+    verify(userRepository).existsByEmail(validEmail);
+    verify(passwordEncoder).encode(validPassword);
+    verify(userRepository).registerUser(any(User.class));
+    // No exception should be thrown as the service handles it internally
+  }
 
-            // Act & Assert
-            assertDoesNotThrow(() ->
-                    userAuthService.registerUser(FIRSTNAME, LASTNAME, USERNAME, PASSWORD, EMAIL)
-            );
+  @Test
+  void testLogin_Success() throws UserNotFoundException {
+    // Arrange
+    UserDetails userDetails = mock(UserDetails.class);
+    when(userDetailsService.loadUserByUsername(validEmail)).thenReturn(userDetails);
+    when(userDetails.getPassword()).thenReturn(hashedPassword);
+    when(passwordEncoder.matches(validPassword, hashedPassword)).thenReturn(true);
+    when(userRepository.existsByEmail(validEmail)).thenReturn(true);
+    when(userRepository.findUserByEmail(validEmail)).thenReturn(testUser);
 
-            // Capture and verify the user object
-            ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
-            verify(userRepository).saveUser(userCaptor.capture());
+    // Act
+    User result = userAuthService.login(validEmail, validPassword);
 
-            User capturedUser = userCaptor.getValue();
-            assertEquals(adminRole, capturedUser.getRole());
-        }
-    }
+    // Assert
+    assertNotNull(result);
+    assertEquals(testUser, result);
+    verify(userDetailsService).loadUserByUsername(validEmail);
+    verify(passwordEncoder).matches(validPassword, hashedPassword);
+    verify(userRepository).existsByEmail(validEmail);
+    verify(userRepository).findUserByEmail(validEmail);
+  }
 
-    @Nested
-    @DisplayName("existsByEmail Tests")
-    class ExistsByEmailTests {
+  @Test
+  void testLogin_InvalidPassword() throws UserNotFoundException {
+    // Arrange
+    UserDetails userDetails = mock(UserDetails.class);
+    when(userDetailsService.loadUserByUsername(validEmail)).thenReturn(userDetails);
+    when(userDetails.getPassword()).thenReturn(hashedPassword);
+    when(passwordEncoder.matches(validPassword, hashedPassword)).thenReturn(false);
 
-        @Test
-        @DisplayName("Positive: does not throw when email doesn't exist")
-        void emailDoesNotExist() {
-            // Arrange
-            when(userRepository.existsByEmail(EMAIL)).thenReturn(false);
+    // Act & Assert
+    Exception exception = assertThrows(IllegalArgumentException.class,
+        () -> userAuthService.login(validEmail, validPassword));
+    assertEquals("Login failed", exception.getMessage());
 
-            // Act & Assert
-            assertDoesNotThrow(() -> {
-                // Use reflection to access private method
-                java.lang.reflect.Method method = UserAuthService.class.getDeclaredMethod("existsByEmail", String.class);
-                method.setAccessible(true);
-                method.invoke(userAuthService, EMAIL);
-            });
+    verify(userDetailsService).loadUserByUsername(validEmail);
+    verify(passwordEncoder).matches(validPassword, hashedPassword);
+    verify(userRepository, never()).findUserByEmail(anyString());
+  }
 
-            verify(userRepository, times(1)).existsByEmail(EMAIL);
-        }
+  @Test
+  void testLogin_UserNotFound() throws UserNotFoundException {
+    // Arrange
+    when(userDetailsService.loadUserByUsername(validEmail)).thenReturn(null);
 
-        @Test
-        @DisplayName("Negative: throws when email already exists")
-        void shouldThrowExceptionWhenEmailAlreadyExists() {
-            // Arrange
-            when(userRepository.existsByEmail(EMAIL)).thenReturn(true);
+    // Act & Assert
+    Exception exception = assertThrows(IllegalArgumentException.class,
+        () -> userAuthService.login(validEmail, validPassword));
+    assertEquals("Login failed", exception.getMessage());
 
-            // Act & Assert
-            IllegalArgumentException exception = assertThrows(
-                    IllegalArgumentException.class,
-                    () -> userAuthService.registerUser(FIRSTNAME, LASTNAME, USERNAME, PASSWORD, EMAIL)
-            );
+    verify(userDetailsService).loadUserByUsername(validEmail);
+    verify(passwordEncoder, never()).matches(anyString(), anyString());
+    verify(userRepository, never()).findUserByEmail(anyString());
+  }
 
-            assertEquals("The email is already in use", exception.getMessage());
-            verify(userRepository, times(1)).existsByEmail(EMAIL);
-        }
-    }
+  @Test
+  void testLogin_UserDoesNotExist() throws UserNotFoundException {
+    // Arrange
+    UserDetails userDetails = mock(UserDetails.class);
+    when(userDetailsService.loadUserByUsername(validEmail)).thenReturn(userDetails);
+    when(userDetails.getPassword()).thenReturn(hashedPassword);
+    when(passwordEncoder.matches(validPassword, hashedPassword)).thenReturn(true);
+    when(userRepository.existsByEmail(validEmail)).thenReturn(false);
+
+    // Act & Assert
+    Exception exception = assertThrows(IllegalArgumentException.class,
+        () -> userAuthService.login(validEmail, validPassword));
+    assertEquals("Login failed", exception.getMessage());
+
+    verify(userDetailsService).loadUserByUsername(validEmail);
+    verify(passwordEncoder).matches(validPassword, hashedPassword);
+    verify(userRepository).existsByEmail(validEmail);
+    verify(userRepository, never()).findUserByEmail(anyString());
+  }
+
+  @Test
+  void testUpdateUser_Success() throws RepositoryException {
+    // Arrange
+    when(userRepository.updateUser(testUser)).thenReturn(true);
+
+    // Act
+    boolean result = userAuthService.updateUser(testUser);
+
+    // Assert
+    assertTrue(result);
+    verify(userRepository).updateUser(testUser);
+  }
+
+  @Test
+  void testUpdateUser_Failed() throws RepositoryException {
+    // Arrange
+    when(userRepository.updateUser(testUser)).thenReturn(false);
+
+    // Act
+    boolean result = userAuthService.updateUser(testUser);
+
+    // Assert
+    assertFalse(result);
+    verify(userRepository).updateUser(testUser);
+  }
+
+  @Test
+  void testUpdateUser_RepositoryException() throws RepositoryException {
+    // Arrange
+    when(userRepository.updateUser(testUser)).thenThrow(new RepositoryException("Database error"));
+
+    // Act
+    boolean result = userAuthService.updateUser(testUser);
+
+    // Assert
+    assertFalse(result);
+    verify(userRepository).updateUser(testUser);
+  }
+
+  @Test
+  void testDeleteUser_Success() throws RepositoryException {
+    // Arrange
+    when(userRepository.deleteUser(validUserId)).thenReturn(true);
+
+    // Act
+    boolean result = userAuthService.deleteUser(validUserId);
+
+    // Assert
+    assertTrue(result);
+    verify(userRepository).deleteUser(validUserId);
+  }
+
+  @Test
+  void testDeleteUser_Failed() throws RepositoryException {
+    // Arrange
+    when(userRepository.deleteUser(validUserId)).thenReturn(false);
+
+    // Act
+    boolean result = userAuthService.deleteUser(validUserId);
+
+    // Assert
+    assertFalse(result);
+    verify(userRepository).deleteUser(validUserId);
+  }
+
+  @Test
+  void testDeleteUser_RepositoryException() throws RepositoryException {
+    // Arrange
+    when(userRepository.deleteUser(validUserId)).thenThrow(new RepositoryException("Database error"));
+
+    // Act
+    boolean result = userAuthService.deleteUser(validUserId);
+
+    // Assert
+    assertFalse(result);
+    verify(userRepository).deleteUser(validUserId);
+  }
 }
