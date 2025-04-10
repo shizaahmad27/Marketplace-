@@ -55,7 +55,7 @@ onMounted(async () => {
 
   // Load items if not already loaded
   if (items.value.length === 0) {
-    await itemStore.fetchItems(1,20)
+    await itemStore.fetchItems()
   }
 
   // Fetch users for admin
@@ -75,7 +75,7 @@ const handleIconSelected = (icon: string) => {
 
 // Creates a new category with the provided form information
 const postCategory = async () => {
-  if (!categoryName.value || !categoryDescription.value) {
+  if (!categoryName.value || !categoryDescription.value || !categoryIcon.value) {
     alert('Please fill out all required fields!')
     return
   }
@@ -83,7 +83,7 @@ const postCategory = async () => {
   const newCategory: Omit<Category, 'id'> = {
     name: categoryName.value,
     description: categoryDescription.value,
-    icon: categoryIcon.value,
+    iconName: categoryIcon.value,
   }
 
   // Create the category using the categoryStore
@@ -302,8 +302,8 @@ const makeUserAdmin = async () => {
           </div>
 
           <!-- Display selected category with icon -->
-          <div v-if="selectedCategoryDetails && selectedCategoryDetails.icon" class="selected-category-display">
-            <span class="material-icons">{{ selectedCategoryDetails.icon }}</span>
+          <div v-if="selectedCategoryDetails && selectedCategoryDetails.iconName" class="selected-category-display">
+            <span class="material-icons">{{ selectedCategoryDetails.iconName }}</span>
             <span>{{ selectedCategoryDetails.name }}</span>
           </div>
 

@@ -3,7 +3,7 @@ export interface Category {
   name: string;
   description?: string;
   slug?: string;
-  icon?: string;
+  iconName?: string;
 }
 
 export interface Location {

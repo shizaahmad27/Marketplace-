@@ -17,6 +17,16 @@ const GOOGLE_TRANSLATE_API_KEY = 'AIzaSyB9262H7QzSk3tcWVfMS4TU6s2ygH2cX5s';
 const GOOGLE_TRANSLATE_API_URL = 'https://translation.googleapis.com/language/translate/v2';
 
 /**
+ * Decodes HTML entities in a string.
+ * @param text - The text to decode
+ */
+function decodeHtmlEntities(text: string) {
+  const textArea = document.createElement('textarea');
+  textArea.innerHTML = text;
+  return textArea.value;
+}
+
+/**
  * Translates text to the specified target language using Google Translate API.
  *
  * @param text - The text to translate
@@ -31,7 +41,8 @@ export async function translateText(text: string, targetLanguage: string): Promi
       target: targetLanguage
     });
 
-    return response.data.data.translations[0].translatedText;
+    const translatedText = response.data.data.translations[0].translatedText;
+    return decodeHtmlEntities(translatedText);
   } catch (error: any) {
     console.error('Translation error:', error.response?.data || error.message);
     return text;

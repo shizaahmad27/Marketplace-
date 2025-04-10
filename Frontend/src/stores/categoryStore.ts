@@ -1,8 +1,9 @@
 import { defineStore } from 'pinia'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import type { Category } from "@/types/types"
 import { categoryService } from "@/services/category/categoryService"
-
+import { translateText } from '@/services/translation/translationService'
+import { useI18n } from 'vue-i18n'
 /**
  * Store to manage categories.
  * This store handles fetching, adding, deleting categories, and generating slugs for categories.
@@ -12,6 +13,8 @@ export const useCategoryStore = defineStore('category', () => {
   const categories = ref<Category[]>([])
   const loading = ref<boolean>(false)
   const error = ref<string | null>(null)
+  const translatedCategories = ref({})
+  const { t, locale } = useI18n();
 
   /**
    * Generates a URL-friendly slug from a category name.
@@ -36,7 +39,7 @@ export const useCategoryStore = defineStore('category', () => {
       categories.value = fetchedCategories.map((category: Category) => ({
         ...category,
         slug: category.slug ?? generateSlug(category.name),
-        icon: category.icon ?? null,
+        icon: category.iconName ?? null,
       }))
 
       console.log("Categories with slugs:", categories.value);
@@ -86,7 +89,7 @@ export const useCategoryStore = defineStore('category', () => {
       const categoryWithSlug = {
         ...newCategory,
         slug: newCategory.slug ?? generateSlug(newCategory.name),
-        icon: newCategory.icon ?? null,
+        iconName: newCategory.iconName ?? null,
       }
 
       // Save to backend

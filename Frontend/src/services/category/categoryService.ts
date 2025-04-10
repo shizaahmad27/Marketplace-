@@ -51,7 +51,7 @@ class CategoryService extends BaseService {
     name: string
     description?: string
     slug: string
-    icon: string | null
+    iconName: string | null
   }): Promise<Category> {
     try {
       // Generate slug if not provided
@@ -61,7 +61,7 @@ class CategoryService extends BaseService {
 
       const categoryData = {
         ...category,
-        icon: category.icon ?? null,
+        icon: category.iconName ?? null,
       }
 
       console.log('Adding category with data:', categoryData)
