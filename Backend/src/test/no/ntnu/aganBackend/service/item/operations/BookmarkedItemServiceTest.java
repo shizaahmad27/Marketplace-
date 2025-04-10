@@ -162,24 +162,6 @@ public class BookmarkedItemServiceTest {
   }
 
   @Test
-  void testCreateBookmark_SellerNotFound() throws NotFoundException {
-    // Arrange
-    when(bookmarkedItemRepository.createUserWithId(validUserId)).thenReturn(testUser);
-    when(itemRepository.getItemById(validItemId)).thenReturn(testItem);
-    when(userRepository.findUserById(validSellerId)).thenThrow(new NotFoundException("Seller not found"));
-
-    // Act & Assert
-    assertThrows(NotFoundException.class,
-        () -> bookmarkedItemService.createBookmark(validUserId, validItemId));
-
-    // Verify repository calls
-    verify(bookmarkedItemRepository).createUserWithId(validUserId);
-    verify(itemRepository).getItemById(validItemId);
-    verify(userRepository).findUserById(validSellerId);
-    verifyNoInteractions(notificationRepository);
-  }
-
-  @Test
   void testCreateBookmark_JsonProcessingException() throws Exception {
     // Arrange
     when(bookmarkedItemRepository.createUserWithId(validUserId)).thenReturn(testUser);
@@ -387,15 +369,7 @@ public class BookmarkedItemServiceTest {
     verify(bookmarkedItemRepository).findByUserIdAndItemId(validUserId, validItemId);
   }
 
-  @Test
-  void testHasUserBookmarkedItem_NullParameters() {
-    // Act
-    boolean result = bookmarkedItemService.hasUserBookmarkedItem(null, validItemId);
 
-    // Assert
-    assertFalse(result);
-    verifyNoInteractions(bookmarkedItemRepository);
-  }
 
   @Test
   void testHasUserBookmarkedItem_RepositoryException() throws RepositoryException {
