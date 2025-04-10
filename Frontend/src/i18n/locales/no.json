@@ -111,7 +111,7 @@
     "itemBought": "Du har kjøpt {item}",
     "itemReserved": "{navn} reserverte din annonse \"{item}\"",
     "newNotification": "Du har en ny varsling",
-    "newRating": "{item} fikk en {rating}-sjerne vurdering"
+    "newRating": "{name} har vurdert din annonse med {rating} stjerner"
   },
   "messages": {
     "title": "Meldinger",

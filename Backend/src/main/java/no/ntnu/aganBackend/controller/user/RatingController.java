@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import no.ntnu.aganBackend.model.entity.user.Rating;
+import no.ntnu.aganBackend.service.content.NotificationService;
 import no.ntnu.aganBackend.service.user.RatingService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,6 +25,8 @@ public class RatingController {
   private static final Logger LOGGER = LoggerFactory.getLogger(RatingController.class);
 
   private final RatingService ratingService;
+  @Autowired
+  private NotificationService notificationService;
 
   @Autowired
   public RatingController(RatingService ratingService) {
@@ -42,6 +45,11 @@ public class RatingController {
       LOGGER.info("Submitting rating from buyer ID: {} to seller ID: {}",
           rating.getBuyer(), rating.getSeller());
       Rating savedRating = ratingService.submitRating(rating);
+      notificationService.createRatingNotification(
+          rating.getSeller().getId(),
+          rating.getBuyer().getFirstname(),
+          savedRating.getScore()
+      );
       LOGGER.info("Rating submitted successfully with ID: {}", savedRating.getId());
       return ResponseEntity.ok(savedRating);
     } catch (Exception e) {
