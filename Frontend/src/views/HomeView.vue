@@ -7,7 +7,7 @@
  */
 import DisplayToggle from '@/components/item/DisplayToggle.vue';
 import Category from "@/components/home/CategoryList.vue";
-import {onMounted, computed, ref} from "vue";
+import {onMounted, computed, ref, watch} from "vue";
 import {useRouter} from "vue-router";
 import {useI18n} from "vue-i18n";
 import {useItemStore} from "@/stores/itemStore";
@@ -26,12 +26,14 @@ const router = useRouter();
 const imageStore = useImageStore()
 const filterStore = useFilterStore()
 const searchStore = useSearchStore()
-const authsStore = useAuthStore();
+const authStore = useAuthStore();
 
 // UI state management
 const displayMode = ref('card');
 const recommendedItems = ref<Item[]>([]);
 const viewMode = ref<'all' | 'recommended'>('all');
+const currentUser = ref<number>(0);
+const isLoading = ref(true);
 
 // Updates between card and list display modes
 const updateDisplay = (mode: string) => {
@@ -39,19 +41,37 @@ const updateDisplay = (mode: string) => {
 };
 
 // Initialize component data
-onMounted(() => {
+onMounted(async () => {
+  // Reset filters and fetch items immediately
   filterStore.resetFilters();
-  if(!authsStore.user) {
-    authsStore.fetchUserProfile();
-  }
-  if(itemStore.items.length === 0){
-    itemStore.fetchItems();
-    imageStore.getImagesForItems(itemStore.items);
+  itemStore.fetchItems();
+
+  // Start loading the user profile
+  await authStore.fetchUserProfile();
+
+  // Update currentUser once the profile is loaded
+  if (authStore.user) {
+    currentUser.value = authStore.user.id || 0;
+    // Only attempt to load recommendations if we have a valid user ID
+    if (currentUser.value) {
+      await loadRecommendedItems();
+    }
   }
 
-  // Load personalized recommendations
-  loadRecommendedItems();
+  // Load images for items
+  imageStore.getImagesForItems(itemStore.items);
+
+  // Mark loading as complete
+  isLoading.value = false;
 });
+
+// Watch for changes to the authStore.user
+watch(() => authStore.user, (newUser) => {
+  if (newUser && newUser.id && newUser.id !== currentUser.value) {
+    currentUser.value = newUser.id;
+    loadRecommendedItems();
+  }
+}, { deep: true });
 
 // Navigation handler to view items on map
 const goToMapPage = () => {
@@ -60,9 +80,9 @@ const goToMapPage = () => {
 
 // Fetches personalized item recommendations based on user ID
 const loadRecommendedItems = async () => {
-  console.log("getting recommendations for user", authsStore.user?.firstname)
-  if(authsStore.user?.id) {
-    recommendedItems.value = await searchStore.getRecommendedItems(authsStore.user.id || 0);
+  console.log("getting recommendations for user", authStore.user?.firstname || "Guest");
+  if (currentUser.value) {
+    recommendedItems.value = await searchStore.getRecommendedItems(currentUser.value);
   }
 };
 
@@ -71,7 +91,7 @@ const displayItems = computed(() => {
   if (viewMode.value === 'all') {
     return filterStore.applyFilters(itemStore.items);
   } else {
-    return filterStore.applyFilters(recommendedItems.value);
+    return recommendedItems.value;
   }
 });
 
@@ -83,87 +103,150 @@ const switchView = (mode: 'all' | 'recommended') => {
 </script>
 
 <template>
-  <div>
-    <Category />
-    <SearchForm class="flex-grow"/>
-    <div class="layout-table">
-      <div class="view-toggle-container">
-        <button
-          class="view-button"
-          :class="{ active: viewMode === 'all' }"
-          @click="switchView('all')"
-        >
-          {{ t('buttons.allItems') }}
-        </button>
-        <button
-          class="view-button"
-          :class="{ active: viewMode === 'recommended' }"
-          @click="switchView('recommended')"
-        >
-          {{ t('buttons.recommendedItems') }}
-        </button>
+  <div class="home-page">
+    <!-- App Header -->
+    <main class="main-container">
+
+      <!-- Categories Section -->
+      <div class="categories-section">
+        <Category />
       </div>
-      <div class="item-cell">
-        <div class = "item-views">
-        <DisplayToggle @update:display="updateDisplay" />
-        <MapButton @click="goToMapPage" />
+      <!-- Search Section -->
+      <div class="search-section">
+        <div class="search-container">
+          <SearchForm class="search-form"/>
         </div>
-        <div v-if="viewMode === 'recommended' && recommendedItems.length === 0" class="no-recommendations">
-          {{ t('messages.noRecommendations') }}
-        </div>
-        <ItemList
-          :items="displayItems"
-          :display="displayMode"
-          :defaultItemsPerPage="12"
-        />
       </div>
-    </div>
+
+
+      <!-- View Toggle Section -->
+      <div class="view-toggle-section">
+        <div class="view-toggle-container">
+          <button
+            class="view-button"
+            :class="{ active: viewMode === 'all' }"
+            @click="switchView('all')"
+          >
+            <span class="material-icons">view_list</span>
+            {{ t('buttons.allItems') }}
+          </button>
+          <button
+            class="view-button"
+            :class="{ active: viewMode === 'recommended' }"
+            @click="switchView('recommended')"
+            :disabled="!currentUser"
+          >
+            <span class="material-icons">recommend</span>
+            {{ t('buttons.recommendedItems') }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Items Section -->
+      <div class="items-section">
+        <div class="section-header">
+          <h2>{{ viewMode === 'all' ? t('buttons.allItems') : t('buttons.recommendedItems') }}</h2>
+          <div class="controls">
+            <DisplayToggle @update:display="updateDisplay" />
+            <MapButton @click="goToMapPage" />
+          </div>
+        </div>
+
+        <div v-if="isLoading" class="loading-message">
+          <span class="material-icons rotating">refresh</span>
+          <p>{{ t('messages.loading') || 'Loading...' }}</p>
+        </div>
+
+        <div v-else-if="viewMode === 'recommended' && recommendedItems.length === 0" class="no-items-message">
+          <span class="material-icons">stars</span>
+          <p>{{ currentUser ? t('messages.noRecommendations') : t('messages.loginForRecommendations') || 'Please log in to see recommendations' }}</p>
+        </div>
+
+        <div v-else class="items-container">
+          <ItemList
+            :items="displayItems"
+            :display="displayMode"
+            :defaultItemsPerPage="12"
+          />
+        </div>
+      </div>
+    </main>
   </div>
 </template>
 
 <style scoped>
-.header-container {
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.home-page {
+  font-family: 'Roboto', Arial, sans-serif;
+  background: #f5f7fa;
+  color: #333;
+  min-height: 100vh;
+}
+
+.search-section {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+.search-section:hover {
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+}
+
+.search-container {
+  width: 100%;
+  padding: 20px 25px;
+}
+
+.search-form {
+  width: 100%;
+}
+
+.main-container {
+  width: 100%;
+  padding: 20px;
   display: flex;
-  align-items: center;
-  gap: 1rem;
-  justify-content: center;
-  margin-bottom: 1.5rem;
-  margin-top: 7%;
-  width: 100%;
+  flex-direction: column;
+  gap: 30px;
 }
 
-.flex-grow {
-  flex-grow: 1;
-  flex-basis: 0;
-  min-width: 0;
+.categories-section {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+  overflow: hidden;
 }
 
-.layout-table {
-  width: 100%;
-  border-collapse: collapse;
+.categories-section:hover {
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
 }
 
-.item-cell {
-  width: 100%;
+.view-toggle-section {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  padding: 0;
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+.view-toggle-section:hover {
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
 }
 
 .view-toggle-container {
   display: flex;
-  justify-content: center;
-  margin: 5rem auto 0 0;
-  max-width: 100%;
-  position: relative;
-  border-bottom: 3px solid #333;
-}
-
-.view-toggle-container::after {
-  content: '';
-  position: absolute;
-  top: 20%;
-  left: 50%;
-  height: 60%;
-  width: 1px;
-  background-color: #333;
+  width: 100%;
 }
 
 .view-button {
@@ -179,65 +262,121 @@ const switchView = (mode: 'all' | 'recommended') => {
   position: relative;
 }
 
-.view-button:hover:not(.active) {
+.view-button:hover:not(.active):not(:disabled) {
+  background-color: #f8f9fa;
   color: #333;
 }
 
 .view-button.active {
-  color: #000;
-  font-weight: 600;
+  background-color: #f0f7ff;
+  color: #3498db;
+  border-bottom: 3px solid #3498db;
 }
 
-.view-button.active::after {
-  content: '';
-  position: absolute;
-  bottom: -3px;
-  left: 0;
-  width: 100%;
-  height: 3px;
-  background-color: #000;
-  z-index: 1;
+.view-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
-.no-recommendations {
-  text-align: center;
-  padding: 2.5rem;
-  background-color: #f8f9fa;
-  border-radius: 8px;
-  color: #566573;
-  font-style: italic;
-  margin: 1rem 0;
-  border: 1px dashed #e0e0e0;
+.items-section {
+  background: white;
+  border-radius: 12px;
+  padding: 25px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
 }
 
-h1 {
-  color: #2c3e50;
-  font-size: 1.75rem;
-  margin-bottom: 1.5rem;
-  font-weight: 600;
-  text-align: center;
+.items-section:hover {
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
 }
-.item-views{
+
+.section-header {
   display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #eaeaea;
 }
 
-@media screen and (max-width: 768px) {
-  .layout-table,
-  .layout-table tr,
-  .layout-table td {
-    display: block;
-    width: 90%;
+.section-header h2 {
+  font-size: 20px;
+  color: #2c3e50;
+  font-weight: 600;
+}
+
+.controls {
+  display: flex;
+  gap: 15px;
+  align-items: center;
+}
+
+.items-container {
+  width: 100%;
+  position: relative;
+}
+
+.no-items-message, .loading-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 20px;
+  color: #999;
+  background: #f9f9f9;
+  border-radius: 8px;
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.no-items-message .material-icons, .loading-message .material-icons {
+  font-size: 48px;
+  margin-bottom: 16px;
+  color: #bbb;
+}
+
+.loading-message .rotating {
+  animation: rotate 1.5s linear infinite;
+}
+
+@keyframes rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.no-items-message p, .loading-message p {
+  font-size: 16px;
+}
+
+/* Responsive styles */
+@media (max-width: 768px) {
+  .app-header {
+    border-radius: 0;
+    margin: 0;
+    width: 100%;
+    padding: 15px;
   }
 
-  .view-toggle-container {
-    width: 95%;
-    max-width: 550px;
-    margin: 1rem auto;
+  .main-container {
+    padding: 15px;
+    gap: 20px;
   }
 
-  .view-button {
-    padding: 0.6rem 1rem;
-    font-size: 1.1rem;
+  .section-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+  }
+
+  .controls {
+    align-self: flex-end;
+  }
+
+  .items-section {
+    padding: 20px 15px;
   }
 }
 </style>
