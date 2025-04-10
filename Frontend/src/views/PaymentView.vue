@@ -4,7 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 import { useItemStore} from '@/stores/itemStore.ts'
 import InputComponent from '@/components/input/InputComponent.vue'
 import { Lock } from 'lucide-vue-next';
+import { useI18n } from "vue-i18n";
 
+const { t } = useI18n()
 const route = useRoute();
 const router = useRouter();
 const itemStore = useItemStore()
@@ -42,18 +44,18 @@ const postalCodeInput = ref<HTMLInputElement | null>(null)
 // Define validation rules that match your InputComponent component's expected format
 const cardNameRules = {
   required: {
-    message: 'Name on card is required',
+    message: t('payment.nameRequired'),
     validator: (v: string) => v.trim().length > 0
   }
 }
 
 const cardNumberRules = {
   required: {
-    message: 'Card number is required',
+    message: t('payment.cardNumberRequired'),
     validator: (v: string) => v.trim().length > 0
   },
   format: {
-    message: 'Card number must have 16 digits',
+    message: t('payment.cardNumberFormat'),
     validator: (v: string) => {
       const digitsOnly = v.replace(/\D/g, '');
       return digitsOnly.length === 16 && /^\d+$/.test(digitsOnly);
@@ -63,15 +65,15 @@ const cardNumberRules = {
 
 const expiryDateRules = {
   required: {
-    message: 'Expiry date is required',
+    message: t('payment.expirationDateRequired'),
     validator: (v: string) => v.trim().length > 0
   },
   format: {
-    message: 'Must be in MM/YY format',
+    message: t('payment.expirationDateFormat'),
     validator: (v: string) => /^\d{2}\/\d{2}$/.test(v)
   },
   validMonth: {
-    message: 'Month must be between 01 and 12',
+    message: t('payment.expirationDateMonth'),
     validator: (v: string) => {
       if (!/^\d{2}\/\d{2}$/.test(v)) return true; // Let format validator handle this
       const month = parseInt(v.split('/')[0], 10);
@@ -79,7 +81,7 @@ const expiryDateRules = {
     }
   },
   future: {
-    message: 'Expiration date cannot be in the past',
+    message: t('payment.expirationDateInvalid'),
     validator: (v: string) => isExpiryDateInFuture(v)
   }
 }
@@ -113,39 +115,39 @@ const isExpiryDateInFuture = (value: string): boolean => {
 
 const cvvRules = {
   required: {
-    message: 'CVV is required',
+    message: t('payment.cvvRequired'),
     validator: (v: string) => v.trim().length > 0
   },
   format: {
-    message: 'CVV must be 3 digits',
+    message: t('payment.cvvFormat'),
     validator: (v: string) => /^\d{3}$/.test(v)
   }
 }
 
 const streetAddressRules = {
   required: {
-    message: 'Street address is required',
+    message: t('payment.streetAddressRequired'),
     validator: (v: string) => v.trim().length > 0
   }
 }
 
 const postalCodeRules = {
   format: {
-    message: 'Postal code must be 4 digits',
+    message: t('payment.postalCodeFormat'),
     validator: (v: string) => v.length === 0 || /^\d{4}$/.test(v)
   }
 }
 
 const cityRules = {
   required: {
-    message: 'City is required',
+    message: t('payment.cityRequired'),
     validator: (v: string) => v.trim().length > 0
   }
 }
 
 const countryRules = {
   format: {
-    message: 'Enter a valid country name',
+    message: t('payment.countryRequired'),
     validator: (v: string) => v.length === 0 || v.length >= 2
   }
 }
@@ -358,16 +360,16 @@ onMounted(() => {
 
 <template>
   <div class="container">
-    <h1>Payment Information</h1>
+    <h1>{{ t('payment.paymentInformation') }}</h1>
     <div class="order-summary">
-      <h2>Order Summary</h2>
+      <h2>{{ t('payment.orderSummary') }}</h2>
       <div class="order-item">
         <div class="item-details">
           <span class="item-name">{{ item?.name }}</span>
           <span class="item-price">{{ item?.price }}</span>
         </div>
         <div class="total">
-          <span>Total:</span>
+          <span>{{ t('payment.total') }}</span>
           <span>{{ item?.price }}</span>
         </div>
       </div>
@@ -375,11 +377,11 @@ onMounted(() => {
     <form id="payment-form" @submit.prevent="handleSubmit">
       <!-- Card Information -->
       <div class="form-group">
-        <label for="card-name">Name on Card</label>
+        <label for="card-name">{{ t('payment.nameOnCard') }}</label>
         <InputComponent
           field-id="card-name"
           v-model="cardName"
-          placeholder="John Smith"
+          :placeholder="t('payment.nameOnCardPlaceholder')"
           :is-password="false"
           :is-valid="cardNameValid"
           :validation-rules="cardNameRules"
@@ -388,11 +390,11 @@ onMounted(() => {
       </div>
 
       <div class="form-group">
-        <label for="card-number">Card Number</label>
+        <label for="card-number">{{ t('payment.cardNumber') }}</label>
         <InputComponent
           field-id="card-number"
           v-model="cardNumber"
-          placeholder="1234 5678 9012 3456"
+          :placeholder="t('payment.cardNumberPlaceholder')"
           :is-password="false"
           :is-valid="cardNumberValid"
           :validation-rules="cardNumberRules"
@@ -406,11 +408,11 @@ onMounted(() => {
 
       <div class="card-details">
         <div class="form-group">
-          <label for="expiry-date">Expiration Date</label>
+          <label for="expiry-date">{{ t('payment.expirationDate') }}</label>
           <InputComponent
             field-id="expiry-date"
             v-model="expiryDate"
-            placeholder="MM/YY"
+            :placeholder="t('payment.expirationDatePlaceholder')"
             :is-password="false"
             :is-valid="expiryDateValid"
             :validation-rules="expiryDateRules"
@@ -422,11 +424,11 @@ onMounted(() => {
           />
         </div>
         <div class="form-group">
-          <label for="cvv">CVV</label>
+          <label for="cvv">{{ t('payment.cvv') }}</label>
           <InputComponent
             field-id="cvv"
             v-model="cvv"
-            placeholder="123"
+            :placeholder="t('payment.cvvPlaceholder')"
             :is-password="false"
             :is-valid="cvvValid"
             :validation-rules="cvvRules"
@@ -441,13 +443,13 @@ onMounted(() => {
 
       <!-- Location Section -->
       <div class="location-section">
-        <h3>Location</h3>
+        <h3>{{ t('payment.location') }}</h3>
         <div class="form-group">
-          <label for="street-address">Street Address*</label>
+          <label for="street-address">{{ t('payment.streetAddress') }}</label>
           <InputComponent
             field-id="street-address"
             v-model="streetAddress"
-            placeholder="Storgata 1"
+            :placeholder="t('payment.streetAddressPlaceholder')"
             :is-password="false"
             :is-valid="streetAddressValid"
             :validation-rules="streetAddressRules"
@@ -455,11 +457,11 @@ onMounted(() => {
           />
         </div>
         <div class="form-group">
-          <label for="postal-code">Postal Code</label>
+          <label for="postal-code">{{ t('payment.postalCode') }}</label>
           <InputComponent
             field-id="postal-code"
             v-model="postalCode"
-            placeholder="0157"
+            :placeholder="t('payment.postalCodePlaceholder')"
             :is-password="false"
             :is-valid="postalCodeValid"
             :validation-rules="postalCodeRules"
@@ -471,11 +473,11 @@ onMounted(() => {
           />
         </div>
         <div class="form-group">
-          <label for="city">City*</label>
+          <label for="city">{{ t('payment.city') }}</label>
           <InputComponent
             field-id="city"
             v-model="city"
-            placeholder="Oslo"
+            :placeholder="t('payment.cityPlaceholder')"
             :is-password="false"
             :is-valid="cityValid"
             :validation-rules="cityRules"
@@ -483,11 +485,11 @@ onMounted(() => {
           />
         </div>
         <div class="form-group">
-          <label for="country">Country</label>
+          <label for="country">{{ t('payment.country') }}</label>
           <InputComponent
             field-id="country"
             v-model="country"
-            placeholder="Norway"
+            :placeholder="t('payment.countryPlaceholder')"
             :is-password="false"
             :is-valid="countryValid"
             :validation-rules="countryRules"
@@ -498,11 +500,11 @@ onMounted(() => {
           {{ locationError }}
         </div>
         <div v-if="itemLat && itemLong" class="coordinates-display">
-          <small>Coordinates: {{ itemLat }}, {{ itemLong }}</small>
+          <small>{{ t('newPost.coordinates') }}: {{ itemLat }}, {{ itemLong }}</small>
         </div>
       </div>
 
-      <button type="submit" class="btn-submit" :disabled="!isFormValid">Complete Payment</button>
+      <button type="submit" class="btn-submit" :disabled="!isFormValid">{{ t('payment.completePayment') }}</button>
       <div class="secure-info">
         <Lock/>
       </div>

@@ -317,8 +317,9 @@
   "payment": {
     "paymentInformation": "Payment Information",
     "orderSummary": "Order Summary",
-    "total": "Total",
+    "total": "Total:",
     "nameOnCard": "Name on Card",
+    "nameOnCardPlaceholder": "John Doe",
     "cardNumber": "Card Number",
     "cardNumberPlaceholder": "XXXX-XXXX-XXXX-XXXX",
     "expirationDate": "Expiration Date",
@@ -334,10 +335,24 @@
     "cityPlaceholder": "Oslo",
     "country": "Country",
     "countryPlaceholder": "Norway",
-    "completePayment": "Complete Payment"
+    "completePayment": "Complete Payment",
+    "nameRequired": "Name on card is required",
+    "cardNumberRequired": "Card number is required",
+    "cardNumberFormat": "Card number must have 16 digits",
+    "expirationDateRequired": "Expiration date is required",
+    "expirationDateFormat": "Must be in MM/YY format",
+    "expirationDateMonth": "Month must be between 01 and 12",
+    "expirationDateInvalid": "Expiration date cannot be in the past",
+    "cvvRequired": "CVV is required",
+    "cvvFormat": "CVV must be 3 digits",
+    "streetAddressRequired": "Street address is required",
+    "postalCodeFormat": "Postal code must be 4 digits'",
+    "cityRequired": "City is required",
+    "countryRequired": "Enter a valid country name"
   },
   "welcome": {
-    "title": "Welcome to AGAN!"
+    "title": "Welcome to AGAN!",
+    "AGAN": "As Good As New"
   }
 }
 
