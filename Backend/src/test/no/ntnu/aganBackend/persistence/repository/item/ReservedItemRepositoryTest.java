@@ -3,6 +3,8 @@ package no.ntnu.aganBackend.persistence.repository.item;
 import no.ntnu.aganBackend.model.enums.Status;
 import no.ntnu.aganBackend.persistence.exceptions.RepositoryException;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -28,140 +30,146 @@ public class ReservedItemRepositoryTest {
 
   @BeforeEach
   void setUp() {
-    // Setup if needed
+    // Additional setup if needed
   }
 
-  @Test
-  void testReserveItem_Success() throws RepositoryException {
-    // Arrange
-    when(jdbcTemplate.update(
-        anyString(),
-        eq(Status.RESERVED.toString()),
-        eq(validUserId),
-        eq(validItemId),
-        eq(Status.AVAILABLE.toString())))
-        .thenReturn(1);
+  @Nested
+  @DisplayName("Reserve Item Tests")
+  class ReserveItemTests {
 
-    // Act
-    boolean result = reservedItemRepository.reserveItem(validItemId, validUserId);
+    @Test
+    @DisplayName("Reserve item successfully when item is available")
+    void testReserveItem_Success() throws RepositoryException {
+      when(jdbcTemplate.update(
+              anyString(),
+              eq(Status.RESERVED.toString()),
+              eq(validUserId),
+              eq(validItemId),
+              eq(Status.AVAILABLE.toString())))
+              .thenReturn(1);
 
-    // Assert
-    assertTrue(result);
-    verify(jdbcTemplate).update(
-        anyString(),
-        eq(Status.RESERVED.toString()),
-        eq(validUserId),
-        eq(validItemId),
-        eq(Status.AVAILABLE.toString()));
+      boolean result = reservedItemRepository.reserveItem(validItemId, validUserId);
+
+      assertTrue(result);
+      verify(jdbcTemplate).update(
+              anyString(),
+              eq(Status.RESERVED.toString()),
+              eq(validUserId),
+              eq(validItemId),
+              eq(Status.AVAILABLE.toString()));
+    }
+
+    @Test
+    @DisplayName("Throw IllegalArgumentException when item ID is null")
+    void testReserveItem_NullItemId() {
+      assertThrows(IllegalArgumentException.class, () ->
+              reservedItemRepository.reserveItem(null, validUserId));
+    }
+
+    @Test
+    @DisplayName("Throw IllegalArgumentException when user ID is null")
+    void testReserveItem_NullUserId() {
+      assertThrows(IllegalArgumentException.class, () ->
+              reservedItemRepository.reserveItem(validItemId, null));
+    }
+
+    @Test
+    @DisplayName("Throw IllegalArgumentException when both IDs are null")
+    void testReserveItem_NullBothIds() {
+      assertThrows(IllegalArgumentException.class, () ->
+              reservedItemRepository.reserveItem(null, null));
+    }
+
+    @Test
+    @DisplayName("Return false when the item is not available for reservation")
+    void testReserveItem_ItemNotAvailable() throws RepositoryException {
+      when(jdbcTemplate.update(
+              anyString(),
+              eq(Status.RESERVED.toString()),
+              eq(validUserId),
+              eq(validItemId),
+              eq(Status.AVAILABLE.toString())))
+              .thenReturn(0);
+
+      boolean result = reservedItemRepository.reserveItem(validItemId, validUserId);
+
+      assertFalse(result);
+    }
+
+    @Test
+    @DisplayName("Propagate RepositoryException on database error during reservation")
+    void testReserveItem_DatabaseException() {
+      when(jdbcTemplate.update(
+              anyString(),
+              eq(Status.RESERVED.toString()),
+              eq(validUserId),
+              eq(validItemId),
+              eq(Status.AVAILABLE.toString())))
+              .thenThrow(new RuntimeException("Database error"));
+
+      assertThrows(RepositoryException.class, () ->
+              reservedItemRepository.reserveItem(validItemId, validUserId));
+    }
   }
 
-  @Test
-  void testReserveItem_NullItemId() {
-    // Act & Assert
-    assertThrows(IllegalArgumentException.class, () -> reservedItemRepository.reserveItem(null, validUserId));
-  }
+  @Nested
+  @DisplayName("Cancel Reservation Tests")
+  class CancelReservationTests {
 
-  @Test
-  void testReserveItem_NullUserId() {
-    // Act & Assert
-    assertThrows(IllegalArgumentException.class, () -> reservedItemRepository.reserveItem(validItemId, null));
-  }
+    @Test
+    @DisplayName("Cancel reservation successfully when item is reserved")
+    void testCancelReservation_Success() throws RepositoryException {
+      when(jdbcTemplate.update(
+              anyString(),
+              eq(Status.AVAILABLE.toString()),
+              eq(validItemId),
+              eq(Status.RESERVED.toString())))
+              .thenReturn(1);
 
-  @Test
-  void testReserveItem_NullBothIds() {
-    // Act & Assert
-    assertThrows(IllegalArgumentException.class, () -> reservedItemRepository.reserveItem(null, null));
-  }
+      boolean result = reservedItemRepository.cancelReservation(validItemId);
 
-  @Test
-  void testReserveItem_ItemNotAvailable() throws RepositoryException {
-    // Arrange
-    when(jdbcTemplate.update(
-        anyString(),
-        eq(Status.RESERVED.toString()),
-        eq(validUserId),
-        eq(validItemId),
-        eq(Status.AVAILABLE.toString())))
-        .thenReturn(0);
+      assertTrue(result);
+      verify(jdbcTemplate).update(
+              anyString(),
+              eq(Status.AVAILABLE.toString()),
+              eq(validItemId),
+              eq(Status.RESERVED.toString()));
+    }
 
-    // Act
-    boolean result = reservedItemRepository.reserveItem(validItemId, validUserId);
+    @Test
+    @DisplayName("Throw IllegalArgumentException when cancelling reservation with null item ID")
+    void testCancelReservation_NullItemId() {
+      assertThrows(IllegalArgumentException.class, () ->
+              reservedItemRepository.cancelReservation(null));
+    }
 
-    // Assert
-    assertFalse(result);
-  }
+    @Test
+    @DisplayName("Return false when the item is not reserved")
+    void testCancelReservation_ItemNotReserved() throws RepositoryException {
+      when(jdbcTemplate.update(
+              anyString(),
+              eq(Status.AVAILABLE.toString()),
+              eq(validItemId),
+              eq(Status.RESERVED.toString())))
+              .thenReturn(0);
 
-  @Test
-  void testReserveItem_DatabaseException() {
-    // Arrange
-    when(jdbcTemplate.update(
-        anyString(),
-        eq(Status.RESERVED.toString()),
-        eq(validUserId),
-        eq(validItemId),
-        eq(Status.AVAILABLE.toString())))
-        .thenThrow(new RuntimeException("Database error"));
+      boolean result = reservedItemRepository.cancelReservation(validItemId);
 
-    // Act & Assert
-    assertThrows(RepositoryException.class, () -> reservedItemRepository.reserveItem(validItemId, validUserId));
-  }
+      assertFalse(result);
+    }
 
-  @Test
-  void testCancelReservation_Success() throws RepositoryException {
-    // Arrange
-    when(jdbcTemplate.update(
-        anyString(),
-        eq(Status.AVAILABLE.toString()),
-        eq(validItemId),
-        eq(Status.RESERVED.toString())))
-        .thenReturn(1);
+    @Test
+    @DisplayName("Propagate RepositoryException on database error during cancellation")
+    void testCancelReservation_DatabaseException() {
+      when(jdbcTemplate.update(
+              anyString(),
+              eq(Status.AVAILABLE.toString()),
+              eq(validItemId),
+              eq(Status.RESERVED.toString())))
+              .thenThrow(new RuntimeException("Database error"));
 
-    // Act
-    boolean result = reservedItemRepository.cancelReservation(validItemId);
-
-    // Assert
-    assertTrue(result);
-    verify(jdbcTemplate).update(
-        anyString(),
-        eq(Status.AVAILABLE.toString()),
-        eq(validItemId),
-        eq(Status.RESERVED.toString()));
-  }
-
-  @Test
-  void testCancelReservation_NullItemId() {
-    // Act & Assert
-    assertThrows(IllegalArgumentException.class, () -> reservedItemRepository.cancelReservation(null));
-  }
-
-  @Test
-  void testCancelReservation_ItemNotReserved() throws RepositoryException {
-    // Arrange
-    when(jdbcTemplate.update(
-        anyString(),
-        eq(Status.AVAILABLE.toString()),
-        eq(validItemId),
-        eq(Status.RESERVED.toString())))
-        .thenReturn(0);
-
-    // Act
-    boolean result = reservedItemRepository.cancelReservation(validItemId);
-
-    // Assert
-    assertFalse(result);
-  }
-
-  @Test
-  void testCancelReservation_DatabaseException() {
-    // Arrange
-    when(jdbcTemplate.update(
-        anyString(),
-        eq(Status.AVAILABLE.toString()),
-        eq(validItemId),
-        eq(Status.RESERVED.toString())))
-        .thenThrow(new RuntimeException("Database error"));
-
-    // Act & Assert
-    assertThrows(RepositoryException.class, () -> reservedItemRepository.cancelReservation(validItemId));
+      assertThrows(RepositoryException.class, () ->
+              reservedItemRepository.cancelReservation(validItemId));
+    }
   }
 }
