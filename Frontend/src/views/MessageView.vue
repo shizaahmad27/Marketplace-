@@ -615,7 +615,6 @@ const sendMessage = async () => {
     localError.value = 'Failed to send message. Please try again.'
   }
 }
-
 // Improved infinite scroll setup
 const setupInfiniteScroll = () => {
   if (!messageList.value) return
@@ -643,18 +642,18 @@ const setupInfiniteScroll = () => {
       const entry = entries[0]
 
       if (entry.isIntersecting && !loadingMoreMessages.value && messageStore.hasMoreMessages) {
-        console.log('Loading trigger is visible, loading more messages')
+        console.log('Loading trigger visible, loading more messages')
         loadingMoreMessages.value = true
 
         try {
-          // Get current scroll position and height before loading more messages
+          // Save current scroll position and height
           const scrollHeight = messageList.value?.scrollHeight || 0
           const scrollPosition = messageList.value?.scrollTop || 0
 
-          // Load more messages
+          // Load more messages (next page)
           await messageStore.loadMoreMessages()
 
-          // After messages load, maintain scroll position to avoid jumping
+          // After messages load, maintain scroll position
           if (messageList.value) {
             const newScrollHeight = messageList.value.scrollHeight
             const heightDifference = newScrollHeight - scrollHeight
@@ -668,11 +667,9 @@ const setupInfiniteScroll = () => {
       }
     },
     {
-      // Use more sensitive threshold to trigger earlier
       threshold: 0.1,
-      // Use the message list as the root
       root: messageList.value,
-    },
+    }
   )
 
   // Start observing the trigger element
