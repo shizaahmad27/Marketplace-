@@ -5,7 +5,7 @@
  * such as buying, bookmarking, rating, reserving, editing, and deleting items.
  * It provides different functionality based on whether the user is the seller, buyer, or a browser.
  */
-import {computed, onMounted, ref} from 'vue'
+import {computed, onMounted, ref, watch} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import {useItemStore} from '@/stores/itemStore'
 import {useImageStore} from '@/stores/imageStore'
@@ -20,12 +20,13 @@ import ItemCollection from '@/components/item/ItemCollection.vue'
 import ItemImageGallery from '@/components/item/ItemImageGallery.vue'
 import { ratingService } from '@/services/rating/ratingService';
 import RatingStars from '@/components/rating/RatingStars.vue';
+import { translateText } from '@/services/translation/translationService'
 import {useI18n} from 'vue-i18n'
 import {CircleCheck, ShoppingBag, Clock, MapPin, Pencil, Archive,
   ArchiveRestore, Trash, ShoppingCart, Bookmark, BookmarkCheck,
   CalendarCheck, CalendarX, MessageSquareMore} from 'lucide-vue-next';
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const router = useRouter()
 const authStore = useAuthStore()
 const userStore = useUserStore()
@@ -33,6 +34,10 @@ const route = useRoute()
 const itemStore = useItemStore()
 const imageStore = useImageStore()
 const ratingStore = useRatingStore()
+const translatedCategoryName = ref('')
+const translatedName = ref('')
+const translatedBriefDescription = ref('')
+const translatedFullDescription = ref('')
 
 // UI state management
 const showEditModal = ref<boolean>(false)
@@ -59,6 +64,37 @@ const userRating = ref<Rating | null>(null);
 // Get the item ID from the route parameters
 const itemId = computed(() => Number(route.params.id))
 
+// Translate dynamically
+const translateItemContent = async (targetLanguage: string) => {
+  if (!item.value) return
+
+  try {
+    // Only translate if not in English (assuming English is the original)
+    if (targetLanguage !== 'en') {
+      translatedName.value = await translateText(item.value.name, targetLanguage)
+      translatedBriefDescription.value = await translateText(item.value.briefDescription, targetLanguage)
+      translatedFullDescription.value = await translateText(item.value.fullDescription, targetLanguage)
+
+      // Add translation for category name
+      if (item.value.category && item.value.category.name) {
+        translatedCategoryName.value = await translateText(item.value.category.name, targetLanguage)
+      }
+    } else {
+      // Use original content for English
+      translatedName.value = item.value.name
+      translatedBriefDescription.value = item.value.briefDescription
+      translatedFullDescription.value = item.value.fullDescription
+      translatedCategoryName.value = item.value.category?.name || ''
+    }
+  } catch (error) {
+    console.error('Error translating item content:', error)
+    // Fallback to original content
+    translatedName.value = item.value.name
+    translatedBriefDescription.value = item.value.briefDescription
+    translatedFullDescription.value = item.value.fullDescription
+    translatedCategoryName.value = item.value.category?.name || ''
+  }
+}
 // Checks if the current user has already rated this item/seller
 const checkIfAlreadyRated = async () => {
   if (!item.value || !authStore.user) {
@@ -560,6 +596,11 @@ const buyerName = computed(() => {
   return item.value.buyer.username || 'A user'
 })
 
+// Watch for language changes to update translations
+watch(() => locale.value, (newLocale) => {
+  translateItemContent(newLocale)
+})
+
 // Component initialization
 onMounted(async () => {
   isLoading.value = true;
@@ -586,6 +627,7 @@ onMounted(async () => {
     // Check rating status - order matters for these checks
     await checkIfAlreadyRated();
     await checkCanRateSeller();
+    await translateItemContent(locale.value)
   } catch (error) {
     console.error('Error during component mount:', error);
   } finally {
@@ -627,7 +669,7 @@ onMounted(async () => {
         </div>
 
         <!-- Item Details -->
-        <h1 class="item-title">{{ displayItem?.name }}</h1>
+        <h1 class="item-title">{{ translatedName || displayItem?.name }}</h1>
         <p class="item-price">{{ displayItem?.price }}kr</p>
 
 
@@ -635,7 +677,10 @@ onMounted(async () => {
           <p class="item-location">
             <MapPin class="location-icon"/> {{ formattedAddress }}
           </p>
-          <p class="item-category"><span class="label">{{ t('listings.category') }}:</span> {{ displayItem?.category.name }}</p>
+          <p class="item-category">
+            <span class="label">{{ t('listings.category') }}:</span>
+            {{ translatedCategoryName || displayItem?.category.name }}
+          </p>
         </div>
 
         <!-- Transaction Status Indicators -->
@@ -650,9 +695,13 @@ onMounted(async () => {
         </div>
 
         <div class="description-container">
-          <p class="brief-description">{{ displayItem?.briefDescription || t('messages.noDescription') }}</p>
+          <p class="brief-description">
+            {{ translatedBriefDescription || displayItem?.briefDescription || t('messages.noDescription') }}
+          </p>
           <div class="description-divider"></div>
-          <p class="full-description">{{ displayItem?.fullDescription || t('messages.noDescription') }}</p>
+          <p class="full-description">
+            {{ translatedFullDescription || displayItem?.fullDescription || t('messages.noDescription') }}
+          </p>
         </div>
 
         <!-- Action Buttons -->

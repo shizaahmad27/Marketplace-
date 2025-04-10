@@ -10,11 +10,13 @@ import { useRouter } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { Item } from "@/types/types";
 import { useI18n } from "vue-i18n";
+import { translateText } from '@/services/translation/translationService'
 
 const router = useRouter();
 const imageStore = useImageStore();
 const authStore = useAuthStore();
-const { t } = useI18n();
+const { t, locale } = useI18n();
+const translatedNames = ref({});
 
 // Component props definition
 const props = defineProps({
@@ -60,6 +62,31 @@ const paginatedItems = computed(() => {
   return props.items.slice(startIndex, endIndex);
 });
 
+
+// Function to translate item names
+const translateItemNames = async (targetLanguage: string) => {
+  try {
+    // Only translate if not using English
+    if (targetLanguage !== 'en') {
+      const translations: Record<number, string> = {};
+
+      // Translate names for all visible items
+      for (const item of paginatedItems.value) {
+        if (item.id && item.name) {
+          translations[item.id] = await translateText(item.name, targetLanguage);
+        }
+      }
+
+      translatedNames.value = translations;
+    } else {
+      // Reset translations for English
+      translatedNames.value = {};
+    }
+  } catch (error) {
+    console.error('Error translating item names:', error);
+    translatedNames.value = {};
+  }
+};
 // Check if an item is reserved by the current logged-in user
 const isReservedByCurrentUser = (item: Item) => {
   const currentUserId = authStore.user?.id;
@@ -72,12 +99,23 @@ const isReservedByCurrentUser = (item: Item) => {
 // Reset to page 1 when the items array changes (e.g., after filtering)
 watch(() => props.items, () => {
   currentPage.value = 1;
+  translateItemNames(locale.value);
 }, { deep: true });
 
 // Reset to page 1 when items per page selection changes
 watch(selectedItemsPerPage, () => {
   currentPage.value = 1;
 });
+
+// Update translations when language changes
+watch(() => locale.value, (newLocale) => {
+  translateItemNames(newLocale);
+});
+
+// Update translations when paginated items change
+watch(() => paginatedItems.value, () => {
+  translateItemNames(locale.value);
+}, { deep: true });
 
 // Prepare display images for all items - either from the image store or a placeholder
 const displayImages = computed(() => {
@@ -212,7 +250,7 @@ const getStatusText = (item: Item) => {
 
       <!-- Item information container -->
       <div class="info-container">
-        <h2 class="item-title">{{ item.name }}</h2>
+        <h2 class="item-title">{{ translatedNames[item.id] || item.name }}</h2>
         <p class="item-price">{{ item.price }} kr</p>
       </div>
     </div>
