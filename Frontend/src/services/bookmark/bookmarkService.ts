@@ -132,6 +132,7 @@ class BookmarkService extends BaseService {
    */
   async checkBookmarkStatus(itemId: number, userId :number): Promise<boolean> {
     try {
+      console.log("checking bookmark status for item ", itemId, " and user ", userId);
       return await this.get(`checkBookmarkStatus?itemId=${itemId}&userId=${userId}`);
     } catch (error) {
       console.error('Error checking bookmark status:', error);
