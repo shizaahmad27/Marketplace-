@@ -100,7 +100,7 @@ const goToCategory = (categorySlug) => {
 }
 
 .scrollable-container {
-  background-color: #f1f1f1;
+  background-color: #F7F7F7;
   width: 100%;
   overflow-x: auto;
   padding: 20px;
@@ -136,17 +136,22 @@ const goToCategory = (categorySlug) => {
 
 .category-button {
   color: #333;
-  background-color: white;
+  background-color: #ffffff;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
   padding: 16px;
   width: 100px;
   height: 100px;
   border-radius: 4px;
   font-weight: 500;
+}
+
+.category-content {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
 }
 
 .category-button:hover {
@@ -161,11 +166,11 @@ const goToCategory = (categorySlug) => {
   border: 2px solid #3A6EA5;
 }
 
-.category-button i {
-  font-size: 1.5rem;
-}
-
 .category-icon {
   font-size: 24px;
+}
+
+.category-name {
+  text-align: left;
 }
 </style>
