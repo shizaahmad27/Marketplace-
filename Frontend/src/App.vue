@@ -1,4 +1,10 @@
 <script setup lang="ts">
+/**
+ * App.vue
+ * This is the main application component that serves as the entry point.
+ * It initializes core data (items, categories, images) and provides the basic
+ * layout structure with navigation and content area.
+ */
 import { RouterView, useRouter } from 'vue-router'
 import Navbar from '@/components/home/Navbar.vue'
 import { useItemStore } from '@/stores/itemStore.ts'
@@ -14,6 +20,7 @@ const categoryStore = useCategoryStore()
 const { t } = useI18n()
 const router = useRouter()
 
+// Application initialization
 onMounted(async () => {
   await itemStore.fetchItems(1, 20)
   await imageStore.fetchImages()
@@ -25,7 +32,6 @@ onMounted(async () => {
   <div id="app">
     <Navbar />
     <div class="content-wrapper">
-      <!-- Router view or other content goes here -->
       <RouterView />
     </div>
   </div>

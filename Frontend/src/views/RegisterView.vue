@@ -1,3 +1,168 @@
+<script setup lang="ts">
+/**
+ * RegisterView.vue
+ * Implements a user registration form with comprehensive validation,
+ * visual feedback during submission, and error handling. It includes validation
+ * for all user data fields with custom rules for each.
+ */
+import { onMounted, reactive, ref, computed } from 'vue';
+import { useRouter } from 'vue-router';
+import { useAuthStore } from '@/stores/auth';
+import { useI18n } from 'vue-i18n';
+import PasswordValidationComponent from "@/components/register/PasswordValidationComponent.vue";
+import InputComponent from "@/components/input/InputComponent.vue";
+
+const router = useRouter();
+const authStore = useAuthStore();
+const { t } = useI18n();
+
+// User data model with all registration fields
+const user = reactive({
+  firstname: '',
+  lastname: '',
+  username: '',
+  email: '',
+  password: '',
+  confirmPassword: ''
+});
+
+// UI state management
+const loading = ref(false);
+const errorMessage = ref('');
+const spinner = ref<HTMLElement | null>(null);
+const passwordFocused = ref(false);
+
+// Get spinner element for loading animation
+onMounted(() => {
+  spinner.value = document.querySelector('.spinner-image');
+});
+
+// Field validation computed properties for quick status checks
+const isFirstnameValid = computed(() => user.firstname.trim().length >= 3);
+const isLastnameValid = computed(() => user.lastname.trim().length >= 3);
+const isUsernameValid = computed(() => user.username.trim().length >= 3);
+const isEmailValid = computed(() => /^\S+@\S+\.\S+$/.test(user.email));
+const isPasswordValid = computed(() => user.password.length >= 8 && /[0-9]|[\W]/.test(user.password));
+const isConfirmPasswordValid = computed(() => user.password === user.confirmPassword);
+
+// Detailed validation rules for the username field
+const usernameValidationRules = computed(() => ({
+  required: {
+    message: t('auth.validation.nameRequired'),
+    validator: (v: string) => !!v.trim(),
+  },
+  length: {
+    message: t('auth.validation.nameLength'),
+    validator: (v: string) => v.length >= 3,
+  },
+}));
+
+// Validation rules for email with format checking
+const emailValidationRules = computed(() => ({
+  required: {
+    message: t('auth.validation.emailRequired'),
+    validator: (v: string) => !!v.trim(),
+  },
+  emailFormat: {
+    message: t('auth.validation.emailFormat'),
+    validator: (v: string) => /^\S+@\S+\.\S+$/.test(v),
+  },
+}));
+
+// Password rules requiring minimum length and special characters
+const passwordValidationRules = computed(() => ({
+  required: {
+    message: t('auth.validation.passwordRequired'),
+    validator: (v: string) => !!v.trim(),
+  },
+  length: {
+    message: t('auth.validation.passwordLength'),
+    validator: (v: string) => v.length >= 8,
+  },
+  symbolOrNumber: {
+    message: t('auth.validation.passwordCharacters'),
+    validator: (v: string) => /[0-9]|[\W]/.test(v),
+  },
+}));
+
+// Confirm password must match the password field
+const confirmPasswordValidationRules = computed(() => ({
+  required: {
+    message: t('auth.validation.confirmPasswordRequired'),
+    validator: (v: string) => !!v.trim(),
+  },
+  matchPassword: {
+    message: t('auth.validation.passwordsMatch'),
+    validator: (v: string) => v === user.password,
+  },
+}));
+
+// Validates all form fields before submission
+const validateForm = () => {
+  return isFirstnameValid.value &&
+    isLastnameValid.value &&
+    isUsernameValid.value &&
+    isEmailValid.value &&
+    isPasswordValid.value &&
+    isConfirmPasswordValid.value;
+}
+
+// Activates loading state and spinner animation
+const startLoading = () => {
+  if (spinner.value) spinner.value.classList.add('rotating');
+  loading.value = true;
+}
+
+// Deactivates loading state and spinner animation
+const stopLoading = () => {
+  if (spinner.value) spinner.value.classList.remove('rotating');
+  loading.value = false;
+}
+
+// Centralized error handling
+const handleError = (error: any) => {
+  console.error("Registration error:", error);
+  errorMessage.value = t('auth.register.registrationError');
+}
+
+// Handles successful registration by redirecting to login
+const handleSuccess = async () => {
+  await router.push('/login');
+}
+
+// Submits the registration form after validation
+const submitForm = async () => {
+  if (!validateForm()) {
+    errorMessage.value = t('auth.register.formValidation');
+    return;
+  }
+
+  startLoading();
+  errorMessage.value = '';
+
+  try {
+    const result = await authStore.register(user);
+    console.log("Registration response:", result);
+
+    if (result && (result.message?.includes("success"))) {
+      await handleSuccess();
+    } else {
+      errorMessage.value = t('auth.register.registrationFailed');
+      console.error("Failed with result:", result);
+    }
+  } catch (error) {
+    handleError(error);
+  } finally {
+    stopLoading();
+  }
+};
+
+// Navigation helper to login page
+const navigateToLogin = () => {
+  router.push('/login');
+};
+</script>
+
 <template>
   <div class="wrapper-container">
     <div class="registration-container">
@@ -75,149 +240,6 @@
   </div>
 </template>
 
-<script setup lang="ts">
-import { onMounted, reactive, ref, computed } from 'vue';
-import { useRouter } from 'vue-router';
-import { useAuthStore } from '@/stores/auth';
-import { useI18n } from 'vue-i18n';
-import PasswordValidationComponent from "@/components/register/PasswordValidationComponent.vue";
-import InputComponent from "@/components/input/InputComponent.vue";
-
-const router = useRouter();
-const authStore = useAuthStore();
-const { t } = useI18n();
-
-const user = reactive({
-  firstname: '',
-  lastname: '',
-  username: '',
-  email: '',
-  password: '',
-  confirmPassword: ''
-});
-
-const loading = ref(false);
-const errorMessage = ref('');
-const spinner = ref<HTMLElement | null>(null);
-const passwordFocused = ref(false);
-
-onMounted(() => {
-  spinner.value = document.querySelector('.spinner-image');
-});
-
-const isFirstnameValid = computed(() => user.firstname.trim().length >= 3);
-const isLastnameValid = computed(() => user.lastname.trim().length >= 3);
-const isUsernameValid = computed(() => user.username.trim().length >= 3);
-const isEmailValid = computed(() => /^\S+@\S+\.\S+$/.test(user.email));
-const isPasswordValid = computed(() => user.password.length >= 8 && /[0-9]|[\W]/.test(user.password));
-const isConfirmPasswordValid = computed(() => user.password === user.confirmPassword);
-
-const usernameValidationRules = computed(() => ({
-  required: {
-    message: t('auth.validation.nameRequired'),
-    validator: (v: string) => !!v.trim(),
-  },
-  length: {
-    message: t('auth.validation.nameLength'),
-    validator: (v: string) => v.length >= 3,
-  },
-}));
-
-const emailValidationRules = computed(() => ({
-  required: {
-    message: t('auth.validation.emailRequired'),
-    validator: (v: string) => !!v.trim(),
-  },
-  emailFormat: {
-    message: t('auth.validation.emailFormat'),
-    validator: (v: string) => /^\S+@\S+\.\S+$/.test(v),
-  },
-}));
-
-const passwordValidationRules = computed(() => ({
-  required: {
-    message: t('auth.validation.passwordRequired'),
-    validator: (v: string) => !!v.trim(),
-  },
-  length: {
-    message: t('auth.validation.passwordLength'),
-    validator: (v: string) => v.length >= 8,
-  },
-  symbolOrNumber: {
-    message: t('auth.validation.passwordCharacters'),
-    validator: (v: string) => /[0-9]|[\W]/.test(v),
-  },
-}));
-
-const confirmPasswordValidationRules = computed(() => ({
-  required: {
-    message: t('auth.validation.confirmPasswordRequired'),
-    validator: (v: string) => !!v.trim(),
-  },
-  matchPassword: {
-    message: t('auth.validation.passwordsMatch'),
-    validator: (v: string) => v === user.password,
-  },
-}));
-
-const validateForm = () => {
-  return isFirstnameValid.value &&
-    isLastnameValid.value &&
-    isUsernameValid.value &&
-    isEmailValid.value &&
-    isPasswordValid.value &&
-    isConfirmPasswordValid.value;
-}
-
-const startLoading = () => {
-  if (spinner.value) spinner.value.classList.add('rotating');
-  loading.value = true;
-}
-
-const stopLoading = () => {
-  if (spinner.value) spinner.value.classList.remove('rotating');
-  loading.value = false;
-}
-
-const handleError = (error: any) => {
-  console.error("Registration error:", error);
-  errorMessage.value = t('auth.register.registrationError');
-}
-
-const handleSuccess = async () => {
-  await router.push('/login');
-}
-
-const submitForm = async () => {
-  if (!validateForm()) {
-    errorMessage.value = t('auth.register.formValidation');
-    return;
-  }
-
-  startLoading();
-  errorMessage.value = '';
-
-  try {
-    const result = await authStore.register(user);
-    console.log("Registration response:", result); // Debug the actual response
-
-    if (result && (result.message?.includes("success"))) {
-      await handleSuccess();
-    } else {
-      errorMessage.value = t('auth.register.registrationFailed');
-      console.error("Failed with result:", result);
-    }
-  } catch (error) {
-    handleError(error);
-  } finally {
-    stopLoading();
-  }
-};
-
-const navigateToLogin = () => {
-  router.push('/login');
-};
-</script>
 
 <style scoped>
 .wrapper-container {
