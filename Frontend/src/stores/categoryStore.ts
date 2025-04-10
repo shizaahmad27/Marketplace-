@@ -39,7 +39,7 @@ export const useCategoryStore = defineStore('category', () => {
       categories.value = fetchedCategories.map((category: Category) => ({
         ...category,
         slug: category.slug ?? generateSlug(category.name),
-        icon: category.icon ?? null,
+        icon: category.iconName ?? null,
       }))
 
       console.log("Categories with slugs:", categories.value);
@@ -89,7 +89,7 @@ export const useCategoryStore = defineStore('category', () => {
       const categoryWithSlug = {
         ...newCategory,
         slug: newCategory.slug ?? generateSlug(newCategory.name),
-        icon: newCategory.icon ?? null,
+        iconName: newCategory.iconName ?? null,
       }
 
       // Save to backend

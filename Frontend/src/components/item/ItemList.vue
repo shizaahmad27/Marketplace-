@@ -16,7 +16,7 @@ const router = useRouter();
 const imageStore = useImageStore();
 const authStore = useAuthStore();
 const { t, locale } = useI18n();
-const translatedNames = ref({});
+const translatedNames = ref<Record<number, string>>({})
 
 // Component props definition
 const props = defineProps({

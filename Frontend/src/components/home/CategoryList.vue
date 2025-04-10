@@ -70,6 +70,7 @@ const goToCategory = (categorySlug) => {
   router.push(`/category/${categorySlug}`)
 }
 </script>
+
 <template>
   <div class="category-list">
     <div class="buttons">
@@ -79,8 +80,8 @@ const goToCategory = (categorySlug) => {
         @click="goToCategory(category.slug)"
         class="style-button category-button"
       >
-        <span v-if="category.icon" class="material-icons category-icon">{{ category.icon }}</span>
-        {{ translatedCategories[category.id] || category.name }}
+        <span v-if="category.iconName" class="material-icons category-icon">{{ category.iconName }}</span>
+        {{ translatedCategories[category.id] || category.name}}
       </button>
     </div>
   </div>
