@@ -185,7 +185,8 @@
     "noBookmarkedItems": "Ingen favoritter tilgjengelig",
     "noReservedItems": "Ingen reserverte annonser tilgjengelig",
     "noBoughtItems": "Du har ikke kjøpt noe enda.",
-    "noSoldItems": "Du har ikke solgt noe enda."
+    "noSoldItems": "Du har ikke solgt noe enda.",
+    "yourRating": "Din anmeldelse"
   },
     "auth": {
       "login": {

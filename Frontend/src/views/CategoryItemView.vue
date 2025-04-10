@@ -123,11 +123,12 @@ const goToMapPage = () => {
 
         <!-- Right content area with items -->
         <div class="items-area">
+          <div class="item-views">
+            <DisplayToggle @update:display="updateDisplay" />
+            <MapButton @click="goToMapPage" />
+          </div>
           <div v-if="displayItems.length > 0">
-            <div class="item-views">
-              <DisplayToggle @update:display="updateDisplay" />
-              <MapButton @click="goToMapPage" />
-            </div>
+
             <ItemList
               :items="displayItems"
               :display="displayMode"

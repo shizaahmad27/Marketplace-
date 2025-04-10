@@ -173,7 +173,8 @@
     "noBookmarkedItems": "Du hast keine gemerkten Beiträge.",
     "noReservedItems": "Du hast keine reservierten Beiträge.",
     "noBoughtItems": "Du hast noch nichts gekauft.",
-    "noSoldItems": "Du hast noch nichts verkauft."
+    "noSoldItems": "Du hast noch nichts verkauft.",
+    "yourRating": "Deine Bewertungen"
   },
   "auth": {
     "login": {

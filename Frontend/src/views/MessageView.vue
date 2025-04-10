@@ -722,9 +722,7 @@ watch(
             @input="adjustTextareaHeight"
           ></textarea>
           <div class="attachment-options">
-            <button class="attach-button" title="Attach image">
-              <Image />
-            </button>
+
           </div>
           <div>
             <button
@@ -1398,14 +1396,18 @@ watch(
   .messages-page {
     flex-direction: column;
     height: 100vh;
+    overflow: hidden;
   }
 
   .conversations-sidebar {
     width: 100%;
-    height: 60px;
+    height: auto;
+    max-height: 80px; /* Fixed height instead of 60px */
     flex-direction: row;
     overflow-x: auto;
-    white-space: nowrap;
+    overflow-y: hidden;
+    border-bottom: 1px solid #eaeaea;
+    padding: 10px 0;
   }
 
   .sidebar-header,
@@ -1416,18 +1418,35 @@ watch(
   .conversations-list {
     display: flex;
     padding: 10px;
+    align-items: center;
+    gap: 15px; /* Add spacing between conversation items */
   }
 
   .conversation-item {
     flex-direction: column;
-    width: 70px;
-    height: 70px;
+    align-items: center;
+    justify-content: center;
+    min-width: 60px; /* Use min-width instead of fixed width */
+    height: auto;
     border-bottom: none;
     padding: 8px;
+    margin: 0 5px;
+  }
+
+  .avatar, .profile-image {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    margin-bottom: 5px;
   }
 
   .conversation-name {
     font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 60px;
+    text-align: center;
   }
 
   .conversation-snippet,
@@ -1437,6 +1456,20 @@ watch(
 
   .message-container {
     flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .message-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px 15px;
+  }
+
+  .message-input-container {
+    padding: 10px;
+    border-top: 1px solid #eaeaea;
   }
 }
 </style>

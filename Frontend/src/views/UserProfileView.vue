@@ -91,7 +91,6 @@ const goToAdminPage = () => {
 const isUserAdmin = computed(() => {
   return userStore.isAdmin() || authStore.user?.role === 'ADMIN' || user.value?.role === 'ADMIN'
 })
-
 // Gets profile image source with fallback to default
 const getProfileImageSrc = computed(() => {
   if (!user.value || !user.value.profileData || !user.value.profileDataType) {
@@ -370,6 +369,7 @@ onMounted(async () => {
   profileItemStore.getUserSoldItems(authStore.user?.id || 0)
 
   await imageStore.getImagesForItems(profileItemStore.items)
+  await fetchUserRatings()
 })
 
 // Items posted by the current user
@@ -489,7 +489,9 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
                     <div class="rating-comment" v-if="rating.comment">
                       {{ rating.comment }}
                     </div>
-                    <div class="rating-buyer">by {{ rating.buyer.username }}</div>
+                    <div class="rating-buyer">
+                      by {{ rating.buyer?.username || `User #${rating.buyer?.id}` || 'Unknown User' }}
+                    </div>
                   </div>
                 </div>
               </div>

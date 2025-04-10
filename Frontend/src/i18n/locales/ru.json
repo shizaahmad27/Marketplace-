@@ -173,7 +173,8 @@
     "noBookmarkedItems": "У вас нет объявлений в закладках.",
     "noReservedItems": "У вас нет зарезервированных объявлений.",
     "noBoughtItems": "Вы еще ничего не купили.",
-    "noSoldItems": "Вы еще ничего не продали."
+    "noSoldItems": "Вы еще ничего не продали.",
+    "yourRating": "Ваша оценка"
   },
   "auth": {
     "login": {

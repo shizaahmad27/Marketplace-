@@ -173,7 +173,8 @@
     "noBookmarkedItems": "Vous n'avez aucune annonce marquée.",
     "noReservedItems": "Vous n'avez aucune annonce réservée.",
     "noBoughtItems": "Vous n'avez encore rien acheté.",
-    "noSoldItems": "Vous n'avez encore rien vendu."
+    "noSoldItems": "Vous n'avez encore rien vendu.",
+    "yourRating": "Votre évaluation"
   },
   "auth": {
     "login": {
