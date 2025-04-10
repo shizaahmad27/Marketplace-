@@ -1,53 +1,29 @@
-// File: TypingStatus.java
 package no.ntnu.aganBackend.model.websocket;
 
-public class TypingStatus {
-  private Long senderId;
-  private Long receiverId;
-  private Long itemId;
-  private boolean typing;
+    import io.swagger.v3.oas.annotations.media.Schema;
+    import lombok.AllArgsConstructor;
+    import lombok.Getter;
+    import lombok.NoArgsConstructor;
+    import lombok.Setter;
 
-  // Constructors
-  public TypingStatus() {
-  }
+    /**
+     * Represents the typing status of a user in a chat.
+     */
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Schema(description = "Represents the typing status of a user in a chat")
+    public class TypingStatus {
+      @Schema(description = "ID of the user who is typing")
+      private Long senderId;
 
-  public TypingStatus(Long senderId, Long receiverId, Long itemId, boolean typing) {
-    this.senderId = senderId;
-    this.receiverId = receiverId;
-    this.itemId = itemId;
-    this.typing = typing;
-  }
+      @Schema(description = "ID of the user who will receive the typing notification")
+      private Long receiverId;
 
-  // Getters and Setters
-  public Long getSenderId() {
-    return senderId;
-  }
+      @Schema(description = "Optional ID of the item this chat refers to")
+      private Long itemId;
 
-  public void setSenderId(Long senderId) {
-    this.senderId = senderId;
-  }
-
-  public Long getReceiverId() {
-    return receiverId;
-  }
-
-  public void setReceiverId(Long receiverId) {
-    this.receiverId = receiverId;
-  }
-
-  public Long getItemId() {
-    return itemId;
-  }
-
-  public void setItemId(Long itemId) {
-    this.itemId = itemId;
-  }
-
-  public boolean isTyping() {
-    return typing;
-  }
-
-  public void setTyping(boolean typing) {
-    this.typing = typing;
-  }
-}
+      @Schema(description = "Whether the user is currently typing")
+      private boolean typing;
+    }
