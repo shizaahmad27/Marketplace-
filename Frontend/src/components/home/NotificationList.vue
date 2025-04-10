@@ -84,7 +84,7 @@ const handleNotificationClick = async (notification: Notification) => {
 
   try {
     await notificationService.markAsRead(notification.id)
-    notification.unread = false
+    notification.read = true
 
     const parsedData = parseNotificationData(notification)
 
@@ -152,7 +152,7 @@ const getNotificationMessage = (notification: Notification) => {
       <div
         v-for="notification in notifications"
         :key="notification.id"
-        :class="['notification-item', notification.unread ? 'unread' : '']"
+        :class="['notification-item', !notification.read ? 'unread' : '']"
         @click="handleNotificationClick(notification)"
       >
         <div class="notification-icon">
@@ -163,7 +163,7 @@ const getNotificationMessage = (notification: Notification) => {
             {{ getNotificationMessage(notification) }}
           </div>
           <div class="notification-time">
-            {{ formatTime(notification.time) }}
+            {{ formatTime(notification.time || '') }}
           </div>
         </div>
       </div>
