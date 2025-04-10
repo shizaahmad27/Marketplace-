@@ -22,11 +22,18 @@ const authStore = useAuthStore()
 const activeItemsTab = ref('active')
 const activeTransactionsTab = ref('sold')
 const profileItemStore = useProfileItemStore()
-
+const TEST_MODE = ref<boolean>(true)
 // Navigation handler to return to the main profile page
 const goBack = () => {
   router.push('/user-profile')
 }
+
+const handleReservationExpired = async (itemId: number) => {
+  console.log('Reservation expired for item:', itemId);
+
+  // Refresh the reserved items
+  await profileItemStore.getUserReservedItems(authStore.user?.id || 0);
+};
 
 // On component mount, verify authentication status
 onMounted(async () => {
@@ -170,6 +177,9 @@ const formattedBoughtItems = computed(() => profileItemStore.boughtItems)
               :items="formattedReservedItems"
               :showStatusIndicators="true"
               :showPagination="false"
+              :showReservationTimers="true"
+              :testMode="TEST_MODE"
+              @itemUpdated="handleReservationExpired"
             />
             <div v-if="formattedReservedItems.length === 0" class="no-items">
               <p>{{ t('messages.noReservedItems') }}</p>

@@ -36,6 +36,8 @@ const { t } = useI18n()
 const bookmarkedItems = computed(() => profileItemStore.bookmarkedItems)
 const boughtItems = computed(() => profileItemStore.boughtItems)
 const reservedItems = computed(() => profileItemStore.reservedItems)
+const TEST_MODE = ref<boolean>(true);
+
 
 // UI state management
 const user = ref<any>({})
@@ -79,6 +81,15 @@ const fetchUserRatings = async () => {
     loadingRatings.value = false
   }
 }
+
+// handle reservation expiration
+const handleReservationExpired = async (itemId: number) => {
+  console.log('Reservation expired for item:', itemId);
+
+  // Refresh the user's reserved items
+  await profileItemStore.getUserReservedItems(authStore.user?.id || 0);
+};
+
 
 // Navigation to admin panel for admin users
 const goToAdminPage = () => {
@@ -581,10 +592,15 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
                   :items="limitedReservedItems"
                   :showStatusIndicators="true"
                   :showPagination="false"
+                  :showReservationTimers="true"
+                  :testMode="TEST_MODE"
+                  @itemUpdated="handleReservationExpired"
                 />
               </div>
             </div>
           </div>
+
+
         </div>
       </section>
     </main>

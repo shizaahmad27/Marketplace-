@@ -21,6 +21,7 @@ import ItemImageGallery from '@/components/item/ItemImageGallery.vue'
 import { ratingService } from '@/services/rating/ratingService'
 import RatingStars from '@/components/rating/RatingStars.vue'
 import { translateText } from '@/services/translation/translationService'
+import ItemReservationTimer from '@/components/item/ItemReservationTimer.vue'
 import { useI18n } from 'vue-i18n'
 import {
   Archive,
@@ -52,6 +53,12 @@ const translatedName = ref('')
 const translatedBriefDescription = ref('')
 const translatedFullDescription = ref('')
 
+const reservationTimeRemaining = ref<string>('')
+const reservationTimerId = ref<ReturnType<typeof setInterval> | null>(null)
+const TEST_MODE = ref(true)
+const RESERVATION_DURATION = computed(() => TEST_MODE.value ? 30 * 1000 : 48 * 60 * 60 * 1000)
+
+
 // UI state management
 const showEditModal = ref<boolean>(false)
 const currentItem = ref<Item | null>(null)
@@ -77,6 +84,58 @@ const userRating = ref<Rating | null>(null)
 
 // Get the item ID from the route parameters
 const itemId = computed(() => Number(route.params.id))
+
+// Format the time remaining for display
+const formatTimeRemaining = (milliseconds: number): string => {
+  if (milliseconds <= 0) return '00:00:00'
+
+  const hours = Math.floor(milliseconds / (1000 * 60 * 60))
+  const minutes = Math.floor((milliseconds % (1000 * 60 * 60)) / (1000 * 60))
+  const seconds = Math.floor((milliseconds % (1000 * 60)) / 1000)
+
+  return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
+}
+
+// Start reservation timer
+const startReservationTimer = () => {
+  // Clear any existing timer
+  if (reservationTimerId.value) {
+    clearInterval(reservationTimerId.value)
+  }
+
+  // Store reservation end time in localStorage
+  const endTime = Date.now() + RESERVATION_DURATION.value
+  localStorage.setItem(`reservation_${itemId.value}`, endTime.toString())
+
+  // Set up interval to update timer
+  updateReservationTimer()
+  reservationTimerId.value = setInterval(updateReservationTimer, 1000)
+}
+
+// Update reservation timer
+const updateReservationTimer = () => {
+  const endTimeStr = localStorage.getItem(`reservation_${itemId.value}`)
+  if (!endTimeStr) return
+
+  const endTime = parseInt(endTimeStr)
+  const currentTime = Date.now()
+  const timeRemaining = endTime - currentTime
+
+  if (timeRemaining <= 0) {
+    // Time's up, auto unreserve
+    clearInterval(reservationTimerId.value!)
+    reservationTimerId.value = null
+    localStorage.removeItem(`reservation_${itemId.value}`)
+    reservationTimeRemaining.value = '00:00:00'
+
+    // Auto unreserve
+    handleReserve()
+    return
+  }
+
+  // Update the displayed time remaining
+  reservationTimeRemaining.value = formatTimeRemaining(timeRemaining)
+}
 
 // Translate dynamically
 const translateItemContent = async (targetLanguage: string) => {
@@ -290,6 +349,9 @@ const handleReserve = async () => {
       const updatedItem = await itemService.getItemById(itemId.value)
       console.log('Updated item after unreserve:', updatedItem)
 
+      // Clear reservation data
+      localStorage.removeItem(`reservation_${itemId.value}`)
+
       if (updatedItem) {
         // Force update of the item in the store
         const index = itemStore.items.findIndex((i) => i.id === itemId.value)
@@ -305,6 +367,10 @@ const handleReserve = async () => {
       const updatedItem = await itemService.getItemById(itemId.value)
       console.log('Updated item after reserve:', updatedItem)
 
+      // Create a new reservation entry in localStorage
+      const endTime = Date.now() + (TEST_MODE.value ? 30 * 1000 : 48 * 60 * 60 * 1000)
+      localStorage.setItem(`reservation_${itemId.value}`, endTime.toString())
+
       if (updatedItem) {
         const index = itemStore.items.findIndex((i) => i.id === itemId.value)
         if (index !== -1) {
@@ -319,13 +385,13 @@ const handleReserve = async () => {
   }
 }
 
+
 // Opens the edit modal with item data
 const openEditModal = (item: Item | null) => {
   currentItem.value = item
   showEditModal.value = true
 }
 
-// Closes the edit modal and resets error message
 const closeEditModal = () => {
   showEditModal.value = false
   errorMessage.value = ''
@@ -427,6 +493,27 @@ const convertToItemProps = (item: Item): ItemProps => {
   }
 }
 
+// Handles reservation expiration
+const handleReservationExpired = async (itemId: number) => {
+  console.log('Reservation expired for item:', itemId);
+
+  // Fetch updated item status
+  await itemStore.fetchItemById(itemId);
+
+  // Update the UI (equivalent to what updateReservationTimer would do on expiry)
+  if (item.value) {
+    // Force update of the item in the store
+    const updatedItem = await itemService.getItemById(itemId);
+    if (updatedItem) {
+      const index = itemStore.items.findIndex((i) => i.id === itemId);
+      if (index !== -1) {
+        itemStore.items[index] = updatedItem;
+      } else {
+        itemStore.items.push(updatedItem);
+      }
+    }
+  }
+};
 // Permanently deletes an item (seller action)
 const deleteItem = async () => {
   if (!confirm(t('messages.deleteItemConfirmation'))) return
@@ -665,12 +752,15 @@ onMounted(async () => {
     // Check rating status - order matters for these checks
     await checkIfAlreadyRated();
     await checkCanRateSeller();
+      startReservationTimer();
+
   } catch (error) {
     console.error('Error during component mount:', error);
   } finally {
     isLoading.value = false;
   }
 })
+
 </script>
 
 <template>
@@ -695,19 +785,25 @@ onMounted(async () => {
           <span>{{ t('messages.soldToAnother') }}</span>
         </div>
 
-        <div v-else-if="item.status === 'RESERVED' && isCurrentUserOwner  " class="status-banner reserved">
+        <div v-else-if="item.status === 'RESERVED' && isCurrentUserOwner  "
+             class="status-banner reserved">
           <Clock/>
           <span>{{ t('messages.reservedByOther') }}</span>
         </div>
 
-        <div
-          v-else-if="item.status === 'RESERVED' && !isCurrentUserOwner"
-          class="status-banner reserved-by-you"
-        >
+        <div v-else-if="item.status === 'RESERVED' && !isCurrentUserOwner" class="status-banner reserved-by-you">
           <CalendarCheck />
-          <span>{{ t('messages.youReserved') }}</span>
+          <div class="reservation-info">
+            <span>{{ t('messages.youReserved') }}</span>
+            <ItemReservationTimer
+              :itemId="itemId"
+              :testMode="TEST_MODE"
+              :forceShow="true"
+            @reservationExpired="handleReservationExpired"
+            class="reservation-timer"
+            />
+          </div>
         </div>
-
         <!-- Item Details -->
         <h1 class="item-title">{{ displayItem?.name }}</h1>
         <p class="item-price">{{ displayItem?.price }}kr</p>
@@ -1127,6 +1223,33 @@ onMounted(async () => {
   margin: 8px 0;
 }
 
+.reservation-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.reservation-timer {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0366d6;
+  background-color: rgba(255, 255, 255, 0.6);
+  padding: 4px 8px;
+  border-radius: 4px;
+  gap: 6px;
+}
+
+.timer-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.timer-text {
+  font-family: monospace;
+}
+
 .role-badge {
   display: inline-block;
   padding: 4px 12px;
@@ -1142,7 +1265,33 @@ onMounted(async () => {
   color: #319795;
   border: 1px solid #b2f5ea;
 }
+.reservation-timer {
+  display: flex !important;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0366d6;
+  background-color: rgba(255, 255, 255, 0.6);
+  padding: 4px 8px;
+  border-radius: 4px;
+  gap: 6px;
+  margin-top: 8px;
+}
 
+.reservation-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.timer-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.timer-text {
+  font-family: monospace;
+}
 .contact-btn {
   margin-top: 12px;
 }
