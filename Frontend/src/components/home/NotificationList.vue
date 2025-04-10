@@ -96,9 +96,9 @@ const handleNotificationClick = async (notification: Notification) => {
     const parsedData = parseNotificationData(notification)
 
     if (notification.type === 'message') {
-      router.push({
+      await router.push({
         path: '/message',
-        query: { userId: parsedData.userId?.toString() },
+        query: {userId: parsedData.userId?.toString()},
       })
     } else if (
       notification.type === 'sold' ||
@@ -108,7 +108,7 @@ const handleNotificationClick = async (notification: Notification) => {
       notification.type === 'rating'
     ) {
       console.log('Navigating to sold item:', parsedData.itemId)
-      router.push({
+      await router.push({
         path: `/item/${parsedData.itemId}`,
       })
     }
