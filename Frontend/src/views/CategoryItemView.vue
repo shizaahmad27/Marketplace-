@@ -1,4 +1,9 @@
 <script setup lang="ts">
+/**
+ * CategoryItemView.vue
+ * Displays items within a specific category, identified by the URL slug.
+ * Manages loading states, category data retrieval, and item filtering functionality.
+ */
 import {computed, onMounted, ref, watch} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
 import {useCategoryStore} from '@/stores/categoryStore';
@@ -20,14 +25,17 @@ const imageStore = useImageStore();
 const filterStore = useFilterStore();
 const displayMode = ref('card');
 
+// Get category slug from route params
 const categorySlug = ref(route.params.slug as string);
 const loading = ref(true);
 const error = ref<string | null>(null);
 
+// Updates item display mode (card or list view)
 const updateDisplay = (mode: string) => {
   displayMode.value = mode;
 };
 
+// Loads category data and handles errors
 const fetchData = async () => {
   loading.value = true;
   error.value = null;
@@ -44,8 +52,10 @@ const fetchData = async () => {
   }
 }
 
+// Load data when component mounts
 onMounted(() => fetchData());
 
+// Reload data when category slug changes in URL
 watch(() => route.params.slug, (newSlug) => {
   if (newSlug !== categorySlug.value) {
     categorySlug.value = newSlug as string;
@@ -53,8 +63,11 @@ watch(() => route.params.slug, (newSlug) => {
   }
 });
 
+// Gets the current category based on the slug
 const category = computed(() => categoryStore.getCategoryBySlug(categorySlug.value));
 
+// Filters items to show only those belonging to the current category
+// and applies any additional filters from the filter store
 const displayItems = computed(() => {
   const currentCategory = category.value;
   if (currentCategory === undefined || currentCategory === null) {
@@ -68,10 +81,12 @@ const displayItems = computed(() => {
   return filterStore.applyFilters(categoryItems)
 });
 
+// Navigation function to return to main categories page
 const goBackToAllCategories = () => {
   router.push({ name: 'home' });
 };
 
+// Navigation function to view items on map
 const goToMapPage = () => {
   router.push({ name: 'map' });
 };

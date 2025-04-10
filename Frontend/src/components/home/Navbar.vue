@@ -241,7 +241,7 @@ const toggleNotifications = () => {
   top: 100%;
   left: 0;
   background-color: #fff;
-  box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
   z-index: 10000;
   min-width: 250px;
   margin-top: 0.5rem;

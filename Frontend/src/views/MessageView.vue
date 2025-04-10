@@ -1,3 +1,547 @@
+<script setup lang="ts">
+/**
+ * MessageView.vue
+ * Implements a messaging interface between users about marketplace items.
+ * It supports conversation history, real-time messaging with WebSockets,
+ * typing indicators, and infinite scrolling for message history.
+ */
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { useMessageStore } from '@/stores/messageStore'
+import { useI18n } from 'vue-i18n'
+import { itemService } from '@/services/item/itemService'
+import messageService from '@/services/message/messageService'
+import socketService from '@/services/message/socketService.ts'
+import { debounce } from 'lodash'
+import type { Conversation, Item, Message } from '@/types/types'
+import { useImageStore } from '@/stores/imageStore'
+import {
+  Check,
+  CheckCheck,
+  ChevronRight,
+  Clock,
+  Image,
+  MapPin,
+  MessageSquareMore,
+  Search,
+  Send,
+} from 'lucide-vue-next'
+
+const { t } = useI18n()
+
+// Store and route setup
+const authStore = useAuthStore()
+const messageStore = useMessageStore()
+const route = useRoute()
+const router = useRouter()
+const imageStore = useImageStore()
+
+// UI state management
+const searchQuery = ref('')
+const newMessage = ref('')
+const item = ref<Item | null>(null)
+const localError = ref<string | null>(null)
+const messageInput = ref<HTMLTextAreaElement | null>(null)
+const messageList = ref<HTMLDivElement | null>(null)
+const observer = ref<IntersectionObserver | null>(null)
+const loadingMoreMessages = ref(false)
+const loadingTrigger = ref<HTMLDivElement | null>(null)
+
+// Store data access via computed properties
+const isLoading = computed(() => messageStore.isLoading)
+const error = computed(() => messageStore.error || localError.value)
+const conversations = computed(() => messageStore.conversations)
+const selectedConversation = computed(() => messageStore.selectedConversation)
+const groupedMessages = computed(() => messageStore.groupedMessages)
+const filteredConversations = computed(() => messageStore.filteredConversations(searchQuery.value))
+
+const currentUserId = computed(() => authStore.user?.id)
+const isTyping = computed(() => messageStore.isUserTypingInConversation)
+
+// Gets the current item's image with fallback
+const currentItemImage = computed(() => {
+  if (!item.value || !item.value.id) return '/placeholder-image.jpg'
+
+  const image = imageStore.getImageByItemId(item.value.id) as any
+  return image ? `data:${image.fileType};base64,${image.data}` : '/placeholder-image.jpg'
+})
+
+// Refreshes the list of conversations
+const fetchConversations = async () => {
+  try {
+    await messageStore.fetchConversations(true)
+  } catch (error: any) {
+    console.error('Error fetching conversations:', error)
+    localError.value = error.message || 'Failed to load conversations'
+  }
+}
+
+// Generates consistent avatar colors based on username
+const getAvatarColor = (name: string) => {
+  const colors = [
+    '#1877F2', '#2E7D32', '#D84315', '#AD1457', '#6A1B9A',
+    '#4527A0', '#283593', '#0277BD', '#00695C', '#BF360C',
+  ]
+
+  let hash = 0
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash)
+  }
+
+  const index = Math.abs(hash) % colors.length
+  return { backgroundColor: colors[index] }
+}
+
+// Formats price with space as thousand separator
+const formatPrice = (price: number) => {
+  return price.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+}
+
+// Returns CSS class based on item status
+const getItemStatusClass = (item: Item) => {
+  if (item.status.toLowerCase() === 'sold') return 'status-sold'
+  if (item.status.toLowerCase() === 'reserved') return 'status-reserved'
+  return 'status-available'
+}
+
+// Gets localized text for item status
+const getItemStatusText = (item: Item) => {
+  if (item.status.toLowerCase() === 'sold') return t('Sold')
+  if (item.status.toLowerCase() === 'reserved') return t('Reserved')
+  return t('Available')
+}
+
+// Navigates to item details page
+const viewItemDetails = () => {
+  if (item.value?.id) {
+    router.push(`/item/${item.value.id}`)
+  }
+}
+
+// Sets the active conversation and loads its messages
+const selectConversation = async (conversation: Conversation) => {
+  console.log('Selecting conversation:', conversation)
+
+  if (conversation.itemId !== undefined) {
+    messageStore.selectConversation(conversation.userId, conversation.itemId)
+    setTimeout(scrollToBottom, 100)
+
+    if (conversation.itemId) {
+      console.log('Found itemId in conversation, fetching item details:', conversation.itemId)
+      await fetchItemDetails(conversation.itemId)
+    } else {
+      console.log('No itemId found in conversation:', conversation)
+      item.value = null
+    }
+  } else {
+    console.error('Conversation has undefined itemId:', conversation)
+    localError.value = 'Invalid conversation data'
+  }
+}
+
+// Loads item details for the current conversation
+const fetchItemDetails = async (itemId: number) => {
+  console.log('Fetching item details for ID:', itemId)
+  try {
+    const fetchedItem = await itemService.getItemById(itemId)
+    console.log('Successfully fetched item:', fetchedItem)
+    item.value = fetchedItem
+    console.log('item.value after setting:', item.value)
+
+    // Add default location if missing
+    if (item.value && !item.value.location) {
+      item.value.location = {
+        id: 0,
+        latitude: '',
+        longitude: '',
+        address: '',
+        city: 'Oslo',
+        areaCode: '',
+        country: '',
+      }
+    }
+
+    // Add default category if missing
+    if (item.value && !item.value.category) {
+      let categoryName = 'Annet'
+
+      if (item.value.name) {
+        const name = item.value.name.toLowerCase()
+        if (name.includes('bok') || name.includes('book')) {
+          categoryName = 'Bøker'
+        } else if (name.includes('ipad') || name.includes('phone') || name.includes('telefon')) {
+          categoryName = 'Elektronikk'
+        } else if (name.includes('sofa') || name.includes('bord') || name.includes('table')) {
+          categoryName = 'Møbler'
+        }
+      }
+
+      item.value.category = {
+        id: 0,
+        name: categoryName,
+        description: '',
+        slug: '',
+      }
+    }
+  } catch (error) {
+    console.error('Error fetching item details:', error)
+    item.value = null
+  }
+}
+
+// Creates a new conversation with a seller
+const initializeSellerConversation = async () => {
+  console.log('Initializing seller conversation')
+  if (route.query.userId && route.query.itemId) {
+    const sellerId = Number(route.query.userId)
+    console.log('Seller ID:', sellerId)
+    const itemId = Number(route.query.itemId)
+
+    try {
+      // Check if conversation already exists
+      const existingConversation = messageStore.findConversation(sellerId, itemId)
+
+      if (existingConversation) {
+        selectConversation(existingConversation)
+      } else {
+        // Create new conversation
+        const seller = await messageService.getUserById(sellerId)
+        console.log('Seller data:', seller)
+
+        const newConversation: Conversation = {
+          userId: sellerId,
+          userName: `${seller.firstname} ${seller.lastname}`,
+          messages: [],
+          unreadCount: 0,
+          itemId: itemId,
+          conversationKey: `${sellerId}-${itemId}`,
+        }
+
+        conversations.value.push(newConversation)
+        selectConversation(newConversation)
+      }
+
+      // Pre-populate message field with standard greeting
+      if (itemId) {
+        try {
+          item.value = await itemService.getItemById(itemId)
+
+          if (item.value?.name) {
+            newMessage.value = `Hei! Jeg er interessert i "${item.value.name}". Er den fortsatt
+          tilgjengelig?`
+          } else {
+            newMessage.value = 'Hei! Jeg er interessert i varen din. Er den fortsatt tilgjengelig?'
+          }
+        } catch (error: any) {
+          console.error('Error fetching item:', error)
+          newMessage.value = 'Hei! Jeg er interessert i varen din. Er den fortsatt tilgjengelig?'
+        }
+      }
+
+      setTimeout(scrollToBottom, 100)
+    } catch (error: any) {
+      console.error('Error fetching seller/item:', error)
+      localError.value = 'Failed to contact seller. Please try again later.'
+    }
+  }
+}
+
+// Checks if a message is the first in a visual group
+const isFirstInGroup = (message: Message, index: number, group: Message[]) => {
+  if (index === 0) return true
+  const prevMessage = group[index - 1]
+  return (
+    prevMessage.isSentByMe !== message.isSentByMe ||
+    new Date(message.timestamp).getTime() - new Date(prevMessage.timestamp).getTime() >
+    5 * 60 * 1000
+  )
+}
+
+// Checks if a message is the last in a visual group
+const isLastInGroup = (message: Message, index: number, group: Message[]) => {
+  if (index === group.length - 1) return true
+  const nextMessage = group[index + 1]
+  return (
+    nextMessage.isSentByMe !== message.isSentByMe ||
+    new Date(nextMessage.timestamp).getTime() - new Date(message.timestamp).getTime() >
+    5 * 60 * 1000
+  )
+}
+
+// Formats message timestamp for display
+const formatTime = (timestamp: string) => {
+  const date = new Date(timestamp)
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+}
+
+// Smart time formatter for conversation list
+const formatTimeShort = (timestamp: string) => {
+  const date = new Date(timestamp)
+  const now = new Date()
+
+  // Today - show time
+  if (date.toDateString() === now.toDateString()) {
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  }
+
+  // Within last week - show day name
+  const weekAgo = new Date()
+  weekAgo.setDate(weekAgo.getDate() - 7)
+  if (date > weekAgo) {
+    return date.toLocaleDateString([], { weekday: 'short' })
+  }
+
+  // Older - show date
+  return date.toLocaleDateString([], { month: 'short', day: 'numeric' })
+}
+
+// Debounced typing indicator to prevent excessive updates
+const sendTypingStatus = debounce((isTyping: boolean) => {
+  if (!selectedConversation.value || !item.value) return
+
+  if (item.value.id) {
+    socketService.sendTypingStatus(selectedConversation.value.userId, item.value.id, isTyping)
+  }
+}, 300)
+
+// Auto-expands the textarea and triggers typing indicator
+const adjustTextareaHeight = () => {
+  if (!messageInput.value) return
+
+  messageInput.value.style.height = 'auto'
+  messageInput.value.style.height = `${messageInput.value.scrollHeight}px`
+
+  // Update typing status based on content
+  if (newMessage.value.trim()) {
+    sendTypingStatus(true)
+  } else {
+    sendTypingStatus(false)
+  }
+}
+
+// Scrolls to the bottom of the message list
+const scrollToBottom = () => {
+  if (messageList.value) {
+    messageList.value.scrollTop = messageList.value.scrollHeight
+  }
+}
+
+// Formats date for headers in message groups
+const formatSimpleDate = (isoDateString: string | Date): string => {
+  const dateObj = new Date(isoDateString)
+  return dateObj.toLocaleDateString('nb-NO', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  })
+}
+
+// Selects the first conversation if none is selected
+const initializeSelectedConversation = () => {
+  if (conversations.value.length > 0 && !selectedConversation.value) {
+    selectConversation(conversations.value[0])
+  }
+}
+
+// Sends a message in the current conversation
+const sendMessage = async () => {
+  console.log('Send button clicked, message:', newMessage.value)
+
+  if (!newMessage.value.trim()) {
+    console.log('Message empty, not sending')
+    return
+  }
+
+  // Determine recipient and item
+  let receiverId
+  let itemId = selectedConversation.value?.itemId
+
+  if (route.query.userId) {
+    // New conversation from item page
+    receiverId = Number(route.query.userId)
+    if (route.query.itemId) {
+      itemId = Number(route.query.itemId)
+    }
+  } else if (selectedConversation.value) {
+    // Existing conversation
+    receiverId = selectedConversation.value.userId
+  } else {
+    console.log('Cannot determine recipient')
+    localError.value = 'Unable to determine recipient. Please try again.'
+    return
+  }
+
+  // Apply ID fix for special case
+  const adjustedReceiverId = receiverId === 1 ? 2 : receiverId
+  console.log(`Determined receiverId: ${adjustedReceiverId}, itemId: ${itemId}`)
+
+  if (!itemId) {
+    console.error('No item ID available for this conversation')
+    localError.value = 'Unable to send message: missing item information.'
+    return
+  }
+
+  // Get and clear message text
+  const messageContent = newMessage.value.trim()
+  newMessage.value = ''
+
+  // Reset typing indicator
+  sendTypingStatus(false)
+
+  try {
+    // Send the message
+    await messageStore.sendMessage(adjustedReceiverId, messageContent, itemId)
+    setTimeout(scrollToBottom, 50)
+  } catch (error: any) {
+    console.error('Error sending message:', error)
+    localError.value = 'Failed to send message. Please try again.'
+  }
+}
+
+// Sets up infinite scrolling for message history
+const setupInfiniteScroll = () => {
+  if (!messageList.value) return
+
+  // Create loading trigger element
+  const triggerElement = document.createElement('div')
+  triggerElement.className = 'loading-trigger'
+  triggerElement.style.height = '10px'
+  triggerElement.style.width = '100%'
+  triggerElement.style.opacity = '0'
+  loadingTrigger.value = triggerElement
+
+  // Add to message list
+  if (messageList.value.firstChild) {
+    messageList.value.insertBefore(triggerElement, messageList.value.firstChild)
+  } else {
+    messageList.value.appendChild(triggerElement)
+  }
+
+  // Create and configure the observer
+  observer.value = new IntersectionObserver(
+    async (entries) => {
+      const entry = entries[0]
+
+      if (entry.isIntersecting && !loadingMoreMessages.value && messageStore.hasMoreMessages) {
+        console.log('Loading trigger visible, loading more messages')
+        loadingMoreMessages.value = true
+
+        try {
+          // Remember scroll position before loading
+          const scrollHeight = messageList.value?.scrollHeight || 0
+          const scrollPosition = messageList.value?.scrollTop || 0
+
+          // Load more messages (next page)
+          await messageStore.loadMoreMessages()
+
+          // Maintain scroll position after loading
+          if (messageList.value) {
+            const newScrollHeight = messageList.value.scrollHeight
+            const heightDifference = newScrollHeight - scrollHeight
+            messageList.value.scrollTop = scrollPosition + heightDifference
+          }
+        } catch (error) {
+          console.error('Error loading more messages:', error)
+        } finally {
+          loadingMoreMessages.value = false
+        }
+      }
+    },
+    {
+      threshold: 0.1,
+      root: messageList.value,
+    }
+  )
+
+  // Start observing
+  observer.value.observe(triggerElement)
+}
+
+// Reset infinite scroll when conversation changes
+watch(selectedConversation, () => {
+  if (observer.value && loadingTrigger.value) {
+    observer.value.unobserve(loadingTrigger.value)
+    observer.value.disconnect()
+
+    setTimeout(() => {
+      setupInfiniteScroll()
+    }, 100)
+  }
+})
+
+// Component initialization
+onMounted(async () => {
+  try {
+    if (!authStore.token) {
+      await authStore.fetchUserProfile()
+    }
+
+    if (authStore.token && authStore.isAuthenticated) {
+      try {
+        // Initialize WebSocket and load conversations
+        await socketService.initialize()
+        await messageStore.fetchConversations()
+
+        setTimeout(() => {
+          setupInfiniteScroll()
+        }, 200)
+      } catch (error: any) {
+        console.error('Error fetching conversations:', error)
+        localError.value = error.message || 'Failed to load conversations'
+      }
+
+      // Handle starting a new conversation from item page
+      if (route.query.userId && route.query.itemId) {
+        try {
+          await initializeSellerConversation()
+        } catch (error: any) {
+          console.error('Error initializing seller conversation:', error)
+          localError.value = 'Failed to initialize conversation'
+        }
+      } else {
+        // Load existing conversation
+        initializeSelectedConversation()
+      }
+    } else {
+      localError.value = 'You must be logged in to view messages'
+      await router.push('/login')
+    }
+  } catch (error: any) {
+    console.error('Error in onMounted:', error)
+    localError.value = 'An error occurred while loading messages'
+  }
+})
+
+// Cleanup on component unmount
+onUnmounted(() => {
+  if (observer.value) {
+    observer.value.disconnect()
+  }
+
+  // Clear typing status before disconnecting
+  if (selectedConversation.value && item.value) {
+    sendTypingStatus(false)
+  }
+
+  socketService.disconnect()
+})
+
+// Handle navigation between conversations via URL params
+watch(
+  () => route.params.conversationId,
+  (newConversationId) => {
+    if (newConversationId && conversations.value.length > 0) {
+      const conversationId = Number(newConversationId)
+      const targetConversation = conversations.value.find((c) => c.userId === conversationId)
+      if (targetConversation) {
+        selectConversation(targetConversation)
+      }
+    }
+  },
+)
+</script>
+
 <template>
   <div class="messages-page">
     <!-- Sidebar with conversation list -->
@@ -64,7 +608,7 @@
     <div class="message-container" v-if="selectedConversation">
       <!-- Message header with item and seller info -->
       <div class="message-header">
-        <!-- Item being discussed - Moved to top for prominence -->
+        <!-- Item being discussed -->
         <div v-if="item" class="item-preview" @click="viewItemDetails()">
           <div class="item-status" :class="getItemStatusClass(item)">
             {{ getItemStatusText(item) }}
@@ -206,565 +750,7 @@
     </div>
   </div>
 </template>
-<script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
-import { useAuthStore } from '@/stores/auth'
-import { useMessageStore } from '@/stores/messageStore'
-import { useI18n } from 'vue-i18n'
-import { itemService } from '@/services/item/itemService'
-import messageService from '@/services/message/messageService'
-import socketService from '@/services/message/socketService.ts'
-import { debounce } from 'lodash'
-import type { Conversation, Item, Message } from '@/types/types'
-import { useImageStore } from '@/stores/imageStore'
-import {
-  Check,
-  CheckCheck,
-  ChevronRight,
-  Clock,
-  Image,
-  MapPin,
-  MessageSquareMore,
-  Search,
-  Send,
-} from 'lucide-vue-next'
 
-const { t } = useI18n()
-
-// Store and route setup
-const authStore = useAuthStore()
-const messageStore = useMessageStore()
-const route = useRoute()
-const router = useRouter()
-const imageStore = useImageStore()
-
-// Data
-const searchQuery = ref('')
-const newMessage = ref('')
-const item = ref<Item | null>(null)
-const localError = ref<string | null>(null) // Using a local error state
-const messageInput = ref<HTMLTextAreaElement | null>(null)
-const messageList = ref<HTMLDivElement | null>(null)
-const observer = ref<IntersectionObserver | null>(null)
-const loadingMoreMessages = ref(false)
-const loadingTrigger = ref<HTMLDivElement | null>(null)
-
-// Computed properties from the store
-const isLoading = computed(() => messageStore.isLoading)
-const error = computed(() => messageStore.error || localError.value)
-const conversations = computed(() => messageStore.conversations)
-const selectedConversation = computed(() => messageStore.selectedConversation)
-const groupedMessages = computed(() => messageStore.groupedMessages)
-const filteredConversations = computed(() => messageStore.filteredConversations(searchQuery.value))
-
-const currentUserId = computed(() => authStore.user?.id)
-const isTyping = computed(() => messageStore.isUserTypingInConversation)
-
-const currentItemImage = computed(() => {
-  if (!item.value || !item.value.id) return '/placeholder-image.jpg'
-
-  const image = imageStore.getImageByItemId(item.value.id) as any
-  return image ? `data:${image.fileType};base64,${image.data}` : '/placeholder-image.jpg'
-})
-
-// Adding the missing fetchConversations method
-const fetchConversations = async () => {
-  try {
-    await messageStore.fetchConversations(true) // force refresh
-  } catch (error: any) {
-    console.error('Error fetching conversations:', error)
-    localError.value = error.message || 'Failed to load conversations'
-  }
-}
-
-// Consistent avatar colors with better text contrast
-const getAvatarColor = (name: string) => {
-  // Colors that provide good contrast with white text
-  const colors = [
-    '#1877F2',
-    '#2E7D32',
-    '#D84315',
-    '#AD1457',
-    '#6A1B9A',
-    '#4527A0',
-    '#283593',
-    '#0277BD',
-    '#00695C',
-    '#BF360C',
-  ]
-
-  // Generate a consistent index from the name
-  let hash = 0
-  for (let i = 0; i < name.length; i++) {
-    hash = name.charCodeAt(i) + ((hash << 5) - hash)
-  }
-
-  const index = Math.abs(hash) % colors.length
-  return { backgroundColor: colors[index] }
-}
-
-// Format price with space as thousand separator
-const formatPrice = (price: number) => {
-  return price.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
-}
-
-// Get item status
-const getItemStatusClass = (item: Item) => {
-  if (item.status.toLowerCase() === 'sold') return 'status-sold'
-  if (item.status.toLowerCase() === 'reserved') return 'status-reserved'
-  return 'status-available'
-}
-
-const getItemStatusText = (item: Item) => {
-  if (item.status.toLowerCase() === 'sold') return t('Sold')
-  if (item.status.toLowerCase() === 'reserved') return t('Reserved')
-  return t('Available')
-}
-
-// View item details
-const viewItemDetails = () => {
-  if (item.value?.id) {
-    router.push(`/item/${item.value.id}`)
-  }
-}
-
-// Function to select a conversation
-const selectConversation = async (conversation: Conversation) => {
-  console.log('Selecting conversation:', conversation)
-
-  // Use the store action to select the conversation
-  if (conversation.itemId !== undefined) {
-    messageStore.selectConversation(conversation.userId, conversation.itemId)
-
-    setTimeout(scrollToBottom, 100)
-
-    // Try to fetch the associated item if we have an itemId
-    if (conversation.itemId) {
-      console.log('Found itemId in conversation, fetching item details:', conversation.itemId)
-      await fetchItemDetails(conversation.itemId)
-    } else {
-      console.log('No itemId found in conversation:', conversation)
-      item.value = null
-    }
-  } else {
-    console.error('Conversation has undefined itemId:', conversation)
-    localError.value = 'Invalid conversation data'
-  }
-}
-
-// Fetch item details
-const fetchItemDetails = async (itemId: number) => {
-  console.log('Fetching item details for ID:', itemId)
-  try {
-    const fetchedItem = await itemService.getItemById(itemId)
-    console.log('Successfully fetched item:', fetchedItem)
-
-    item.value = fetchedItem
-
-    // Log the item.value to ensure it's set correctly
-    console.log('item.value after setting:', item.value)
-
-    if (item.value && !item.value.location) {
-      item.value.location = {
-        id: 0,
-        latitude: '',
-        longitude: '',
-        address: '',
-        city: 'Oslo',
-        areaCode: '',
-        country: '',
-      }
-    }
-
-    if (item.value && !item.value.category) {
-      let categoryName = 'Annet'
-
-      // Determine category based on item name if possible
-      if (item.value.name) {
-        const name = item.value.name.toLowerCase()
-        if (name.includes('bok') || name.includes('book')) {
-          categoryName = 'Bøker'
-        } else if (name.includes('ipad') || name.includes('phone') || name.includes('telefon')) {
-          categoryName = 'Elektronikk'
-        } else if (name.includes('sofa') || name.includes('bord') || name.includes('table')) {
-          categoryName = 'Møbler'
-        }
-      }
-
-      // Create category object
-      item.value.category = {
-        id: 0,
-        name: categoryName,
-        description: '',
-        slug: '',
-      }
-    }
-  } catch (error) {
-    console.error('Error fetching item details:', error)
-    item.value = null
-  }
-}
-
-const initializeSellerConversation = async () => {
-  console.log('Initializing seller conversation')
-  if (route.query.userId && route.query.itemId) {
-    const sellerId = Number(route.query.userId)
-    console.log('Seller ID:', sellerId)
-    const itemId = Number(route.query.itemId)
-
-    try {
-      // Check if conversation already exists
-      const existingConversation = messageStore.findConversation(sellerId, itemId)
-
-      if (existingConversation) {
-        selectConversation(existingConversation)
-      } else {
-        // Fetch seller information
-        const seller = await messageService.getUserById(sellerId)
-        console.log('Seller data:', seller)
-
-        // Create a new conversation object
-        const newConversation: Conversation = {
-          userId: sellerId,
-          userName: `${seller.firstname} ${seller.lastname}`,
-          messages: [],
-          unreadCount: 0,
-          itemId: itemId,
-          conversationKey: `${sellerId}-${itemId}`,
-        }
-
-        // Add to conversations and select it
-        conversations.value.push(newConversation)
-        selectConversation(newConversation)
-      }
-
-      // Fetch item details
-      if (itemId) {
-        try {
-          item.value = await itemService.getItemById(itemId)
-
-          if (item.value?.name) {
-            newMessage.value = `Hei! Jeg er interessert i "${item.value.name}". Er den fortsatt
-          tilgjengelig?`
-          } else {
-            newMessage.value = 'Hei! Jeg er interessert i varen din. Er den fortsatt tilgjengelig?'
-          }
-        } catch (error: any) {
-          console.error('Error fetching item:', error)
-          newMessage.value = 'Hei! Jeg er interessert i varen din. Er den fortsatt tilgjengelig?'
-        }
-      }
-
-      setTimeout(scrollToBottom, 100)
-    } catch (error: any) {
-      console.error('Error fetching seller/item:', error)
-      localError.value = 'Failed to contact seller. Please try again later.'
-    }
-  }
-}
-
-// Message grouping logic
-const isFirstInGroup = (message: Message, index: number, group: Message[]) => {
-  if (index === 0) return true
-  const prevMessage = group[index - 1]
-  return (
-    prevMessage.isSentByMe !== message.isSentByMe ||
-    new Date(message.timestamp).getTime() - new Date(prevMessage.timestamp).getTime() >
-      5 * 60 * 1000
-  )
-}
-
-const isLastInGroup = (message: Message, index: number, group: Message[]) => {
-  if (index === group.length - 1) return true
-  const nextMessage = group[index + 1]
-  return (
-    nextMessage.isSentByMe !== message.isSentByMe ||
-    new Date(nextMessage.timestamp).getTime() - new Date(message.timestamp).getTime() >
-      5 * 60 * 1000
-  )
-}
-
-// Time formatting
-const formatTime = (timestamp: string) => {
-  const date = new Date(timestamp)
-  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-}
-
-// Short time format for conversation list
-const formatTimeShort = (timestamp: string) => {
-  const date = new Date(timestamp)
-  const now = new Date()
-
-  // If today, show time
-  if (date.toDateString() === now.toDateString()) {
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  }
-
-  // If this week, show day name
-  const weekAgo = new Date()
-  weekAgo.setDate(weekAgo.getDate() - 7)
-  if (date > weekAgo) {
-    return date.toLocaleDateString([], { weekday: 'short' })
-  }
-
-  // Otherwise show date
-  return date.toLocaleDateString([], { month: 'short', day: 'numeric' })
-}
-
-// Create debounced function for typing status
-const sendTypingStatus = debounce((isTyping: boolean) => {
-  if (!selectedConversation.value || !item.value) return
-
-  if (item.value.id) {
-    // Add this null check
-    socketService.sendTypingStatus(selectedConversation.value.userId, item.value.id, isTyping)
-  }
-}, 300)
-
-// UI adjustments with typing status
-const adjustTextareaHeight = () => {
-  if (!messageInput.value) return
-
-  messageInput.value.style.height = 'auto'
-  messageInput.value.style.height = `${messageInput.value.scrollHeight}px`
-
-  // Send typing indicator if message is not empty
-  if (newMessage.value.trim()) {
-    sendTypingStatus(true)
-  } else {
-    sendTypingStatus(false)
-  }
-}
-
-const scrollToBottom = () => {
-  if (messageList.value) {
-    messageList.value.scrollTop = messageList.value.scrollHeight
-  }
-}
-
-// Format simple date
-const formatSimpleDate = (isoDateString: string | Date): string => {
-  const dateObj = new Date(isoDateString)
-  return dateObj.toLocaleDateString('nb-NO', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  })
-}
-
-const initializeSelectedConversation = () => {
-  // If there are conversations, select the first one
-  if (conversations.value.length > 0 && !selectedConversation.value) {
-    selectConversation(conversations.value[0])
-  }
-}
-
-const sendMessage = async () => {
-  console.log('Send button clicked, message:', newMessage.value)
-
-  if (!newMessage.value.trim()) {
-    console.log('Message empty, not sending')
-    return
-  }
-
-  // Determine the receiver ID and item ID
-  let receiverId
-  let itemId = selectedConversation.value?.itemId
-
-  if (route.query.userId) {
-    // New conversation started from item page
-    receiverId = Number(route.query.userId)
-    if (route.query.itemId) {
-      itemId = Number(route.query.itemId)
-    }
-  } else if (selectedConversation.value) {
-    // Existing conversation
-    receiverId = selectedConversation.value.userId
-  } else {
-    console.log('Cannot determine recipient')
-    localError.value = 'Unable to determine recipient. Please try again.'
-    return
-  }
-
-  // Apply the ID fix for user 1
-  const adjustedReceiverId = receiverId === 1 ? 2 : receiverId
-  console.log(`Determined receiverId: ${adjustedReceiverId}, itemId: ${itemId}`)
-
-  if (!itemId) {
-    console.error('No item ID available for this conversation')
-    localError.value = 'Unable to send message: missing item information.'
-    return
-  }
-
-  // Get message content and clear input
-  const messageContent = newMessage.value.trim()
-  newMessage.value = ''
-
-  // Stop typing indicator
-  sendTypingStatus(false)
-
-  try {
-    // Use the store to send the message
-    await messageStore.sendMessage(adjustedReceiverId, messageContent, itemId)
-
-    // Scroll to bottom
-    setTimeout(scrollToBottom, 50)
-  } catch (error: any) {
-    console.error('Error sending message:', error)
-    localError.value = 'Failed to send message. Please try again.'
-  }
-}
-
-// Improved infinite scroll setup
-const setupInfiniteScroll = () => {
-  if (!messageList.value) return
-
-  // Create loading trigger element for infinite scroll
-  const triggerElement = document.createElement('div')
-  triggerElement.className = 'loading-trigger'
-  triggerElement.style.height = '10px'
-  triggerElement.style.width = '100%'
-  triggerElement.style.opacity = '0'
-
-  // Store reference to the trigger element
-  loadingTrigger.value = triggerElement
-
-  // Add it to the top of the message list
-  if (messageList.value.firstChild) {
-    messageList.value.insertBefore(triggerElement, messageList.value.firstChild)
-  } else {
-    messageList.value.appendChild(triggerElement)
-  }
-
-  // Create and configure the intersection observer
-  observer.value = new IntersectionObserver(
-    async (entries) => {
-      const entry = entries[0]
-
-      if (entry.isIntersecting && !loadingMoreMessages.value && messageStore.hasMoreMessages) {
-        console.log('Loading trigger is visible, loading more messages')
-        loadingMoreMessages.value = true
-
-        try {
-          // Get current scroll position and height before loading more messages
-          const scrollHeight = messageList.value?.scrollHeight || 0
-          const scrollPosition = messageList.value?.scrollTop || 0
-
-          // Load more messages
-          await messageStore.loadMoreMessages()
-
-          // After messages load, maintain scroll position to avoid jumping
-          if (messageList.value) {
-            const newScrollHeight = messageList.value.scrollHeight
-            const heightDifference = newScrollHeight - scrollHeight
-            messageList.value.scrollTop = scrollPosition + heightDifference
-          }
-        } catch (error) {
-          console.error('Error loading more messages:', error)
-        } finally {
-          loadingMoreMessages.value = false
-        }
-      }
-    },
-    {
-      // Use more sensitive threshold to trigger earlier
-      threshold: 0.1,
-      // Use the message list as the root
-      root: messageList.value,
-    },
-  )
-
-  // Start observing the trigger element
-  observer.value.observe(triggerElement)
-}
-
-// Watch for changes to the selected conversation to update infinite scroll
-watch(selectedConversation, () => {
-  // Reset and re-setup infinite scroll when conversation changes
-  if (observer.value && loadingTrigger.value) {
-    observer.value.unobserve(loadingTrigger.value)
-    observer.value.disconnect()
-
-    // Small delay to ensure DOM is updated
-    setTimeout(() => {
-      setupInfiniteScroll()
-    }, 100)
-  }
-})
-
-// Fixed onMounted section
-onMounted(async () => {
-  try {
-    if (!authStore.token) {
-      await authStore.fetchUserProfile() // Ensure user profile is fetched
-    }
-
-    if (authStore.token && authStore.isAuthenticated) {
-      try {
-        // Initialize WebSocket connection
-        await socketService.initialize()
-        await messageStore.fetchConversations()
-
-        // Setup infinite scroll after messages are loaded
-        setTimeout(() => {
-          setupInfiniteScroll()
-        }, 200)
-      } catch (error: any) {
-        console.error('Error fetching conversations:', error)
-        localError.value = error.message || 'Failed to load conversations'
-      }
-
-      // Check if we're coming from an item view to contact a seller
-      if (route.query.userId && route.query.itemId) {
-        try {
-          await initializeSellerConversation()
-        } catch (error: any) {
-          console.error('Error initializing seller conversation:', error)
-          localError.value = 'Failed to initialize conversation'
-        }
-      } else {
-        // Only initialize a selected conversation if we're not contacting a seller
-        initializeSelectedConversation()
-      }
-    } else {
-      localError.value = 'You must be logged in to view messages'
-      await router.push('/login')
-    }
-  } catch (error: any) {
-    console.error('Error in onMounted:', error)
-    localError.value = 'An error occurred while loading messages'
-  }
-})
-
-// Disconnect WebSocket when component is unmounted
-onUnmounted(() => {
-  if (observer.value) {
-    observer.value.disconnect()
-  }
-
-  // Clear typing status before disconnecting
-  if (selectedConversation.value && item.value) {
-    sendTypingStatus(false)
-  }
-
-  socketService.disconnect()
-})
-
-// Watch for route changes to handle navigation between conversations
-watch(
-  () => route.params.conversationId,
-  (newConversationId) => {
-    if (newConversationId && conversations.value.length > 0) {
-      const conversationId = Number(newConversationId)
-      const targetConversation = conversations.value.find((c) => c.userId === conversationId)
-      if (targetConversation) {
-        selectConversation(targetConversation)
-      }
-    }
-  },
-)
-</script>
 <style scoped>
 .messages-page {
   display: flex;

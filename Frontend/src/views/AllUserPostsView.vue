@@ -1,4 +1,10 @@
 <script setup lang="ts">
+/**
+ * AllUserPostsView.vue
+ * This component manages a user's profile items and transactions,
+ * displaying different categories (active, archived, bookmarked, reserved, sold, bought)
+ * with tab-based navigation.
+ */
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -12,24 +18,28 @@ const bookmarkedItems = computed(() => profileItemStore.bookmarkedItems)
 const router = useRouter()
 const authStore = useAuthStore()
 
+// Track active tabs for items and transactions sections
 const activeItemsTab = ref('active')
 const activeTransactionsTab = ref('sold')
 const profileItemStore = useProfileItemStore()
 
+// Navigation handler to return to the main profile page
 const goBack = () => {
   router.push('/user-profile')
 }
 
+// On component mount, verify authentication status
 onMounted(async () => {
   await authStore.checkAuth()
 
+  // Redirect to log in if user is not authenticated
   if (!authStore.token) {
     await router.push('/login')
     return
   }
 })
 
-// const userPostedItems = computed(() => filterStore.itemsBySeller)
+// Computed properties to access different item collections from the store
 const userPostedItems = computed(() => profileItemStore.items)
 const formattedActiveItems = computed(() => profileItemStore.activeItems)
 const formattedArchivedItems = computed(() => profileItemStore.archivedItems)

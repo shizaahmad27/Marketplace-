@@ -1,7 +1,9 @@
 package no.ntnu.aganBackend.service.content;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import no.ntnu.aganBackend.model.entity.content.Image;
 import no.ntnu.aganBackend.persistence.exceptions.RepositoryException;
 import no.ntnu.aganBackend.persistence.repository.content.image.ImageRepository;
@@ -12,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import no.ntnu.aganBackend.model.entity.item.Item;
 
 /**
  * <h3>Image Service</h3>
@@ -100,6 +103,26 @@ public class ImageService {
 
     return primaryImage;
   }
+
+  /**
+   * Gets the primary image for a list of items
+   *
+   * @param items the list of items
+   * @return the list of primary images
+   */
+
+    public List<Image> getPrimaryImagesForItems(List<Item> items) {
+      try {
+        List<Long> itemIds = items.stream()
+            .map(item -> item.getId())
+            .collect(Collectors.toList());
+        return imageRepository.findPrimaryImagesByItemIds(itemIds);
+      } catch (RuntimeException e) {
+        logger.error("Error fetching primary images for items: " + e.getMessage());
+        return new ArrayList<>();
+      }
+
+    }
   /**
    * Set an image as the primary one for an item
    *

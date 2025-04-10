@@ -1,4 +1,10 @@
 <script setup lang="ts">
+/**
+ * HomeView.vue
+ * Serves as the home page view that displays all items
+ * with support for toggling between all items and personalized recommendations.
+ * It includes search, filtering, and display mode options.
+ */
 import DisplayToggle from '@/components/item/DisplayToggle.vue';
 import Category from "@/components/home/CategoryList.vue";
 import {onMounted, computed, ref} from "vue";
@@ -8,10 +14,8 @@ import {useItemStore} from "@/stores/itemStore";
 import ItemList from "@/components/item/ItemList.vue";
 import MapButton from "@/components/map/MapButton.vue";
 import { useImageStore } from '@/stores/imageStore.ts'
-import { useCategoryStore } from '@/stores/categoryStore.ts'
 import SearchForm from "@/components/filtering/SearchForm.vue";
 import { useFilterStore } from '@/stores/filterStore.ts'
-import { useUserStore } from '@/stores/userStore.ts'
 import { Item } from '@/types/types.ts'
 import { useSearchStore } from '@/stores/searchStore.ts'
 import { useAuthStore } from '@/stores/auth.js'
@@ -21,32 +25,39 @@ const { t } = useI18n();
 const router = useRouter();
 const imageStore = useImageStore()
 const filterStore = useFilterStore()
-const userStore = useUserStore();
 const searchStore = useSearchStore()
-const displayMode = ref('card');
 const authsStore = useAuthStore();
 
+// UI state management
+const displayMode = ref('card');
 const recommendedItems = ref<Item[]>([]);
 const viewMode = ref<'all' | 'recommended'>('all');
 
+// Updates between card and list display modes
 const updateDisplay = (mode: string) => {
   displayMode.value = mode;
 };
 
+// Initialize component data
 onMounted(() => {
+  // Clear any existing filters
   filterStore.resetFilters();
-
+  // Load items if not already loaded
   if(itemStore.items.length === 0){
     itemStore.fetchItems(1, 10);
     imageStore.getImagesForItems(itemStore.items);
   }
+
+  // Load personalized recommendations
   loadRecommendedItems();
 });
 
+// Navigation handler to view items on map
 const goToMapPage = () => {
   router.push({ name: 'map' });
 };
 
+// Fetches personalized item recommendations based on user ID
 const loadRecommendedItems = async () => {
   console.log("getting recommendations for user", authsStore.user?.firstname)
   if(authsStore.user?.id) {
@@ -54,14 +65,16 @@ const loadRecommendedItems = async () => {
   }
 };
 
+// Determines which items to display based on current view mode and filters
 const displayItems = computed(() => {
   if (viewMode.value === 'all') {
-    return filterStore.hasActiveSearch ? filterStore.applyFilters(itemStore.items) : itemStore.items;
+    return filterStore.applyFilters(itemStore.items);
   } else {
     return filterStore.applyFilters(recommendedItems.value);
   }
 });
 
+// Switches between all items and recommended items views
 const switchView = (mode: 'all' | 'recommended') => {
   viewMode.value = mode;
 };

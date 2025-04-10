@@ -1,27 +1,20 @@
-<template>
-  <div class="language-selector">
-    <select v-model="selectedLanguage" @change="changeLanguage">
-      <option value="en">English</option>
-      <option value="no">Norsk</option>
-      <option value="es">Español</option>
-      <option value="fr">Français</option>
-      <option value="de">Deutsch</option>
-      <option value="zh">中文</option>
-      <option value="ja">日本語</option>
-      <option value="ru">Русский</option>
-      <option value="ar">العربية</option>
-    </select>
-  </div>
-</template>
-
 <script setup>
+/**
+ * LanguageSelector.vue
+ * Initializes a language selector that integrates with vue-i18n.
+ * It retrieves the current locale from i18n and creates a reactive reference
+ * to track the selected language in the dropdown.
+ */
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { loadLanguage } from '../../i18n/i18nConfig.ts'
+import { loadLanguage } from '@/i18n/i18nConfig.js'
 
 const { locale } = useI18n()
 const selectedLanguage = ref(locale.value)
 
+/**
+ * Changes the application language when the user selects a new option
+ */
 const changeLanguage = async () => {
   console.log(`Changing language to: ${selectedLanguage.value}`)
   try {
@@ -39,6 +32,22 @@ onMounted(() => {
   console.log('LanguageSelector mounted, current locale:', locale.value)
 })
 </script>
+
+<template>
+  <div class="language-selector">
+    <select v-model="selectedLanguage" @change="changeLanguage">
+      <option value="en">English</option>
+      <option value="no">Norsk</option>
+      <option value="es">Español</option>
+      <option value="fr">Français</option>
+      <option value="de">Deutsch</option>
+      <option value="zh">中文</option>
+      <option value="ja">日本語</option>
+      <option value="ru">Русский</option>
+      <option value="ar">العربية</option>
+    </select>
+  </div>
+</template>
 
 <style scoped>
 .language-selector select {

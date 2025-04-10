@@ -7,7 +7,6 @@
  */
 import { useFilterStore } from '@/stores/filterStore';
 import { useSearchStore } from '@/stores/searchStore.ts'
-import { useUserStore } from '@/stores/userStore.ts';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '@/stores/auth.ts'
 
@@ -38,20 +37,30 @@ const type = (e: Event) => {
 /**
  * Executes the search when form is submitted
  * Calls searchItems method from search store with current filter and user ID
+ * Also removes focus from the input field
  * @param e Submit event from the form
  */
 const search = (e: Event) => {
   e.preventDefault();
+
+  // Remove focus from the input when search is submitted
+  const inputElement = document.getElementById('search-input');
+  if (inputElement) {
+    inputElement.blur();
+  }
+
   searchStore.searchItems(filterStore.searchFilter, authStore?.user?.id || 0);
 }
 
 /**
  * Handles Enter key press in the search field
- * Triggers the search function when Enter is pressed
+ * Triggers the search function when Enter is pressed and removes focus
  * @param e Keyboard event from the search field
  */
 const handleKeyDown = (e: KeyboardEvent) => {
   if (e.key === 'Enter') {
+    // Blur the input to remove focus
+    (e.target as HTMLInputElement).blur();
     search(e);
   }
 }
@@ -65,8 +74,8 @@ const handleKeyDown = (e: KeyboardEvent) => {
       <!-- Accessibility label (screen reader only) -->
       <label for="search-input" class="sr-only">{{ t('search.placeholder') }}</label>
 
-      <!-- Input wrapper with relative positioning -->
-      <div class="relative w-full">
+      <!-- Search input and button container -->
+      <div class="search-input-container">
         <!-- Search input field -->
         <input
           id="search-input"
@@ -76,6 +85,14 @@ const handleKeyDown = (e: KeyboardEvent) => {
           :value="filterStore.searchFilter"
           :placeholder="t('search.placeholder')"
           class="input-field"/>
+
+        <!-- Search button -->
+        <button
+          type="submit"
+          class="style-button search-button"
+          aria-label="Search">
+          {{ t('general.search') }}
+        </button>
       </div>
     </form>
   </div>
@@ -91,13 +108,18 @@ const handleKeyDown = (e: KeyboardEvent) => {
   margin-top: 2%;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  width: 100%;
+  position: relative;
+}
+
+.search-input-container {
+  display: flex;
   width: 100%;
   position: relative;
 }
 
 .input-field {
-  width: 100%;
+  flex: 1;
   padding: 0.75rem 1rem;
   font-size: 1rem;
   border: 2px solid #d1d5db;
@@ -109,5 +131,54 @@ const handleKeyDown = (e: KeyboardEvent) => {
   border-color: #3b82f6;
   outline: none;
   box-shadow: 0 0 5px rgba(59, 130, 246, 0.5);
+}
+
+.search-button {
+  color: white;
+  background-color: #3498db;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  white-space: nowrap;
+}
+
+.search-button:hover {
+  background-color: #7fc3f1;
+  color: black;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.search-button:focus {
+  outline: none;
+  background-color: #3A6EA5;
+  font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .search-input-container {
+    flex-direction: row;
+  }
+
+  .input-field {
+    flex: 1;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .search-button {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    min-width: 4rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .input-field {
+    padding: 0.4rem 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  .search-button {
+    padding: 0.4rem 0.5rem;
+    font-size: 0.8rem;
+  }
 }
 </style>

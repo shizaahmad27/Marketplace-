@@ -1,6 +1,9 @@
-<!-- src/components/NotificationList.vue -->
-// @ts-nocheck
 <script setup lang="ts">
+/**
+ * NotificationList.vue
+ * Manages a dropdown notification list with different notification types.
+ * It handles fetching, displaying, and navigating based on notification content.
+ */
 import { defineEmits, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -17,6 +20,7 @@ onMounted(async () => {
   await fetchNotifications()
 })
 
+// Retrieves notifications from the service and updates the local state
 const fetchNotifications = async () => {
   try {
     notifications.value = await notificationService.getNotifications()
@@ -26,6 +30,7 @@ const fetchNotifications = async () => {
   }
 }
 
+// Maps notification types to their corresponding icon components
 const getIconClass = (notification: Notification) => {
   switch (notification.type) {
     case 'message':
@@ -43,6 +48,7 @@ const getIconClass = (notification: Notification) => {
   }
 }
 
+// Formats timestamps into relative time (minutes/hours ago) or date
 const formatTime = (timestamp: string) => {
   const date = new Date(timestamp)
   const now = new Date()
@@ -62,7 +68,7 @@ const formatTime = (timestamp: string) => {
   return date.toLocaleDateString()
 }
 
-// In NotificationList.vue, add this computed property or method
+// Safely parses the notification data field which may be a string or object
 const parseNotificationData = (notification: Notification) => {
   if (!notification.data) return {}
 
@@ -78,20 +84,20 @@ const parseNotificationData = (notification: Notification) => {
   }
 }
 
-// Then modify your handleNotificationClick method to use it:
+// Handles notification clicks - marks as read and navigates to relevant page
 const handleNotificationClick = async (notification: Notification) => {
   if (!notification.clickable) return
 
   try {
     await notificationService.markAsRead(notification.id)
-    notification.unread = false
+    notification.read = true
 
     const parsedData = parseNotificationData(notification)
 
     if (notification.type === 'message') {
-      router.push({
+      await router.push({
         path: '/message',
-        query: { userId: parsedData.userId?.toString() },
+        query: {userId: parsedData.userId?.toString()},
       })
     } else if (
       notification.type === 'sold' ||
@@ -101,7 +107,7 @@ const handleNotificationClick = async (notification: Notification) => {
       notification.type === 'rating'
     ) {
       console.log('Navigating to sold item:', parsedData.itemId)
-      router.push({
+      await router.push({
         path: `/item/${parsedData.itemId}`,
       })
     }
@@ -112,7 +118,7 @@ const handleNotificationClick = async (notification: Notification) => {
   }
 }
 
-// Also update getNotificationMessage to use the parsed data
+// Generates localized notification messages with context data
 const getNotificationMessage = (notification: Notification) => {
   const parsedData = parseNotificationData(notification)
   console.log('Notification data:', parsedData.itemId)
@@ -152,7 +158,7 @@ const getNotificationMessage = (notification: Notification) => {
       <div
         v-for="notification in notifications"
         :key="notification.id"
-        :class="['notification-item', notification.unread ? 'unread' : '']"
+        :class="['notification-item', !notification.read ? 'unread' : '']"
         @click="handleNotificationClick(notification)"
       >
         <div class="notification-icon">
@@ -163,7 +169,7 @@ const getNotificationMessage = (notification: Notification) => {
             {{ getNotificationMessage(notification) }}
           </div>
           <div class="notification-time">
-            {{ formatTime(notification.time) }}
+            {{ formatTime(notification.time || '') }}
           </div>
         </div>
       </div>

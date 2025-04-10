@@ -163,11 +163,18 @@ public class MessageController {
 
         return ResponseEntity.ok(messages);
     }
+    @Operation(summary = "Gets paginated messages between two users")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Messages retrieved successfully"),
+            @ApiResponse(responseCode = "400", description = "Bad request, missing or invalid user"),
+            @ApiResponse(responseCode = "401", description = "User not authenticated")
+    })
+    @GetMapping
     public ResponseEntity<Map<String, Object>> getPaginatedMessages(
         @RequestParam("userId") Long otherUserId,
         @RequestParam("itemId") Long itemId,
         @RequestParam(defaultValue = "1") int page,
-        @RequestParam(defaultValue = "5") int limit,
+        @RequestParam(defaultValue = "10") int limit,
         Authentication authentication) {
 
         if (authentication == null) {
