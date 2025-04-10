@@ -167,6 +167,7 @@ const navigateToLogin = () => {
   <div class="wrapper-container">
     <div class="registration-container">
       <h1>{{ t('auth.register.title') }}</h1>
+      <img src="/images/logo/AsGoodAsNew.png" alt="Loading" class="spinner-image" ref="spinner">
 
       <form @submit.prevent="submitForm">
         <InputComponent
@@ -332,9 +333,8 @@ form {
 }
 
 .spinner-image {
-  height: 50px;
-  margin-bottom: 20px;
-
+  height: 70px;
+  margin-bottom: 30px;
 }
 
 @keyframes spin {

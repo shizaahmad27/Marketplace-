@@ -32,6 +32,10 @@ public class Category {
   @Schema(description = "The description of the category")
   private String description;
 
+
+  @Schema(description = "The name of the icon to display with the category")
+  private String iconName;
+
   /**
    * The constructor for the Category class with default values
    */
@@ -44,11 +48,13 @@ public class Category {
    * @param id          the id
    * @param name        the name
    * @param description the description
+    * @param iconName    the name of the icon to display with the category
    */
-  public Category(Long id, String name, String description) {
+  public Category(Long id, String name, String description, String iconName) {
     this.id = id;
     this.name = name;
     this.description = description;
+    this.iconName = iconName;
   }
 
   /**

@@ -6,21 +6,61 @@
  * When clicked, it navigates to the respective category page.
  * Features a vertical scrollable container when there are many categories.
  */
-import { onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import { useCategoryStore } from '@/stores/categoryStore.js'
 import { useRouter } from 'vue-router'
 import { useI18n } from "vue-i18n";
+import { translateText } from '@/services/translation/translationService'
 
 const categoryStore = useCategoryStore()
 const router = useRouter()
-const { t } = useI18n();
+const { t, locale } = useI18n(); // Added locale here
+const translatedCategories = ref({}); // Added missing ref
+
+/**
+ * Translates the category names to the specified target language.
+ * @param targetLanguage - The target language to translate the category names to.
+ */
+const translateCategories = async (targetLanguage) => {
+  try {
+    // Only translate if not in English (assuming English is original)
+    if (targetLanguage !== 'en') {
+      const translations = {}
+
+      // Translate each category name
+      for (const category of categoryStore.categories) {
+        translations[category.id] = await translateText(category.name, targetLanguage)
+      }
+
+      translatedCategories.value = translations
+    } else {
+      // Reset translations for English
+      translatedCategories.value = {}
+    }
+  } catch (error) {
+    console.error('Error translating categories:', error)
+    // Fallback to empty object
+    translatedCategories.value = {}
+  }
+}
+
+// Watch for language changes to update translations
+watch(() => locale.value, (newLocale) => {
+  translateCategories(newLocale)
+})
 
 /**
  * Fetch category data when component mounts
  * This ensures we have the latest category data from the store
  * before rendering the component
  */
-onMounted(() => {
+onMounted(async () => {
+  if (categoryStore.categories.length === 0) {
+    await categoryStore.fetchCategories()
+  }
+
+  // Translate categories
+  await translateCategories(locale.value)
 })
 
 /**
@@ -42,8 +82,8 @@ const goToCategory = (categorySlug) => {
           @click="goToCategory(category.slug)"
           class="style-button category-button"
         >
-          <span v-if="category.icon" class="material-icons category-icon">{{ category.icon }}</span>
-          {{ t(category.name) }}
+          <span v-if="category.iconName" class="material-icons category-icon">{{ category.iconName }}</span>
+          {{ translatedCategories[category.id] || category.name}}
         </button>
       </div>
     </div>

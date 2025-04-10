@@ -234,7 +234,7 @@
     "itemBought": "您已购买{item}",
     "itemReserved": "您的帖子{item}已被预订",
     "newNotification": "您有一个新通知",
-    "newRating": "{item}收到了{rating}星评分"
+    "newRating": "您收到了来自{user}的评分"
   },
   "time": {
     "justNow": "刚刚",

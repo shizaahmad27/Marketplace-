@@ -121,7 +121,7 @@ const convertAddressToCoordinates = async (): Promise<boolean> => {
   try {
     const query = `${streetAddress.value}, ${postalCode.value} ${city.value}, ${country.value}`
     const encodedQuery = encodeURIComponent(query)
-    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedQuery}&limit=1`
+      const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodedQuery}&limit=1`
     console.log('Fetching coordinates with URL:', url)
 
     const response = await fetch(url, {

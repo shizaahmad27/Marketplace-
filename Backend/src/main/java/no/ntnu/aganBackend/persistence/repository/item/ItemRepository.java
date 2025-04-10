@@ -388,7 +388,7 @@ public class ItemRepository {
 
   public List<Item> getItemsByStatus(Status status) {
     try {
-      String sql = "SELECT * FROM items WHERE status = ?";
+      String sql = "SELECT * FROM items WHERE status = ? AND archived = FALSE";
       return template.query(sql, itemRowMapper, status.toString());
     } catch (DataAccessException e) {
       RepositoryLogger.logItemsByStatusError(status, e.getMessage());

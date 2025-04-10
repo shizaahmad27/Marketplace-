@@ -1,0 +1,2 @@
+ALTER TABLE categories
+ADD COLUMN icon_name VARCHAR(255) DEFAULT NULL;

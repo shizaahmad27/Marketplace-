@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import type { Item } from '@/types/types'
 import { itemService } from '@/services/item/itemService'
 import { bookmarkService } from '@/services/bookmark/bookmarkService.ts'
-import { useItemStore} from '@/stores/itemStore.ts'
+import { useItemStore } from '@/stores/itemStore.ts'
 
 /**
  * Store for managing user profile items across different categories
@@ -19,7 +19,7 @@ export const useProfileItemStore = defineStore('profileItems', {
     reservedItems: [] as Item[],
     activeItems: [] as Item[],
     boughtItems: [] as Item[],
-    soldItems: [] as Item[]
+    soldItems: [] as Item[],
   }),
 
   actions: {
@@ -87,13 +87,13 @@ export const useProfileItemStore = defineStore('profileItems', {
       this.items.forEach((item) => {
         if (item && item.archived) {
           console.log(
-            `Item ${item.id} archived: ${item.archived}, type: ${typeof item.archived}, seller ID: ${item.seller?.id}`
+            `Item ${item.id} archived: ${item.archived}, type: ${typeof item.archived}, seller ID: ${item.seller?.id}`,
           )
         }
       })
 
       const archivedItems = this.items.filter(
-        (item) => item && item.archived === true && item.seller?.id === userId
+        (item) => item && item.archived === true && item.seller?.id === userId,
       )
 
       // Create a deep clone to break reactivity
@@ -114,7 +114,7 @@ export const useProfileItemStore = defineStore('profileItems', {
       }
 
       const reservedItems = this.items.filter(
-        (item) => item && item.status === 'RESERVED' && item.buyer?.id === userId
+        (item) => item && item.status === 'RESERVED' && item.buyer?.id === userId,
       )
 
       this.reservedItems = JSON.parse(JSON.stringify(reservedItems))
@@ -134,7 +134,11 @@ export const useProfileItemStore = defineStore('profileItems', {
       }
 
       const activeItems = this.items.filter(
-        (item) => item && item.status === 'AVAILABLE' && item.seller?.id === userId
+        (item) =>
+          item &&
+          item.status === 'AVAILABLE' &&
+          item.archived === false &&
+          item.seller?.id === userId,
       )
 
       // Create a deep clone to break reactivity
@@ -155,13 +159,13 @@ export const useProfileItemStore = defineStore('profileItems', {
         return
       }
       const boughtItems = this.items.filter(
-        (item) => item && item.status === 'SOLD' && item.buyer?.id === userId
+        (item) => item && item.status === 'SOLD' && item.buyer?.id === userId,
       )
       console.log(
         'After filter by buyer id',
         userId,
-        ' and status: \'SOLD\',  bought items are: ',
-        boughtItems
+        " and status: 'SOLD',  bought items are: ",
+        boughtItems,
       )
 
       this.boughtItems = JSON.parse(JSON.stringify(boughtItems))
@@ -181,12 +185,12 @@ export const useProfileItemStore = defineStore('profileItems', {
       }
 
       const soldItems = this.items.filter(
-        (item) => item && item.status === 'SOLD' && item.seller?.id === userId
+        (item) => item && item.status === 'SOLD' && item.seller?.id === userId,
       )
 
       // Create a deep clone to break reactivity
       this.soldItems = JSON.parse(JSON.stringify(soldItems))
       console.log('Fetched sold items:', this.soldItems)
-    }
-  }
+    },
+  },
 })
