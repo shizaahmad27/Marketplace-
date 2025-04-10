@@ -379,7 +379,7 @@ const unarchiveItem = async () => {
     await itemStore.unarchiveItem(item.value.id)
 
     if (itemId.value) {
-      await itemStore.getItemById(itemId.value)
+      itemStore.getItemById(itemId.value)
     }
 
   } catch (error) {
@@ -568,6 +568,21 @@ const formattedAddress = computed(() => {
   return parts.join(', ');
 });
 
+// Navigate to the map view with item location
+const navigateToMap = () => {
+  if (displayItem.value?.location) {
+    router.push({
+      path: '/map',
+      query: {
+        address: formattedAddress.value,
+        itemId: itemId.value.toString(),
+        lat: displayItem.value.location.latitude,
+        lng: displayItem.value.location.longitude
+      }
+    });
+  }
+};
+
 // Checks if the current user is the seller of a sold item
 const isSoldItem = computed(() => {
   return item.value?.status === 'SOLD' && isCurrentUserOwner.value
@@ -674,7 +689,7 @@ onMounted(async () => {
 
 
         <div class="item-metadata">
-          <p class="item-location">
+          <p class="item-location clickable" @click="navigateToMap">
             <MapPin class="location-icon"/> {{ formattedAddress }}
           </p>
           <p class="item-category">
@@ -1489,6 +1504,16 @@ onMounted(async () => {
   background-color: #e6f7ff;
   color: #0366d6;
   border: 1px solid #bae3ff;
+}
+
+.item-location.clickable {
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.item-location.clickable:hover {
+  color: #2b6cb0;
+  text-decoration: underline;
 }
 
 /* Disabled button styles */

@@ -8,17 +8,21 @@
  */
 
 import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import L from 'leaflet'
 import { useItemStore } from '@/stores/itemStore'
 import { useImageStore } from '@/stores/imageStore'
 import { useFilterStore } from '@/stores/filterStore'
 import { Item } from '@/types/types'
+import { translateText } from '@/services/translation/translationService'
+import { useI18n } from 'vue-i18n'
 
 /**  Store instances for accessing global state */
 const itemStore = useItemStore()
 const imageStore = useImageStore()
 const filterStore = useFilterStore()
 
+const route = useRoute()
 /** Template refs and component state */
 const mapContainer = ref<HTMLDivElement | null>(null) // Reference to the map container element
 const map = ref<L.Map | null>(null) // The Leaflet map instance
@@ -26,6 +30,7 @@ const markers = ref<L.Marker[]>([]) // Collection of item markers on the map
 const circle = ref<L.Circle | null>(null) // Circle representing the distance filter
 const isAddressLoading = ref(false) // Loading state for address geocoding
 const defaultCenter = ref<[number, number]>([63.4305, 10.395]) // Default map center coordinates (Trondheim, Norway)
+const focusedItemMarker = ref<L.Marker | null>(null) // Reference to the focused item's marker
 
 /**
  * Computed property that retrieves filtered items from the filter store
@@ -47,7 +52,112 @@ onMounted(async () => {
 
   // Initialize the map after component is mounted
   initializeMap()
+
+  // Check for query parameters to focus on a specific item
+  await handleQueryParameters()
 })
+
+/**
+ * Handles query parameters passed from ItemView component
+ * Will focus the map on a specific item's location if provided
+ */
+const handleQueryParameters = async () => {
+  if (!map.value) return
+
+  const itemId = route.query.itemId
+
+  // If an item ID was provided, find the item and focus on it
+  if (itemId) {
+    const id = parseInt(itemId as string)
+    const item = itemStore.getItemById(id)
+
+    if (item) {
+      const lat = parseFloat(item.location.latitude)
+      const lng = parseFloat(item.location.longitude)
+
+      if (!isNaN(lat) && !isNaN(lng)) {
+        // Focus on the item and ensure its popup is open
+        focusOnItem(item, lat, lng)
+        return
+      }
+    }
+  }
+
+  // If an address was provided but no coordinates, try to geocode it
+  if (route.query.address && (!route.query.lat || !route.query.lng)) {
+    const address = route.query.address as string
+    const coords = await geocodeAddress(address)
+
+    if (coords) {
+      focusOnCoordinates(coords.lat, coords.lng)
+
+      storeCoordinates(coords.lat, coords.lng)
+      filterStore.setAddress(address)
+      filterStore.setLocationFilter(true)
+    }
+  }
+}
+
+/**
+ * Focuses the map on specific coordinates
+ * Creates a highlight effect to draw attention to the location
+ *
+ * @param lat - Latitude coordinate
+ * @param lng - Longitude coordinate
+ */
+const focusOnCoordinates = (lat: number, lng: number) => {
+  if (!map.value) return
+
+  // Fly to the location with a closer zoom for better visibility
+  map.value.flyTo([lat, lng], 15, {
+    duration: 1.5
+  })
+}
+
+/**
+ * Focuses the map on a specific item
+ * Ensures the item's popup is opened to show its details
+ *
+ * @param item - The item to focus on
+ * @param lat - Latitude coordinate
+ * @param lng - Longitude coordinate
+ */
+const focusOnItem = (item: Item, lat: number, lng: number) => {
+  if (!map.value) return
+
+  // Fly to the item location
+  map.value.flyTo([lat, lng], 15, {
+    duration: 1.5
+  })
+
+  // Find the marker for this item
+  const existingMarker = markers.value.find(marker => {
+    const markerLatLng = marker.getLatLng()
+
+    // Use a small tolerance to account for floating point imprecision
+    const latMatches = Math.abs(markerLatLng.lat - lat) < 0.0001
+    const lngMatches = Math.abs(markerLatLng.lng - lng) < 0.0001
+
+    return latMatches && lngMatches
+  })
+
+  // If we found the marker, open its popup
+  if (existingMarker) {
+    setTimeout(() => {
+      existingMarker.openPopup()
+    }, 1500) // Wait for the flyTo animation to complete
+  } else {
+    // If the marker doesn't exist yet (filtering might be applied)
+    // Create a special highlighted marker for this item
+    const highlightedMarker = createItemMarker(item, lat, lng)
+    focusedItemMarker.value = highlightedMarker
+
+    // Open the popup immediately
+    setTimeout(() => {
+      highlightedMarker.openPopup()
+    }, 1500)
+  }
+}
 
 /**
  * Initializes the Leaflet map with base layers and initial state
@@ -85,7 +195,6 @@ const initializeMap = () => {
   if (filterStore.filterAddress.address) {
     updateMapForAddress(filterStore.filterAddress.address, filterStore.filterAddress.range)
   }
-  // No else clause - we don't create any circle by default
 
   if (map.value) {
     map.value.on('click', handleMapClick)
@@ -204,6 +313,12 @@ const updateMarkers = (items: Item[]) => {
   markers.value.forEach(marker => marker.remove())
   markers.value = []
 
+  // Clean up focused item marker if it exists
+  if (focusedItemMarker.value) {
+    focusedItemMarker.value.remove()
+    focusedItemMarker.value = null
+  }
+
   // Add new markers for each item
   items.forEach((item) => {
     const lat = parseFloat(item.location.latitude)
@@ -219,6 +334,52 @@ const updateMarkers = (items: Item[]) => {
     const marker = createItemMarker(item, lat, lng)
     markers.value.push(marker)
   })
+
+  // Get the item ID from URL query
+  const itemId = route.query.itemId
+
+  if (itemId) {
+    const id = parseInt(itemId as string)
+    const item = itemStore.getItemById(id)
+
+    if (item) {
+      const lat = parseFloat(item.location.latitude)
+      const lng = parseFloat(item.location.longitude)
+
+      if (!isNaN(lat) && !isNaN(lng)) {
+        // Check if this item is included in the filtered items
+        const isIncludedInFiltered = items.some(filteredItem => filteredItem.id === item.id)
+
+        if (isIncludedInFiltered) {
+          // If the item passes all filters, find its marker and open the popup
+          const itemMarker = markers.value.find(marker => {
+            const markerLatLng = marker.getLatLng()
+            return Math.abs(markerLatLng.lat - lat) < 0.0001 &&
+              Math.abs(markerLatLng.lng - lng) < 0.0001
+          })
+
+          if (itemMarker) {
+            setTimeout(() => {
+              map.value?.flyTo([lat, lng], 15, {
+                duration: 1
+              })
+              itemMarker.openPopup()
+            }, 500)
+          }
+        } else {
+          // The item doesn't pass current filters, so don't create a marker for it
+          console.log(`Item ${item.id} filtered out by current filters`)
+
+          // Only fly to the area if there are no active filters
+          if (!filterStore.hasActiveSearch) {
+            map.value?.flyTo([lat, lng], 13, {
+              duration: 1
+            })
+          }
+        }
+      }
+    }
+  }
 }
 
 /**
@@ -246,7 +407,26 @@ const createItemMarker = (item: Item, lat: number, lng: number) => {
   console.log('Marker added at: ', item.name, lat, lng)
   return marker
 }
+const translatePopupData = async (itemId, name, description) => {
+  if (locale.value === 'en') {
+    return { name, description }
+  }
 
+  try {
+    const translatedName = await translateText(name, locale.value)
+    const translatedDesc = await translateText(description, locale.value)
+
+    translatedPopupContent.value[itemId] = {
+      name: translatedName,
+      description: translatedDesc
+    }
+
+    return { name: translatedName, description: translatedDesc }
+  } catch (error) {
+    console.error('Error translating popup content:', error)
+    return { name, description }
+  }
+}
 /**
  * Generates HTML content for item marker popups
  *
@@ -330,6 +510,36 @@ const updateMapForAddress = async (address: string, range: number) => {
   if (!address.trim()) {
     removeCircle()
     filterStore.setLocationFilter(false)
+  }
+
+  // If we have an empty address but still need to process an item focus
+  if (!address.trim()) {
+    const itemId = route.query.itemId
+    if (itemId) {
+      // Keep item focused even after clearing address
+      const id = parseInt(itemId as string)
+      const item = itemStore.getItemById(id)
+
+      if (item) {
+        const lat = parseFloat(item.location.latitude)
+        const lng = parseFloat(item.location.longitude)
+
+        if (!isNaN(lat) && !isNaN(lng)) {
+          // Create a special marker for the focused item
+          // but don't enable location filtering
+          if (focusedItemMarker.value) {
+            focusedItemMarker.value.remove()
+          }
+
+          const highlightedMarker = createItemMarker(item, lat, lng)
+          focusedItemMarker.value = highlightedMarker
+
+          setTimeout(() => {
+            highlightedMarker.openPopup()
+          }, 500)
+        }
+      }
+    }
     return
   }
 
@@ -427,6 +637,21 @@ const updateCircleWithoutAddress = (range: number) => {
  * Updates map view when filter settings change
  */
 watch(() => filterStore.filterAddress, (newFilter) => {
+  // Clear any focused item when the filter changes
+  if (focusedItemMarker.value) {
+    focusedItemMarker.value.remove()
+    focusedItemMarker.value = null
+  }
+
+  // Reset the query parameters to prevent item focus from persisting
+  if (route.query.itemId && newFilter.address) {
+    history.replaceState(
+      {},
+      document.title,
+      window.location.pathname
+    )
+  }
+
   if (newFilter.address) {
     // If address is provided, update map with the address and range
     updateMapForAddress(newFilter.address, newFilter.range)
@@ -470,6 +695,7 @@ watch(filteredItems, (newItems) => {
   object-fit: cover;
   border-radius: 8px;
   margin-bottom: 8px;
+  cursor: pointer;
 }
 
 .popup-container {
@@ -482,6 +708,7 @@ watch(filteredItems, (newItems) => {
 .custom-popup .leaflet-popup-content {
   margin: 8px;
 }
+
 h2 {
   font-size: 1.6rem;
   margin: 0;
