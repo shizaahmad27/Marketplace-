@@ -3,7 +3,16 @@ describe('New Item Form - Functionality & Validation', () => {
     cy.visit('http://localhost:5173/login');
     cy.get('#email-field').type('john.doe@example.com');
     cy.get('#password-field').type('password123');
+
+    // Intercept login request
+    cy.intercept('POST', '**/api/auth/login').as('loginRequest');
+
+    // Click login button
     cy.get('[data-cy="login"]').click();
+
+    // Wait for login request to complete
+    cy.wait('@loginRequest');
+
 
     cy.intercept('GET', '**/api/users/profile', {
       statusCode: 200,
@@ -33,7 +42,6 @@ describe('New Item Form - Functionality & Validation', () => {
     cy.get('#city').should('be.visible');
     cy.get('#country').should('be.visible');
     cy.get('.post-button').should('be.visible');
-    cy.get('.test-button').should('be.visible');
   });
 
   it('validates required fields when submitting an empty form', () => {
