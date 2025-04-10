@@ -106,14 +106,13 @@ const toggleNotifications = () => {
 <template>
   <nav class="navbar">
     <div class="navbar-left">
-      <button
-        class="style-button"
+      <div
+        class="style-image-container"
         :class="{ 'active': isHomeRoute }"
         @click="goToHomePage"
       >
-        <House class="home-icon"/>
-        <span class="button-text">{{ t('navbar.home') }}</span>
-      </button>
+        <img src="/images/logo/AGAN.png" alt="Home" class="nav-image" />
+      </div>
     </div>
 
     <button class="menu-toggle" @click="toggleMenu">
@@ -229,6 +228,30 @@ const toggleNotifications = () => {
 .navbar-left {
   display: flex;
   align-items: center;
+}
+.style-image-container {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  padding: 0.5rem 1rem;
+  background-color: transparent;
+  border: none;
+  border-radius: 4px;
+  transition: background-color 0.2s;
+  margin-right: 0.5rem;
+}
+
+.style-image-container:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.style-image-container.active {
+  background-color: rgba(0, 0, 0, 0.08);
+}
+
+.nav-image {
+  width: 40px;
+  height: 40px;
 }
 
 .notification-wrapper {

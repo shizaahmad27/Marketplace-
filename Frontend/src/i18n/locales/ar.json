@@ -234,7 +234,7 @@
     "itemBought": "لقد اشتريت {item}",
     "itemReserved": "تم حجز منشورك {item}",
     "newNotification": "لديك إشعار جديد",
-    "newRating": "حصل {item} على تقييم {rating} نجوم"
+    "newRating": "لقد حصلت على تقييم جديد"
   },
   "time": {
     "justNow": "الآن",

@@ -119,12 +119,11 @@ const onRegisterUser = (): void => {
   <div class="login-container">
     <div class="auth-wrapper">
       <div class="welcome-box">
-        <h2>Welcome to AGAN</h2>
-        <h3>As Good As New!</h3>
+        <img src="/images/logo/AGANwelcome.png" alt="Logo" class="logo">
       </div>
       <div class="login-form-container">
         <h1>{{ t('auth.login.title') }}</h1>
-        <img src="/images/logo/AGAN.jng.webp" alt="Loading" class="spinner-image" ref="spinner">
+        <img src="/images/logo/AsGoodAsNew.png" alt="Loading" class="spinner-image" ref="spinner">
 
         <form @submit.prevent="onLogin">
           <InputComponent
@@ -197,11 +196,10 @@ const onRegisterUser = (): void => {
 }
 
 .welcome-box {
-  background-color: #1a1a1a;
+  background-color: #f9f9f9;
   color: white;
-  padding: 40px;
+  padding: 20px;
   border-radius: 15px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
   width: 350px;
   text-align: center;
   display: flex;

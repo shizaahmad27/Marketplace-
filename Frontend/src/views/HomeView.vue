@@ -40,9 +40,10 @@ const updateDisplay = (mode: string) => {
 
 // Initialize component data
 onMounted(() => {
-  // Clear any existing filters
   filterStore.resetFilters();
-  // Load items if not already loaded
+  if(!authsStore.user) {
+    authsStore.fetchUserProfile();
+  }
   if(itemStore.items.length === 0){
     itemStore.fetchItems();
     imageStore.getImagesForItems(itemStore.items);
