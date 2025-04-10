@@ -3,6 +3,7 @@ package no.ntnu.aganBackend.service.user;
 import no.ntnu.aganBackend.model.entity.user.Rating;
 import no.ntnu.aganBackend.persistence.exceptions.RepositoryException;
 import no.ntnu.aganBackend.persistence.repository.user.RatingRepository;
+import no.ntnu.aganBackend.service.content.NotificationService;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -44,6 +45,7 @@ public class RatingService {
   @Autowired
   private final RatingRepository ratingRepository;
 
+
   /**
    * Constructs a new RatingService with the necessary dependencies.
    */
@@ -83,7 +85,6 @@ public Rating submitRating(Rating rating) {
         existing.setRatingDate(rating.getRatingDate());
         return ratingRepository.save(existing);
       }
-
       return ratingRepository.save(rating);
     } catch (RepositoryException e) {
       logger.error("Database error while saving rating: {}", e.getMessage());
