@@ -4,10 +4,6 @@ stages:
   - build
   - test
 
-variables:
-  SPRING_DATASOURCE_URL: jdbc:mysql://mysql.stud.ntnu.no:3306/shizaa_FinnProject
-  SPRING_DATASOURCE_USERNAME: shizaa_shiza
-  SPRING_DATASOURCE_PASSWORD: addielarue
 
 # Frontend Build Job
 frontend_build:
