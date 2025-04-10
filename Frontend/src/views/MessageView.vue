@@ -722,9 +722,7 @@ watch(
             @input="adjustTextareaHeight"
           ></textarea>
           <div class="attachment-options">
-            <button class="attach-button" title="Attach image">
-              <Image />
-            </button>
+
           </div>
           <div>
             <button
