@@ -75,16 +75,17 @@ const initializeMap = () => {
     tileLayer.addTo(safeMap)
   }
 
-  // Add markers for the filtered items
+  // First disable location filtering when map initializes
+  filterStore.setLocationFilter(false)
+
+  // Add markers for all items (not filtered by location)
   updateMarkers(filteredItems.value)
 
-  // Apply initial address filter if one exists
+  // Only show address filter circle if an address is explicitly set
   if (filterStore.filterAddress.address) {
     updateMapForAddress(filterStore.filterAddress.address, filterStore.filterAddress.range)
-  } else {
-    // Otherwise just show default circle with range
-    updateCircleWithoutAddress(filterStore.filterAddress.range)
   }
+  // No else clause - we don't create any circle by default
 
   if (map.value) {
     map.value.on('click', handleMapClick)
@@ -110,11 +111,10 @@ const handleMapClick = (e: L.LeafletMouseEvent) => {
   // Clear any address in the filter
   filterStore.setAddress('')
 
-  // Apply the location filter
+  // Apply the location filter when map is clicked
   filterStore.setLocationFilter(true)
 
   console.log(`Circle moved to: ${lat}, ${lng} with range ${range}km. Location filter applied.`)
-
 }
 
 /**
@@ -165,6 +165,17 @@ const createCircle = (center: L.LatLngExpression, range: number) => {
   }
 
   return circleObj
+}
+
+/**
+ * Removes any existing circle from the map
+ * Used when location filtering is disabled
+ */
+const removeCircle = () => {
+  if (circle.value) {
+    circle.value.remove()
+    circle.value = null
+  }
 }
 
 /**
@@ -315,9 +326,10 @@ const geocodeAddress = async (address: string): Promise<{ lat: number, lng: numb
 const updateMapForAddress = async (address: string, range: number) => {
   if (!map.value) return
 
-  // If address is empty, revert to using current map center
+  // If address is empty, remove circle and don't filter
   if (!address.trim()) {
-    updateCircleWithoutAddress(range)
+    removeCircle()
+    filterStore.setLocationFilter(false)
     return
   }
 
@@ -346,7 +358,7 @@ const updateMapForAddress = async (address: string, range: number) => {
       if (!geocodedCoords) {
         console.warn('Could not geocode address:', address)
         isAddressLoading.value = false
-        updateCircleWithoutAddress(range)
+        removeCircle()
         return
       }
 
@@ -358,7 +370,8 @@ const updateMapForAddress = async (address: string, range: number) => {
     if (isNaN(lat) || isNaN(lng)) {
       console.warn('Invalid coordinates')
       isAddressLoading.value = false
-      updateCircleWithoutAddress(range)
+      removeCircle()
+      filterStore.setLocationFilter(false)
       return
     }
 
@@ -366,6 +379,7 @@ const updateMapForAddress = async (address: string, range: number) => {
     createCircle([lat, lng], range)
     storeCoordinates(lat, lng)
 
+    // Enable location filter since address was explicitly entered
     filterStore.setLocationFilter(true)
 
     // Animate map to new location with appropriate zoom level
@@ -398,6 +412,7 @@ const updateCircleWithoutAddress = (range: number) => {
   createCircle(center, range)
   storeCoordinates(center.lat, center.lng)
 
+  // Enable location filtering
   filterStore.setLocationFilter(true)
 
   // Update map zoom based on range
@@ -415,9 +430,12 @@ watch(() => filterStore.filterAddress, (newFilter) => {
   if (newFilter.address) {
     // If address is provided, update map with the address and range
     updateMapForAddress(newFilter.address, newFilter.range)
-  } else {
-    // If no address, just update the circle at the current map center
+  } else if (filterStore.locationFilterActive) {
+    // Only update circle if location filtering is active
     updateCircleWithoutAddress(newFilter.range)
+  } else {
+    // If no address and no location filter active, remove any existing circle
+    removeCircle()
   }
 }, { deep: true })
 
