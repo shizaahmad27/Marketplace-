@@ -22,7 +22,7 @@ const router = useRouter()
 
 // Application initialization
 onMounted(async () => {
-  await itemStore.fetchItems(1, 20)
+  await itemStore.fetchItems()
   await imageStore.fetchImages()
   await categoryStore.fetchCategories()
 })

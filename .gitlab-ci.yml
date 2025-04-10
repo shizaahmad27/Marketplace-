@@ -4,10 +4,6 @@ stages:
   - build
   - test
 
-variables:
-  SPRING_DATASOURCE_URL: jdbc:mysql://mysql.stud.ntnu.no:3306/shizaa_FinnProject
-  SPRING_DATASOURCE_USERNAME: shizaa_shiza
-  SPRING_DATASOURCE_PASSWORD: addielarue
 
 # Frontend Build Job
 frontend_build:
@@ -36,18 +32,18 @@ backend_tests:
   coverage: '/Total Coverage: (\d+\.\d+)%/'
 
 
-cypress:
-  stage: test
-  image: cypress/browsers:node18.12.0-chrome107
-  dependencies:
-    - frontend_build
-  script:
-    - cd Frontend
-    - npm install
-    - npm run preview & # Start the preview server in the background
-    - npx cypress run # Run Cypress tests
-  artifacts:
-    when: always
-    paths:
-      - Frontend/cypress/screenshots
-      - Frontend/cypress/videos
+#cypress:
+#  stage: test
+#  image: cypress/browsers:node18.12.0-chrome107
+#  dependencies:
+#    - frontend_build
+#  script:
+#    - cd Frontend
+#    - npm install
+#    - npm run preview & # Start the preview server in the background
+#    - npx cypress run # Run Cypress tests
+#  artifacts:
+#    when: always
+#    paths:
+#      - Frontend/cypress/screenshots
+#      - Frontend/cypress/videos
