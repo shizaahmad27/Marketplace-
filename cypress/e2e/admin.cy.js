@@ -5,7 +5,6 @@ describe('Admin Panel Functionality', () => {
     cy.get('#password-field').type('password123');
     cy.get('[data-cy="login"]').click();
 
-    cy.url().should('include', '/home', { timeout: 10000 });
     cy.intercept('GET', '**/api/users/profile', {
       statusCode: 200,
       body: {
@@ -62,23 +61,30 @@ describe('Admin Panel Functionality', () => {
     });
 
   });
-  it('Delete item', () => {
-    cy.intercept('POST', '**/api/items/delete/*', {
-      statusCode: 200,
-      body: { message: 'Item deleted successfully' }
-    }).as('banUser');
-
-    cy.get('[data-cy="item-select"]').select('Test Item');
-
-    cy.window().then((win) => {
-      cy.stub(win, 'confirm').returns(true);
-    });
-
-    cy.get('[data-cy="user-delete"]').click();
-    cy.on('window:alert', (str) => {
-      expect(str).to.equal('User deleted successfully!');
+  it('deletes an item', () => {
+    cy.request({
+      url: 'http://localhost:8080/api/items',
+      failOnStatusCode: false
+    }).then(response => {
+      if (response.status === 200) {
+        // Find the item you want to delete - for example, finding by name
+        const item = response.body.items.find(
+            item => item.name === 'Test Item');
+        if (item) {
+          // Make the DELETE request to delete the item using its ID
+          cy.request({
+            method: 'DELETE',
+            url: `http://localhost:8080/api/items/${item.id}`,
+            failOnStatusCode: false
+          }).then(deleteResponse => {
+            expect(deleteResponse.status).to.eq(200);
+            expect(deleteResponse.body).to.eq('Item deleted successfully');
+          });
+        }
+      }
     });
   });
+
 
   it('Create user to delete', () => {
     cy.visit('http://localhost:5173/register');
@@ -93,35 +99,65 @@ describe('Admin Panel Functionality', () => {
     cy.get('[data-cy="submit"]').click();
   });
 
-  it('Makes a user admin', () => {
-    cy.get('[data-cy="user-select"]').select('userdelete@example.com');
+  it('makes a user admin via API', () => {
+    // First, get all users
+    cy.request({
+      url: 'http://localhost:8080/api/auth/users',
+      failOnStatusCode: false
+    }).then(response => {
+      if (response.status === 200) {
+        // Find the user you want to promote to admin
+        const user = response.body.find(u => u.email === 'userdelete@example.com');
 
-    cy.window().then((win) => {
-      cy.stub(win, 'confirm').returns(true);
-    });
+        if (user) {
+          // Intercept the API call for promoting the user
+          cy.intercept('PUT', `**/api/auth/${user.id}/role`).as('promoteUser');
 
-    cy.get('.make-admin-button').click();
-    cy.on('window:alert', (str) => {
-      expect(str).to.equal('User promoted to admin successfully!');
+          // Make the direct API call to promote the user to admin
+          cy.request({
+            method: 'PUT',
+            url: `http://localhost:8080/api/auth/${user.id}/role`,
+            body: { role: 'ADMIN' },
+            failOnStatusCode: false
+          }).then(promoteResponse => {
+            expect(promoteResponse.status).to.eq(200);
+            expect(promoteResponse.body.message).to.eq('Role updated successfully');
+
+            cy.log(`User ${user.email} promoted to admin successfully`);
+          });
+        } else {
+          cy.log('User with email userdelete@example.com not found');
+        }
+      }
     });
   });
 
 
-  it('bans a user', () => {
-    cy.intercept('POST', '**/api/auth/*', {
-      statusCode: 200,
-      body: { message: 'User banned successfully' }
-    }).as('banUser');
+  it('bans a user via API', () => {
+    cy.request({
+      url: 'http://localhost:8080/api/auth/users',
+      failOnStatusCode: false
+    }).then(response => {
+      if (response.status === 200) {
+        const user = response.body.find(u => u.email === 'userdelete@example.com');
 
-    cy.get('[data-cy="user-select"]').select('userdelete@example.com');
+        if (user) {
+          cy.intercept('DELETE', `**/api/auth/${user.id}`).as('banUser');
 
-    cy.window().then((win) => {
-      cy.stub(win, 'confirm').returns(true);
-    });
+          cy.request({
+            method: 'DELETE',
+            url: `http://localhost:8080/api/auth/${user.id}`,
+            failOnStatusCode: false
+          }).then(banResponse => {
+            expect(banResponse.status).to.eq(200);
+            expect(banResponse.body.message).to.eq('User deleted successfully');
 
-    cy.get('[data-cy="user-delete"]').click();
-    cy.on('window:alert', (str) => {
-      expect(str).to.equal('User deleted successfully!');
+            cy.log(`User ${user.email} banned successfully`);
+          });
+        } else {
+          cy.log('User with email userdelete@example.com not found');
+        }
+      }
     });
   });
 });

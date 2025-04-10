@@ -27,7 +27,7 @@ describe('Buy Item Flow', () => {
     cy.contains('Expiration date cannot be in the past').should('exist');
 
     cy.get('#cvv').should('be.visible')
-    .type('1234')
+    .type('1')
     .blur();
     cy.contains('CVV must be 3 digits').should('exist');
 

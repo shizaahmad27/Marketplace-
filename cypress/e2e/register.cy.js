@@ -5,7 +5,7 @@ describe('Registration Form - Input Validation', () => {
       failOnStatusCode: false
     }).then(response => {
       if (response.status === 200) {
-        const user = response.body.find(u => u.email === 'john.doe@example.com');
+        const user = response.body.find(u => u.email === 'jane.doe@example.com');
         if (user) {
           cy.request({
             method: 'DELETE',
@@ -59,10 +59,10 @@ describe('Registration Form - Input Validation', () => {
 
   it('should successfully register a user, make the correct API call, and redirect to the login page', () => {
     const userData = {
-      firstname: 'John',
+      firstname: 'Jane',
       lastname: 'Doe',
-      username: 'john.doe',
-      email: 'john.doe@example.com',
+      username: 'jane.doe',
+      email: 'jane.doe@example.com',
       password: 'password123'
     };
 

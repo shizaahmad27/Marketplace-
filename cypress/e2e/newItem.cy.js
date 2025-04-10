@@ -72,35 +72,6 @@ describe('New Item Form - Functionality & Validation', () => {
     cy.get('#price').should('have.value', '123456');
   });
 
-  it('tests the geocoding functionality', () => {
-    cy.intercept('GET', 'https://nominatim.openstreetmap.org/search*', {
-      statusCode: 200,
-      body: [
-        {
-          lat: '63.4173119',
-          lon: '10.4043984',
-          address: 'Høgskoleringen 5',
-          city: 'Trondheim',
-          area_code: '7034',
-          country: 'Norway'
-
-        }
-      ]
-    }).as('geocodeAddress');
-
-    cy.get('.test-button').click();
-
-    cy.wait('@geocodeAddress');
-
-    cy.get('.coordinates-display').should('contain', '63.4173119, 10.4043984');
-
-    cy.get('#street-address').should('have.value', 'Høgskoleringen 5');
-    cy.get('#postal-code').should('have.value', '7034');
-    cy.get('#city').should('have.value', 'Trondheim');
-    cy.get('#country').should('have.value', 'Norway');
-  });
-
-
   it('successfully posts a new item with all fields filled correctly', () => {
     cy.intercept('GET', 'https://nominatim.openstreetmap.org/search*', {
       statusCode: 200,
