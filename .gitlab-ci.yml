@@ -34,3 +34,20 @@ backend_tests:
     paths:
       - Backend/target/site/jacoco
   coverage: '/Total Coverage: (\d+\.\d+)%/'
+
+
+cypress:
+  stage: test
+  image: cypress/browsers:node18.12.0-chrome107
+  dependencies:
+      - build
+  script:
+      - cd Frontend
+      - npm install
+      - npm run preview & # Start the preview server in the background
+      - npx cypress run # Run Cypress tests
+  artifacts:
+      when: always
+      paths:
+          - Frontend/cypress/screenshots
+          - Frontend/cypress/videos
