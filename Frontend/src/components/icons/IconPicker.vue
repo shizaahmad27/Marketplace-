@@ -49,6 +49,68 @@ const CATEGORIZED_ICONS = {
     'photo_camera', 'add_a_photo', 'image', 'collections', 'photo_library',
     'add_photo_alternate', 'videocam', 'video_library', 'add_to_photos',
     'filter', 'crop', 'auto_awesome', 'auto_fix_high'
+  ],
+  'Vehicles': [
+    'directions_car', 'electric_car', 'two_wheeler', 'motorcycle', 'pedal_bike',
+    'time_to_leave', 'local_taxi', 'directions_bus', 'directions_railway',
+    'electric_bike', 'electric_scooter', 'electric_moped', 'local_gas_station',
+    'car_repair', 'car_rental', 'commute', 'drive_eta', 'ev_station'
+  ],
+  'Furniture': [
+    'chair', 'weekend', 'deck', 'bed', 'chair_alt',
+    'table_restaurant', 'table_bar', 'countertops', 'kitchen', 'bathroom',
+    'living', 'bedroom', 'dining', 'curtains', 'light',
+    'lamp', 'door_front', 'door_sliding', 'desk', 'drawer'
+  ],
+  'Electronics': [
+    'devices', 'smartphone', 'laptop', 'desktop_windows', 'tv',
+    'computer', 'phone_android', 'phone_iphone', 'tablet_android', 'tablet_mac',
+    'headphones', 'headset', 'keyboard', 'mouse', 'memory',
+    'watch', 'camera', 'videogame_asset', 'power', 'battery_full',
+    'router', 'scanner', 'printer', 'connected_tv', 'speaker'
+  ],
+  'Clothing': [
+    'checkroom', 'dry_cleaning', 'iron', 'wash', 'laundry',
+    'style', 'design_services', 'diamond', 'watch', 'earbuds',
+    'eyeglasses', 'umbrella', 'backpack', 'luggage', 'shopping_bag',
+    'palette', 'cut', 'colorize', 'waves', 'pattern'
+  ],
+  'Sports': [
+    'sports', 'sports_soccer', 'sports_football', 'sports_baseball',
+    'sports_basketball', 'sports_volleyball', 'sports_cricket', 'sports_tennis',
+    'sports_handball', 'sports_rugby', 'sports_hockey', 'sports_mma',
+    'sports_golf', 'sports_motorsports', 'sports_esports', 'fitness_center',
+    'pool', 'hiking', 'snowboarding', 'skateboarding'
+  ],
+  'Home & Garden': [
+    'yard', 'outdoor_garden', 'grass', 'deck', 'fence',
+    'holiday_village', 'cottage', 'agriculture', 'park', 'grass',
+    'local_florist', 'spa', 'sanitizer', 'cleaning_services', 'electrical_services',
+    'plumbing', 'carpenter', 'roofing', 'foundation', 'water_drop',
+    'thermostat', 'nest_cam_wired_stand', 'tools', 'hardware', 'build'
+  ],
+  'Baby & Kids': [
+    'child_care', 'child_friendly', 'crib', 'stroller', 'toys',
+    'smart_toy', 'baby_changing_station', 'family_restroom', 'book', 'menu_book',
+    'school', 'class', 'science', 'sports_esports', 'emoji_events',
+    'games', 'cake', 'celebration', 'extension', 'emoji_objects'
+  ],
+  'Pets': [
+    'pets', 'cruelty_free', 'egg', 'egg_alt', 'park',
+    'nature', 'grass', 'water', 'air', 'no_food',
+    'pest_control', 'pest_control_rodent', 'healing', 'medication', 'vaccines'
+  ],
+  'Real Estate': [
+    'home', 'apartment', 'house', 'villa', 'gite',
+    'holiday_village', 'cottage', 'bungalow', 'location_city', 'business',
+    'corporate_fare', 'domain', 'store', 'storefront', 'warehouse',
+    'garage', 'balcony', 'fence', 'yard', 'other_houses'
+  ],
+  'Books & Media': [
+    'book', 'menu_book', 'bookmark', 'library_books', 'auto_stories',
+    'music_note', 'queue_music', 'album', 'audio_file', 'my_library_music',
+    'movie', 'theaters', 'live_tv', 'subscriptions', 'video_library',
+    'video_file', 'games', 'extension', 'campaign'
   ]
 };
 
