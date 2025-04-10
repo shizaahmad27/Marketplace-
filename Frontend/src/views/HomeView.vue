@@ -226,7 +226,7 @@ h1 {
   .layout-table tr,
   .layout-table td {
     display: block;
-    width: 100%;
+    width: 90%;
   }
 
   .view-toggle-container {
