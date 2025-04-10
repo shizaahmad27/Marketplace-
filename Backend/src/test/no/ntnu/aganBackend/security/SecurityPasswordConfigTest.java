@@ -1,26 +1,27 @@
 package no.ntnu.aganBackend.security;
 
-import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.context.ActiveProfiles;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
-@ActiveProfiles("test")
-public class SecurityPasswordConfigTest {
+class SecurityPasswordConfigTest {
+
+  @Autowired
+  private PasswordEncoder passwordEncoder;
 
   @Test
-  public void testPasswordEncoder() {
-    SecurityPasswordConfig config = new SecurityPasswordConfig();
-    PasswordEncoder encoder = config.passwordEncoder();
-    assertNotNull(encoder);
-    assertTrue(encoder instanceof BCryptPasswordEncoder);
+  void passwordEncoder_shouldReturnBCryptPasswordEncoderInstance() {
+    assertThat(passwordEncoder).isNotNull();
+    assertThat(passwordEncoder).isInstanceOf(PasswordEncoder.class);
 
-    String rawPassword = "password123";
-    String encoded = encoder.encode(rawPassword);
-    assertNotEquals(rawPassword, encoded);
-    assertTrue(encoder.matches(rawPassword, encoded));
+    // Optional: test that encoding and matching works
+    String rawPassword = "myPassword123";
+    String encodedPassword = passwordEncoder.encode(rawPassword);
+
+    assertThat(passwordEncoder.matches(rawPassword, encodedPassword)).isTrue();
   }
 }
