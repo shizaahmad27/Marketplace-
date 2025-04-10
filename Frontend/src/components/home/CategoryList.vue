@@ -82,8 +82,10 @@ const goToCategory = (categorySlug) => {
           @click="goToCategory(category.slug)"
           class="style-button category-button"
         >
-          <span v-if="category.iconName" class="material-icons category-icon">{{ category.iconName }}</span>
-          {{ translatedCategories[category.id] || category.name}}
+          <div class="category-content">
+            <span v-if="category.iconName" class="material-icons category-icon">{{ category.iconName }}</span>
+            <div class="category-name">{{ translatedCategories[category.id] || category.name}}</div>
+          </div>
         </button>
       </div>
     </div>
@@ -103,7 +105,7 @@ const goToCategory = (categorySlug) => {
   background-color: #F7F7F7;
   width: 100%;
   overflow-x: auto;
-  padding: 20px;
+  padding: 20px 0 20px 0;
   scrollbar-width: thin;
   scrollbar-color: #888 #f1f1f1;
   border-radius: 8px;
@@ -130,7 +132,7 @@ const goToCategory = (categorySlug) => {
 .buttons {
   display: flex;
   flex-wrap: nowrap;
-  gap: 5px;
+  gap: 12px;
   padding: 0 10px;
 }
 
@@ -143,11 +145,12 @@ const goToCategory = (categorySlug) => {
   height: 100px;
   border-radius: 4px;
   font-weight: 500;
+  justify-content: center;
 }
 
 .category-content {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 8px;
@@ -167,10 +170,13 @@ const goToCategory = (categorySlug) => {
 }
 
 .category-icon {
-  font-size: 24px;
+  font-size: 36px;
+  display: block;
 }
 
 .category-name {
-  text-align: left;
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.3;
 }
 </style>
