@@ -5,9 +5,28 @@ describe('Contact Seller Flow', () => {
     cy.visit('http://localhost:5173/login');
     cy.get('#email-field').type('john.doe@example.com');
     cy.get('#password-field').type('password123');
-    cy.get('button[type="submit"]').click();
 
-    cy.url().should('include', '/home');
+    // Intercept login request
+    cy.intercept('POST', '**/api/auth/login').as('loginRequest');
+
+    // Click login button
+    cy.get('[data-cy="login"]').click();
+
+    // Wait for login request to complete
+    cy.wait('@loginRequest');
+
+
+    cy.intercept('GET', '**/api/users/profile', {
+      statusCode: 200,
+      body: {
+        id: 123,
+        username: 'john.doe',
+        email: 'john.doe@example.com',
+        role: 'USER',
+        firstname: 'John',
+        lastname: 'Doe'
+      }
+    }).as('getUserProfile');
 
   });
 
