@@ -89,8 +89,8 @@ const selectRating = (rating: number) => {
             :size="20"
             :class="['star', 'empty']"
             :color="starColor"
-            strokeWidth={1.5}
-            :style="{ opacity: 0.3 }" />
+            strokeWidth="2.5"
+            :style="{ }" />
     </div>
     <!-- Rating count display (optional) -->
     <span v-if="showCount" class="rating-count">({{ count }})</span>

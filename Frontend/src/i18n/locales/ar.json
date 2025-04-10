@@ -173,7 +173,8 @@
     "noBookmarkedItems": "ليس لديك أي منشورات تمت الإشارة المرجعية إليها.",
     "noReservedItems": "ليس لديك أي منشورات محجوزة.",
     "noBoughtItems": "لم تشتر أي شيء بعد.",
-    "noSoldItems": "لم تبع أي شيء بعد."
+    "noSoldItems": "لم تبع أي شيء بعد.",
+    "yourRating" : " تقييمك"
   },
   "auth": {
     "login": {

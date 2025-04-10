@@ -130,7 +130,7 @@ public class CategoryRepository {
    * @throws DataAccessException      if a database error occurs
    */
   public boolean deleteCategoryById(Long idToDelete) {
-    final Long replacementCategoryId = 11L;
+    final Long replacementCategoryId = 39L;
 
     String updateItemsSql = "UPDATE items SET category_id = ? WHERE category_id = ?";
     int updatedItems = template.update(updateItemsSql, replacementCategoryId, idToDelete);
