@@ -33,19 +33,57 @@ const toggleDisplay = () => {
 </script>
 
 <template>
-  <button class="style-button display-button" @click="toggleDisplay">
+  <button class="display-toggle-button" @click="toggleDisplay" :title="display === 'card' ? 'Switch to List View' : 'Switch to Card View'">
     <component :is="displayIcon" class="display-icon" />
+    <span class="display-text">{{ display === 'card' ? 'List' : 'Card' }}</span>
   </button>
 </template>
 
 <style scoped>
-.display-button {
-  margin-top: 20px;
-  transition: background-color 0.2s, box-shadow 0.2s;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+.display-toggle-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background-color: #3498db;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-.display-button:hover {
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+.display-toggle-button:hover {
+  background-color: #2980b9;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.display-toggle-button:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.display-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.display-text {
+  display: inline-block;
+}
+
+@media (max-width: 768px) {
+  .display-toggle-button {
+    padding: 8px 12px;
+  }
+
+  .display-text {
+    display: none;
+  }
 }
 </style>
