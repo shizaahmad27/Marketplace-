@@ -335,7 +335,7 @@ const handleExpiryDateInput = (event: Event | string) => {
         </div>
       </div>
 
-      <button type="submit" class="btn-submit" :disabled="!isFormValid">Complete Payment</button>
+      <button type="submit" data-cy="pay-button" class="btn-submit" :disabled="!isFormValid">Complete Payment</button>
       <div class="secure-info">
         <Lock/> Your payment information is secure and encrypted
       </div>
