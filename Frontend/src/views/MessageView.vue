@@ -770,14 +770,13 @@ watch(
   display: flex;
   height: calc(100vh - 80px);
   max-width: 1200px;
-  margin: 0 auto;
+  margin: 2% auto;
   background-color: #fff;
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 }
 
-/* Sidebar styles */
 .conversations-sidebar {
   width: 320px;
   border-right: 1px solid #e0e0e0;

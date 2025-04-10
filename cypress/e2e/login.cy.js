@@ -7,7 +7,6 @@ describe('Login Form - Functionality & Validation', () => {
     cy.get('#email-field').should('be.visible');
     cy.get('#password-field').should('be.visible');
     cy.get('[data-cy="login"]').should('be.visible');
-    cy.get('.forgot-password-link').should('be.visible');
     cy.get('.login-link').should('be.visible');
   });
 
@@ -70,11 +69,6 @@ describe('Login Form - Functionality & Validation', () => {
     });
 
     cy.url().should('include', '/home');
-  });
-
-  it('should navigate to forgot password page when clicking on forgot password link', () => {
-    cy.get('.forgot-password-link').click();
-    cy.url().should('include', '/forgot-password');
   });
 
   it('should navigate to register page when clicking on register link', () => {

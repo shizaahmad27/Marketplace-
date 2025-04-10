@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useItemStore} from '@/stores/itemStore.ts'
 import InputComponent from '@/components/input/InputComponent.vue'
 import { Lock } from 'lucide-vue-next';
+import { useI18n } from "vue-i18n";
 
+const { t } = useI18n()
 const route = useRoute();
 const router = useRouter();
 const itemStore = useItemStore()
@@ -33,45 +35,61 @@ const postalCodeValid = ref(true)
 const cityValid = ref(true)
 const countryValid = ref(true)
 
+// Reference to input elements for direct manipulation
+const cardNumberInput = ref<HTMLInputElement | null>(null)
+const expiryDateInput = ref<HTMLInputElement | null>(null)
+const cvvInput = ref<HTMLInputElement | null>(null)
+const postalCodeInput = ref<HTMLInputElement | null>(null)
+
 // Define validation rules that match your InputComponent component's expected format
 const cardNameRules = {
   required: {
-    message: 'Name on card is required',
+    message: t('payment.nameRequired'),
     validator: (v: string) => v.trim().length > 0
   }
 }
 
 const cardNumberRules = {
   required: {
-    message: 'Card number is required',
+    message: t('payment.cardNumberRequired'),
     validator: (v: string) => v.trim().length > 0
   },
   format: {
-    message: 'Card number must have 16 digits',
-    validator: (v: string) => v.replace(/\s/g, '').length === 16 && /^\d+$/.test(v.replace(/\s/g, ''))
+    message: t('payment.cardNumberFormat'),
+    validator: (v: string) => {
+      const digitsOnly = v.replace(/\D/g, '');
+      return digitsOnly.length === 16 && /^\d+$/.test(digitsOnly);
+    }
   }
 }
 
 const expiryDateRules = {
   required: {
-    message: 'Expiry date is required',
+    message: t('payment.expirationDateRequired'),
     validator: (v: string) => v.trim().length > 0
   },
   format: {
-    message: 'Must be in MM/YY format',
+    message: t('payment.expirationDateFormat'),
     validator: (v: string) => /^\d{2}\/\d{2}$/.test(v)
   },
+  validMonth: {
+    message: t('payment.expirationDateMonth'),
+    validator: (v: string) => {
+      if (!/^\d{2}\/\d{2}$/.test(v)) return true; // Let format validator handle this
+      const month = parseInt(v.split('/')[0], 10);
+      return month >= 1 && month <= 12;
+    }
+  },
   future: {
-    message: 'Expiration date cannot be in the past',
-    validator: (v: string) => !(/^\d{2}\/\d{2}$/.test(v)) || isExpiryDateInFuture(v)
+    message: t('payment.expirationDateInvalid'),
+    validator: (v: string) => isExpiryDateInFuture(v)
   }
 }
 
-// Replace the existing isExpiryDateValid function with this simpler version
 const isExpiryDateInFuture = (value: string): boolean => {
-  // Skip validation if format is incorrect (other validators will catch this)
+  // Skip validation if format is incorrect
   if (!/^\d{2}\/\d{2}$/.test(value)) {
-    return true; // Let the format validator handle this error
+    return true;
   }
 
   try {
@@ -80,11 +98,12 @@ const isExpiryDateInFuture = (value: string): boolean => {
     const expYear = parseInt(year, 10) + 2000; // Convert to 4-digit year
 
     // Create date objects for comparison
-    const expDate = new Date(expYear, expMonth - 1); // Month is 0-indexed in JS
+    const expDate = new Date(expYear, expMonth - 1, 1);
     const currentDate = new Date();
 
-    // Set current date to the beginning of the month for accurate comparison
+    // Set both dates to the first of the month for accurate comparison
     currentDate.setDate(1);
+    currentDate.setHours(0, 0, 0, 0);
 
     // Compare dates
     return expDate >= currentDate;
@@ -96,39 +115,39 @@ const isExpiryDateInFuture = (value: string): boolean => {
 
 const cvvRules = {
   required: {
-    message: 'CVV is required',
+    message: t('payment.cvvRequired'),
     validator: (v: string) => v.trim().length > 0
   },
   format: {
-    message: 'CVV must be 3 digits',
-    validator: (v: string) => v.length === 3 && /^\d+$/.test(v)
+    message: t('payment.cvvFormat'),
+    validator: (v: string) => /^\d{3}$/.test(v)
   }
 }
 
 const streetAddressRules = {
   required: {
-    message: 'Street address is required',
+    message: t('payment.streetAddressRequired'),
     validator: (v: string) => v.trim().length > 0
   }
 }
 
 const postalCodeRules = {
   format: {
-    message: 'Postal code must be 4 digits',
-    validator: (v: string) => v.length === 0 || (v.length === 4 && /^\d+$/.test(v))
+    message: t('payment.postalCodeFormat'),
+    validator: (v: string) => v.length === 0 || /^\d{4}$/.test(v)
   }
 }
 
 const cityRules = {
   required: {
-    message: 'City is required',
+    message: t('payment.cityRequired'),
     validator: (v: string) => v.trim().length > 0
   }
 }
 
 const countryRules = {
   format: {
-    message: 'Enter a valid country name',
+    message: t('payment.countryRequired'),
     validator: (v: string) => v.length === 0 || v.length >= 2
   }
 }
@@ -160,61 +179,197 @@ const handleSubmit = (event: Event) => {
   router.push('/user-profile')
 }
 
-// FIXED: Changed to accept Event | string
-const formatCardNumber = (event: Event | string) => {
-  if (cardNumber.value) {
-    // Remove all non-digit characters
-    let value = cardNumber.value.replace(/\D/g, '')
-    // Limit to 16 digits
-    value = value.substring(0, 16)
-    // Format with spaces every 4 digits
-    const formatted = []
-    for (let i = 0; i < value.length; i += 4) {
-      formatted.push(value.substring(i, i + 4))
+// Card Number Input - Strictly limit to 16 digits with formatting
+const handleCardNumberInput = (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const cursorPosition = input.selectionStart || 0
+
+  // Get only digits from the input
+  let value = input.value.replace(/\D/g, '')
+
+  // Strictly limit to 16 digits
+  value = value.substring(0, 16)
+
+  // Calculate how many digits were in the original value before cursor
+  const originalValueBeforeCursor = input.value.substring(0, cursorPosition)
+  const digitsBeforeCursor = originalValueBeforeCursor.replace(/\D/g, '').length
+
+  // Format with spaces every 4 digits
+  const formatted = []
+  for (let i = 0; i < value.length; i += 4) {
+    formatted.push(value.substring(i, i + 4))
+  }
+  const formattedValue = formatted.join(' ')
+
+  cardNumber.value = formattedValue
+
+  // After Vue updates the DOM, reposition the cursor
+  nextTick(() => {
+    // Calculate new cursor position based on formatting
+    let newPosition = 0
+    let digitsEncountered = 0
+
+    for (let i = 0; i < formattedValue.length; i++) {
+      if (/\d/.test(formattedValue[i])) {
+        digitsEncountered++
+        if (digitsEncountered > digitsBeforeCursor) {
+          break
+        }
+      }
+      newPosition = i + 1
     }
-    cardNumber.value = formatted.join(' ')
+
+    // Set cursor position
+    input.setSelectionRange(newPosition, newPosition)
+  })
+}
+
+// Expiry Date Input - Strictly limit to 4 digits in MM/YY format
+const handleExpiryDateInput = (event: Event) => {
+  const input = event.target as HTMLInputElement
+  const cursorPosition = input.selectionStart || 0
+
+  // Get only digits from the input
+  let value = input.value.replace(/\D/g, '')
+
+  // Strictly limit to 4 digits
+  value = value.substring(0, 4)
+
+  // Apply MM validation (01-12)
+  if (value.length >= 1) {
+    // If first digit > 1, prepend a 0
+    if (value[0] > '1') {
+      value = '0' + value[0] + value.substring(1)
+    }
+  }
+
+  if (value.length >= 2) {
+    // If first two digits form a number > 12 or === 00, adjust
+    const month = parseInt(value.substring(0, 2), 10)
+    if (month > 12) {
+      value = '12' + value.substring(2)
+    } else if (month === 0) {
+      value = '01' + value.substring(2)
+    }
+  }
+
+  // Format as MM/YY
+  let formattedValue = value
+  if (value.length > 2) {
+    formattedValue = value.substring(0, 2) + '/' + value.substring(2)
+  }
+
+  // Calculate how many digits were in the original value before cursor
+  const originalValueBeforeCursor = input.value.substring(0, cursorPosition)
+  const digitsBeforeCursor = originalValueBeforeCursor.replace(/\D/g, '').length
+
+  // Update the value
+  expiryDate.value = formattedValue
+
+  // After Vue updates the DOM, reposition the cursor
+  nextTick(() => {
+    // Calculate new cursor position based on formatting
+    let newPosition = 0
+    let digitsEncountered = 0
+
+    for (let i = 0; i < formattedValue.length; i++) {
+      if (/\d/.test(formattedValue[i])) {
+        digitsEncountered++
+        if (digitsEncountered > digitsBeforeCursor) {
+          break
+        }
+      }
+      newPosition = i + 1
+    }
+
+    // Set cursor position
+    input.setSelectionRange(newPosition, newPosition)
+  })
+}
+
+// CVV Input - Strictly limit to 3 digits
+const handleCvvInput = (event: Event) => {
+  const input = event.target as HTMLInputElement
+
+  // Get only digits from the input
+  let value = input.value.replace(/\D/g, '')
+
+  // Strictly limit to 3 digits
+  value = value.substring(0, 3)
+
+  // Update the value
+  cvv.value = value
+}
+
+// Postal Code Input - Strictly limit to 4 digits
+const handlePostalCodeInput = (event: Event) => {
+  const input = event.target as HTMLInputElement
+
+  // Get only digits from the input
+  let value = input.value.replace(/\D/g, '')
+
+  // Strictly limit to 4 digits
+  value = value.substring(0, 4)
+
+  // Update the value
+  postalCode.value = value
+}
+
+// Function to prevent non-numeric key presses
+const onlyNumberInput = (event: KeyboardEvent) => {
+  // Allow: backspace, delete, tab, escape, enter, arrow keys, home, end
+  if ([46, 8, 9, 27, 13, 37, 38, 39, 40, 35, 36].indexOf(event.keyCode) !== -1 ||
+    // Allow: Ctrl+A, Ctrl+C, Ctrl+V, Ctrl+X
+    (event.keyCode === 65 && event.ctrlKey) ||
+    (event.keyCode === 67 && event.ctrlKey) ||
+    (event.keyCode === 86 && event.ctrlKey) ||
+    (event.keyCode === 88 && event.ctrlKey)) {
+    return
+  }
+  // Ensure that it is a number and stop the keypress if not
+  if ((event.shiftKey || (event.keyCode < 48 || event.keyCode > 57)) &&
+    (event.keyCode < 96 || event.keyCode > 105)) {
+    event.preventDefault()
   }
 }
 
-// FIXED: Changed to accept Event | string
-const formatExpiryDate = (event: Event | string) => {
-  if (expiryDate.value) {
-    // Remove all non-digit characters
-    let value = expiryDate.value.replace(/\D/g, '')
-    // Limit to 4 digits
-    value = value.substring(0, 4)
-    // Format as MM/YY
-    if (value.length > 2) {
-      expiryDate.value = value.substring(0, 2) + '/' + value.substring(2)
-    } else {
-      expiryDate.value = value
+// Apply input listeners to form fields directly after components are mounted
+onMounted(() => {
+  // Set up global paste event handler to enforce limits immediately after paste
+  document.addEventListener('paste', () => {
+    // Get the active element to check if it's one of our inputs
+    const activeElement = document.activeElement as HTMLInputElement
+
+    // Handle paste events on targeted inputs
+    if (activeElement && activeElement.id) {
+      const targetId = activeElement.id
+      if (['card-number', 'expiry-date', 'cvv', 'postal-code'].includes(targetId)) {
+        // Let the paste happen, then immediately apply validation
+        setTimeout(() => {
+          // Create a proper input event
+          const inputEvent = new Event('input', { bubbles: true });
+
+          // Dispatch the event on the element
+          activeElement.dispatchEvent(inputEvent);
+        }, 0)
+      }
     }
-  }
-}
-
-// FIXED: Changed to accept Event | string
-const handleCardNumberInput = (event: Event | string) => {
-  formatCardNumber(event)
-}
-
-// FIXED: Changed to accept Event | string
-const handleExpiryDateInput = (event: Event | string) => {
-  formatExpiryDate(event)
-}
+  })
+})
 </script>
 
 <template>
   <div class="container">
-    <h1>Payment Information</h1>
+    <h1>{{ t('payment.paymentInformation') }}</h1>
     <div class="order-summary">
-      <h2>Order Summary</h2>
+      <h2>{{ t('payment.orderSummary') }}</h2>
       <div class="order-item">
         <div class="item-details">
           <span class="item-name">{{ item?.name }}</span>
           <span class="item-price">{{ item?.price }}</span>
         </div>
         <div class="total">
-          <span>Total:</span>
+          <span>{{ t('payment.total') }}</span>
           <span>{{ item?.price }}</span>
         </div>
       </div>
@@ -222,11 +377,11 @@ const handleExpiryDateInput = (event: Event | string) => {
     <form id="payment-form" @submit.prevent="handleSubmit">
       <!-- Card Information -->
       <div class="form-group">
-        <label for="card-name">Name on Card</label>
+        <label for="card-name">{{ t('payment.nameOnCard') }}</label>
         <InputComponent
           field-id="card-name"
           v-model="cardName"
-          placeholder="John Smith"
+          :placeholder="t('payment.nameOnCardPlaceholder')"
           :is-password="false"
           :is-valid="cardNameValid"
           :validation-rules="cardNameRules"
@@ -235,56 +390,66 @@ const handleExpiryDateInput = (event: Event | string) => {
       </div>
 
       <div class="form-group">
-        <label for="card-number">Card Number</label>
+        <label for="card-number">{{ t('payment.cardNumber') }}</label>
         <InputComponent
           field-id="card-number"
           v-model="cardNumber"
-          placeholder="1234 5678 9012 3456"
+          :placeholder="t('payment.cardNumberPlaceholder')"
           :is-password="false"
           :is-valid="cardNumberValid"
           :validation-rules="cardNumberRules"
           @update:is-valid="cardNumberValid = $event"
-          @update:modelValue="handleCardNumberInput($event)"
+          @input="handleCardNumberInput"
+          @keydown="onlyNumberInput"
+          ref="cardNumberInput"
+          inputmode="numeric"
         />
       </div>
 
       <div class="card-details">
         <div class="form-group">
-          <label for="expiry-date">Expiration Date</label>
+          <label for="expiry-date">{{ t('payment.expirationDate') }}</label>
           <InputComponent
             field-id="expiry-date"
             v-model="expiryDate"
-            placeholder="MM/YY"
+            :placeholder="t('payment.expirationDatePlaceholder')"
             :is-password="false"
             :is-valid="expiryDateValid"
             :validation-rules="expiryDateRules"
             @update:is-valid="expiryDateValid = $event"
-            @update:modelValue="handleExpiryDateInput($event)"
+            @input="handleExpiryDateInput"
+            @keydown="onlyNumberInput"
+            ref="expiryDateInput"
+            inputmode="numeric"
           />
         </div>
         <div class="form-group">
-          <label for="cvv">CVV</label>
+          <label for="cvv">{{ t('payment.cvv') }}</label>
           <InputComponent
             field-id="cvv"
             v-model="cvv"
-            placeholder="123"
+            :placeholder="t('payment.cvvPlaceholder')"
             :is-password="false"
             :is-valid="cvvValid"
             :validation-rules="cvvRules"
             @update:is-valid="cvvValid = $event"
+            @input="handleCvvInput"
+            @keydown="onlyNumberInput"
+            ref="cvvInput"
+            inputmode="numeric"
           />
         </div>
       </div>
 
       <!-- Location Section -->
       <div class="location-section">
-        <h3>Location</h3>
+        <h3>{{ t('payment.location') }}</h3>
         <div class="form-group">
-          <label for="street-address">Street Address*</label>
+          <label for="street-address">{{ t('payment.streetAddress') }}</label>
           <InputComponent
             field-id="street-address"
             v-model="streetAddress"
-            placeholder="Storgata 1"
+            :placeholder="t('payment.streetAddressPlaceholder')"
             :is-password="false"
             :is-valid="streetAddressValid"
             :validation-rules="streetAddressRules"
@@ -292,23 +457,27 @@ const handleExpiryDateInput = (event: Event | string) => {
           />
         </div>
         <div class="form-group">
-          <label for="postal-code">Postal Code</label>
+          <label for="postal-code">{{ t('payment.postalCode') }}</label>
           <InputComponent
             field-id="postal-code"
             v-model="postalCode"
-            placeholder="0157"
+            :placeholder="t('payment.postalCodePlaceholder')"
             :is-password="false"
             :is-valid="postalCodeValid"
             :validation-rules="postalCodeRules"
             @update:is-valid="postalCodeValid = $event"
+            @input="handlePostalCodeInput"
+            @keydown="onlyNumberInput"
+            ref="postalCodeInput"
+            inputmode="numeric"
           />
         </div>
         <div class="form-group">
-          <label for="city">City*</label>
+          <label for="city">{{ t('payment.city') }}</label>
           <InputComponent
             field-id="city"
             v-model="city"
-            placeholder="Oslo"
+            :placeholder="t('payment.cityPlaceholder')"
             :is-password="false"
             :is-valid="cityValid"
             :validation-rules="cityRules"
@@ -316,11 +485,11 @@ const handleExpiryDateInput = (event: Event | string) => {
           />
         </div>
         <div class="form-group">
-          <label for="country">Country</label>
+          <label for="country">{{ t('payment.country') }}</label>
           <InputComponent
             field-id="country"
             v-model="country"
-            placeholder="Norway"
+            :placeholder="t('payment.countryPlaceholder')"
             :is-password="false"
             :is-valid="countryValid"
             :validation-rules="countryRules"
@@ -331,13 +500,13 @@ const handleExpiryDateInput = (event: Event | string) => {
           {{ locationError }}
         </div>
         <div v-if="itemLat && itemLong" class="coordinates-display">
-          <small>Coordinates: {{ itemLat }}, {{ itemLong }}</small>
+          <small>{{ t('newPost.coordinates') }}: {{ itemLat }}, {{ itemLong }}</small>
         </div>
       </div>
 
-      <button type="submit" data-cy="pay-button" class="btn-submit" :disabled="!isFormValid">Complete Payment</button>
+      <button type="submit" data-cy="pay-button" class="btn-submit" :disabled="!isFormValid">{{ t('payment.completePayment') }}</button>
       <div class="secure-info">
-        <Lock/> Your payment information is secure and encrypted
+        <Lock/>
       </div>
     </form>
   </div>
@@ -352,7 +521,7 @@ body {
   color: #333;
 }
 .container {
-  max-width: 600px;
+  width: 60% !important;
   margin: 20px auto;
   background-color: white;
   padding: 30px;
@@ -470,5 +639,4 @@ input, select {
 :deep(input)::placeholder {
   color: #aaa;
 }
-
 </style>

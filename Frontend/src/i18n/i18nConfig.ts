@@ -3,7 +3,16 @@ import { createI18n } from "vue-i18n";
 import en from "./locales/en.json";
 import { translateText as apiTranslateText } from "../services/translation/translationService";
 
-type SupportedLocales = "en" | "no";
+type SupportedLocales = "en" | "no" | "es" | "de" | "fr" | "zh" | "ja" | "ru" | "ar";
+
+const noMessages = await import("./locales/no.json");
+const frMessages = await import("./locales/fr.json");
+const esMessages = await import("./locales/es.json");
+const deMessages = await import("./locales/de.json");
+const zhMessages = await import("./locales/zh.json");
+const jaMessages = await import("./locales/ja.json");
+const ruMessages = await import("./locales/ru.json");
+const arMessages = await import("./locales/ar.json");
 
 // Define a proper message format that supports nested structures
 type MessageSchema = {
@@ -24,48 +33,70 @@ export const i18n = createI18n({
 });
 
 export async function loadLanguage(lang: SupportedLocales): Promise<void> {
+  // Return early if the language is already loaded
   if (i18n.global.availableLocales.includes(lang as string)) {
     i18n.global.locale.value = lang as string;
+    document.querySelector("html")?.setAttribute("lang", lang);
     return;
   }
+
   try {
-    if (lang === "no") {
-      const messages = await import("./locales/no.json");
-      i18n.global.setLocaleMessage(lang, messages.default || messages);
-    } else {
-      const messages = structuredClone(en);
-      await translateObject(messages, lang);
-      i18n.global.setLocaleMessage(lang, messages);
+    switch (lang) {
+      case "en":
+        // English is already loaded by default
+        break;
+
+      case "no":
+        i18n.global.setLocaleMessage(lang, noMessages.default || noMessages);
+        break;
+
+      case "fr":
+        i18n.global.setLocaleMessage(lang, frMessages.default || frMessages);
+        break;
+
+      case "es":
+        i18n.global.setLocaleMessage(lang, esMessages.default || esMessages);
+        break;
+
+      case "de":
+        i18n.global.setLocaleMessage(lang, deMessages.default || deMessages);
+        break;
+
+      case "zh":
+        i18n.global.setLocaleMessage(lang, zhMessages.default || zhMessages);
+        break;
+
+      case "ja":
+        i18n.global.setLocaleMessage(lang, jaMessages.default || jaMessages);
+        break;
+
+      case "ru":
+        i18n.global.setLocaleMessage(lang, ruMessages.default || ruMessages);
+        break;
+
+      case "ar":
+        i18n.global.setLocaleMessage(lang, arMessages.default || arMessages);
+        break;
     }
+
     i18n.global.locale.value = lang as string;
     document.querySelector("html")?.setAttribute("lang", lang);
+
   } catch (error) {
     console.error(`Failed to load language: ${lang}`, error);
   }
 }
-async function translateText(text: string, targetLang: SupportedLocales): Promise<string> {
-  try {
-    // Skip translation for empty strings
-    if (!text.trim()) return text;
 
-    // Use your existing translation service
-    const translatedText = await apiTranslateText(text, targetLang);
-    return translatedText;
-  } catch (error) {
-    console.error(`Translation error: ${error}`);
-    return text; // Return original text if translation fails
-  }
-}
-
-async function translateObject(
-  obj: Record<string, any>,
-  targetLang: SupportedLocales
-): Promise<void> {
-  for (const key in obj) {
-    if (typeof obj[key] === "string") {
-      obj[key] = await translateText(obj[key], targetLang);
-    } else if (typeof obj[key] === "object" && obj[key] !== null) {
-      await translateObject(obj[key], targetLang);
-    }
-  }
+// Optional: Preload all languages in the background for instant switching
+export function preloadAllLanguages(): void {
+  // This can be called at app initialization if you want all languages preloaded
+  setTimeout(() => {
+    const languages: SupportedLocales[] = ["no", "es", "de", "fr"];
+    languages.forEach(lang => {
+      // Don't await, just load in background
+      loadLanguage(lang).catch(error => {
+        console.warn(`Failed to preload ${lang}:`, error);
+      });
+    });
+  }, 2000); // Delay to avoid interfering with initial app loading
 }

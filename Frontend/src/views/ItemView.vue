@@ -702,7 +702,7 @@ onMounted(async () => {
               <ShoppingCart/>
               {{ item.status === 'SOLD' ? 'Item Sold' :
               (item.status === 'RESERVED' && isCurrentUserOwner) ? 'Item Reserved' :
-                (item.status === 'RESERVED' && !isCurrentUserOwner) ? 'Complete Purchase' : 'Buy Now' }}
+                (item.status === 'RESERVED' && !isCurrentUserOwner) ? t('buttons.completePurchase') : t('buttons.buyNow') }}
             </button>
 
             <div class="button-grid">
@@ -714,7 +714,7 @@ onMounted(async () => {
                 :disabled="isBookmarkLoading"
               >
                 <component :is="isBookmarked ? BookmarkCheck : Bookmark" class="icon" />
-                {{ isBookmarked ? 'Bookmarked' : 'Bookmark' }}
+                {{ isBookmarked ? t('buttons.bookmarked') : t('buttons.bookmark') }}
               </button>
 
               <button
@@ -726,7 +726,7 @@ onMounted(async () => {
                     :is="item.status === 'RESERVED' ? CalendarX : CalendarCheck"
                     class="icon"
                 />
-                {{ item.status === 'RESERVED' ? 'Unreserve' : 'Reserve' }}
+                {{ item.status === 'RESERVED' ? t('buttons.unreserve') : t('buttons.reserve') }}
               </button>
             </div>
           </template>

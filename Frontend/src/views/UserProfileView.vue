@@ -1,231 +1,3 @@
-<template>
-  <div class="profile-page">
-    <!-- Include Material Icons -->
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
-
-    <!-- Navigation Header -->
-    <header class="app-header">
-      <div class="app-name">{{ t('profile.title') }}</div>
-      <nav class="nav-actions">
-        <div class="menu-icons">
-          <!-- Only show this button if user is an admin -->
-          <button class="admin-button" v-if="isUserAdmin" @click="goToAdminPage">
-            <span class="material-icons">admin_panel_settings</span> {{ t('profile.admin') }}
-          </button>
-
-          <button class="edit-button" @click="showModalFunc">
-            <span class="material-icons">edit</span> {{ t('profile.editProfile') }}
-          </button>
-
-          <button class="logout-button" @click="logout">
-            <span class="material-icons">exit_to_app</span> {{ t('profile.logout') }}
-          </button>
-        </div>
-      </nav>
-    </header>
-
-    <!-- Main Content Section -->
-    <main class="main-container">
-      <section class="user-content">
-        <!-- Profile Sidebar Section - Moved to top on mobile -->
-        <aside class="profile-section">
-          <div class="profile-container">
-            <div class="image-wrapper" @mouseover="hover = true" @mouseleave="hover = false">
-              <img
-                class="img"
-                :src="getProfileImageSrc"
-                alt="Profile"
-                @click="triggerFileInput"
-                :key="imageUpdateKey"
-              />
-              <div class="edit-overlay" v-show="hover && !isUploading" @click="triggerFileInput">
-                <span class="material-icons">edit</span>
-              </div>
-            </div>
-            <input
-              type="file"
-              ref="fileInput"
-              @change="updateProfilePicture"
-              :disabled="isUploading"
-              style="display: none"
-              accept="image/png, image/jpeg, image/gif, image/jpg"
-            />
-            <div v-if="isUploading" class="loading-indicator">
-              <span class="material-icons loading-icon">sync</span> {{ t('profile.uploaded') }}
-            </div>
-            <div class="profile-info">
-              <h2>{{ user.username }}</h2>
-              <p class="user-email">{{ user.email }}</p>
-              <p class="user-name">{{ user.firstname }} {{ user.lastname }}</p>
-            </div>
-            <div class="stats-container">
-              <div class="stat-item">
-                <span class="stat-count">{{ formattedPostedItems.length }}</span>
-                <span class="stat-label">{{ t('profile.stats.active') }}</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-count">{{ bookmarkedItems.length }}</span>
-                <span class="stat-label">{{ t('profile.stats.bookmarked') }}</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-count">{{ boughtItems.length }}</span>
-                <span class="stat-label">{{ t('profile.stats.bought') }}</span>
-              </div>
-              <div class="stat-item">
-                <span class="stat-count">{{ reservedItems.length }}</span>
-                <span class="stat-label">{{ t('profile.stats.reserved') }}</span>
-              </div>
-            </div>
-            <div class="items-section ratings-section">
-              <div class="section-header">
-                <h2>{{ t('messages.ratingsAndReviews') }}</h2>
-              </div>
-
-              <div v-if="loadingRatings" class="loading-ratings">
-                <span class="material-icons loading-icon">sync</span> {{t('messages.loadingRatings')}}
-              </div>
-
-              <div v-else-if="userRatings.length === 0" class="no-items-message">
-                <span class="material-icons">star_border</span>
-                <p>{{ t('messages.noRatings') }}</p>
-              </div>
-
-              <div v-else class="ratings-container">
-                <div class="rating-summary">
-                  <div class="average-rating">
-                    <div class="rating-value">{{ ratingSummary.averageRating.toFixed(1) }}</div>
-                    <RatingStars
-                      :rating="ratingSummary.averageRating"
-                      :showCount="false"
-                      :selectable="false"
-                    />
-                    <div class="rating-count">{{ ratingSummary.totalRatings }} {{t('messages.ratings')}}</div>
-                  </div>
-                </div>
-
-                <div class="rating-list">
-                  <div v-for="rating in userRatings" :key="rating.id" class="rating-item">
-                    <div class="rating-header">
-                      <RatingStars :rating="rating.score" :showCount="false" :selectable="false" />
-                      <div class="rating-date">{{ formatDate(rating.ratingDate) }}</div>
-                    </div>
-                    <div class="rating-comment" v-if="rating.comment">
-                      {{ rating.comment }}
-                    </div>
-                    <div class="rating-buyer">by {{ rating.buyer.username }}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </aside>
-
-        <!-- Main Content Area -->
-        <div class="content-section">
-          <!-- Listed Items Section -->
-          <div class="items-section">
-            <div class="section-header">
-              <h2>{{ t('profile.sections.listedItems') }}</h2>
-              <button class="show-all-button" @click="goToAllUserPosts">
-                <span class="material-icons">visibility</span> {{ t('profile.sections.showAll') }}
-              </button>
-            </div>
-            <div class="scrollable-container">
-              <ItemList
-                :items="limitedPostedItems"
-                :showStatusIndicators="true"
-                :showPagination="false"
-                class="profile-item-list"
-              />
-            </div>
-
-            <div class="items-container">
-              <div v-if="formattedPostedItems.length === 0" class="no-items-message">
-                <span class="material-icons">inventory_2</span>
-                <p>{{ t('profile.emptyStates.noListedItems') }}</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Bookmarked Items Section -->
-          <div class="items-section">
-            <div class="section-header">
-              <h2>{{ t('profile.sections.bookmarkedItems') }}</h2>
-            </div>
-            <div class="items-container">
-              <div v-if="bookmarkedItems.length === 0" class="no-items-message">
-                <span class="material-icons">bookmark_border</span>
-                <p>{{ t('profile.emptyStates.noBookmarkedItems') }}</p>
-              </div>
-              <div v-else class="scrollable-container">
-                <ItemList
-                  :items="limitedBookmarkedItems"
-                  :showStatusIndicators="true"
-                  :showPagination="false"
-                />
-              </div>
-            </div>
-          </div>
-
-          <!-- Bought Items Section -->
-          <div class="items-section">
-            <div class="section-header">
-              <h2>{{ t('profile.sections.boughtItems') }}</h2>
-            </div>
-            <div class="items-container">
-              <div v-if="boughtItems.length === 0" class="no-items-message">
-                <span class="material-icons">shopping_bag</span>
-                <p>{{ t('profile.emptyStates.noPurchasedItems') }}</p>
-              </div>
-              <div v-else class="scrollable-container">
-                <ItemList
-                  :items="limitedBoughtItems"
-                  :showStatusIndicators="true"
-                  :showPagination="false"
-                />
-              </div>
-            </div>
-          </div>
-
-          <!-- Reserved Items Section -->
-          <div class="items-section">
-            <div class="section-header">
-              <h2>{{ t('profile.sections.reservedItems') }}</h2>
-            </div>
-            <div class="items-container">
-              <div v-if="reservedItems.length === 0" class="no-items-message">
-                <span class="material-icons">shopping_bag</span>
-                <p>{{ t('profile.emptyStates.noReservedItems') }}</p>
-              </div>
-              <div v-else class="scrollable-container">
-                <ItemList
-                  :items="limitedReservedItems"
-                  :showStatusIndicators="true"
-                  :showPagination="false"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- Modal for editing profile -->
-    <div v-if="showModal" class="modal-backdrop">
-      <edit-user-profile-component
-        v-if="user"
-        :initialProfile="{
-          firstname: user.firstname || '',
-          lastname: user.lastname || '',
-          username: user.username || '',
-        }"
-        @cancel="closeModal"
-        @handleSubmit="handleSubmitfunc"
-        :errorMessage="errorMessage"
-      />
-    </div>
-  </div>
-</template>
 <script setup lang="ts">
 import { ApiResponse, Item } from '@/types/types'
 import RatingStars from '@/components/rating/RatingStars.vue'
@@ -609,60 +381,240 @@ onMounted(async () => {
 const userPostedItems = computed(() => filterStore.itemsBySeller)
 </script>
 
+<template>
+  <div class="profile-page">
+    <!-- Include Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+
+    <!-- Navigation Header -->
+    <header class="app-header">
+      <div class="app-name">{{ t('profile.title') }}</div>
+      <nav class="nav-actions">
+        <div class="menu-icons">
+          <!-- Only show this button if user is an admin -->
+          <button class="admin-button" v-if="isUserAdmin" @click="goToAdminPage">
+            <span class="material-icons">admin_panel_settings</span> {{ t('profile.admin') }}
+          </button>
+
+          <button class="edit-button" @click="showModalFunc">
+            <span class="material-icons">edit</span> {{ t('profile.editProfile') }}
+          </button>
+
+          <button class="logout-button" @click="logout">
+            <span class="material-icons">exit_to_app</span> {{ t('profile.logout') }}
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Main Content Section -->
+    <main class="main-container">
+      <section class="user-content">
+        <!-- Profile Sidebar Section - Moved to top on mobile -->
+        <aside class="profile-section">
+          <div class="profile-container">
+            <div class="image-wrapper" @mouseover="hover = true" @mouseleave="hover = false">
+              <img
+                class="img"
+                :src="getProfileImageSrc"
+                alt="Profile"
+                @click="triggerFileInput"
+                :key="imageUpdateKey"
+              />
+              <div class="edit-overlay" v-show="hover && !isUploading" @click="triggerFileInput">
+                <span class="material-icons">edit</span>
+              </div>
+            </div>
+            <input
+              type="file"
+              ref="fileInput"
+              @change="updateProfilePicture"
+              :disabled="isUploading"
+              style="display: none"
+              accept="image/png, image/jpeg, image/gif, image/jpg"
+            />
+            <div v-if="isUploading" class="loading-indicator">
+              <span class="material-icons loading-icon">sync</span> {{ t('profile.uploaded') }}
+            </div>
+            <div class="profile-info">
+              <h2>{{ user.username }}</h2>
+              <p class="user-email">{{ user.email }}</p>
+              <p class="user-name">{{ user.firstname }} {{ user.lastname }}</p>
+            </div>
+            <div class="stats-container">
+              <div class="stat-item">
+                <span class="stat-count">{{ formattedPostedItems.length }}</span>
+                <span class="stat-label">{{ t('profile.stats.active') }}</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-count">{{ bookmarkedItems.length }}</span>
+                <span class="stat-label">{{ t('profile.stats.bookmarked') }}</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-count">{{ boughtItems.length }}</span>
+                <span class="stat-label">{{ t('profile.stats.bought') }}</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-count">{{ reservedItems.length }}</span>
+                <span class="stat-label">{{ t('profile.stats.reserved') }}</span>
+              </div>
+            </div>
+            <div class="items-section ratings-section">
+              <div class="section-header">
+                <h2>{{ t('messages.ratingsAndReviews') }}</h2>
+              </div>
+
+              <div v-if="loadingRatings" class="loading-ratings">
+                <span class="material-icons loading-icon">sync</span> {{t('messages.loadingRatings')}}
+              </div>
+
+              <div v-else-if="userRatings.length === 0" class="no-items-message">
+                <span class="material-icons">star_border</span>
+                <p>{{ t('messages.noRatings') }}</p>
+              </div>
+
+              <div v-else class="ratings-container">
+                <div class="rating-summary">
+                  <div class="average-rating">
+                    <div class="rating-value">{{ ratingSummary.averageRating.toFixed(1) }}</div>
+                    <RatingStars
+                      :rating="ratingSummary.averageRating"
+                      :showCount="false"
+                      :selectable="false"
+                    />
+                    <div class="rating-count">{{ ratingSummary.totalRatings }} {{t('messages.ratings')}}</div>
+                  </div>
+                </div>
+
+                <div class="rating-list">
+                  <div v-for="rating in userRatings" :key="rating.id" class="rating-item">
+                    <div class="rating-header">
+                      <RatingStars :rating="rating.score" :showCount="false" :selectable="false" />
+                      <div class="rating-date">{{ formatDate(rating.ratingDate) }}</div>
+                    </div>
+                    <div class="rating-comment" v-if="rating.comment">
+                      {{ rating.comment }}
+                    </div>
+                    <div class="rating-buyer">by {{ rating.buyer.username }}</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="content-section">
+          <!-- Listed Items Section -->
+          <div class="items-section">
+            <div class="section-header">
+              <h2>{{ t('profile.sections.listedItems') }}</h2>
+              <button class="show-all-button" @click="goToAllUserPosts">
+                <span class="material-icons">visibility</span> {{ t('profile.sections.showAll') }}
+              </button>
+            </div>
+            <div class="items-container">
+              <ItemList
+                :items="limitedPostedItems"
+                :showStatusIndicators="true"
+                :showPagination="false"
+                class="profile-item-list"
+              />
+            </div>
+
+            <div class="items-container">
+              <div v-if="formattedPostedItems.length === 0" class="no-items-message">
+                <span class="material-icons">inventory_2</span>
+                <p>{{ t('profile.emptyStates.noListedItems') }}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bookmarked Items Section -->
+          <div class="items-section">
+            <div class="section-header">
+              <h2>{{ t('profile.sections.bookmarkedItems') }}</h2>
+            </div>
+            <div class="items-container">
+              <div v-if="bookmarkedItems.length === 0" class="no-items-message">
+                <span class="material-icons">bookmark_border</span>
+                <p>{{ t('profile.emptyStates.noBookmarkedItems') }}</p>
+              </div>
+              <div v-else class="items-container">
+                <ItemList
+                  :items="limitedBookmarkedItems"
+                  :showStatusIndicators="true"
+                  :showPagination="false"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Bought Items Section -->
+          <div class="items-section">
+            <div class="section-header">
+              <h2>{{ t('profile.sections.boughtItems') }}</h2>
+            </div>
+            <div class="items-container">
+              <div v-if="boughtItems.length === 0" class="no-items-message">
+                <span class="material-icons">shopping_bag</span>
+                <p>{{ t('profile.emptyStates.noPurchasedItems') }}</p>
+              </div>
+              <div v-else class="items-container">
+                <ItemList
+                  :items="limitedBoughtItems"
+                  :showStatusIndicators="true"
+                  :showPagination="false"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Reserved Items Section -->
+          <div class="items-section">
+            <div class="section-header">
+              <h2>{{ t('profile.sections.reservedItems') }}</h2>
+            </div>
+            <div class="items-container">
+              <div v-if="reservedItems.length === 0" class="no-items-message">
+                <span class="material-icons">shopping_bag</span>
+                <p>{{ t('profile.emptyStates.noReservedItems') }}</p>
+              </div>
+              <div v-else class="items-container">
+                <ItemList
+                  :items="limitedReservedItems"
+                  :showStatusIndicators="true"
+                  :showPagination="false"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Modal for editing profile -->
+    <div v-if="showModal" class="modal-backdrop">
+      <edit-user-profile-component
+        v-if="user"
+        :initialProfile="{
+          firstname: user.firstname || '',
+          lastname: user.lastname || '',
+          username: user.username || '',
+        }"
+        @cancel="closeModal"
+        @handleSubmit="handleSubmitfunc"
+        :errorMessage="errorMessage"
+      />
+    </div>
+  </div>
+</template>
+
 <style scoped>
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-}
-
-.rating-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-height: 200px; /* Set a max height */
-  overflow-y: auto; /* Enable vertical scrolling */
-  padding-right: 8px; /* Add some padding for the scrollbar */
-}
-
-/* Add a custom scrollbar for better aesthetics */
-.rating-list::-webkit-scrollbar {
-  width: 6px;
-}
-
-.rating-list::-webkit-scrollbar-track {
-  background: #f1f1f1;
-  border-radius: 10px;
-}
-
-.rating-list::-webkit-scrollbar-thumb {
-  background: #c0c0c0;
-  border-radius: 10px;
-}
-
-.rating-list::-webkit-scrollbar-thumb:hover {
-  background: #a0a0a0;
-}
-
-.rating-list {
-  position: relative;
-}
-
-.rating-list::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 30px;
-  background: linear-gradient(transparent, rgba(255, 255, 255, 0.9));
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
-.rating-list.scrollable::after {
-  opacity: 1;
 }
 
 .profile-page {
@@ -681,10 +633,10 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   color: white;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
   position: sticky;
-  top: 12%;
+  top: 0;
   border-radius: 15px;
-  margin-bottom: 20px;
-  width: 100%;
+  margin: 20px;
+  width: calc(100% - 40px);
   z-index: 1000;
 }
 
@@ -694,216 +646,30 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   letter-spacing: 0.5px;
 }
 
-.nav-actions {
-  display: flex;
-  align-items: center;
-}
-
-.menu-icons {
-  display: flex;
-  gap: 15px;
-}
-
-.edit-button,
-.logout-button,
-.admin-button,
-.show-all-button {
-  display: flex;
-  align-items: center;
-  padding: 10px 16px;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
-  transition: all 0.2s ease;
-}
-
-.edit-button {
-  background-color: #3498db;
-  color: white;
-}
-
-.edit-button:hover {
-  background-color: #7fc3f1;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-  color: black;
-}
-
-.logout-button {
-  background-color: rgba(255, 255, 255, 0.2);
-  color: white;
-}
-
-.logout-button:hover {
-  background-color: rgba(255, 255, 255, 0.74);
-  transform: translateY(-2px);
-  color: black;
-}
-
-.admin-button {
-  background-color: #3498db;
-  color: white;
-}
-
-.admin-button:hover {
-  background-color: #7fc3f1;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-  color: black;
-}
-
-.material-icons {
-  font-size: 18px;
-  margin-right: 6px;
-}
-
 .main-container {
   width: 100%;
-  margin-top: 0;
-  max-width: 100%;
-  padding: 20px 0 0 0;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
 }
 
 .user-content {
   display: flex;
   gap: 30px;
-  position: relative;
 }
 
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  padding-bottom: 12px;
-  border-bottom: 2px solid #eaeaea;
-}
-
-.section-header h2 {
-  font-size: 20px;
-  color: #2c3e50;
-  font-weight: 600;
-}
-
-.ratings-section {
-  margin-top: 30px;
-}
-
-.rating-summary {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 24px;
-  padding: 20px;
-  background-color: #f8f9fa;
-  border-radius: 10px;
-}
-
-.average-rating {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.rating-value {
-  font-size: 48px;
-  font-weight: 700;
-  color: #2b6cb0;
-  line-height: 1;
-}
-
-.rating-count {
-  color: #666;
-  margin-top: 4px;
-  font-size: 14px;
-}
-
-.rating-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.rating-item {
-  background-color: white;
-  border: 1px solid #eaeaea;
-  border-radius: 10px;
-  padding: 16px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
-  transition: all 0.2s ease;
-}
-
-.rating-item:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-.rating-header {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 10px;
-}
-
-.rating-date {
-  color: #666;
-  font-size: 14px;
-}
-
-.rating-comment {
-  font-size: 15px;
-  line-height: 1.6;
-  margin-bottom: 12px;
-  white-space: pre-line;
-}
-
-.rating-buyer {
-  font-size: 13px;
-  color: #666;
-  text-align: right;
-  font-style: italic;
-}
-
-.loading-ratings {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 40px;
-  color: #2b6cb0;
-}
-
-.loading-ratings .loading-icon {
-  animation: spin 1s infinite linear;
-  margin-right: 8px;
-}
-
-.show-all-button {
-  background-color: #3498db;
-  color: white;
-}
-
-.show-all-button:hover {
-  background-color: #74bff4;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-  color: black;
-}
-
-.show-all-button .material-icons {
-  margin-right: 5px;
-  font-size: 16px;
-}
-
+/* Profile Section - Fixed on the left */
 .profile-section {
   width: 26%;
   flex-shrink: 0;
   background: white;
   border-radius: 12px;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
-  overflow: hidden;
-  transition: all 0.3s ease;
-  height: fit-content;
   position: sticky;
-  top: 23%;
+  top: 120px;
+  height: max-content;
+  max-height: calc(100vh - 140px);
   overflow-y: auto;
 }
 
@@ -963,28 +729,6 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   opacity: 1;
 }
 
-.loading-indicator {
-  margin-top: 10px;
-  color: #3498db;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-}
-
-.loading-icon {
-  animation: spin 1s infinite linear;
-  margin-right: 8px;
-}
-
-@keyframes spin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
 .profile-info {
   text-align: center;
   margin-bottom: 25px;
@@ -1036,119 +780,275 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   margin-top: 3px;
 }
 
+/* Content Section - Fixed on the right */
 .content-section {
   flex: 1;
   display: flex;
   flex-direction: column;
   gap: 30px;
-  z-index: 1;
+  position: sticky;
+  top: 120px;
+  max-height: calc(100vh - 140px);
   overflow-y: auto;
   padding-right: 15px;
-  height: calc(100vh - 180px);
-  padding-bottom: 50px;
 }
 
+/* Individual Item Sections */
 .items-section {
   background: white;
   border-radius: 12px;
   padding: 25px;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
   transition: all 0.3s ease;
+  position: relative;
 }
 
 .items-section:hover {
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
 }
 
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #eaeaea;
+}
+
+.section-header h2 {
+  font-size: 20px;
+  color: #2c3e50;
+  font-weight: 600;
+}
+
 .items-container {
   position: relative;
+  width: 100%;
 }
 
-.scrollable-container {
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding-bottom: 10px;
-  margin: 0 -10px;
+/* Rating section */
+.ratings-section {
+  margin-top: 30px;
 }
 
-.items-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 20px;
-  padding: 0 10px;
+.rating-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding-right: 8px;
 }
 
-.item-card {
+.rating-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.rating-list::-webkit-scrollbar-track {
+  background: #f1f1f1;
   border-radius: 10px;
-  overflow: hidden;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
-  cursor: pointer;
-  transition: all 0.25s ease;
-  background: white;
-  height: 100%;
+}
+
+.rating-list::-webkit-scrollbar-thumb {
+  background: #c0c0c0;
+  border-radius: 10px;
+}
+
+.rating-list::-webkit-scrollbar-thumb:hover {
+  background: #a0a0a0;
+}
+
+.rating-list::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 30px;
+  background: linear-gradient(transparent, rgba(255, 255, 255, 0.9));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.rating-list.scrollable::after {
+  opacity: 1;
+}
+
+.rating-summary {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 24px;
+  padding: 20px;
+  background-color: #f8f9fa;
+  border-radius: 10px;
+}
+
+.average-rating {
   display: flex;
   flex-direction: column;
-}
-
-.item-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
-}
-
-.item-image {
-  height: 160px;
-  overflow: hidden;
-  background-color: #f7f9fc;
-  display: flex;
   align-items: center;
-  justify-content: center;
 }
 
-.item-image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.3s ease;
+.rating-value {
+  font-size: 48px;
+  font-weight: 700;
+  color: #2b6cb0;
+  line-height: 1;
 }
 
-.item-card:hover .item-image img {
-  transform: scale(1.05);
-}
-
-.no-image {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: #aaa;
+.rating-count {
+  color: #666;
+  margin-top: 4px;
   font-size: 14px;
 }
 
-.no-image .material-icons {
-  font-size: 38px;
-  margin-bottom: 8px;
+.rating-item {
+  background-color: white;
+  border: 1px solid #eaeaea;
+  border-radius: 10px;
+  padding: 16px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+  transition: all 0.2s ease;
 }
 
-.item-details {
-  padding: 15px;
-  flex-grow: 1;
+.rating-item:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
-.item-details h3 {
+.rating-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.rating-date {
+  color: #666;
+  font-size: 14px;
+}
+
+.rating-comment {
+  font-size: 15px;
+  line-height: 1.6;
+  margin-bottom: 12px;
+  white-space: pre-line;
+}
+
+.rating-buyer {
+  font-size: 13px;
+  color: #666;
+  text-align: right;
+  font-style: italic;
+}
+
+/* Buttons */
+.edit-button,
+.logout-button,
+.admin-button,
+.show-all-button {
+  display: flex;
+  align-items: center;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.edit-button {
+  background-color: #3498db;
+  color: white;
+}
+
+.edit-button:hover {
+  background-color: #7fc3f1;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  color: black;
+}
+
+.logout-button {
+  background-color: rgba(255, 255, 255, 0.2);
+  color: white;
+}
+
+.logout-button:hover {
+  background-color: rgba(255, 255, 255, 0.74);
+  transform: translateY(-2px);
+  color: black;
+}
+
+.admin-button {
+  background-color: #3498db;
+  color: white;
+}
+
+.admin-button:hover {
+  background-color: #7fc3f1;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  color: black;
+}
+
+.show-all-button {
+  background-color: #3498db;
+  color: white;
+}
+
+.show-all-button:hover {
+  background-color: #74bff4;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  color: black;
+}
+
+.show-all-button .material-icons {
+  margin-right: 5px;
   font-size: 16px;
-  margin-bottom: 8px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: #2c3e50;
 }
 
-.price {
-  font-weight: bold;
+.material-icons {
+  font-size: 18px;
+  margin-right: 6px;
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+}
+
+.menu-icons {
+  display: flex;
+  gap: 15px;
+}
+
+.loading-indicator {
+  margin-top: 10px;
   color: #3498db;
-  font-size: 16px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+}
+
+.loading-icon {
+  animation: spin 1s infinite linear;
+  margin-right: 8px;
+}
+
+.loading-ratings {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  color: #2b6cb0;
+}
+
+.loading-ratings .loading-icon {
+  animation: spin 1s infinite linear;
+  margin-right: 8px;
 }
 
 .no-items-message {
@@ -1172,6 +1072,27 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   font-size: 16px;
 }
 
+/* Empty state message */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 50px 20px;
+  text-align: center;
+}
+
+.empty-state-icon {
+  font-size: 64px;
+  color: #ccc;
+  margin-bottom: 20px;
+}
+
+.empty-state-text {
+  font-size: 16px;
+  color: #666;
+}
+
 .modal-backdrop {
   position: fixed;
   top: 0;
@@ -1186,37 +1107,46 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   backdrop-filter: blur(4px);
 }
 
-.profile-banner {
-  background: linear-gradient(135deg, #3498db, #2c3e50);
-  color: white;
-  padding: 40px 30px;
-  text-align: center;
-  margin-bottom: 30px;
-  border-radius: 0 0 15px 15px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
-.profile-banner h1 {
-  font-size: 32px;
-  margin-bottom: 10px;
+/* Spacer to ensure smooth scrolling */
+.bottom-spacer {
+  height: 80vh;
+  width: 100%;
 }
 
+/* Responsive adjustments */
 @media (max-width: 1100px) {
   .user-content {
     flex-direction: column;
   }
 
-  .profile-section {
+  .profile-section,
+  .content-section {
+    position: relative;
     width: 100%;
-    position: static;
-    margin-bottom: 30px;
-
-    flex-shrink: 0;
-    overflow-y: auto;
+    max-height: none;
+    overflow-y: visible;
+    top: 0;
   }
 
-  .items-grid {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  .profile-section {
+    margin-bottom: 30px;
+  }
+
+  .content-section {
+    padding-right: 0;
+  }
+
+  .bottom-spacer {
+    height: 100px;
   }
 }
 
@@ -1226,6 +1156,9 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
     flex-direction: column;
     gap: 10px;
     text-align: center;
+    width: 100%;
+    margin: 0;
+    border-radius: 0;
   }
 
   .main-container {
@@ -1258,15 +1191,6 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
     flex-basis: 50%;
     margin-bottom: 15px;
   }
-
-  .items-grid {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 15px;
-  }
-
-  .item-image {
-    height: 130px;
-  }
 }
 
 @media (max-width: 480px) {
@@ -1280,27 +1204,6 @@ const userPostedItems = computed(() => filterStore.itemsBySeller)
   .logout-button {
     width: 100%;
     justify-content: center;
-  }
-
-  .items-grid {
-    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-    gap: 10px;
-  }
-
-  .item-image {
-    height: 110px;
-  }
-
-  .item-details {
-    padding: 10px;
-  }
-
-  .item-details h3 {
-    font-size: 14px;
-  }
-
-  .price {
-    font-size: 14px;
   }
 }
 </style>

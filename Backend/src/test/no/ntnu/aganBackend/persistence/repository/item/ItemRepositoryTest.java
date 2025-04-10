@@ -120,36 +120,26 @@ public class ItemRepositoryTest {
   @Test
   @DisplayName("Positive: returns all items")
   void positive() {
-      // Create list of items to return
       List<Item> mockItems = new ArrayList<>();
       mockItems.add(testItem);
 
-      // Use doReturn() with anyString() to handle any SQL query string
       doReturn(mockItems)
           .when(jdbcTemplate)
           .query(anyString(), any(RowMapper.class));
 
-      // Call the method under test
       List<Item> result = itemRepository.getAllItems();
 
-      // Assertions
       assertNotNull(result);
       assertEquals(1, result.size());
       assertEquals(testItem.getName(), result.getFirst().getName());
   }
   }
 
-  /**
-   * The type Get item by id tests.
-   */
+
   @Nested
   @DisplayName("getItemById Tests")
   class GetItemByIdTests {
-    /**
-     * Positive.
-     *
-     * @throws NotFoundException the not found exception
-     */
+
     @Test
     @DisplayName("Positive: returns item when exists")
     void positive() throws NotFoundException {
@@ -162,9 +152,7 @@ public class ItemRepositoryTest {
       assertEquals(testItem.getName(), item.getName());
     }
 
-    /**
-     * Negative non existent.
-     */
+
     @Test
     @DisplayName("Negative: throws NotFoundException for non-existent item")
     void negative_nonExistent() {
@@ -184,7 +172,6 @@ public class ItemRepositoryTest {
     @Test
     @DisplayName("Positive: successfully deletes item and related records")
     void positive() {
-      // Mock successful deletion of related records (bookmarks and images)
       when(jdbcTemplate.update(
           eq("DELETE FROM bookmarks WHERE item_id = ?"),
           eq(itemId))).thenReturn(2); // 2 bookmarks deleted
@@ -193,7 +180,6 @@ public class ItemRepositoryTest {
           eq("DELETE FROM images WHERE item_id = ?"),
           eq(itemId))).thenReturn(3); // 3 images deleted
 
-      // Mock successful deletion of the item
       when(jdbcTemplate.update(
           eq("DELETE FROM items WHERE id = ?"),
           eq(itemId))).thenReturn(1); // 1 item deleted
@@ -209,7 +195,6 @@ public class ItemRepositoryTest {
     @Test
     @DisplayName("Negative: returns false when item doesn't exist")
     void negative_itemNotFound() {
-      // Mock successful deletion of related records but item not found
       when(jdbcTemplate.update(
           eq("DELETE FROM bookmarks WHERE item_id = ?"),
           eq(itemId))).thenReturn(0);
@@ -233,18 +218,15 @@ public class ItemRepositoryTest {
     @Test
     @DisplayName("Negative: handles database error gracefully")
     void negative_databaseError() {
-      // Mock the database error using when()
       doThrow(new DataAccessException("Database error") {
       })
           .when(jdbcTemplate)
           .update(anyString(), anyLong());
 
-      // Execute and verify
       assertThrows(DataAccessException.class, () -> {
         itemRepository.deleteItemAndChildRecords(itemId);
       });
 
-      // Verify first delete attempt was made
       verify(jdbcTemplate).update(eq("DELETE FROM bookmarks WHERE item_id = ?"), eq(itemId));
     }
   }
@@ -256,7 +238,6 @@ public class ItemRepositoryTest {
     @Test
     @DisplayName("Positive: successfully updates existing item")
     void positive() throws NotFoundException {
-      // Mock existing item data
       Map<String, Object> existingData = new HashMap<>();
       existingData.put("name", "Old Name");
       existingData.put("brief_description", "Old Brief");
@@ -267,7 +248,6 @@ public class ItemRepositoryTest {
       existingData.put("seller_id", 1L);
       existingData.put("buyer_id", null);
 
-      // Mock database responses
       when(jdbcTemplate.queryForMap(anyString(), eq(itemId)))
           .thenReturn(existingData);
 
@@ -294,7 +274,6 @@ public class ItemRepositoryTest {
     @Test
     @DisplayName("Negative: handles database error during update")
     void negative_databaseError() throws NotFoundException {
-      // Mock existing data retrieval
       Map<String, Object> existingData = new HashMap<>();
       existingData.put("name", "Old Name");
       existingData.put("brief_description", "Old Brief");
@@ -308,7 +287,6 @@ public class ItemRepositoryTest {
       when(jdbcTemplate.queryForMap(anyString(), eq(itemId)))
           .thenReturn(existingData);
 
-      // Mock update error
       when(jdbcTemplate.update(anyString(), any(Object[].class)))
           .thenThrow(new DataAccessException("Database error") {
           });
@@ -328,7 +306,6 @@ public class ItemRepositoryTest {
     @Test
     @DisplayName("Positive: successfully retrieves existing item data")
     void positive() throws NotFoundException {
-      // Mock existing item data
       Map<String, Object> existingData = new HashMap<>();
       existingData.put("id", itemId);
       existingData.put("name", "Old Name");
@@ -401,7 +378,6 @@ public class ItemRepositoryTest {
     @Test
     @DisplayName("Positive: merges partial updates with existing data")
     void positive_partialUpdate() throws NotFoundException {
-      // Mock existing item data
       Map<String, Object> existingData = new HashMap<>();
       existingData.put("name", "Old Name");
       existingData.put("brief_description", "Old Brief");
@@ -415,7 +391,6 @@ public class ItemRepositoryTest {
       when(jdbcTemplate.queryForMap(anyString(), eq(itemId)))
           .thenReturn(existingData);
 
-      // Create test item with only some fields updated
       Item partialItem = new Item();
       partialItem.setId(itemId);
       partialItem.setName("New Name");
@@ -444,7 +419,6 @@ public class ItemRepositoryTest {
 @Test
 @DisplayName("Positive: handles all null values in new item")
 void positive_allNullValues() throws NotFoundException {
-    // Mock existing item data
     Map<String, Object> existingData = new HashMap<>();
     existingData.put("name", "Old Name");
     existingData.put("brief_description", "Old Brief");
@@ -458,11 +432,9 @@ void positive_allNullValues() throws NotFoundException {
     when(jdbcTemplate.queryForMap(anyString(), eq(itemId)))
         .thenReturn(existingData);
 
-    // Create empty test item
     Item emptyItem = new Item();
     emptyItem.setId(itemId);
 
-    // Use doReturn() instead of when() for more flexibility with argument matching
     doReturn(1).when(jdbcTemplate).update(
         anyString(),
         anyString(),   // name
@@ -496,7 +468,6 @@ void positive_allNullValues() throws NotFoundException {
     @Test
     @DisplayName("Positive: merges complete new data")
     void positive_completeUpdate() throws NotFoundException {
-      // Mock existing item data
       Map<String, Object> existingData = new HashMap<>();
       existingData.put("name", "Old Name");
       existingData.put("brief_description", "Old Brief");
@@ -510,7 +481,6 @@ void positive_allNullValues() throws NotFoundException {
       when(jdbcTemplate.queryForMap(anyString(), eq(itemId)))
           .thenReturn(existingData);
 
-      // Create complete test item
       Item newItem = new Item();
       newItem.setId(itemId);
       newItem.setName("New Name");
@@ -550,7 +520,6 @@ void positive_allNullValues() throws NotFoundException {
     @Test
     @DisplayName("Positive: successfully adds new item")
     void positive() {
-      // Setup test item with all required fields
       Item newItem = new Item();
       newItem.setName("Test Item");
       newItem.setBriefDescription("Brief");
@@ -563,13 +532,11 @@ void positive_allNullValues() throws NotFoundException {
       newItem.setArchived(false);
       newItem.setArchivedDate(null);
 
-      // Mock successful insert with generated key
       when(jdbcTemplate.update(any(PreparedStatementCreator.class), any(KeyHolder.class)))
           .thenAnswer(invocation -> {
             PreparedStatementCreator creator = invocation.getArgument(0);
             KeyHolder holder = invocation.getArgument(1);
 
-            // Verify SQL parameters
             Connection mockConn = mock(Connection.class);
             PreparedStatement mockPs = mock(PreparedStatement.class);
             when(mockConn.prepareStatement(anyString(), eq(Statement.RETURN_GENERATED_KEYS)))
@@ -588,7 +555,6 @@ void positive_allNullValues() throws NotFoundException {
             verify(mockPs).setBoolean(9, false);
             verify(mockPs).setTimestamp(10, null);
 
-            // Set generated key
             Map<String, Object> keys = new HashMap<>();
             keys.put("id", 1L);
             ((GeneratedKeyHolder) holder).getKeyList().add(keys);

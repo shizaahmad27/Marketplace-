@@ -6,9 +6,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import no.ntnu.aganBackend.utils.JwtTokenUtil;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -22,6 +23,7 @@ import java.io.IOException;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("JWT Authentication Filter Tests")
 class JwtAuthenticationFilterTest {
 
   @Mock
@@ -58,166 +60,161 @@ class JwtAuthenticationFilterTest {
     SecurityContextHolder.setContext(securityContext);
   }
 
-  @Test
-  void testDoFilterInternal_LoginEndpoint_SkipsJwtValidation() throws ServletException, IOException {
-    // Arrange
-    when(request.getRequestURI()).thenReturn("/api/auth/login");
+  @Nested
+  @DisplayName("Exempt Endpoints Tests")
+  class ExemptEndpointsTests {
 
-    // Act
-    jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
+    @Test
+    @DisplayName("Positive: Login endpoint should skip JWT validation")
+    void loginEndpointSkipsJwtValidation() throws ServletException, IOException {
+      when(request.getRequestURI()).thenReturn("/api/auth/login");
 
-    // Assert
-    verify(filterChain).doFilter(request, response);
-    verifyNoInteractions(jwtTokenUtil, userDetailsService);
+      jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
+
+      verify(filterChain).doFilter(request, response);
+      verifyNoInteractions(jwtTokenUtil, userDetailsService);
+    }
+
+    @Test
+    @DisplayName("Positive: SignIn endpoint should skip JWT validation")
+    void signInEndpointSkipsJwtValidation() throws ServletException, IOException {
+      when(request.getRequestURI()).thenReturn("/api/auth/signIn");
+
+      jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
+
+      verify(filterChain).doFilter(request, response);
+      verifyNoInteractions(jwtTokenUtil, userDetailsService);
+    }
+
+    @Test
+    @DisplayName("Positive: WebSocket endpoint should skip JWT validation")
+    void webSocketEndpointSkipsJwtValidation() throws ServletException, IOException {
+      when(request.getRequestURI()).thenReturn("/ws/endpoint");
+
+      jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
+
+      verify(filterChain).doFilter(request, response);
+      verifyNoInteractions(jwtTokenUtil, userDetailsService);
+    }
   }
 
-  @Test
-  void testDoFilterInternal_SignInEndpoint_SkipsJwtValidation() throws ServletException, IOException {
-    // Arrange
-    when(request.getRequestURI()).thenReturn("/api/auth/signIn");
+  @Nested
+  @DisplayName("Invalid Auth Header Tests")
+  class InvalidAuthHeaderTests {
 
-    // Act
-    jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
+    @Test
+    @DisplayName("Negative: Protected endpoint with no authorization header")
+    void protectedEndpointNoAuthorizationHeader() throws ServletException, IOException {
+      when(request.getRequestURI()).thenReturn("/api/protected");
+      when(request.getHeader(AUTHORIZATION_HEADER)).thenReturn(null);
 
-    // Assert
-    verify(filterChain).doFilter(request, response);
-    verifyNoInteractions(jwtTokenUtil, userDetailsService);
+      jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
+
+      verify(filterChain).doFilter(request, response);
+      verifyNoInteractions(jwtTokenUtil, userDetailsService);
+    }
+
+    @Test
+    @DisplayName("Negative: Protected endpoint with invalid authorization header format")
+    void protectedEndpointInvalidAuthorizationHeader() throws ServletException, IOException {
+      when(request.getRequestURI()).thenReturn("/api/protected");
+      when(request.getHeader(AUTHORIZATION_HEADER)).thenReturn("InvalidHeader");
+
+      jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
+
+      verify(filterChain).doFilter(request, response);
+      verifyNoInteractions(jwtTokenUtil, userDetailsService);
+    }
   }
 
-  @Test
-  void testDoFilterInternal_WebSocketEndpoint_SkipsJwtValidation() throws ServletException, IOException {
-    // Arrange
-    when(request.getRequestURI()).thenReturn("/ws/endpoint");
+  @Nested
+  @DisplayName("Token Validation Tests")
+  class TokenValidationTests {
 
-    // Act
-    jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
+    @Test
+    @DisplayName("Negative: Protected endpoint with token that returns null email")
+    void protectedEndpointValidTokenNullEmail() throws ServletException, IOException {
+      when(request.getRequestURI()).thenReturn("/api/protected");
+      when(request.getHeader(AUTHORIZATION_HEADER)).thenReturn(BEARER_PREFIX + VALID_TOKEN);
+      when(jwtTokenUtil.getEmailFromToken(VALID_TOKEN)).thenReturn(null);
 
-    // Assert
-    verify(filterChain).doFilter(request, response);
-    verifyNoInteractions(jwtTokenUtil, userDetailsService);
-  }
+      jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
 
-  @Test
-  void testDoFilterInternal_ProtectedEndpoint_NoAuthorizationHeader() throws ServletException, IOException {
-    // Arrange
-    when(request.getRequestURI()).thenReturn("/api/protected");
-    when(request.getHeader(AUTHORIZATION_HEADER)).thenReturn(null);
+      verify(filterChain).doFilter(request, response);
+      verify(jwtTokenUtil).getEmailFromToken(VALID_TOKEN);
+      verifyNoInteractions(userDetailsService);
+    }
 
-    // Act
-    jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
+    @Test
+    @DisplayName("Positive: Protected endpoint with token when authentication already exists")
+    void protectedEndpointValidTokenExistingAuthentication() throws ServletException, IOException {
+      when(request.getRequestURI()).thenReturn("/api/protected");
+      when(request.getHeader(AUTHORIZATION_HEADER)).thenReturn(BEARER_PREFIX + VALID_TOKEN);
+      when(jwtTokenUtil.getEmailFromToken(VALID_TOKEN)).thenReturn(VALID_EMAIL);
+      when(securityContext.getAuthentication()).thenReturn(mock(UsernamePasswordAuthenticationToken.class));
 
-    // Assert
-    verify(filterChain).doFilter(request, response);
-    verifyNoInteractions(jwtTokenUtil, userDetailsService);
-  }
+      jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
 
-  @Test
-  void testDoFilterInternal_ProtectedEndpoint_InvalidAuthorizationHeader() throws ServletException, IOException {
-    // Arrange
-    when(request.getRequestURI()).thenReturn("/api/protected");
-    when(request.getHeader(AUTHORIZATION_HEADER)).thenReturn("InvalidHeader");
+      verify(filterChain).doFilter(request, response);
+      verify(jwtTokenUtil).getEmailFromToken(VALID_TOKEN);
+      verifyNoInteractions(userDetailsService);
+    }
 
-    // Act
-    jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
+    @Test
+    @DisplayName("Negative: Protected endpoint with invalid token")
+    void protectedEndpointInvalidToken() throws ServletException, IOException {
+      when(request.getRequestURI()).thenReturn("/api/protected");
+      when(request.getHeader(AUTHORIZATION_HEADER)).thenReturn(BEARER_PREFIX + VALID_TOKEN);
+      when(jwtTokenUtil.getEmailFromToken(VALID_TOKEN)).thenReturn(VALID_EMAIL);
+      when(securityContext.getAuthentication()).thenReturn(null);
+      when(userDetailsService.loadUserByUsername(VALID_EMAIL)).thenReturn(userDetails);
+      when(jwtTokenUtil.validateToken(VALID_TOKEN, userDetails)).thenReturn(false);
 
-    // Assert
-    verify(filterChain).doFilter(request, response);
-    verifyNoInteractions(jwtTokenUtil, userDetailsService);
-  }
+      jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
 
-  @Test
-  void testDoFilterInternal_ProtectedEndpoint_ValidToken_NullEmail() throws ServletException, IOException {
-    // Arrange
-    when(request.getRequestURI()).thenReturn("/api/protected");
-    when(request.getHeader(AUTHORIZATION_HEADER)).thenReturn(BEARER_PREFIX + VALID_TOKEN);
-    when(jwtTokenUtil.getEmailFromToken(VALID_TOKEN)).thenReturn(null);
+      verify(filterChain).doFilter(request, response);
+      verify(jwtTokenUtil).getEmailFromToken(VALID_TOKEN);
+      verify(userDetailsService).loadUserByUsername(VALID_EMAIL);
+      verify(jwtTokenUtil).validateToken(VALID_TOKEN, userDetails);
+      verify(securityContext, never()).setAuthentication(any());
+    }
 
-    // Act
-    jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
+    @Test
+    @DisplayName("Positive: Protected endpoint with valid token")
+    void protectedEndpointValidToken() throws ServletException, IOException {
+      when(request.getRequestURI()).thenReturn("/api/protected");
+      when(request.getHeader(AUTHORIZATION_HEADER)).thenReturn(BEARER_PREFIX + VALID_TOKEN);
+      when(jwtTokenUtil.getEmailFromToken(VALID_TOKEN)).thenReturn(VALID_EMAIL);
+      when(securityContext.getAuthentication()).thenReturn(null);
+      when(userDetailsService.loadUserByUsername(VALID_EMAIL)).thenReturn(userDetails);
+      when(jwtTokenUtil.validateToken(VALID_TOKEN, userDetails)).thenReturn(true);
 
-    // Assert
-    verify(filterChain).doFilter(request, response);
-    verify(jwtTokenUtil).getEmailFromToken(VALID_TOKEN);
-    verifyNoInteractions(userDetailsService);
-  }
+      jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
 
-  @Test
-  void testDoFilterInternal_ProtectedEndpoint_ValidToken_ExistingAuthentication() throws ServletException, IOException {
-    // Arrange
-    when(request.getRequestURI()).thenReturn("/api/protected");
-    when(request.getHeader(AUTHORIZATION_HEADER)).thenReturn(BEARER_PREFIX + VALID_TOKEN);
-    when(jwtTokenUtil.getEmailFromToken(VALID_TOKEN)).thenReturn(VALID_EMAIL);
-    when(securityContext.getAuthentication()).thenReturn(mock(UsernamePasswordAuthenticationToken.class));
+      verify(filterChain).doFilter(request, response);
+      verify(jwtTokenUtil).getEmailFromToken(VALID_TOKEN);
+      verify(userDetailsService).loadUserByUsername(VALID_EMAIL);
+      verify(jwtTokenUtil).validateToken(VALID_TOKEN, userDetails);
+      verify(securityContext).setAuthentication(any(UsernamePasswordAuthenticationToken.class));
+    }
 
-    // Act
-    jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
+    @Test
+    @DisplayName("Positive: Profile endpoint with valid token")
+    void profileEndpointValidToken() throws ServletException, IOException {
+      when(request.getRequestURI()).thenReturn("/api/auth/profile");
+      when(request.getHeader(AUTHORIZATION_HEADER)).thenReturn(BEARER_PREFIX + VALID_TOKEN);
+      when(jwtTokenUtil.getEmailFromToken(VALID_TOKEN)).thenReturn(VALID_EMAIL);
+      when(securityContext.getAuthentication()).thenReturn(null);
+      when(userDetailsService.loadUserByUsername(VALID_EMAIL)).thenReturn(userDetails);
+      when(jwtTokenUtil.validateToken(VALID_TOKEN, userDetails)).thenReturn(true);
 
-    // Assert
-    verify(filterChain).doFilter(request, response);
-    verify(jwtTokenUtil).getEmailFromToken(VALID_TOKEN);
-    verifyNoInteractions(userDetailsService);
-  }
+      jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
 
-  @Test
-  void testDoFilterInternal_ProtectedEndpoint_ValidToken_InvalidToken() throws ServletException, IOException {
-    // Arrange
-    when(request.getRequestURI()).thenReturn("/api/protected");
-    when(request.getHeader(AUTHORIZATION_HEADER)).thenReturn(BEARER_PREFIX + VALID_TOKEN);
-    when(jwtTokenUtil.getEmailFromToken(VALID_TOKEN)).thenReturn(VALID_EMAIL);
-    when(securityContext.getAuthentication()).thenReturn(null);
-    when(userDetailsService.loadUserByUsername(VALID_EMAIL)).thenReturn(userDetails);
-    when(jwtTokenUtil.validateToken(VALID_TOKEN, userDetails)).thenReturn(false);
-
-    // Act
-    jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
-
-    // Assert
-    verify(filterChain).doFilter(request, response);
-    verify(jwtTokenUtil).getEmailFromToken(VALID_TOKEN);
-    verify(userDetailsService).loadUserByUsername(VALID_EMAIL);
-    verify(jwtTokenUtil).validateToken(VALID_TOKEN, userDetails);
-    verify(securityContext, never()).setAuthentication(any());
-  }
-
-  @Test
-  void testDoFilterInternal_ProtectedEndpoint_ValidToken_ValidToken() throws ServletException, IOException {
-    // Arrange
-    when(request.getRequestURI()).thenReturn("/api/protected");
-    when(request.getHeader(AUTHORIZATION_HEADER)).thenReturn(BEARER_PREFIX + VALID_TOKEN);
-    when(jwtTokenUtil.getEmailFromToken(VALID_TOKEN)).thenReturn(VALID_EMAIL);
-    when(securityContext.getAuthentication()).thenReturn(null);
-    when(userDetailsService.loadUserByUsername(VALID_EMAIL)).thenReturn(userDetails);
-    when(jwtTokenUtil.validateToken(VALID_TOKEN, userDetails)).thenReturn(true);
-
-    // Act
-    jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
-
-    // Assert
-    verify(filterChain).doFilter(request, response);
-    verify(jwtTokenUtil).getEmailFromToken(VALID_TOKEN);
-    verify(userDetailsService).loadUserByUsername(VALID_EMAIL);
-    verify(jwtTokenUtil).validateToken(VALID_TOKEN, userDetails);
-    verify(securityContext).setAuthentication(any(UsernamePasswordAuthenticationToken.class));
-  }
-
-  @Test
-  void testDoFilterInternal_ProfileEndpoint_ValidToken() throws ServletException, IOException {
-    // Arrange
-    when(request.getRequestURI()).thenReturn("/api/auth/profile");
-    when(request.getHeader(AUTHORIZATION_HEADER)).thenReturn(BEARER_PREFIX + VALID_TOKEN);
-    when(jwtTokenUtil.getEmailFromToken(VALID_TOKEN)).thenReturn(VALID_EMAIL);
-    when(securityContext.getAuthentication()).thenReturn(null);
-    when(userDetailsService.loadUserByUsername(VALID_EMAIL)).thenReturn(userDetails);
-    when(jwtTokenUtil.validateToken(VALID_TOKEN, userDetails)).thenReturn(true);
-
-    // Act
-    jwtAuthenticationFilter.doFilterInternal(request, response, filterChain);
-
-    // Assert
-    verify(filterChain).doFilter(request, response);
-    verify(jwtTokenUtil).getEmailFromToken(VALID_TOKEN);
-    verify(userDetailsService).loadUserByUsername(VALID_EMAIL);
-    verify(jwtTokenUtil).validateToken(VALID_TOKEN, userDetails);
-    verify(securityContext).setAuthentication(any(UsernamePasswordAuthenticationToken.class));
+      verify(filterChain).doFilter(request, response);
+      verify(jwtTokenUtil).getEmailFromToken(VALID_TOKEN);
+      verify(userDetailsService).loadUserByUsername(VALID_EMAIL);
+      verify(jwtTokenUtil).validateToken(VALID_TOKEN, userDetails);
+      verify(securityContext).setAuthentication(any(UsernamePasswordAuthenticationToken.class));
+    }
   }
 }

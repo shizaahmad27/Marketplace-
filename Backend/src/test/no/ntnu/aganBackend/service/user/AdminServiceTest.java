@@ -9,6 +9,8 @@ import no.ntnu.aganBackend.persistence.repository.admin.AdminUserRepository;
 import no.ntnu.aganBackend.persistence.repository.content.CategoryRepository;
 import no.ntnu.aganBackend.persistence.repository.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -22,6 +24,7 @@ import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
+@DisplayName("Admin Service Tests")
 class AdminServiceTest {
 
   @Mock
@@ -55,666 +58,633 @@ class AdminServiceTest {
 
   @BeforeEach
   void setUp() {
-    // Set up admin user
     adminUser = new User();
     adminUser.setId(adminUserId);
     adminUser.setRole(Role.ADMIN);
 
-    // Set up regular user
     regularUser = new User();
     regularUser.setId(regularUserId);
     regularUser.setRole(Role.USER);
 
-    // Set up test category
     testCategory = new Category();
     testCategory.setId(categoryId);
     testCategory.setName(categoryName);
     testCategory.setDescription(categoryDescription);
   }
 
-  @Test
-  void testCreateCategory_AdminUser_Success() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminCategoryRepository.saveCategory(any(Category.class))).thenReturn(categoryId);
+  @Nested
+  @DisplayName("Create Category Tests")
+  class CreateCategoryTests {
 
-    // Act
-    Category result = adminService.createCategory(adminUserId, categoryName, categoryDescription);
+    @Nested
+    @DisplayName("Positive Scenarios")
+    class Positive {
+      @Test
+      @DisplayName("Admin user creates category successfully")
+      void testCreateCategory_AdminUser_Success() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminCategoryRepository.saveCategory(any(Category.class))).thenReturn(categoryId);
 
-    // Assert
-    assertNotNull(result);
-    assertEquals(categoryId, result.getId());
-    assertEquals(categoryName, result.getName());
-    assertEquals(categoryDescription, result.getDescription());
+        Category result = adminService.createCategory(adminUserId, categoryName, categoryDescription);
 
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminCategoryRepository).saveCategory(any(Category.class));
+        assertNotNull(result);
+        assertEquals(categoryId, result.getId());
+        assertEquals(categoryName, result.getName());
+        assertEquals(categoryDescription, result.getDescription());
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminCategoryRepository).saveCategory(any(Category.class));
+      }
+    }
+
+    @Nested
+    @DisplayName("Negative Scenarios")
+    class Negative {
+      @Test
+      @DisplayName("Non-admin user cannot create category")
+      void testCreateCategory_NonAdminUser() {
+        when(userRepository.findUserById(regularUserId)).thenReturn(regularUser);
+
+        Category result = adminService.createCategory(regularUserId, categoryName, categoryDescription);
+
+        assertNull(result);
+
+        verify(userRepository).findUserById(regularUserId);
+        verify(adminCategoryRepository, never()).saveCategory(any(Category.class));
+      }
+
+      @Test
+      @DisplayName("Category save fails")
+      void testCreateCategory_SaveFailed() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminCategoryRepository.saveCategory(any(Category.class))).thenReturn(null);
+
+        Category result = adminService.createCategory(adminUserId, categoryName, categoryDescription);
+
+        assertNull(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminCategoryRepository).saveCategory(any(Category.class));
+      }
+
+      @Test
+      @DisplayName("Illegal argument exception during category creation")
+      void testCreateCategory_IllegalArgumentException() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminCategoryRepository.saveCategory(any(Category.class)))
+            .thenThrow(new IllegalArgumentException("Invalid parameter"));
+
+        Category result = adminService.createCategory(adminUserId, categoryName, categoryDescription);
+
+        assertNull(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminCategoryRepository).saveCategory(any(Category.class));
+      }
+
+      @Test
+      @DisplayName("Data integrity violation during category creation")
+      void testCreateCategory_DataIntegrityViolationException() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminCategoryRepository.saveCategory(any(Category.class)))
+            .thenThrow(new DataIntegrityViolationException("Constraint violation"));
+
+        Category result = adminService.createCategory(adminUserId, categoryName, categoryDescription);
+
+        assertNull(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminCategoryRepository).saveCategory(any(Category.class));
+      }
+
+      @Test
+      @DisplayName("Data access exception during category creation")
+      void testCreateCategory_DataAccessException() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminCategoryRepository.saveCategory(any(Category.class)))
+            .thenThrow(new DataAccessException("Database error") {});
+
+        Category result = adminService.createCategory(adminUserId, categoryName, categoryDescription);
+
+        assertNull(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminCategoryRepository).saveCategory(any(Category.class));
+      }
+    }
   }
 
-  @Test
-  void testCreateCategory_NonAdminUser() {
-    // Arrange
-    when(userRepository.findUserById(regularUserId)).thenReturn(regularUser);
+  @Nested
+  @DisplayName("Delete Category Tests")
+  class DeleteCategoryTests {
 
-    // Act
-    Category result = adminService.createCategory(regularUserId, categoryName, categoryDescription);
+    @Nested
+    @DisplayName("Positive Scenarios")
+    class Positive {
+      @Test
+      @DisplayName("Admin user deletes category successfully")
+      void testDeleteCategory_AdminUser_Success() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminCategoryRepository.deleteCategoryById(categoryId)).thenReturn(true);
 
-    // Assert
-    assertNull(result);
+        Boolean result = adminService.deleteCategory(adminUserId, categoryId);
 
-    // Verify repository calls
-    verify(userRepository).findUserById(regularUserId);
-    verify(adminCategoryRepository, never()).saveCategory(any(Category.class));
+        assertTrue(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminCategoryRepository).deleteCategoryById(categoryId);
+      }
+    }
+
+    @Nested
+    @DisplayName("Negative Scenarios")
+    class Negative {
+      @Test
+      @DisplayName("Non-admin user cannot delete category")
+      void testDeleteCategory_NonAdminUser() {
+        when(userRepository.findUserById(regularUserId)).thenReturn(regularUser);
+
+        Boolean result = adminService.deleteCategory(regularUserId, categoryId);
+
+        assertNull(result);
+
+        verify(userRepository).findUserById(regularUserId);
+        verify(adminCategoryRepository, never()).deleteCategoryById(anyLong());
+      }
+
+      @Test
+      @DisplayName("Category deletion fails")
+      void testDeleteCategory_DeleteFailed() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminCategoryRepository.deleteCategoryById(categoryId)).thenReturn(false);
+
+        Boolean result = adminService.deleteCategory(adminUserId, categoryId);
+
+        assertFalse(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminCategoryRepository).deleteCategoryById(categoryId);
+      }
+
+      @Test
+      @DisplayName("Illegal argument exception during category deletion")
+      void testDeleteCategory_IllegalArgumentException() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminCategoryRepository.deleteCategoryById(categoryId))
+            .thenThrow(new IllegalArgumentException("Invalid parameter"));
+
+        Boolean result = adminService.deleteCategory(adminUserId, categoryId);
+
+        assertFalse(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminCategoryRepository).deleteCategoryById(categoryId);
+      }
+
+      @Test
+      @DisplayName("Data integrity violation during category deletion")
+      void testDeleteCategory_DataIntegrityViolationException() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminCategoryRepository.deleteCategoryById(categoryId))
+            .thenThrow(new DataIntegrityViolationException("Constraint violation"));
+
+        Boolean result = adminService.deleteCategory(adminUserId, categoryId);
+
+        assertFalse(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminCategoryRepository).deleteCategoryById(categoryId);
+      }
+
+      @Test
+      @DisplayName("Data access exception during category deletion")
+      void testDeleteCategory_DataAccessException() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminCategoryRepository.deleteCategoryById(categoryId))
+            .thenThrow(new DataAccessException("Database error") {});
+
+        Boolean result = adminService.deleteCategory(adminUserId, categoryId);
+
+        assertFalse(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminCategoryRepository).deleteCategoryById(categoryId);
+      }
+    }
   }
 
-  @Test
-  void testCreateCategory_SaveFailed() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminCategoryRepository.saveCategory(any(Category.class))).thenReturn(null);
+  @Nested
+  @DisplayName("Edit Category Tests")
+  class EditCategoryTests {
 
-    // Act
-    Category result = adminService.createCategory(adminUserId, categoryName, categoryDescription);
+    @Nested
+    @DisplayName("Positive Scenarios")
+    class Positive {
+      @Test
+      @DisplayName("Admin user edits category successfully")
+      void testEditCategory_AdminUser_Success() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminCategoryRepository.editNameById(categoryId, categoryName)).thenReturn(true);
+        when(adminCategoryRepository.editDescriptionById(categoryId, categoryDescription)).thenReturn(true);
+        when(categoryRepository.findCategoryById(categoryId)).thenReturn(testCategory);
 
-    // Assert
-    assertNull(result);
+        Category result = adminService.editCategory(adminUserId, categoryId, categoryName, categoryDescription);
 
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminCategoryRepository).saveCategory(any(Category.class));
+        assertNotNull(result);
+        assertEquals(testCategory, result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminCategoryRepository).editNameById(categoryId, categoryName);
+        verify(adminCategoryRepository).editDescriptionById(categoryId, categoryDescription);
+        verify(categoryRepository).findCategoryById(categoryId);
+      }
+    }
+
+    @Nested
+    @DisplayName("Negative Scenarios")
+    class Negative {
+      @Test
+      @DisplayName("Non-admin user cannot edit category")
+      void testEditCategory_NonAdminUser() {
+        when(userRepository.findUserById(regularUserId)).thenReturn(regularUser);
+
+        Category result = adminService.editCategory(regularUserId, categoryId, categoryName, categoryDescription);
+
+        assertNull(result);
+
+        verify(userRepository).findUserById(regularUserId);
+        verify(adminCategoryRepository, never()).editNameById(anyLong(), anyString());
+        verify(adminCategoryRepository, never()).editDescriptionById(anyLong(), anyString());
+      }
+
+      @Test
+      @DisplayName("Category update fails")
+      void testEditCategory_UpdateFailed() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminCategoryRepository.editNameById(categoryId, categoryName)).thenReturn(false);
+        when(adminCategoryRepository.editDescriptionById(categoryId, categoryDescription)).thenReturn(false);
+
+        Category result = adminService.editCategory(adminUserId, categoryId, categoryName, categoryDescription);
+
+        assertNull(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminCategoryRepository).editNameById(categoryId, categoryName);
+        verify(adminCategoryRepository).editDescriptionById(categoryId, categoryDescription);
+        verify(categoryRepository, never()).findCategoryById(anyLong());
+      }
+
+      @Test
+      @DisplayName("Illegal argument exception during category edit")
+      void testEditCategory_IllegalArgumentException() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminCategoryRepository.editNameById(categoryId, categoryName))
+            .thenThrow(new IllegalArgumentException("Invalid parameter"));
+
+        Category result = adminService.editCategory(adminUserId, categoryId, categoryName, categoryDescription);
+
+        assertNull(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminCategoryRepository).editNameById(categoryId, categoryName);
+        verify(adminCategoryRepository, never()).editDescriptionById(anyLong(), anyString());
+      }
+
+      @Test
+      @DisplayName("Data integrity violation during category edit")
+      void testEditCategory_DataIntegrityViolationException() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminCategoryRepository.editNameById(categoryId, categoryName))
+            .thenThrow(new DataIntegrityViolationException("Constraint violation"));
+
+        Category result = adminService.editCategory(adminUserId, categoryId, categoryName, categoryDescription);
+
+        assertNull(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminCategoryRepository).editNameById(categoryId, categoryName);
+        verify(adminCategoryRepository, never()).editDescriptionById(anyLong(), anyString());
+      }
+
+      @Test
+      @DisplayName("Data access exception during category edit")
+      void testEditCategory_DataAccessException() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminCategoryRepository.editNameById(categoryId, categoryName))
+            .thenThrow(new DataAccessException("Database error") {});
+
+        Category result = adminService.editCategory(adminUserId, categoryId, categoryName, categoryDescription);
+
+        assertNull(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminCategoryRepository).editNameById(categoryId, categoryName);
+        verify(adminCategoryRepository, never()).editDescriptionById(anyLong(), anyString());
+      }
+    }
   }
 
-  @Test
-  void testCreateCategory_IllegalArgumentException() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminCategoryRepository.saveCategory(any(Category.class)))
-        .thenThrow(new IllegalArgumentException("Invalid parameter"));
+  @Nested
+  @DisplayName("Delete Item Tests")
+  class DeleteItemTests {
 
-    // Act
-    Category result = adminService.createCategory(adminUserId, categoryName, categoryDescription);
+    @Nested
+    @DisplayName("Positive Scenarios")
+    class Positive {
+      @Test
+      @DisplayName("Admin user deletes item successfully")
+      void testDeleteItem_AdminUser_Success() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminItemRepository.deleteItemById(itemId)).thenReturn(true);
 
-    // Assert
-    assertNull(result);
+        Boolean result = adminService.deleteItem(adminUserId, itemId);
 
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminCategoryRepository).saveCategory(any(Category.class));
+        assertTrue(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminItemRepository).deleteItemById(itemId);
+      }
+    }
+
+    @Nested
+    @DisplayName("Negative Scenarios")
+    class Negative {
+      @Test
+      @DisplayName("Non-admin user cannot delete item")
+      void testDeleteItem_NonAdminUser() {
+        when(userRepository.findUserById(regularUserId)).thenReturn(regularUser);
+
+        Boolean result = adminService.deleteItem(regularUserId, itemId);
+
+        assertNull(result);
+
+        verify(userRepository).findUserById(regularUserId);
+        verify(adminItemRepository, never()).deleteItemById(anyLong());
+      }
+
+      @Test
+      @DisplayName("Item deletion fails")
+      void testDeleteItem_DeleteFailed() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminItemRepository.deleteItemById(itemId)).thenReturn(false);
+
+        Boolean result = adminService.deleteItem(adminUserId, itemId);
+
+        assertFalse(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminItemRepository).deleteItemById(itemId);
+      }
+
+      @Test
+      @DisplayName("Illegal argument exception during item deletion")
+      void testDeleteItem_IllegalArgumentException() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminItemRepository.deleteItemById(itemId))
+            .thenThrow(new IllegalArgumentException("Invalid parameter"));
+
+        Boolean result = adminService.deleteItem(adminUserId, itemId);
+
+        assertFalse(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminItemRepository).deleteItemById(itemId);
+      }
+
+      @Test
+      @DisplayName("Data integrity violation during item deletion")
+      void testDeleteItem_DataIntegrityViolationException() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminItemRepository.deleteItemById(itemId))
+            .thenThrow(new DataIntegrityViolationException("Constraint violation"));
+
+        Boolean result = adminService.deleteItem(adminUserId, itemId);
+
+        assertFalse(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminItemRepository).deleteItemById(itemId);
+      }
+
+      @Test
+      @DisplayName("Data access exception during item deletion")
+      void testDeleteItem_DataAccessException() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminItemRepository.deleteItemById(itemId))
+            .thenThrow(new DataAccessException("Database error") {});
+
+        Boolean result = adminService.deleteItem(adminUserId, itemId);
+
+        assertFalse(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminItemRepository).deleteItemById(itemId);
+      }
+    }
   }
 
-  @Test
-  void testCreateCategory_DataIntegrityViolationException() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminCategoryRepository.saveCategory(any(Category.class)))
-        .thenThrow(new DataIntegrityViolationException("Constraint violation"));
+  @Nested
+  @DisplayName("Delete User Tests")
+  class DeleteUserTests {
 
-    // Act
-    Category result = adminService.createCategory(adminUserId, categoryName, categoryDescription);
+    @Nested
+    @DisplayName("Positive Scenarios")
+    class Positive {
+      @Test
+      @DisplayName("Admin user deletes another user successfully")
+      void testDeleteUser_AdminUser_Success() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminUserRepository.deleteUserById(regularUserId)).thenReturn(true);
 
-    // Assert
-    assertNull(result);
+        Boolean result = adminService.deleteUser(adminUserId, regularUserId);
 
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminCategoryRepository).saveCategory(any(Category.class));
+        assertTrue(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminUserRepository).deleteUserById(regularUserId);
+      }
+    }
+
+    @Nested
+    @DisplayName("Negative Scenarios")
+    class Negative {
+      @Test
+      @DisplayName("Non-admin user cannot delete another user")
+      void testDeleteUser_NonAdminUser() {
+        when(userRepository.findUserById(regularUserId)).thenReturn(regularUser);
+
+        Boolean result = adminService.deleteUser(regularUserId, adminUserId);
+
+        assertNull(result);
+
+        verify(userRepository).findUserById(regularUserId);
+        verify(adminUserRepository, never()).deleteUserById(anyLong());
+      }
+
+      @Test
+      @DisplayName("User deletion fails")
+      void testDeleteUser_DeleteFailed() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminUserRepository.deleteUserById(regularUserId)).thenReturn(false);
+
+        Boolean result = adminService.deleteUser(adminUserId, regularUserId);
+
+        assertFalse(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminUserRepository).deleteUserById(regularUserId);
+      }
+
+      @Test
+      @DisplayName("Illegal argument exception during user deletion")
+      void testDeleteUser_IllegalArgumentException() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminUserRepository.deleteUserById(regularUserId))
+            .thenThrow(new IllegalArgumentException("Invalid parameter"));
+
+        Boolean result = adminService.deleteUser(adminUserId, regularUserId);
+
+        assertFalse(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminUserRepository).deleteUserById(regularUserId);
+      }
+
+      @Test
+      @DisplayName("Data integrity violation during user deletion")
+      void testDeleteUser_DataIntegrityViolationException() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminUserRepository.deleteUserById(regularUserId))
+            .thenThrow(new DataIntegrityViolationException("Constraint violation"));
+
+        Boolean result = adminService.deleteUser(adminUserId, regularUserId);
+
+        assertFalse(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminUserRepository).deleteUserById(regularUserId);
+      }
+
+      @Test
+      @DisplayName("Data access exception during user deletion")
+      void testDeleteUser_DataAccessException() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminUserRepository.deleteUserById(regularUserId))
+            .thenThrow(new DataAccessException("Database error") {});
+
+        Boolean result = adminService.deleteUser(adminUserId, regularUserId);
+
+        assertFalse(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminUserRepository).deleteUserById(regularUserId);
+      }
+    }
   }
 
-  @Test
-  void testCreateCategory_DataAccessException() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminCategoryRepository.saveCategory(any(Category.class)))
-        .thenThrow(new DataAccessException("Database error") {});
-
-    // Act
-    Category result = adminService.createCategory(adminUserId, categoryName, categoryDescription);
-
-    // Assert
-    assertNull(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminCategoryRepository).saveCategory(any(Category.class));
-  }
-
-  @Test
-  void testDeleteCategory_AdminUser_Success() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminCategoryRepository.deleteCategoryById(categoryId)).thenReturn(true);
-
-    // Act
-    Boolean result = adminService.deleteCategory(adminUserId, categoryId);
-
-    // Assert
-    assertTrue(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminCategoryRepository).deleteCategoryById(categoryId);
-  }
-
-  @Test
-  void testDeleteCategory_NonAdminUser() {
-    // Arrange
-    when(userRepository.findUserById(regularUserId)).thenReturn(regularUser);
-
-    // Act
-    Boolean result = adminService.deleteCategory(regularUserId, categoryId);
-
-    // Assert
-    assertNull(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(regularUserId);
-    verify(adminCategoryRepository, never()).deleteCategoryById(anyLong());
-  }
-
-  @Test
-  void testDeleteCategory_DeleteFailed() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminCategoryRepository.deleteCategoryById(categoryId)).thenReturn(false);
-
-    // Act
-    Boolean result = adminService.deleteCategory(adminUserId, categoryId);
-
-    // Assert
-    assertFalse(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminCategoryRepository).deleteCategoryById(categoryId);
-  }
-
-  @Test
-  void testDeleteCategory_IllegalArgumentException() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminCategoryRepository.deleteCategoryById(categoryId))
-        .thenThrow(new IllegalArgumentException("Invalid parameter"));
-
-    // Act
-    Boolean result = adminService.deleteCategory(adminUserId, categoryId);
-
-    // Assert
-    assertFalse(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminCategoryRepository).deleteCategoryById(categoryId);
-  }
-
-  @Test
-  void testDeleteCategory_DataIntegrityViolationException() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminCategoryRepository.deleteCategoryById(categoryId))
-        .thenThrow(new DataIntegrityViolationException("Constraint violation"));
-
-    // Act
-    Boolean result = adminService.deleteCategory(adminUserId, categoryId);
-
-    // Assert
-    assertFalse(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminCategoryRepository).deleteCategoryById(categoryId);
-  }
-
-  @Test
-  void testDeleteCategory_DataAccessException() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminCategoryRepository.deleteCategoryById(categoryId))
-        .thenThrow(new DataAccessException("Database error") {});
-
-    // Act
-    Boolean result = adminService.deleteCategory(adminUserId, categoryId);
-
-    // Assert
-    assertFalse(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminCategoryRepository).deleteCategoryById(categoryId);
-  }
-
-  @Test
-  void testEditCategory_AdminUser_Success() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminCategoryRepository.editNameById(categoryId, categoryName)).thenReturn(true);
-    when(adminCategoryRepository.editDescriptionById(categoryId, categoryDescription)).thenReturn(true);
-    when(categoryRepository.findCategoryById(categoryId)).thenReturn(testCategory);
-
-    // Act
-    Category result = adminService.editCategory(adminUserId, categoryId, categoryName, categoryDescription);
-
-    // Assert
-    assertNotNull(result);
-    assertEquals(testCategory, result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminCategoryRepository).editNameById(categoryId, categoryName);
-    verify(adminCategoryRepository).editDescriptionById(categoryId, categoryDescription);
-    verify(categoryRepository).findCategoryById(categoryId);
-  }
-
-  @Test
-  void testEditCategory_NonAdminUser() {
-    // Arrange
-    when(userRepository.findUserById(regularUserId)).thenReturn(regularUser);
-
-    // Act
-    Category result = adminService.editCategory(regularUserId, categoryId, categoryName, categoryDescription);
-
-    // Assert
-    assertNull(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(regularUserId);
-    verify(adminCategoryRepository, never()).editNameById(anyLong(), anyString());
-    verify(adminCategoryRepository, never()).editDescriptionById(anyLong(), anyString());
-  }
-
-  @Test
-  void testEditCategory_UpdateFailed() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminCategoryRepository.editNameById(categoryId, categoryName)).thenReturn(false);
-    when(adminCategoryRepository.editDescriptionById(categoryId, categoryDescription)).thenReturn(false);
-
-    // Act
-    Category result = adminService.editCategory(adminUserId, categoryId, categoryName, categoryDescription);
-
-    // Assert
-    assertNull(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminCategoryRepository).editNameById(categoryId, categoryName);
-    verify(adminCategoryRepository).editDescriptionById(categoryId, categoryDescription);
-    verify(categoryRepository, never()).findCategoryById(anyLong());
-  }
-
-  @Test
-  void testEditCategory_IllegalArgumentException() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminCategoryRepository.editNameById(categoryId, categoryName))
-        .thenThrow(new IllegalArgumentException("Invalid parameter"));
-
-    // Act
-    Category result = adminService.editCategory(adminUserId, categoryId, categoryName, categoryDescription);
-
-    // Assert
-    assertNull(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminCategoryRepository).editNameById(categoryId, categoryName);
-    verify(adminCategoryRepository, never()).editDescriptionById(anyLong(), anyString());
-  }
-
-  @Test
-  void testEditCategory_DataIntegrityViolationException() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminCategoryRepository.editNameById(categoryId, categoryName))
-        .thenThrow(new DataIntegrityViolationException("Constraint violation"));
-
-    // Act
-    Category result = adminService.editCategory(adminUserId, categoryId, categoryName, categoryDescription);
-
-    // Assert
-    assertNull(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminCategoryRepository).editNameById(categoryId, categoryName);
-    verify(adminCategoryRepository, never()).editDescriptionById(anyLong(), anyString());
-  }
-
-  @Test
-  void testEditCategory_DataAccessException() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminCategoryRepository.editNameById(categoryId, categoryName))
-        .thenThrow(new DataAccessException("Database error") {});
-
-    // Act
-    Category result = adminService.editCategory(adminUserId, categoryId, categoryName, categoryDescription);
-
-    // Assert
-    assertNull(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminCategoryRepository).editNameById(categoryId, categoryName);
-    verify(adminCategoryRepository, never()).editDescriptionById(anyLong(), anyString());
-  }
-
-  @Test
-  void testDeleteItem_AdminUser_Success() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminItemRepository.deleteItemById(itemId)).thenReturn(true);
-
-    // Act
-    Boolean result = adminService.deleteItem(adminUserId, itemId);
-
-    // Assert
-    assertTrue(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminItemRepository).deleteItemById(itemId);
-  }
-
-  @Test
-  void testDeleteItem_NonAdminUser() {
-    // Arrange
-    when(userRepository.findUserById(regularUserId)).thenReturn(regularUser);
-
-    // Act
-    Boolean result = adminService.deleteItem(regularUserId, itemId);
-
-    // Assert
-    assertNull(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(regularUserId);
-    verify(adminItemRepository, never()).deleteItemById(anyLong());
-  }
-
-  @Test
-  void testDeleteItem_DeleteFailed() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminItemRepository.deleteItemById(itemId)).thenReturn(false);
-
-    // Act
-    Boolean result = adminService.deleteItem(adminUserId, itemId);
-
-    // Assert
-    assertFalse(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminItemRepository).deleteItemById(itemId);
-  }
-
-  @Test
-  void testDeleteItem_IllegalArgumentException() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminItemRepository.deleteItemById(itemId))
-        .thenThrow(new IllegalArgumentException("Invalid parameter"));
-
-    // Act
-    Boolean result = adminService.deleteItem(adminUserId, itemId);
-
-    // Assert
-    assertFalse(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminItemRepository).deleteItemById(itemId);
-  }
-
-  @Test
-  void testDeleteItem_DataIntegrityViolationException() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminItemRepository.deleteItemById(itemId))
-        .thenThrow(new DataIntegrityViolationException("Constraint violation"));
-
-    // Act
-    Boolean result = adminService.deleteItem(adminUserId, itemId);
-
-    // Assert
-    assertFalse(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminItemRepository).deleteItemById(itemId);
-  }
-
-  @Test
-  void testDeleteItem_DataAccessException() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminItemRepository.deleteItemById(itemId))
-        .thenThrow(new DataAccessException("Database error") {});
-
-    // Act
-    Boolean result = adminService.deleteItem(adminUserId, itemId);
-
-    // Assert
-    assertFalse(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminItemRepository).deleteItemById(itemId);
-  }
-
-  @Test
-  void testDeleteUser_AdminUser_Success() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminUserRepository.deleteUserById(regularUserId)).thenReturn(true);
-
-    // Act
-    Boolean result = adminService.deleteUser(adminUserId, regularUserId);
-
-    // Assert
-    assertTrue(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminUserRepository).deleteUserById(regularUserId);
-  }
-
-  @Test
-  void testDeleteUser_NonAdminUser() {
-    // Arrange
-    when(userRepository.findUserById(regularUserId)).thenReturn(regularUser);
-
-    // Act
-    Boolean result = adminService.deleteUser(regularUserId, adminUserId);
-
-    // Assert
-    assertNull(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(regularUserId);
-    verify(adminUserRepository, never()).deleteUserById(anyLong());
-  }
-
-  @Test
-  void testDeleteUser_DeleteFailed() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminUserRepository.deleteUserById(regularUserId)).thenReturn(false);
-
-    // Act
-    Boolean result = adminService.deleteUser(adminUserId, regularUserId);
-
-    // Assert
-    assertFalse(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminUserRepository).deleteUserById(regularUserId);
-  }
-
-  @Test
-  void testDeleteUser_IllegalArgumentException() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminUserRepository.deleteUserById(regularUserId))
-        .thenThrow(new IllegalArgumentException("Invalid parameter"));
-
-    // Act
-    Boolean result = adminService.deleteUser(adminUserId, regularUserId);
-
-    // Assert
-    assertFalse(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminUserRepository).deleteUserById(regularUserId);
-  }
-
-  @Test
-  void testDeleteUser_DataIntegrityViolationException() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminUserRepository.deleteUserById(regularUserId))
-        .thenThrow(new DataIntegrityViolationException("Constraint violation"));
-
-    // Act
-    Boolean result = adminService.deleteUser(adminUserId, regularUserId);
-
-    // Assert
-    assertFalse(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminUserRepository).deleteUserById(regularUserId);
-  }
-
-  @Test
-  void testDeleteUser_DataAccessException() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminUserRepository.deleteUserById(regularUserId))
-        .thenThrow(new DataAccessException("Database error") {});
-
-    // Act
-    Boolean result = adminService.deleteUser(adminUserId, regularUserId);
-
-    // Assert
-    assertFalse(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminUserRepository).deleteUserById(regularUserId);
-  }
-
-  @Test
-  void testEditRole_AdminUser_Success() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminUserRepository.editRoleById(regularUserId, Role.ADMIN)).thenReturn(true);
-    when(userRepository.findUserById(regularUserId)).thenReturn(regularUser);
-
-    // Act
-    User result = adminService.editRole(adminUserId, regularUserId, Role.ADMIN);
-
-    // Assert
-    assertNotNull(result);
-    assertEquals(regularUser, result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminUserRepository).editRoleById(regularUserId, Role.ADMIN);
-    verify(userRepository).findUserById(regularUserId);
-  }
-
-  @Test
-  void testEditRole_NonAdminUser() {
-    // Arrange
-    when(userRepository.findUserById(regularUserId)).thenReturn(regularUser);
-
-    // Act
-    User result = adminService.editRole(regularUserId, adminUserId, Role.USER);
-
-    // Assert
-    assertNull(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(regularUserId);
-    verify(adminUserRepository, never()).editRoleById(anyLong(), any(Role.class));
-  }
-
-  @Test
-  void testEditRole_UpdateFailed() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminUserRepository.editRoleById(regularUserId, Role.ADMIN)).thenReturn(false);
-
-    // Act
-    User result = adminService.editRole(adminUserId, regularUserId, Role.ADMIN);
-
-    // Assert
-    assertNull(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminUserRepository).editRoleById(regularUserId, Role.ADMIN);
-    verify(userRepository, never()).findUserById(regularUserId);
-  }
-
-  @Test
-  void testEditRole_IllegalArgumentException() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminUserRepository.editRoleById(regularUserId, Role.ADMIN))
-        .thenThrow(new IllegalArgumentException("Invalid parameter"));
-
-    // Act
-    User result = adminService.editRole(adminUserId, regularUserId, Role.ADMIN);
-
-    // Assert
-    assertNull(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminUserRepository).editRoleById(regularUserId, Role.ADMIN);
-    verify(userRepository, never()).findUserById(regularUserId);
-  }
-
-  @Test
-  void testEditRole_DataIntegrityViolationException() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminUserRepository.editRoleById(regularUserId, Role.ADMIN))
-        .thenThrow(new DataIntegrityViolationException("Constraint violation"));
-
-    // Act
-    User result = adminService.editRole(adminUserId, regularUserId, Role.ADMIN);
-
-    // Assert
-    assertNull(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminUserRepository).editRoleById(regularUserId, Role.ADMIN);
-    verify(userRepository, never()).findUserById(regularUserId);
-  }
-
-  @Test
-  void testEditRole_DataAccessException() {
-    // Arrange
-    when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
-    when(adminUserRepository.editRoleById(regularUserId, Role.ADMIN))
-        .thenThrow(new DataAccessException("Database error") {});
-
-    // Act
-    User result = adminService.editRole(adminUserId, regularUserId, Role.ADMIN);
-
-    // Assert
-    assertNull(result);
-
-    // Verify repository calls
-    verify(userRepository).findUserById(adminUserId);
-    verify(adminUserRepository).editRoleById(regularUserId, Role.ADMIN);
-    verify(userRepository, never()).findUserById(regularUserId);
+  @Nested
+  @DisplayName("Edit Role Tests")
+  class EditRoleTests {
+
+    @Nested
+    @DisplayName("Positive Scenarios")
+    class Positive {
+      @Test
+      @DisplayName("Admin user edits role successfully")
+      void testEditRole_AdminUser_Success() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminUserRepository.editRoleById(regularUserId, Role.ADMIN)).thenReturn(true);
+        when(userRepository.findUserById(regularUserId)).thenReturn(regularUser);
+
+        User result = adminService.editRole(adminUserId, regularUserId, Role.ADMIN);
+
+        assertNotNull(result);
+        assertEquals(regularUser, result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminUserRepository).editRoleById(regularUserId, Role.ADMIN);
+        verify(userRepository).findUserById(regularUserId);
+      }
+    }
+
+    @Nested
+    @DisplayName("Negative Scenarios")
+    class Negative {
+      @Test
+      @DisplayName("Non-admin user cannot edit roles")
+      void testEditRole_NonAdminUser() {
+        when(userRepository.findUserById(regularUserId)).thenReturn(regularUser);
+
+        User result = adminService.editRole(regularUserId, adminUserId, Role.USER);
+
+        assertNull(result);
+
+        verify(userRepository).findUserById(regularUserId);
+        verify(adminUserRepository, never()).editRoleById(anyLong(), any(Role.class));
+      }
+
+      @Test
+      @DisplayName("Role update fails")
+      void testEditRole_UpdateFailed() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminUserRepository.editRoleById(regularUserId, Role.ADMIN)).thenReturn(false);
+
+        User result = adminService.editRole(adminUserId, regularUserId, Role.ADMIN);
+
+        assertNull(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminUserRepository).editRoleById(regularUserId, Role.ADMIN);
+        verify(userRepository, never()).findUserById(regularUserId);
+      }
+
+      @Test
+      @DisplayName("Illegal argument exception during role edit")
+      void testEditRole_IllegalArgumentException() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminUserRepository.editRoleById(regularUserId, Role.ADMIN))
+            .thenThrow(new IllegalArgumentException("Invalid parameter"));
+
+        User result = adminService.editRole(adminUserId, regularUserId, Role.ADMIN);
+
+        assertNull(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminUserRepository).editRoleById(regularUserId, Role.ADMIN);
+        verify(userRepository, never()).findUserById(regularUserId);
+      }
+
+      @Test
+      @DisplayName("Data integrity violation during role edit")
+      void testEditRole_DataIntegrityViolationException() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminUserRepository.editRoleById(regularUserId, Role.ADMIN))
+            .thenThrow(new DataIntegrityViolationException("Constraint violation"));
+
+        User result = adminService.editRole(adminUserId, regularUserId, Role.ADMIN);
+
+        assertNull(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminUserRepository).editRoleById(regularUserId, Role.ADMIN);
+        verify(userRepository, never()).findUserById(regularUserId);
+      }
+
+      @Test
+      @DisplayName("Data access exception during role edit")
+      void testEditRole_DataAccessException() {
+        when(userRepository.findUserById(adminUserId)).thenReturn(adminUser);
+        when(adminUserRepository.editRoleById(regularUserId, Role.ADMIN))
+            .thenThrow(new DataAccessException("Database error") {});
+
+        User result = adminService.editRole(adminUserId, regularUserId, Role.ADMIN);
+
+        assertNull(result);
+
+        verify(userRepository).findUserById(adminUserId);
+        verify(adminUserRepository).editRoleById(regularUserId, Role.ADMIN);
+        verify(userRepository, never()).findUserById(regularUserId);
+      }
+    }
   }
 }
