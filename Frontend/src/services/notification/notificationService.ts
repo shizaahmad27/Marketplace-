@@ -9,7 +9,7 @@ import BaseService from '../baseService'
  *
  * @interface Notification
  */
-interface Notification {
+export interface Notification {
   /** Unique identifier for the notification */
   id: number;
   /** Whether the notification has been read */
@@ -20,8 +20,8 @@ interface Notification {
   content: string;
   /** Timestamp when the notification was created */
   createdAt?: string;
-  // Add other properties as needed
 }
+
 
 /**
  * Service class for handling notification operations.
