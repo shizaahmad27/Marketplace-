@@ -235,7 +235,7 @@
     "itemBought": "Vous avez acheté {item}",
     "itemReserved": "Votre annonce {item} a été réservée",
     "newNotification": "Vous avez une nouvelle notification",
-    "newRating": "{item} a reçu une évaluation de {rating} étoiles"
+    "newRating": "{name} a évalué votre annonce {item}"
   },
   "time": {
     "justNow": "À l'instant",

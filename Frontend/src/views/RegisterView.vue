@@ -167,6 +167,7 @@ const navigateToLogin = () => {
   <div class="wrapper-container">
     <div class="registration-container">
       <h1>{{ t('auth.register.title') }}</h1>
+      <img src="/images/logo/AsGoodAsNew.png" alt="Loading" class="spinner-image" ref="spinner">
 
       <form @submit.prevent="submitForm">
         <InputComponent
@@ -253,11 +254,10 @@ const navigateToLogin = () => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  margin: 100px 10px;
+  margin: 2%;
   padding: 40px;
   background-color: #f5f5f5;
-  width: auto;
-  height: auto;
+  width: 40%;
   border-radius: 10px;
   box-shadow: 0 5px 10px rgba(0, 0, 0, 0.3);
 }
@@ -278,6 +278,9 @@ form {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  width: 100%;
+  height: 100%;
+  gap: 15px;
 }
 
 .registration-button:hover {
@@ -330,9 +333,8 @@ form {
 }
 
 .spinner-image {
-  height: 50px;
-  margin-bottom: 20px;
-
+  height: 70px;
+  margin-bottom: 30px;
 }
 
 @keyframes spin {

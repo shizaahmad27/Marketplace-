@@ -235,7 +235,7 @@
     "itemBought": "Вы купили {item}",
     "itemReserved": "Ваше объявление {item} зарезервировано",
     "newNotification": "У вас новое уведомление",
-    "newRating": "{item} получил оценку {rating} звезд"
+    "newRating": "Вы получили новую оценку от {name}"
   },
   "time": {
     "justNow": "Только что",

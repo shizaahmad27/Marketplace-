@@ -235,7 +235,7 @@
     "itemBought": "{item}を購入しました",
     "itemReserved": "あなたの投稿{item}が予約されました",
     "newNotification": "新しい通知があります",
-    "newRating": "{item}が{rating}つ星の評価を受けました"
+    "newRating": "{name}さんがあなたの投稿{item}を評価しました"
   },
   "time": {
     "justNow": "たった今",

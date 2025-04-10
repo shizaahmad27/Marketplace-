@@ -4,6 +4,7 @@
  * Component to display a list of categories.
  * Each category is represented as a button.
  * When clicked, it navigates to the respective category page.
+ * Features a vertical scrollable container when there are many categories.
  */
 import { ref, onMounted, watch } from 'vue'
 import { useCategoryStore } from '@/stores/categoryStore.js'
@@ -73,16 +74,18 @@ const goToCategory = (categorySlug) => {
 
 <template>
   <div class="category-list">
-    <div class="buttons">
-      <button
-        v-for="category in categoryStore.categories"
-        :key="category.id"
-        @click="goToCategory(category.slug)"
-        class="style-button category-button"
-      >
-        <span v-if="category.iconName" class="material-icons category-icon">{{ category.iconName }}</span>
-        {{ translatedCategories[category.id] || category.name}}
-      </button>
+    <div class="scrollable-container">
+      <div class="buttons">
+        <button
+          v-for="category in categoryStore.categories"
+          :key="category.id"
+          @click="goToCategory(category.slug)"
+          class="style-button category-button"
+        >
+          <span v-if="category.iconName" class="material-icons category-icon">{{ category.iconName }}</span>
+          {{ translatedCategories[category.id] || category.name}}
+        </button>
+      </div>
     </div>
   </div>
 </template>
@@ -93,37 +96,81 @@ const goToCategory = (categorySlug) => {
 .category-list {
   text-align: center;
   margin-top: 20px;
+  width: 100%;
+}
+
+.scrollable-container {
+  background-color: #F7F7F7;
+  width: 100%;
+  overflow-x: auto;
+  padding: 20px;
+  scrollbar-width: thin;
+  scrollbar-color: #888 #f1f1f1;
+  border-radius: 8px;
+}
+
+.scrollable-container::-webkit-scrollbar {
+  height: 6px;
+}
+
+.scrollable-container::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.scrollable-container::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 10px;
+}
+
+.scrollable-container::-webkit-scrollbar-thumb:hover {
+  background: #555;
 }
 
 .buttons {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 5px;
+  padding: 0 10px;
 }
 
 .category-button {
-  color: white;
-  background-color: #3498db;
+  color: #333;
+  background-color: #ffffff;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-}
-
-.category-button:hover {
-  background-color: #7fc3f1;
-  color: black;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-}
-
-.category-button.active {
-  background-color: #3A6EA5;
+  padding: 16px;
+  width: 100px;
+  height: 100px;
+  border-radius: 4px;
   font-weight: 500;
 }
 
-.category-button i {
-  font-size: 1.25rem;
+.category-content {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+}
+
+.category-button:hover {
+  background-color: #f0f0f0;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  transform: translateY(-2px);
+  transition: all 0.2s ease;
+}
+
+.category-button.active {
+  background-color: #e0e0e0;
+  border: 2px solid #3A6EA5;
+}
+
+.category-icon {
+  font-size: 24px;
+}
+
+.category-name {
+  text-align: left;
 }
 </style>
