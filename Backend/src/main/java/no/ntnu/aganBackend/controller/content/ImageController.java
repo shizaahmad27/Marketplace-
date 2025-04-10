@@ -14,6 +14,7 @@ package no.ntnu.aganBackend.controller.content;
   import org.springframework.http.ResponseEntity;
   import org.springframework.web.bind.annotation.*;
   import org.springframework.web.multipart.MultipartFile;
+  import no.ntnu.aganBackend.model.entity.item.Item;
 
   @Tag(name = "Images", description = "Endpoints for managing images")
   @RestController
@@ -58,6 +59,16 @@ package no.ntnu.aganBackend.controller.content;
         return ResponseEntity.badRequest().body(null);
       }
     }
+//    @Operation(summary = "Get the primary image for a list of items", description = "Retrieves the main image for each item in the list")
+//    @ApiResponses(value = {
+//        @ApiResponse(responseCode = "200", description = "Successfully retrieved primary images")
+//    })
+//    @PostMapping("/items/primary")
+//    public ResponseEntity<List<Image>> getPrimaryImagesForItems(@RequestBody List<Item> items) {
+//      LOGGER.info("Getting primary images for items {}", items);
+//      List<Image> primaryImages = imageService.getPrimaryImagesForItems(items);
+//      return ResponseEntity.ok(primaryImages);
+//    }
 
     @Operation(summary = "Get all images for an item", description = "Retrieves all images associated with a specific item")
     @ApiResponses(value = {
@@ -77,6 +88,7 @@ package no.ntnu.aganBackend.controller.content;
     })
     @GetMapping("/item/{itemId}/primary")
     public ResponseEntity<Image> getPrimaryImageForItem(@PathVariable Long itemId) {
+        LOGGER.info("Getting primary image for item {}", itemId);
       Image primaryImage = imageService.getPrimaryImageForItem(itemId);
       if (primaryImage != null) {
         LOGGER.info("Found primary image {} for item {}", primaryImage.getId(), itemId);

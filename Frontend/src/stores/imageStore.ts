@@ -84,6 +84,7 @@ export const useImageStore = defineStore('images', {
      */
     async getImagesForItems(items: Item[]): Promise<void> {
       for (const item of items) {
+        console.log("getting images for item:", item.id)
         const images = await this.getAllImagesForItem(item.id)
         if (images && images.length > 0) {
           for (const image of images) {

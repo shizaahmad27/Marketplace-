@@ -5,8 +5,7 @@ import { bookmarkService } from '@/services/bookmark/bookmarkService'
 import { archivedItemService } from '@/services/item/archivedItemService'
 import { reservedItemService } from '@/services/item/reservedItemService'
 import { useRouter } from 'vue-router'
-
-const router = useRouter()
+import { useAuthStore } from '@/stores/auth.ts'
 
 /**
  * Pinia store for managing items in the application.
@@ -50,7 +49,7 @@ export const useItemStore = defineStore('items', {
         localStorage.removeItem('storedItems') // Remove non-critical items
         if (this.items.length > 0) {
           // Store only a limited number of items or simplified versions
-          const simplifiedItems = this.items.slice(0, 50).map(item => ({
+          const simplifiedItems = this.items.slice(0, 50).map((item) => ({
             id: item.id,
             title: item.name,
             status: item.status,
@@ -69,7 +68,16 @@ export const useItemStore = defineStore('items', {
      * @returns Promise<boolean> A promise that resolves to `true` if the item is bookmarked, otherwise `false`.
      */
     async isItemBookmarked(itemId: number): Promise<boolean> {
-      return this.bookmarkedItems.includes(itemId)
+      const authStore = useAuthStore()
+      let userId = authStore.user?.id
+      if (!userId) {
+        await authStore.fetchUserProfile()
+        userId = authStore.user?.id
+        if (!userId) {
+          return false
+        }
+      }
+      return await bookmarkService.checkBookmarkStatus(itemId, userId)
     },
 
     /**
@@ -120,7 +128,7 @@ export const useItemStore = defineStore('items', {
       try {
         const success = await bookmarkService.unbookmarkItem(itemId)
         if (success) {
-          this.bookmarkedItems = this.bookmarkedItems.filter(id => id !== itemId)
+          this.bookmarkedItems = this.bookmarkedItems.filter((id) => id !== itemId)
           this.saveBookmarksToStorage() // Save to localStorage
         }
       } catch (error) {
@@ -162,7 +170,7 @@ export const useItemStore = defineStore('items', {
         console.log('Response from reserving item:', response)
 
         if (response === 'Item reserved successfully') {
-          const itemIndex = this.items.findIndex(item => item.id === itemId)
+          const itemIndex = this.items.findIndex((item) => item.id === itemId)
           if (itemIndex !== -1) {
             this.items[itemIndex] = {
               ...this.items[itemIndex],
@@ -189,7 +197,7 @@ export const useItemStore = defineStore('items', {
         console.warn('Items is not an array when searching by ID')
         return null
       }
-      const item = this.items.find(item => item.id === itemId)
+      const item = this.items.find((item) => item.id === itemId)
       return item || null
     },
 
@@ -201,7 +209,7 @@ export const useItemStore = defineStore('items', {
     async fetchItemById(itemId: number): Promise<void> {
       try {
         const updatedItem = await itemService.getItemById(itemId)
-        const index = this.items.findIndex(item => item.id === itemId)
+        const index = this.items.findIndex((item) => item.id === itemId)
 
         if (index !== -1) {
           this.items[index] = updatedItem
@@ -223,7 +231,7 @@ export const useItemStore = defineStore('items', {
         console.warn('Items is not an array when filtering by category')
         return []
       }
-      return this.items.filter(item => item.category?.id === categoryId)
+      return this.items.filter((item) => item.category?.id === categoryId)
     },
 
     /**
@@ -237,7 +245,7 @@ export const useItemStore = defineStore('items', {
       console.log('Response from buying item:', response)
 
       if (response === true) {
-        const itemIndex = this.items.findIndex(item => item.id === itemId)
+        const itemIndex = this.items.findIndex((item) => item.id === itemId)
         if (itemIndex !== -1) {
           this.items[itemIndex] = {
             ...this.items[itemIndex],
@@ -275,10 +283,11 @@ export const useItemStore = defineStore('items', {
      * @returns Promise<string> A promise that resolves with the response from the archivedItemService.
      */
     async archiveItem(itemId: number): Promise<string> {
+      const router = useRouter()
       const response = await archivedItemService.archiveItem(itemId)
 
       if (response) {
-        const itemIndex = this.items.findIndex(item => item.id === itemId)
+        const itemIndex = this.items.findIndex((item) => item.id === itemId)
         if (itemIndex !== -1) {
           this.items[itemIndex] = {
             ...this.items[itemIndex],
@@ -302,7 +311,7 @@ export const useItemStore = defineStore('items', {
       try {
         const response = await reservedItemService.unreserveItem(itemId)
 
-        const itemIndex = this.items.findIndex(item => item.id === itemId)
+        const itemIndex = this.items.findIndex((item) => item.id === itemId)
         if (itemIndex !== -1) {
           this.items[itemIndex] = {
             ...this.items[itemIndex],
@@ -325,10 +334,11 @@ export const useItemStore = defineStore('items', {
      * @returns Promise<string> A promise that resolves with the response from the archivedItemService.
      */
     async unarchiveItem(itemId: number): Promise<string> {
+      const router = useRouter()
       const response = await archivedItemService.unarchiveItem(itemId)
 
       if (response) {
-        const itemIndex = this.items.findIndex(item => item.id === itemId)
+        const itemIndex = this.items.findIndex((item) => item.id === itemId)
         if (itemIndex !== -1) {
           this.items[itemIndex] = {
             ...this.items[itemIndex],

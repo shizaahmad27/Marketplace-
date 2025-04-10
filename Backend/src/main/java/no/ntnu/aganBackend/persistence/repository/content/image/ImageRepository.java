@@ -69,6 +69,17 @@ public class ImageRepository {
     }
     return image;
   };
+  /**
+   * Finds primary images for a list of items by their item IDs.
+   *
+   * @param itemIds a list of item IDs
+   * @return a list of primary images associated with the given item IDs
+   */
+  public List<Image> findPrimaryImagesByItemIds(List<Long> itemIds) {
+    String query = "SELECT * FROM images WHERE item_id IN (:itemIds) AND is_primary = true";
+    return template.query(query, imageRowMapper, itemIds);
+  }
+
 
   /**
    * Retrieves all images that are associated with items.

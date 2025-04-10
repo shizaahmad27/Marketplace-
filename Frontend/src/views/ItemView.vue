@@ -209,6 +209,7 @@ const toggleBookmark = async () => {
   isBookmarkLoading.value = true
 
   try {
+    console.log("Item ID:", itemId.value, "Is bookmarked: ", isBookmarked.value)
     if (isBookmarked.value) {
       await itemStore.removeBookmark(itemId.value)
     } else {
@@ -579,9 +580,7 @@ onMounted(async () => {
     // Check bookmark status if authenticated
     if (authStore.isAuthenticated && itemId.value) {
       try {
-        isBookmarked.value = itemStore.bookmarkedItems.find(
-          (bookmarkedItem: any) => bookmarkedItem && bookmarkedItem.id == itemId.value)
-          !== undefined
+        isBookmarked.value = await itemStore.isItemBookmarked(itemId.value)
       } catch (error) {
         console.error('Error checking bookmark status:', error)
       }
