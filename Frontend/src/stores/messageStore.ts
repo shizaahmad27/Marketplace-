@@ -22,7 +22,7 @@ export const useMessageStore = defineStore('message', {
     lastFetchTime: null as Date | null,
     cacheExpirationTime: 5,
     typingUsers: {} as Record<string, { userId: number; timestamp: number }>,
-    limit: 5,
+    limit: 15,
     currentPage: 1,
     hasMoreMessages: false,
   }),

@@ -914,7 +914,8 @@ onMounted(async () => {
 
               <button
                 class="btn"
-                :class="item.status === 'RESERVED' ? 'btn-reserved' : 'btn-secondary'"
+                :class="item.status === 'RE' +
+                 'SERVED' ? 'btn-reserved' : 'btn-secondary'"
                 @click="handleReserve"
               >
                 <component

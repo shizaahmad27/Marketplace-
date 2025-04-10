@@ -205,8 +205,9 @@ public class MessageRepository {
       }
       return conversations;
     } catch (DataAccessException e) {
-        RepositoryLogger.logOperationError("Getting unique conversations for a user", userId, e.getMessage());
-        throw e;
+      RepositoryLogger.logOperationError("Getting unique conversations for a user", userId,
+          e.getMessage());
+      throw e;
     }
   }
 
@@ -397,19 +398,14 @@ public class MessageRepository {
    *
    * @param userId the ID of the user
    * @return list of user IDs, first names, and last names the user has conversed with
-   * @throws IllegalArgumentException if userId is null
-   * @throws DataAccessException      if there's a database error
    */
   public List<Object[]> findDistinctConversationPartners(Long userId) {
     try {
       String sql = "SELECT DISTINCT " +
-          "CASE " +
-          "   WHEN m.sender_id = ? THEN m.receiver_id " +
-          "   ELSE m.sender_id " +
-          "END AS other_user_id, " +
+          "CASE WHEN m.sender_id = ? THEN m.receiver_id ELSE m.sender_id END AS other_user_id, " +
           "u.firstname, u.lastname " +
           "FROM messages m " +
-          "JOIN users u ON (m.sender_id = ? AND m.receiver_id = u.id) OR (m.receiver_id = ? AND m.sender_id = u.id) " +
+          "JOIN users u ON (CASE WHEN m.sender_id = ? THEN m.receiver_id ELSE m.sender_id END) = u.id " +
           "WHERE m.sender_id = ? OR m.receiver_id = ? " +
           "ORDER BY u.firstname, u.lastname";
 

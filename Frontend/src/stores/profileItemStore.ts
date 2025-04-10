@@ -23,36 +23,46 @@ export const useProfileItemStore = defineStore('profileItems', {
   }),
 
   actions: {
-    /**
-     * Fetches all profile items for a specific user and categorizes them
-     * @param userId - ID of the user whose items to fetch
-     * @returns Item[] Array of all user's items
-     */
-    async fetchProfileItemsByUserId(userId: number) {
-      try {
-        const result = await itemService.fetchProfileItemsByUserId(userId)
-        console.log('Fetched profile items:', result)
+/**
+ * Fetches all profile items for a specific user and categorizes them
+ * @param userId - ID of the user whose items to fetch
+ * @returns Item[] Array of all user's items
+ */
+async fetchProfileItemsByUserId(userId: number) {
+  try {
+    const result = await itemService.fetchProfileItemsByUserId(userId)
+    console.log('Fetched profile items:', result)
 
-        // Ensure result is properly assigned to this.items
-        this.items = Array.isArray(result) ? result : []
+    // Ensure result is properly assigned to this.items
+    this.items = Array.isArray(result) ? result : []
 
-        // Now process the items into their respective categories
-        this.getUserArchivedItems(userId)
-        this.getUserReservedItems(userId)
-        this.getUserActiveItems(userId)
-        this.getUserBoughtItems(userId)
-        this.getUserSoldItems(userId)
+    // Now process the items into their respective categories
+    this.getUserArchivedItems(userId)
+    this.getUserReservedItems(userId)
+    this.getUserActiveItems(userId)
+    this.getUserBoughtItems(userId)
+    this.getUserSoldItems(userId)
 
-        const itemStore = useItemStore()
-        itemStore.items.push(...this.items)
-
-        return this.items
-      } catch (error) {
-        console.error('Error fetching profile items:', error)
-        this.items = []
-        return []
+    // Update the global item store without creating duplicates
+    const itemStore = useItemStore()
+    this.items.forEach(item => {
+      // Only add items that don't already exist in the itemStore
+      const existingItemIndex = itemStore.items.findIndex(i => i.id === item.id)
+      if (existingItemIndex === -1) {
+        itemStore.items.push(item)
+      } else {
+        // Update the existing item with the latest data
+        itemStore.items[existingItemIndex] = item
       }
-    },
+    })
+
+    return this.items
+  } catch (error) {
+    console.error('Error fetching profile items:', error)
+    this.items = []
+    return []
+  }
+},
 
     /**
      * Fetches bookmarked items for a specific user
