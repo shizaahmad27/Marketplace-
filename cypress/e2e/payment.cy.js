@@ -9,30 +9,37 @@ describe('Buy Item Flow', () => {
     cy.get('button[type="submit"]').click();
 
   });
-  it('should validate payment form fields', () => {
-    // Go directly to payment page
+  it('Should validate payment form fields', () => {
     cy.visit('http://localhost:5173/payment/123');
 
-    // Try to submit with empty form
-    cy.get('[data-cy="pay-button"]').click();
+    cy.get('#card-name').click();
+    cy.get('body').click();
+    cy.contains('Name on card is required').should('exist');
 
-    // Check for validation errors
-    cy.get('.error-message').should('be.visible');
+    cy.get('#card-number').should('be.visible')
+    .type('1234')
+    .blur();
+    cy.contains('Card number must have 16 digits').should('exist');
 
-    // Test basic validation on important fields
-    cy.get('#card-number').type('1234');
-    cy.get('#card-name').click(); // click away to trigger validation
-    cy.get('.error-message').should('contain', 'Card number must have 16 digits');
+    cy.get('#expiry-date').should('be.visible')
+    .type('1222')
+    .blur();
+    cy.contains('Expiration date cannot be in the past').should('exist');
 
-    // Fix the form and check submit button becomes enabled
-    cy.get('#card-name').type('John Doe');
-    cy.get('#card-number').clear().type('4111111111111111');
-    cy.get('#expiry-date').type('1225');
-    cy.get('#cvv').type('123');
-    cy.get('#street-address').type('Storgata 1');
-    cy.get('#city').type('Oslo');
+    cy.get('#cvv').should('be.visible')
+    .type('1234')
+    .blur();
+    cy.contains('CVV must be 3 digits').should('exist');
 
-    cy.get('.btn-submit').should('not.be.disabled');
+    cy.get('#street-address').click();
+    cy.get('body').click();
+    cy.contains('Street address is required').should('exist');
+
+    cy.get('#postal-code').should('be.visible')
+    .type('1')
+    .blur();
+    cy.contains('Postal code must be 4 digits').should('exist');
+
   });
 
   it('Complete payment', () => {
