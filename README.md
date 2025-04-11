@@ -1,93 +1,200 @@
-# FinnProject
+![AsGoodAsNew1.png](imagets/AsGoodAsNew1.png)
+
+## **Description**
+
+***As Good As New*** is a straightforward marketplace where quality used items find new homes. The platform connects buyers with sellers, making second-hand shopping simple and reliable. With features for posting items, purchasing, reserving, and saving favorites, plus a built-in messaging system, ***As Good As New*** makes trading pre-owned goods efficient and trustworthy.
 
 
-![AsGoodAsNew1.png](attachment:533dcfeb-5b44-4983-b9ec-ed0afdc38372:AsGoodAsNew1.png)
-## Getting started
+## Info
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+The task involves developing a full-stack web application for a e commerce platform as part of the IDATT2105 course “Fullstack application development” in 2. The application must include a Vue.js frontend, a Java and Spring Boot backend, and utilize a SQL database. The platform should enable users to create, buy, reserve and bookmark posts, as well as communicate via a messagservice to ensure smooth trade.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+# Backend setup
 
-## Add your files
+### **Cloning with git:**
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+Please make sure that you have Git downloaded. To clone with Git you can either use HTTPS or SSH link.
+
+You can find these under the “code” button on our git project.
+
+![Skjermbilde 2025-04-02 kl. 13.03.31.png](imagets/Skjermbilde_2025-04-02_kl._13.03.31.png)
+
+Then open a terminal and navigate to the location you want to clone the project(1) or go to that location and type cmd into the navigation in File Explorer(2)
+
+**Downloading zip**
+
+To download the zip file you can click the little download icon next to the clone icon and click on zip:
+
+![Skjermbilde 2025-04-11 kl. 04.18.42.png](imagets/Skjermbilde_2025-04-11_kl._04.18.42.png)
+
+### Setup
+
+1. Make sure you are connected to NTNUs internet eudoram. This can be done through the Cisco AnyConnet VPN.
+2. Install Docker and follow the instructions. Docker must be installed and running
+
+![Skjermbilde 2025-04-02 kl. 12.57.03.png](imagets/Skjermbilde_2025-04-02_kl._12.57.03.png)
+
+You can see that the engine is running in the lower left corner.
+
+To run docker enter in terminal:
+
+```xml
+docker-compose up --build
+```
+
+## Database Configuration
+
+To run this application, you need to set the following environment variables:
+
+- SPRING_DATASOURCE_URL
+- SPRING_DATASOURCE_USERNAME
+- SPRING_DATASOURCE_PASSWORD
+
+Contact the project maintainers to obtain these values. You can reach us here:
+
+- Shizaa@stud.ntnu.no
+- Sofiash@stud.ntnu.no
+- Josefiar@stud.ntnu.no
+- Nathalga@stud.ntnu.no
+
+Go to AganApplication.java. Run this application by clicking on the green arrow.
+
+![Skjermbilde 2025-04-11 kl. 03.56.50.png](imagets/Skjermbilde_2025-04-11_kl._03.56.50.png)
+
+This will fail.
+
+Click on edit configurations in the upper right corner
+
+![Skjermbilde 2025-04-10 kl. 13.11.06.png](imagets/Skjermbilde_2025-04-10_kl._13.11.06.png)
+
+This will open this page
+
+![Skjermbilde 2025-04-11 kl. 03.59.37.png](imagets/Skjermbilde_2025-04-11_kl._03.59.37.png)
+
+Click on modify Options
+
+![Skjermbilde 2025-04-10 kl. 13.20.24.png](imagets/Skjermbilde_2025-04-10_kl._13.20.24.png)
+
+Click on Enviroment Variabales
+![Skjermbilde 2025-04-10 kl. 13.19.03.png](imagets/big_enviroment.png)
+
+![Skjermbilde 2025-04-10 kl. 13.11.45.png](imagets/enviroment.png)
+
+
+Paste in the database source and credentials given to you by us.
+
+![Skjermbilde 2025-04-11 kl. 04.00.36.png](imagets/here.png)
+
+Click on apply, then run.
+
+![Skjermbilde 2025-04-10 kl. 13.21.35.png](imagets/ok.png)
+
+You can alternatively navigate to the root of the project and run the command
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.stud.idi.ntnu.no/idatt2105fullstackv25/finnproject.git
-git branch -M main
-git push -uf origin main
+mvn spring-boot:run
+
 ```
 
-## Integrate with your tools
+in the root of the backend project. bbnvm
 
-- [ ] [Set up project integrations](https://gitlab.stud.idi.ntnu.no/idatt2105fullstackv25/finnproject/-/settings/integrations)
+![Skjermbilde 2025-04-11 kl. 04.25.46.png](imagets/docker.png)
 
-## Collaborate with your team
+## Potential errors:
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+If you are trying to connect to a datasource and it fails, you might need to install driver files. You do this by clicking install driver files.
 
-## Test and Deploy
+If the port is already in use, use this commando and then run again.
+```xml
+kill -9 $(lsof -ti:8080)
+```
+## Testing
 
-Use the built-in continuous integration in GitLab.
+To run tests in the backend navigate to folder ‘Backend’, and run the command:
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+```xml
+mvn test
+```
 
-***
+In the folder target/cite/jacoco there is a index.html file. If you run this you see our test coverage
 
-# Editing this README
+```xml
+mvn verify
+```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+# Frontend Setup
 
-## Suggestions for a good README
+Navigate to the frontend folder in your terminal, using cd frontend.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+After opening the project you need to install the node modules. There is no need to install them one by one ad they are listed in package.json. To install them you need to run:
 
-## Name
-Choose a self-explaining name for your project.
+```
+npm install
+npm run dev
+```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+If you do this, it should look like this.
 
-## Badges
-On some READMEs, you may see small itemImages that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+![Skjermbilde 2025-04-11 kl. 04.33.39.png](imagets/localhost.png)
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Command + click on the link.
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+### Cypress testing
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+Setup
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+Open terminal and run these commands in this order:
+```xml
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+npm install cypress --save-dev
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+npx cypress install
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+npm install --save-dev cypress-file-upload
+```
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+Run
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+Cypress tests can be executed in two main ways. Through the terminal or via the Cypress Test Runner (GUI). When running tests in the terminal, all test files are executed automatically, and the results are displayed directly in the console, ideal for automated pipelines or quick checks. Alternatively, the Cypress Test Runner provides a visual interface where individual tests can be selected and run interactively. This mode simulates user interactions directly within the application, making it easier to debug and visually confirm behavior in real-time.
 
-## License
-For open source projects, say how it is licensed.
+ 
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Before any cypress test runs: run AganApplication file, and n
+
+1. run AganApplication file
+2. In terminal: npm install dev
+
+Then open a new terminal and run either:
+
+Terminal test run: npx cypress run
+
+Cypress Test Runner (GUI): npx cypress open
+
+- Choose E2E Testing
+- Choose browser and Start E2E Testing
+- Choose a test and run
+
+Dependencies you might need to install:
+
+npm install vue-i18n
+
+npm install lucide-vue-next
+
+npm install [socket.io](http://socket.io/) @types/socket.io cors
+
+Swagger - If swagger is not found: run mvn clean install or right click on the pom.xml file, maven and reload project
+
+# While running the app
+
+If you want to run the website with admin access you can log in with the following credentials: 
+
+<aside>
+💡
+
+**Email**: sofiash@stud.ntnu.no
+
+**password**: sofia123
+
+</aside>
+
+Otherwise you can create a user as normal.
