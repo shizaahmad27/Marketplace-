@@ -55,7 +55,7 @@ const translatedFullDescription = ref('')
 
 const reservationTimeRemaining = ref<string>('')
 const reservationTimerId = ref<ReturnType<typeof setInterval> | null>(null)
-const TEST_MODE = ref(true)
+const TEST_MODE = ref(false)
 const RESERVATION_DURATION = computed(() => TEST_MODE.value ? 30 * 1000 : 48 * 60 * 60 * 1000)
 
 
