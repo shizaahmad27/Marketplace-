@@ -3,7 +3,7 @@ image: node:18
 stages:
   - build
   - test
-
+  - coverage
 
 # Frontend Build Job
 frontend_build:
@@ -17,20 +17,38 @@ frontend_build:
     paths:
       - Frontend/dist
 
-# Backend Test Job with Maven and Jacoco Coverage
+# Backend Test Job with Maven
 backend_tests:
   stage: test
   image: maven:3.9.4-eclipse-temurin-21
   script:
     - cd Backend
-    - mvn clean verify
+    - mvn clean test
   artifacts:
+    paths:
+      - Backend/target/jacoco.exec
     reports:
       junit: Backend/target/surefire-reports/*.xml
-    paths:
-      - Backend/target/site/jacoco
-  coverage: '/Total Coverage: (\d+\.\d+)%/'
 
+# Coverage report generation
+backend_coverage:
+  stage: coverage
+  image: maven:3.9.4-eclipse-temurin-21
+  needs:
+    - backend_tests
+  script:
+    - cd Backend
+    - mvn jacoco:report
+    - awk -F, '{ instructions += $4 + $5; covered += $5 } END { print covered, "/", instructions, "instructions covered"; print 100*covered/instructions, "% covered" }' target/site/jacoco/jacoco.csv
+  coverage: '/([0-9]{1,3}\.[0-9]{1,2})% covered/'
+  artifacts:
+    paths:
+      - Backend/target/site/jacoco/
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: Backend/target/site/jacoco/jacoco.xml
+    expire_in: 1 week
 
 #cypress:
 #  stage: test
