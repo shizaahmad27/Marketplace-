@@ -397,34 +397,52 @@ const updateMarkers = (items: Item[]) => {
 const createItemMarker = (item: Item, lat: number, lng: number): L.Marker => {
   const marker = L.marker([lat, lng])
 
-  // Add marker to map
   if (map.value) {
     const safeMap = map.value as any
     marker.addTo(safeMap)
 
-    // Bind popup initially with untranslated content
+    // Initial popup with untranslated content
     marker.bindPopup(createPopupContent(item), {
       className: 'custom-popup'
     })
 
-    // Setup event to translate content when marker is clicked
-    marker.on('click', () => {
-      // Translate content when popup is opened
+    // Pre-translate content when marker is created, not when clicked
+    if (locale.value !== 'en') {
       translatePopupData(item.id, item.name, item.briefDescription)
         .then(() => {
-          // Update popup content with translated text
-          marker.setPopupContent(createPopupContent(item))
+          // Only update if popup is currently open for this marker
+          if (marker.isPopupOpen()) {
+            marker.setPopupContent(createPopupContent(item))
+          }
         })
         .catch(error => {
-          console.error('Error updating popup with translation:', error)
+          console.error(`Translation failed for item ${item.id}:`, error)
         })
+    }
+
+    // When marker is clicked, ensure we have the latest translation
+    marker.on('click', () => {
+      // If translation already exists, use it immediately
+      if (translatedPopupContent.value[item.id]) {
+        marker.setPopupContent(createPopupContent(item))
+        return
+      }
+
+      // Otherwise try to translate again
+      if (locale.value !== 'en') {
+        translatePopupData(item.id, item.name, item.briefDescription)
+          .then(() => {
+            marker.setPopupContent(createPopupContent(item))
+          })
+          .catch(error => {
+            console.warn('Using untranslated content due to error:', error)
+          })
+      }
     })
   }
 
-  console.log('Marker added at: ', item.name, lat, lng)
   return marker
 }
-
 // Function to translate popup content
 const translatePopupData = async (itemId: number, name: string, description: string) => {
   if (locale.value === 'en') {
