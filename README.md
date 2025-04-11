@@ -1,7 +1,7 @@
 # FinnProject
 
 
-
+![AsGoodAsNew1.png](attachment:533dcfeb-5b44-4983-b9ec-ed0afdc38372:AsGoodAsNew1.png)
 ## Getting started
 
 To make it easy for you to get started with GitLab, here's a list of recommended next steps.
