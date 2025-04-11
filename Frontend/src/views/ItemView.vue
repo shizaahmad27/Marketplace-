@@ -696,8 +696,8 @@ const isSoldItem = computed(() => {
 
 // Checks if the current user is the buyer of this item
 const isBoughtItem = computed(() => {
-  if (!item.value || !userStore.user) return false
-  return item.value.status === 'SOLD' && item.value.buyer?.id === userStore.user.id
+  if (!item.value || !authStore.user) return false
+  return item.value.status === 'SOLD' && item.value.buyer?.id === authStore.user.id
 })
 
 // Checks if the current user is the buyer
