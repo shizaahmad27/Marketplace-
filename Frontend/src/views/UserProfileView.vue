@@ -36,7 +36,7 @@ const { t } = useI18n()
 const bookmarkedItems = computed(() => profileItemStore.bookmarkedItems)
 const boughtItems = computed(() => profileItemStore.boughtItems)
 const reservedItems = computed(() => profileItemStore.reservedItems)
-const TEST_MODE = ref<boolean>(true);
+const TEST_MODE = ref<boolean>(false);
 
 
 // UI state management
