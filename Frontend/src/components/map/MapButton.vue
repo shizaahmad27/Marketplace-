@@ -17,9 +17,9 @@ const handleClick = () => {
 
 <template>
   <!-- Button with map icon that triggers handleClick when clicked -->
-  <button class="style-button map-button" @click="handleClick">
+  <button class="map-button" @click="handleClick" :title="t('buttons.map')">
     <!-- Map icon from Lucide -->
-    <Map/>
+    <Map class="map-icon"/>
     <!-- Button text that uses translation from i18n -->
     <span class="button-text">{{t('buttons.map')}}</span>
   </button>
@@ -27,23 +27,49 @@ const handleClick = () => {
 
 <style scoped>
 .map-button {
-  margin-top: 20px;
-  transition: all 0.3s ease;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-  background: #448152;
-  color: white;
-  padding: 0.75rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   gap: 8px;
+  padding: 8px 16px;
+  background-color: #3498db;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .map-button:hover {
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-  background: #79df91;
-  color: black;
-  transform: translateY(-1px);
+  background-color: #2980b9;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.map-button:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.map-icon {
+  width: 18px;
+  height: 18px;
 }
 
 .button-text {
   font-size: 0.95rem;
+}
+
+@media (max-width: 768px) {
+  .map-button {
+    padding: 8px 12px;
+  }
+
+  .button-text {
+    display: none;
+  }
 }
 </style>

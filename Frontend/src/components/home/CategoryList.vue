@@ -80,7 +80,7 @@ const goToCategory = (categorySlug) => {
           v-for="category in categoryStore.categories"
           :key="category.id"
           @click="goToCategory(category.slug)"
-          class="style-button category-button"
+          class="category-button"
         >
           <div class="category-content">
             <span v-if="category.iconName" class="material-icons category-icon">{{ category.iconName }}</span>
@@ -96,19 +96,32 @@ const goToCategory = (categorySlug) => {
 @import url('https://fonts.googleapis.com/icon?family=Material+Icons');
 
 .category-list {
-  text-align: center;
-  margin-top: 20px;
   width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 25px 12px;
+  border-bottom: 2px solid #eaeaea;
+}
+
+.section-header h2 {
+  font-size: 20px;
+  color: #2c3e50;
+  font-weight: 600;
+  margin: 0;
 }
 
 .scrollable-container {
-  background-color: #F7F7F7;
   width: 100%;
   overflow-x: auto;
-  padding: 20px 0 20px 0;
+  padding: 20px 25px;
   scrollbar-width: thin;
   scrollbar-color: #888 #f1f1f1;
-  border-radius: 8px;
 }
 
 .scrollable-container::-webkit-scrollbar {
@@ -132,20 +145,24 @@ const goToCategory = (categorySlug) => {
 .buttons {
   display: flex;
   flex-wrap: nowrap;
-  gap: 12px;
-  padding: 0 10px;
+  gap: 15px;
 }
 
 .category-button {
   color: #333;
   background-color: #ffffff;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
   padding: 16px;
-  width: 100px;
-  height: 100px;
-  border-radius: 4px;
+  min-width: 110px;
+  height: 110px;
+  border-radius: 12px;
   font-weight: 500;
+  display: flex;
   justify-content: center;
+  flex-shrink: 0;
+  border: none;
+  transition: all 0.3s ease;
+  cursor: pointer;
 }
 
 .category-content {
@@ -158,25 +175,49 @@ const goToCategory = (categorySlug) => {
 }
 
 .category-button:hover {
-  background-color: #f0f0f0;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+  background-color: #f0f7ff;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
   transform: translateY(-2px);
-  transition: all 0.2s ease;
 }
 
 .category-button.active {
   background-color: #e0e0e0;
-  border: 2px solid #3A6EA5;
+  border-left: 3px solid #3498db;
 }
 
 .category-icon {
   font-size: 36px;
   display: block;
+  color: black;
 }
 
 .category-name {
   text-align: center;
   font-size: 16px;
   line-height: 1.3;
+}
+
+@media (max-width: 768px) {
+  .section-header {
+    padding: 15px 20px 10px;
+  }
+
+  .scrollable-container {
+    padding: 15px 20px;
+  }
+
+  .category-button {
+    min-width: 90px;
+    height: 90px;
+    padding: 12px;
+  }
+
+  .category-icon {
+    font-size: 28px;
+  }
+
+  .category-name {
+    font-size: 14px;
+  }
 }
 </style>

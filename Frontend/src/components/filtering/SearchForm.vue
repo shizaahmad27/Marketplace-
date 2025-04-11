@@ -123,7 +123,7 @@ const handleKeyDown = (e: KeyboardEvent) => {
   padding: 0.75rem 1rem;
   font-size: 1rem;
   border: 2px solid #d1d5db;
-  border-radius: 8px;
+  border-radius: 20px;
   transition: border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
@@ -138,6 +138,7 @@ const handleKeyDown = (e: KeyboardEvent) => {
   background-color: #3498db;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
   white-space: nowrap;
+  border-radius: 20px;
 }
 
 .search-button:hover {

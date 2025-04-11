@@ -29,7 +29,7 @@ export const useFilterStore = defineStore('filter', () => {
   const categoryFilter = ref<string[]>([])
   const geocodedCoordinates = ref<{ latitude: string; longitude: string } | null>(null)
   const locationFilterActive = ref(false)
-  const authStore = useAuthStore();
+  const authStore = useAuthStore()
 
   /**
    * Resets all filters to their default state
@@ -156,13 +156,17 @@ export const useFilterStore = defineStore('filter', () => {
   /**
    * Applies all the filters and returns the filtered items
    * @param items - The list of items to be filtered
-   * @param userId - The ID of the user for filtering
    * @returns Item[] Filtered and sorted items
    */
   const applyFilters = (items: Item[]): Item[] => {
-    let filtered = items.filter(item => item.status.toLowerCase() !== 'sold' &&
-      !item.archived && item.status.toLowerCase() !== 'reserved' &&
-      item.seller && item.seller.id !== authStore.user?.id);
+    let filtered = items.filter(
+      (item) =>
+        item.status.toLowerCase() !== 'sold' &&
+        !item.archived &&
+        item.status.toLowerCase() !== 'reserved' &&
+        item.seller &&
+        item.seller.id !== authStore.user?.id,
+    )
 
     // Filter using radio filter logic (free or sale)
     switch (radioFilter.value) {

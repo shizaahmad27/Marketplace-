@@ -32,7 +32,7 @@ describe('Contact Seller Flow', () => {
 
   it('should navigate to an item and send a message to the seller', () => {
 
-    cy.visit('http://localhost:5173/item/191')
+    cy.visit('http://localhost:5173/item/210')
 
     cy.contains('button', 'Contact Seller', { timeout: 10000 }).should('exist');
 

@@ -59,16 +59,16 @@ package no.ntnu.aganBackend.controller.content;
         return ResponseEntity.badRequest().body(null);
       }
     }
-//    @Operation(summary = "Get the primary image for a list of items", description = "Retrieves the main image for each item in the list")
-//    @ApiResponses(value = {
-//        @ApiResponse(responseCode = "200", description = "Successfully retrieved primary images")
-//    })
-//    @PostMapping("/items/primary")
-//    public ResponseEntity<List<Image>> getPrimaryImagesForItems(@RequestBody List<Item> items) {
-//      LOGGER.info("Getting primary images for items {}", items);
-//      List<Image> primaryImages = imageService.getPrimaryImagesForItems(items);
-//      return ResponseEntity.ok(primaryImages);
-//    }
+    @Operation(summary = "Get the primary image for a list of items", description = "Retrieves the main image for each item in the list")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Successfully retrieved primary images")
+    })
+    @PostMapping("/items/primary")
+    public ResponseEntity<List<Image>> getPrimaryImagesForItems(@RequestBody List<Item> items) {
+      LOGGER.info("Getting primary images for items {}", items);
+      List<Image> primaryImages = imageService.getPrimaryImagesForItems(items);
+      return ResponseEntity.ok(primaryImages);
+    }
 
     @Operation(summary = "Get all images for an item", description = "Retrieves all images associated with a specific item")
     @ApiResponses(value = {

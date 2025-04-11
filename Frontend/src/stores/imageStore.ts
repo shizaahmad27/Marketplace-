@@ -83,18 +83,31 @@ export const useImageStore = defineStore('images', {
      * @param items - The list of items for which we need to fetch images.
      */
     async getImagesForItems(items: Item[]): Promise<void> {
-      for (const item of items) {
-        console.log("getting images for item:", item.id)
-        const images = await this.getAllImagesForItem(item.id)
+      try {
+        const images = await imageService.getImagesForItems(items)
         if (images && images.length > 0) {
           for (const image of images) {
-            const exists = this.images.some((img) => img.id === image.id)
+            const exists = this.images.some(img => img.id === image.id)
             if (!exists) {
               this.images.push(image)
             }
           }
         }
+      } catch (error) {
+        console.error('Error fetching images for items:', error)
       }
+      // for (const item of items) {
+      //   console.log("getting images for item:", item.id)
+      //   const images = await this.getAllImagesForItem(item.id)
+      //   if (images && images.length > 0) {
+      //     for (const image of images) {
+      //       const exists = this.images.some((img) => img.id === image.id)
+      //       if (!exists) {
+      //         this.images.push(image)
+      //       }
+      //     }
+      //   }
+      // }
     },
 
     /**

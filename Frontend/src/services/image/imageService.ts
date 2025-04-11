@@ -3,7 +3,7 @@
  */
 
 import BaseService from '../baseService'
-import type { Image } from '@/types/types'
+import type { Image, Item } from '@/types/types'
 
 /**
  * Service class for handling all image-related operations.
@@ -102,6 +102,16 @@ class ImageService extends BaseService {
     } catch (error) {
       console.error('Error deleting image:', error)
       return false
+    }
+  }
+  async getImagesForItems(items :Item[]): Promise<Image[]> {
+    try {
+      const response = await this.post('items/primary', items)
+      console.log("getImagesForItems response:", response)
+      return response || []
+    } catch (error) {
+      console.error('Error fetching images for items:', error)
+      return []
     }
   }
 
