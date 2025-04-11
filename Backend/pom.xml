@@ -141,12 +141,13 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.2.5</version>
+                <version>3.2.5</version> <!-- Use latest if possible -->
                 <configuration>
                     <argLine>
                         -javaagent:${settings.localRepository}/org/jacoco/org.jacoco.agent/0.8.12/org.jacoco.agent-0.8.12-runtime.jar=destfile=target/jacoco.exec
-                        -XX:+EnableDynamicAgentLoading
+                        -Xshare:off
                         --add-opens java.base/java.lang=ALL-UNNAMED
+                        -XX:+EnableDynamicAgentLoading
                         --add-opens java.base/java.time=ALL-UNNAMED
                     </argLine>
                 </configuration>
@@ -155,7 +156,7 @@
                 <groupId>org.flywaydb</groupId>
                 <artifactId>flyway-maven-plugin</artifactId>
             </plugin>
-            <plugin>
+<plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>0.8.12</version>
@@ -167,20 +168,23 @@
                             <goal>prepare-agent</goal>
                         </goals>
                     </execution>
-                    <!-- This execution generates the Jacoco report -->
 
+                    <!-- This execution generates the Jacoco report -->
                     <execution>
                         <id>report</id>
-                        <!-- 'verify' is a common choice so the report is generated
-                             after tests have run successfully -->
                         <phase>verify</phase>
                         <goals>
                             <goal>report</goal>
                         </goals>
+                        <configuration>
+                            <formats>
+                                <format>HTML</format>
+                                <format>XML</format>
+                            </formats>
+                        </configuration>
                     </execution>
                 </executions>
-            </plugin>
-        </plugins>
+            </plugin>        </plugins>
 
     </build>
 
