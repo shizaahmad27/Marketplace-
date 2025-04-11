@@ -18,7 +18,7 @@ const activeItemsTab = ref('active')
 const profileItemStore = useProfileItemStore()
 const authStore = useAuthStore()
 const itemStore = useItemStore()
-const TEST_MODE = ref<boolean>(true)
+const TEST_MODE = ref<boolean>(false)
 
 // Fetch active, archived, bookmarked, and reserved items when the component is mounted
 const userPostedItems = computed(() => profileItemStore.items)
