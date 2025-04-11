@@ -5,173 +5,192 @@
  * with support for toggling between all items and personalized recommendations.
  * It includes search, filtering, and display mode options.
  */
-import DisplayToggle from '@/components/item/DisplayToggle.vue';
-import Category from "@/components/home/CategoryList.vue";
-import {onMounted, computed, ref} from "vue";
-import {useRouter} from "vue-router";
-import {useI18n} from "vue-i18n";
-import {useItemStore} from "@/stores/itemStore";
-import ItemList from "@/components/item/ItemList.vue";
-import MapButton from "@/components/map/MapButton.vue";
+import DisplayToggle from '@/components/item/DisplayToggle.vue'
+import Category from '@/components/home/CategoryList.vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
+import { useItemStore } from '@/stores/itemStore'
+import ItemList from '@/components/item/ItemList.vue'
+import MapButton from '@/components/map/MapButton.vue'
 import { useImageStore } from '@/stores/imageStore.ts'
-import SearchForm from "@/components/filtering/SearchForm.vue";
+import SearchForm from '@/components/filtering/SearchForm.vue'
 import { useFilterStore } from '@/stores/filterStore.ts'
 import { Item } from '@/types/types.ts'
 import { useSearchStore } from '@/stores/searchStore.ts'
 import { useAuthStore } from '@/stores/auth.js'
-import { it } from 'vitest'
 
 const itemStore = useItemStore()
-const { t } = useI18n();
-const router = useRouter();
+const { t } = useI18n()
+const router = useRouter()
 const imageStore = useImageStore()
 const filterStore = useFilterStore()
 const searchStore = useSearchStore()
-const authStore = useAuthStore();
-const currentUser = ref(0);
+const authStore = useAuthStore()
+const currentUser = ref(0)
 
 // UI state management
-const displayMode = ref('card');
-const recommendedItems = ref<Item[]>([]);
-const viewMode = ref<'all' | 'recommended'>('all');
-const isLoading = ref(true);
+const displayMode = ref('card')
+const recommendedItems = ref<Item[]>([])
+const viewMode = ref<'all' | 'recommended'>('all')
+const isLoading = ref(true)
 
 // Updates between card and list display modes
 const updateDisplay = (mode: string) => {
-  displayMode.value = mode;
-};
+  displayMode.value = mode
+}
 
 // Initialize component data
 onMounted(async () => {
-  filterStore.resetFilters();
-  await authStore.fetchUserProfile()
-  currentUser.value = authStore.user?.id || 0;
+  // Reset filters and fetch items immediately
+  filterStore.resetFilters()
+  itemStore.fetchItems()
 
-  await itemStore.fetchItems()
+  // Start loading the user profile
+  await authStore.fetchUserProfile()
+
+  // Update currentUser once the profile is loaded
+  if (authStore.user) {
+    currentUser.value = authStore.user.id || 0
+    // Only attempt to load recommendations if we have a valid user ID
+    if (currentUser.value) {
+      await loadRecommendedItems()
+    }
+  }
+
+  // Load images for items
   await imageStore.getImagesForItems(itemStore.items)
 
-  await loadRecommendedItems();
-  isLoading.value = false;
-});
+  // Mark loading as complete
+  isLoading.value = false
+})
+
+// Watch for changes to the authStore.user
+watch(
+  () => authStore.user,
+  (newUser) => {
+    if (newUser && newUser.id && newUser.id !== currentUser.value) {
+      currentUser.value = newUser.id
+      loadRecommendedItems()
+    }
+  },
+  { deep: true },
+)
 
 // Navigation handler to view items on map
 const goToMapPage = () => {
-  router.push({ name: 'map' });
-};
+  router.push({ name: 'map' })
+}
 
 // Fetches personalized item recommendations based on user ID
 const loadRecommendedItems = async () => {
-  console.log("getting recommendations for user", currentUser)
-  if(currentUser.value) {
-    recommendedItems.value = await searchStore.getRecommendedItems(currentUser.value);
+  console.log('getting recommendations for user', authStore.user?.firstname || 'Guest')
+  if (currentUser.value) {
+    recommendedItems.value = await searchStore.getRecommendedItems(currentUser.value)
   }
-};
+}
 
 // Determines which items to display based on current view mode and filters
 const displayItems = computed(() => {
   if (viewMode.value === 'all') {
-    return filterStore.applyFilters(itemStore.items);
+    return filterStore.applyFilters(itemStore.items)
   } else {
-    return (recommendedItems.value);
+    return recommendedItems.value
   }
-});
+})
 
 // Switches between all items and recommended items views
 const switchView = (mode: 'all' | 'recommended') => {
-  viewMode.value = mode;
-};
+  viewMode.value = mode
+}
 
 // Helper function for displaying item counts
 const getItemCountText = computed(() => {
-  const count = displayItems.value.length;
-  return count === 1 ? '1 item' : `${count} items`;
-});
-
+  const count = displayItems.value.length
+  return count === 1 ? '1 item' : `${count} items`
+})
 </script>
 
 <template>
-  <div class="home-page">
-    <!-- App Header -->
+  <main class="main-container">
+    <!-- Categories Section -->
+    <div class="categories-section">
+      <Category />
+    </div>
 
-    <main class="main-container">
-      <!-- Categories Section -->
-      <div class="categories-section">
-        <Category />
+    <!-- Search Section -->
+    <div class="search-section">
+      <div class="search-container">
+        <SearchForm class="search-form" />
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="content-area">
+      <!-- View Toggle Section -->
+      <div class="view-toggle-section">
+        <div class="view-toggle-container">
+          <button
+            class="view-button"
+            :class="{ active: viewMode === 'all' }"
+            @click="switchView('all')"
+          >
+            <span class="material-icons">view_list</span>
+            {{ t('buttons.allItems') }}
+          </button>
+          <button
+            class="view-button"
+            :class="{ active: viewMode === 'recommended' }"
+            @click="switchView('recommended')"
+          >
+            <span class="material-icons">recommend</span>
+            {{ t('buttons.recommendedItems') }}
+          </button>
+        </div>
       </div>
 
-      <!-- Search Section -->
-      <div class="search-section">
-        <div class="search-container">
-          <SearchForm class="search-form"/>
-        </div>
+      <!-- Loading State -->
+      <div v-if="isLoading" class="loading-section">
+        <div class="loading-spinner"></div>
+        <p>Loading items...</p>
       </div>
 
-      <!-- Main Content Area -->
-      <div class="content-area">
-        <!-- View Toggle Section -->
-        <div class="view-toggle-section">
-          <div class="view-toggle-container">
-            <button
-              class="view-button"
-              :class="{ active: viewMode === 'all' }"
-              @click="switchView('all')"
-            >
-              <span class="material-icons">view_list</span>
-              {{ t('buttons.allItems') }}
-            </button>
-            <button
-              class="view-button"
-              :class="{ active: viewMode === 'recommended' }"
-              @click="switchView('recommended')"
-            >
-              <span class="material-icons">recommend</span>
-              {{ t('buttons.recommendedItems') }}
-            </button>
+      <!-- Items Section -->
+      <div v-else class="items-section">
+        <div class="section-header">
+          <div class="header-left">
+            <h2>
+              {{ viewMode === 'all' ? t('buttons.allItems') : t('buttons.recommendedItems') }}
+            </h2>
+            <span class="item-count">{{ getItemCountText }}</span>
+          </div>
+          <div class="controls">
+            <DisplayToggle @update:display="updateDisplay" />
+            <MapButton @click="goToMapPage" />
           </div>
         </div>
 
-        <!-- Loading State -->
-        <div v-if="isLoading" class="loading-section">
-          <div class="loading-spinner"></div>
-          <p>Loading items...</p>
+        <div
+          v-if="viewMode === 'recommended' && recommendedItems.length === 0"
+          class="no-items-message"
+        >
+          <span class="material-icons">stars</span>
+          <p>{{ t('messages.noRecommendations') }}</p>
+          <button class="view-all-button" @click="switchView('all')">View All Items</button>
         </div>
 
-        <!-- Items Section -->
-        <div v-else class="items-section">
-          <div class="section-header">
-            <div class="header-left">
-              <h2>{{ viewMode === 'all' ? t('buttons.allItems') : t('buttons.recommendedItems') }}</h2>
-              <span class="item-count">{{ getItemCountText }}</span>
-            </div>
-            <div class="controls">
-              <DisplayToggle @update:display="updateDisplay" />
-              <MapButton @click="goToMapPage" />
-            </div>
-          </div>
+        <div v-else-if="displayItems.length === 0" class="no-items-message">
+          <span class="material-icons">search_off</span>
+          <p>No items found matching your criteria.</p>
+          <p>Try adjusting your search or check back later!</p>
+        </div>
 
-          <div v-if="viewMode === 'recommended' && recommendedItems.length === 0" class="no-items-message">
-            <span class="material-icons">stars</span>
-            <p>{{ t('messages.noRecommendations') }}</p>
-            <button class="view-all-button" @click="switchView('all')">View All Items</button>
-          </div>
-
-          <div v-else-if="displayItems.length === 0" class="no-items-message">
-            <span class="material-icons">search_off</span>
-            <p>No items found matching your criteria.</p>
-            <p>Try adjusting your search or check back later!</p>
-          </div>
-
-          <div v-else class="items-container">
-            <ItemList
-              :items="displayItems"
-              :display="displayMode"
-              :defaultItemsPerPage="12"
-            />
-          </div>
+        <div v-else class="items-container">
+          <ItemList :items="displayItems" :display="displayMode" :defaultItemsPerPage="12" />
         </div>
       </div>
-    </main>
-  </div>
+    </div>
+  </main>
 </template>
 
 <style scoped>
@@ -341,8 +360,12 @@ const getItemCountText = computed(() => {
 }
 
 @keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
 .items-section {
@@ -443,30 +466,30 @@ const getItemCountText = computed(() => {
     width: 100%;
     padding: 15px;
   }
+}
 
-  .main-container {
-    padding: 15px;
-    gap: 20px;
-  }
+.main-container {
+  padding: 15px;
+  gap: 20px;
+}
 
-  .section-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 15px;
-  }
+.section-header {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 15px;
+}
 
-  .controls {
-    align-self: flex-end;
-    width: 100%;
-    justify-content: flex-end;
-  }
+.controls {
+  align-self: flex-end;
+  width: 100%;
+  justify-content: flex-end;
+}
 
-  .view-button {
-    padding: 12px;
-  }
+.view-button {
+  padding: 12px;
+}
 
-  .items-section {
-    padding: 20px 15px;
-  }
+.items-section {
+  padding: 20px 15px;
 }
 </style>
